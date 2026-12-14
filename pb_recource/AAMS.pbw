@@ -1,0 +1,9 @@
+Save Format v3.0(19990112)
+@begin Unchecked
+@end;
+@begin Targets
+ 0 "kernel\\AAMS.pbt";
+ 1 "kernel\\aams_version_sync.pbt";
+@end;
+DefaultTarget "kernel\\AAMS.pbt";
+DefaultRemoteTarget "kernel\\AAMS.pbt";

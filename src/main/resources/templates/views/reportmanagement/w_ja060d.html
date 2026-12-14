@@ -247,13 +247,6 @@
                 }
             }
 
-            function calendarButtonFormatter(title) {
-                return function (cell) {
-                    const disabled = !isRowEditable(cell.getRow());
-                    return `<button type="button" class="btn-grid-addon btn-cal${disabled ? ' disabled' : ''}" title="${title}"${disabled ? ' disabled' : ''}><i class="fa-regular fa-calendar-days"></i></button>`;
-                };
-            }
-
             function openDatePicker(e, cell, field, title) {
                 e.stopPropagation();
                 const row = cell.getRow();
@@ -288,27 +281,22 @@
                         {
                             title: "명세서\n기준일",
                             field: "ymd",
-                            width: 100,
+                            width: 118,
                             hozAlign: "center",
                             headerHozAlign: "center",
                             editor: "input",
                             editable: cell => isRowEditable(cell.getRow()),
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "명세서 기준일 선택",
+                            _isCalDisabled: cell => !isRowEditable(cell.getRow()),
+                            _formatDate: raw => (raw != null ? String(raw) : ''),
+                            _openCalendar: function (e, cell) {
+                                openDatePicker(e, cell, 'ymd', '명세서 기준일');
+                            },
                             cellClick: function (e, cell) {
                                 if (isRowEditable(cell.getRow()) && typeof window.aamsCellEdit === 'function') {
                                     window.aamsCellEdit(e, cell);
                                 }
-                            }
-                        },
-                        {
-                            title: "",
-                            headerSort: false,
-                            width: 34,
-                            hozAlign: "center",
-                            resizable: false,
-                            widthGrow: 0,
-                            formatter: calendarButtonFormatter('명세서 기준일 선택'),
-                            cellClick: function (e, cell) {
-                                openDatePicker(e, cell, 'ymd', '명세서 기준일');
                             }
                         },
                         {
@@ -338,27 +326,22 @@
                         {
                             title: "운용개시일",
                             field: "startYmd",
-                            width: 100,
+                            width: 118,
                             hozAlign: "center",
                             headerHozAlign: "center",
                             editor: "input",
                             editable: cell => isRowEditable(cell.getRow()),
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "운용개시일 선택",
+                            _isCalDisabled: cell => !isRowEditable(cell.getRow()),
+                            _formatDate: raw => (raw != null ? String(raw) : ''),
+                            _openCalendar: function (e, cell) {
+                                openDatePicker(e, cell, 'startYmd', '운용개시일');
+                            },
                             cellClick: function (e, cell) {
                                 if (isRowEditable(cell.getRow()) && typeof window.aamsCellEdit === 'function') {
                                     window.aamsCellEdit(e, cell);
                                 }
-                            }
-                        },
-                        {
-                            title: "",
-                            headerSort: false,
-                            width: 34,
-                            hozAlign: "center",
-                            resizable: false,
-                            widthGrow: 0,
-                            formatter: calendarButtonFormatter('운용개시일 선택'),
-                            cellClick: function (e, cell) {
-                                openDatePicker(e, cell, 'startYmd', '운용개시일');
                             }
                         },
                         {
@@ -394,32 +377,23 @@
                         {
                             title: "운용종료일",
                             field: "endYmd",
-                            width: 100,
+                            width: 118,
                             hozAlign: "center",
                             headerHozAlign: "center",
-                            cssClass: "col-red-header",
+                            cssClass: "col-red-header cell-text-red",
                             editor: "input",
                             editable: cell => isRowEditable(cell.getRow()),
-                            formatter: function (cell) {
-                                const val = cell.getValue() || '';
-                                return val ? `<span class="cell-text-red">${window.escapeHtml ? window.escapeHtml(val) : val}</span>` : '';
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "운용종료일 선택",
+                            _isCalDisabled: cell => !isRowEditable(cell.getRow()),
+                            _formatDate: raw => (raw != null ? String(raw) : ''),
+                            _openCalendar: function (e, cell) {
+                                openDatePicker(e, cell, 'endYmd', '운용종료일');
                             },
                             cellClick: function (e, cell) {
                                 if (isRowEditable(cell.getRow()) && typeof window.aamsCellEdit === 'function') {
                                     window.aamsCellEdit(e, cell);
                                 }
-                            }
-                        },
-                        {
-                            title: "",
-                            headerSort: false,
-                            width: 34,
-                            hozAlign: "center",
-                            resizable: false,
-                            widthGrow: 0,
-                            formatter: calendarButtonFormatter('운용종료일 선택'),
-                            cellClick: function (e, cell) {
-                                openDatePicker(e, cell, 'endYmd', '운용종료일');
                             }
                         }
                     ]

@@ -34,6 +34,18 @@ build/
 
 ### Custom Ignored Directories ###
 ##pb_recource/
+pb_recource/**/*.dll
+pb_recource/**/*.DLL
+pb_recource/**/*.exe
+pb_recource/**/*.EXE
+pb_recource/**/*.pbl
+pb_recource/**/*.pbd
+pb_recource/**/*.pbx
+pb_recource/**/*.ocx
+pb_recource/**/*.lib
+pb_recource/**/*.bak
+pb_recource/**/*.mdb
+pb_recource/**/*.psd
 logs/
 *.log
 .svn/

@@ -549,36 +549,22 @@
                 });
             }
 
-            // [달력 팝업 컬럼 공통 정의: 05-tabulator-grid-events.md]
-            const calBtnColDef = {
-                title: "",
-                field: "p_dd_tr_ymd",
-                width: 36,
-                minWidth: 36,
-                maxWidth: 36,
-                hozAlign: "center",
-                headerSort: false,
-                resizable: false,
-                formatter: function () {
-                    return '<button type="button" class="btn-grid-addon btn-cal" title="날짜 선택"><i class="fa-regular fa-calendar-days"></i></button>';
-                },
-                cellClick: function (e, cell) {
-                    e.stopPropagation();
-                    const row = cell.getRow();
-                    const curVal = row.getData().trYmd || "";
-                    if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
-                        window.AamsCalendar.openDatePicker({
-                            anchorEl: cell.getElement(),
-                            initialYmd: curVal,
-                            format: 'dash',
-                            onSelect: function (selectedYmd) {
-                                row.update({ trYmd: selectedYmd });
-                                markRowUpdated(cell);
-                            }
-                        });
-                    }
+            // [달력 팝업 공통 핸들러]
+            function openTrYmdCalendar(e, cell) {
+                const row = cell.getRow();
+                const curVal = row.getData().trYmd || "";
+                if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
+                    window.AamsCalendar.openDatePicker({
+                        anchorEl: cell.getElement(),
+                        initialYmd: curVal,
+                        format: 'dash',
+                        onSelect: function (selectedYmd) {
+                            row.update({ trYmd: selectedYmd });
+                            markRowUpdated(cell);
+                        }
+                    });
                 }
-            };
+            }
 
             // [초기화 1] 그리드 빌드 (파워빌더 DataWindow 11개 1:1 매핑)
             function initGrids() {
@@ -712,13 +698,15 @@
                         columns: [
                             { title: "No.", headerSort: false, formatter: "rownum", width: 45, hozAlign: "center", headerHozAlign: "center" },
                             {
-                                title: "처리일자", field: "trYmd", width: 85, hozAlign: "center", headerHozAlign: "center",
+                                title: "처리일자", field: "trYmd", width: 103, hozAlign: "center", headerHozAlign: "center",
                                 editor: window.aamsDateEditor || "input",
                                 editorParams: { separator: "-" },
                                 cellClick: window.aamsCellEdit,
-                                cellEdited: markRowUpdated
+                                cellEdited: markRowUpdated,
+                                formatter: window.aamsDatePickerFormatter,
+                                _calTitle: "날짜 선택",
+                                _openCalendar: openTrYmdCalendar
                             },
-                            calBtnColDef,
                             { title: "발행기관", field: "balhCo", width: 70, hozAlign: "center", headerHozAlign: "center" },
                             {
                                 title: "발행기관명", field: "xxBalhCo", width: 130, hozAlign: "left", headerHozAlign: "center",
@@ -885,17 +873,16 @@
                                 cellClick: window.aamsCellEdit
                             },
                             {
-                                title: "확정일자", field: "trYmd", width: 85, hozAlign: "center", headerHozAlign: "center", headerCssClass: "col-hdr-blue",
+                                title: "확정일자", field: "trYmd", width: 103, hozAlign: "center", headerHozAlign: "center", headerCssClass: "col-hdr-blue",
+                                cssClass: "cell-text-red font-bold",
                                 editor: window.aamsDateEditor || "input",
                                 editorParams: { separator: "-" },
                                 cellClick: window.aamsCellEdit,
                                 cellEdited: markRowUpdated,
-                                formatter: function (cell) {
-                                    const val = cell.getValue() || '';
-                                    return `<span class="cell-text-red font-bold" title="더블클릭 시 종목별 등록">${val}</span>`;
-                                }
+                                formatter: window.aamsDatePickerFormatter,
+                                _calTitle: "날짜 선택",
+                                _openCalendar: openTrYmdCalendar
                             },
-                            calBtnColDef,
                             {
                                 title: "보통주당<br>현금확정배당금", field: "ilbanAek", width: 115, hozAlign: "right", headerHozAlign: "center",
                                 editor: "number",
@@ -1018,14 +1005,16 @@
                                 formatter: cell => getDddwLabel('baej_mth', cell.getValue())
                             },
                             {
-                                title: "확정일자", field: "trYmd", width: 85, hozAlign: "center", headerHozAlign: "center", headerCssClass: "col-hdr-blue",
+                                title: "확정일자", field: "trYmd", width: 103, hozAlign: "center", headerHozAlign: "center", headerCssClass: "col-hdr-blue",
+                                cssClass: "cell-text-red font-bold",
                                 editor: window.aamsDateEditor || "input",
                                 editorParams: { separator: "-" },
                                 cellClick: window.aamsCellEdit,
                                 cellEdited: markRowUpdated,
-                                formatter: cell => `<span class="cell-text-red font-bold" title="더블클릭 시 종목별 등록">${cell.getValue() || ''}</span>`
+                                formatter: window.aamsDatePickerFormatter,
+                                _calTitle: "날짜 선택",
+                                _openCalendar: openTrYmdCalendar
                             },
-                            calBtnColDef,
                             {
                                 title: "주식확정<br>배당보통(%)", field: "stockIlbanPer", width: 100, hozAlign: "right", headerHozAlign: "center", headerCssClass: "col-hdr-blue",
                                 editor: "number",
@@ -1140,14 +1129,16 @@
                                 formatter: cell => getDddwLabel('baej_mth', cell.getValue())
                             },
                             {
-                                title: "2차(주총)<br>확정일자", field: "trYmd", width: 95, hozAlign: "center", headerHozAlign: "center", headerCssClass: "col-hdr-blue",
+                                title: "2차(주총)<br>확정일자", field: "trYmd", width: 113, hozAlign: "center", headerHozAlign: "center", headerCssClass: "col-hdr-blue",
+                                cssClass: "cell-text-red font-bold",
                                 editor: window.aamsDateEditor || "input",
                                 editorParams: { separator: "-" },
                                 cellClick: window.aamsCellEdit,
                                 cellEdited: markRowUpdated,
-                                formatter: cell => `<span class="cell-text-red font-bold">${cell.getValue() || ''}</span>`
+                                formatter: window.aamsDatePickerFormatter,
+                                _calTitle: "날짜 선택",
+                                _openCalendar: openTrYmdCalendar
                             },
-                            calBtnColDef,
                             {
                                 title: "보통주당<br>현금확정배당금", field: "ilbanAek", width: 115, hozAlign: "right", headerHozAlign: "center",
                                 editor: "number",

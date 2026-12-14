@@ -3,31 +3,6 @@
 <div class="view-container layout-split ja990f-container layout-mobile-stack-container" th:fragment="ja990fView" data-pgm-id="W_JA990F">
 
     <style>
-        .ja990f-container .ja990f-radio-group {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-        .ja990f-container .ja990e-radio,
-        .ja990f-container .ja990f-radio {
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            margin: 0;
-            font-size: 12px;
-            font-weight: 600;
-            color: #334155;
-            cursor: pointer;
-            user-select: none;
-        }
-        .ja990f-container .ja990f-radio input[type="radio"] {
-            margin: 0;
-            width: 13px;
-            height: 13px;
-            cursor: pointer;
-            accent-color: #2563eb;
-        }
         .ja990f-container .pane-left > .split-body,
         .ja990f-container .pane-right > .split-body {
             flex: 1 1 0%;
@@ -62,7 +37,7 @@
                 <div class="pane-bottom detail-section">
                     <div class="pane-header" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                         <span><i class="fa-solid fa-tags"></i> 적요코드</span>
-                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990f-jeokyo-grid', fileName='적요코드', buttons='1111111111')}"></div>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990f-jeokyo-grid', fileName='적요코드', buttons='0011111001')}"></div>
                     </div>
                     <div class="pane-body">
                         <div id="ja990f-jeokyo-grid" class="tabulator-aams-grid" style="height: 100%;"></div>
@@ -77,7 +52,7 @@
                 <div class="pane-top detail-section">
                     <div class="pane-header" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                         <span><i class="fa-solid fa-diagram-project"></i> <span id="ja990f-entry-title">거래코드별 분개유형</span></span>
-                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990f-entry-grid', fileName='거래코드별_분개유형', buttons='1111111111')}"></div>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990f-entry-grid', fileName='거래코드별_분개유형', buttons='0011111001')}"></div>
                     </div>
                     <div class="pane-body">
                         <div id="ja990f-entry-grid" class="tabulator-aams-grid" style="height: 100%;"></div>
@@ -87,7 +62,7 @@
                 <div class="pane-bottom detail-section">
                     <div class="pane-header" style="display:flex; justify-content:space-between; align-items:center; gap:6px;">
                         <span><i class="fa-solid fa-landmark"></i> <span id="ja990f-market-title">거래코드별 시장구분</span></span>
-                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990f-market-grid', fileName='거래코드별_시장구분', buttons='1111111111')}"></div>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990f-market-grid', fileName='거래코드별_시장구분', buttons='0011111001')}"></div>
                     </div>
                     <div class="pane-body">
                         <div id="ja990f-market-grid" class="tabulator-aams-grid" style="height: 100%;"></div>
@@ -136,21 +111,16 @@
 
             let selectedTrCd = '';
             let detailReqId = 0;
-            let chadaeRadioSeq = 0;
+
+            const CHADAE_OPTIONS = [
+                { value: 'D', label: '차' },
+                { value: 'C', label: '대' }
+            ];
 
             let deletedTrRows = [];
             let deletedJeokyoRows = [];
             let deletedEntryRows = [];
             let deletedMarketRows = [];
-
-            function buildLabelMap(items) {
-                const map = {};
-                (items || []).forEach(item => {
-                    const v = item.value != null ? String(item.value) : '';
-                    map[v] = item.label != null ? String(item.label) : v;
-                });
-                return map;
-            }
 
             async function loadDddwOptions() {
                 const corpGr = getCorpGr();
@@ -169,20 +139,13 @@
                     dddwMap.upmuGb = (upmu || []).map(x => ({ value: x.code, label: x.name || x.code }));
                     dddwMap.dancGb = (danc || []).map(x => ({ value: x.code, label: x.name || x.code }));
 
-                    dddwLabelMap.trDrGb = buildLabelMap(dddwMap.trDrGb);
-                    dddwLabelMap.jeokyoGr = buildLabelMap(dddwMap.jeokyoGr);
-                    dddwLabelMap.upmuGb = buildLabelMap(dddwMap.upmuGb);
-                    dddwLabelMap.dancGb = buildLabelMap(dddwMap.dancGb);
+                    dddwLabelMap.trDrGb = window.aamsBuildLabelMap(dddwMap.trDrGb);
+                    dddwLabelMap.jeokyoGr = window.aamsBuildLabelMap(dddwMap.jeokyoGr);
+                    dddwLabelMap.upmuGb = window.aamsBuildLabelMap(dddwMap.upmuGb);
+                    dddwLabelMap.dancGb = window.aamsBuildLabelMap(dddwMap.dancGb);
                 } catch (e) {
                     console.error('W_JA990F DDDW load failed:', e);
                 }
-            }
-
-            function get2ColFormatter(codeTitle, nameTitle) {
-                if (typeof window.f_dddwctl === 'function' && typeof window.f_dddwctl.get2ColItemFormatter === 'function') {
-                    return window.f_dddwctl.get2ColItemFormatter(codeTitle, nameTitle);
-                }
-                return undefined;
             }
 
             function markRowUpdated(row) {
@@ -190,77 +153,6 @@
                 if (!d.isNew) {
                     row.update({ isUpdated: true, rowStatus: 'U' });
                 }
-            }
-
-            function codeSearchFormatter(cell) {
-                const val = cell.getValue() ?? '';
-                const wrap = document.createElement('div');
-                wrap.className = 'aams-code-cell';
-
-                const span = document.createElement('span');
-                span.className = 'aams-code-text';
-                span.textContent = val;
-
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'aams-code-btn btn-search';
-                btn.title = '코드 검색';
-                btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>';
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const colDef = cell.getColumn().getDefinition();
-                    if (typeof colDef._openSearch === 'function') {
-                        colDef._openSearch(e, cell);
-                    }
-                });
-
-                wrap.appendChild(span);
-                wrap.appendChild(btn);
-                return wrap;
-            }
-
-            function chadaeRadioFormatter(cell) {
-                const current = String(cell.getValue() || '').trim().toUpperCase();
-                const radioName = `ja990f_chadae_${++chadaeRadioSeq}`;
-                const wrap = document.createElement('div');
-                wrap.className = 'ja990f-radio-group';
-
-                const options = [
-                    { val: 'D', text: '차' },
-                    { val: 'C', text: '대' }
-                ];
-
-                options.forEach(opt => {
-                    const label = document.createElement('label');
-                    label.className = 'ja990f-radio';
-                    label.addEventListener('click', (e) => e.stopPropagation());
-
-                    const radio = document.createElement('input');
-                    radio.type = 'radio';
-                    radio.name = radioName;
-                    radio.value = opt.val;
-                    radio.checked = (current === opt.val);
-                    radio.addEventListener('change', (e) => {
-                        e.stopPropagation();
-                        const row = cell.getRow();
-                        const d = row.getData();
-                        if (String(d.chadaeGb || '').trim().toUpperCase() === opt.val) return;
-                        row.update({
-                            chadaeGb: opt.val,
-                            isUpdated: !d.isNew,
-                            rowStatus: d.isNew ? 'C' : 'U'
-                        });
-                    });
-
-                    const span = document.createElement('span');
-                    span.textContent = opt.text;
-
-                    label.appendChild(radio);
-                    label.appendChild(span);
-                    wrap.appendChild(label);
-                });
-
-                return wrap;
             }
 
             function openGwamokSearch(e, cell) {
@@ -371,7 +263,7 @@
                                 values: dddwMap.trDrGb,
                                 autocomplete: true,
                                 listOnEmpty: true,
-                                itemFormatter: get2ColFormatter('코드', '증감')
+                                itemFormatter: window.aamsDddw2ColFormatter('코드', '증감')
                             }),
                             formatter: (cell) => dddwLabelMap.trDrGb[String(cell.getValue() ?? '')] || cell.getValue() || '',
                             cellClick: window.aamsCellEdit, cssClass: 'cell-editable'
@@ -435,7 +327,7 @@
                                 values: dddwMap.jeokyoGr,
                                 autocomplete: true,
                                 listOnEmpty: true,
-                                itemFormatter: get2ColFormatter('코드', '출력그룹')
+                                itemFormatter: window.aamsDddw2ColFormatter('코드', '출력그룹')
                             }),
                             formatter: (cell) => dddwLabelMap.jeokyoGr[String(cell.getValue() ?? '')] || cell.getValue() || '',
                             cellClick: window.aamsCellEdit, cssClass: 'cell-editable'
@@ -472,7 +364,7 @@
                                 values: dddwMap.upmuGb,
                                 autocomplete: true,
                                 listOnEmpty: true,
-                                itemFormatter: get2ColFormatter('코드', '분개업무분류')
+                                itemFormatter: window.aamsDddw2ColFormatter('코드', '분개업무분류')
                             }),
                             formatter: (cell) => dddwLabelMap.upmuGb[String(cell.getValue() ?? '')] || cell.getValue() || '',
                             cellClick: window.aamsCellEdit, cssClass: 'cell-editable-blue'
@@ -489,7 +381,7 @@
                         {
                             title: '계정과목', field: 'gwamok', width: 110, hozAlign: 'center',
                             editor: 'input', editorParams: { elementAttributes: { maxlength: '5' } },
-                            formatter: codeSearchFormatter,
+                            formatter: window.aamsCodeSearchFormatter,
                             _openSearch: openGwamokSearch,
                             cellClick: window.aamsCellEdit,
                             cellDblClick: (e, cell) => openGwamokSearch(e, cell),
@@ -498,12 +390,13 @@
                         { title: '계정과목(분류)명', field: 'xxGwamok', minWidth: 165 },
                         {
                             title: '차대구분', field: 'chadaeGb', width: 105, hozAlign: 'center', headerSort: false,
-                            formatter: chadaeRadioFormatter
+                            formatter: window.aamsRadioGroupFormatter,
+                            _radioOptions: CHADAE_OPTIONS
                         },
                         {
                             title: '적요', field: 'jeokyoCd', width: 95, hozAlign: 'center',
                             editor: 'input', editorParams: { elementAttributes: { maxlength: '3', style: 'text-transform:uppercase;' } },
-                            formatter: codeSearchFormatter,
+                            formatter: window.aamsCodeSearchFormatter,
                             _openSearch: openJeokyoSearch,
                             cellClick: window.aamsCellEdit,
                             cellDblClick: (e, cell) => openJeokyoSearch(e, cell),
@@ -563,7 +456,7 @@
                                 values: dddwMap.dancGb,
                                 autocomplete: true,
                                 listOnEmpty: true,
-                                itemFormatter: get2ColFormatter('코드', '시장구분')
+                                itemFormatter: window.aamsDddw2ColFormatter('코드', '시장구분')
                             }),
                             formatter: (cell) => dddwLabelMap.dancGb[String(cell.getValue() ?? '')] || cell.getValue() || '',
                             cellClick: window.aamsCellEdit, cssClass: 'cell-editable-blue'
@@ -574,39 +467,26 @@
                 marketTable.on('cellEdited', (cell) => {
                     markRowUpdated(cell.getRow());
                 });
-
-                initDetailNavActions('#ja990f-jeokyo-grid', {
-                    onAdd: addJeokyoRow,
-                    onCopy: copyJeokyoRow,
-                    onDelete: deleteJeokyoRow
-                });
-                initDetailNavActions('#ja990f-entry-grid', {
-                    onAdd: addEntryRow,
-                    onCopy: copyEntryRow,
-                    onDelete: deleteEntryRow
-                });
-                initDetailNavActions('#ja990f-market-grid', {
-                    onAdd: addMarketRow,
-                    onCopy: copyMarketRow,
-                    onDelete: deleteMarketRow
-                });
             }
 
-            function initDetailNavActions(gridSelector, handlers) {
-                const gridEl = pane.querySelector(gridSelector);
-                const section = gridEl ? gridEl.closest('.detail-section') : null;
-                if (!section) return;
-                const nav = section.querySelector('.detail-nav-bar');
-                if (!nav) return;
-
-                const btnAdd = nav.querySelector('[data-action="add"], .btn-detail-add');
-                const btnCopy = nav.querySelector('[data-action="copy"], .btn-detail-copy');
-                const btnDelete = nav.querySelector('[data-action="delete"], .btn-detail-delete');
-
-                if (btnAdd && handlers.onAdd) btnAdd.addEventListener('click', handlers.onAdd);
-                if (btnCopy && handlers.onCopy) btnCopy.addEventListener('click', handlers.onCopy);
-                if (btnDelete && handlers.onDelete) btnDelete.addEventListener('click', handlers.onDelete);
-            }
+            pane.onDetailInput = function (btn) {
+                const target = btn && btn.closest('.grid-nav-group') ? btn.closest('.grid-nav-group').dataset.targetGrid : '';
+                if (target === '#ja990f-jeokyo-grid') addJeokyoRow();
+                else if (target === '#ja990f-entry-grid') addEntryRow();
+                else if (target === '#ja990f-market-grid') addMarketRow();
+            };
+            pane.onDetailCopy = function (btn) {
+                const target = btn && btn.closest('.grid-nav-group') ? btn.closest('.grid-nav-group').dataset.targetGrid : '';
+                if (target === '#ja990f-jeokyo-grid') copyJeokyoRow();
+                else if (target === '#ja990f-entry-grid') copyEntryRow();
+                else if (target === '#ja990f-market-grid') copyMarketRow();
+            };
+            pane.onDetailDelete = function (btn) {
+                const target = btn && btn.closest('.grid-nav-group') ? btn.closest('.grid-nav-group').dataset.targetGrid : '';
+                if (target === '#ja990f-jeokyo-grid') deleteJeokyoRow();
+                else if (target === '#ja990f-entry-grid') deleteEntryRow();
+                else if (target === '#ja990f-market-grid') deleteMarketRow();
+            };
 
             async function loadAll() {
                 deletedTrRows = [];

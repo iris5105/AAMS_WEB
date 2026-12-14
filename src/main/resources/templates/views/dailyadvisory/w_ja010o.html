@@ -258,17 +258,34 @@
                         {
                             title: "신용/대출<br>시작일자",
                             field: "collStart",
-                            width: 115,
+                            width: 133,
                             hozAlign: "center",
                             headerHozAlign: "center",
                             headerSort: false,
                             editor: aamsDateEditor,
                             cellClick: aamsCellEdit,
                             editable: isCellEditable,
-                            formatter: function(cell) {
-                                const row = cell.getRow().getData();
-                                if (row && row.isSummaryRow) return "";
-                                return formatDateVal(cell.getValue());
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "시작일자 선택",
+                            _openCalendar: function(e, cell) {
+                                const row = cell.getRow();
+                                if (row.getData().isSummaryRow) return;
+                                const curVal = row.getData().collStart || "";
+                                if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
+                                    window.AamsCalendar.openDatePicker({
+                                        anchorEl: cell.getElement(),
+                                        initialYmd: curVal,
+                                        format: 'dot',
+                                        onSelect: function(dotYmd) {
+                                            const formattedStart = formatDateVal(dotYmd);
+                                            row.update({
+                                                collStart: formattedStart,
+                                                collEnd: addMonthsToYmd(formattedStart, 6, '-'),
+                                                isEdited: true
+                                            });
+                                        }
+                                    });
+                                }
                             },
                             cellEdited: function(cell) {
                                 aamsValidateDateCell(cell, function(c, validStart) {
@@ -286,83 +303,19 @@
                                 });
                             }
                         },
-                        // p_dd_coll_start (Grid Internal Rule 3, 4: Empty column with calendar popup button)
-                        {
-                            title: "",
-                            field: "_btn_collStart",
-                            width: 32,
-                            minWidth: 32,
-                            maxWidth: 32,
-                            hozAlign: "center",
-                            headerSort: false,
-                            resizable: false,
-                            formatter: (cell) => {
-                                const row = cell.getRow().getData();
-                                if (row && row.isSummaryRow) return "";
-                                return `<button type="button" class="btn-grid-addon btn-cal" title="시작일자 선택"><i class="fa-regular fa-calendar-days"></i></button>`;
-                            },
-                            cellClick: function(e, cell) {
-                                e.stopPropagation();
-                                const row = cell.getRow();
-                                if (row.getData().isSummaryRow) return;
-                                const curVal = row.getData().collStart || "";
-                                if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
-                                    window.AamsCalendar.openDatePicker({
-                                        anchorEl: cell.getElement(),
-                                        initialYmd: curVal,
-                                        format: 'dot',
-                                        onSelect: function(dotYmd) {
-                                             const formattedStart = formatDateVal(dotYmd);
-                                             row.update({
-                                                 collStart: formattedStart,
-                                                 collEnd: addMonthsToYmd(formattedStart, 6, '-'),
-                                                 isEdited: true
-                                             });
-                                        }
-                                    });
-                                }
-                            }
-                        },
                         {
                             title: "신용/대출<br>만기일자",
                             field: "collEnd",
-                            width: 115,
+                            width: 133,
                             hozAlign: "center",
                             headerHozAlign: "center",
                             headerSort: false,
                             editor: aamsDateEditor,
                             cellClick: aamsCellEdit,
                             editable: isCellEditable,
-                            formatter: function(cell) {
-                                const row = cell.getRow().getData();
-                                if (row && row.isSummaryRow) return "";
-                                return formatDateVal(cell.getValue());
-                            },
-                            cellEdited: function(cell) {
-                                aamsValidateDateCell(cell, function(c, validEnd) {
-                                    const row = c.getRow();
-                                    if (row.getData().isSummaryRow) return;
-                                    row.update({ collEnd: validEnd, isEdited: true });
-                                });
-                            }
-                        },
-                        // p_dd_coll_end (Grid Internal Rule 3, 4: Empty column with calendar popup button)
-                        {
-                            title: "",
-                            field: "_btn_collEnd",
-                            width: 32,
-                            minWidth: 32,
-                            maxWidth: 32,
-                            hozAlign: "center",
-                            headerSort: false,
-                            resizable: false,
-                            formatter: (cell) => {
-                                const row = cell.getRow().getData();
-                                if (row && row.isSummaryRow) return "";
-                                return `<button type="button" class="btn-grid-addon btn-cal" title="만기일자 선택"><i class="fa-regular fa-calendar-days"></i></button>`;
-                            },
-                            cellClick: function(e, cell) {
-                                e.stopPropagation();
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "만기일자 선택",
+                            _openCalendar: function(e, cell) {
                                 const row = cell.getRow();
                                 if (row.getData().isSummaryRow) return;
                                 const curVal = row.getData().collEnd || "";
@@ -379,6 +332,13 @@
                                         }
                                     });
                                 }
+                            },
+                            cellEdited: function(cell) {
+                                aamsValidateDateCell(cell, function(c, validEnd) {
+                                    const row = c.getRow();
+                                    if (row.getData().isSummaryRow) return;
+                                    row.update({ collEnd: validEnd, isEdited: true });
+                                });
                             }
                         },
                         {

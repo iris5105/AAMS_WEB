@@ -17,7 +17,7 @@
              , COUNT (CASE WHEN t1.REQUEST='0' THEN 1 END)            AS wait_cnt
              , COUNT (CASE WHEN t1.REQUEST='1' THEN 1 END)            AS ok_cnt
              , COUNT (CASE WHEN t1.REQUEST='2' THEN 1 END)            AS err_cnt
-             , COUNT (CASE WHEN t1.RT_CD &lt;&gt; 0 THEN 1 END)           AS err_cnt2
+             , COUNT (CASE WHEN t1.RT_CD not in ( 0 , 7) THEN 1 END)           AS err_cnt2
           FROM API_Q      t1
              , API_PARAMS pa
          WHERE t1.UPDATED_AT >= TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD')
@@ -113,7 +113,7 @@
                 t1.REQUEST = '2'
             </when>
             <when test="errorType == 'response'">
-                t1.RT_CD &lt;&gt; 0
+                t1.RT_CD not in ( 0 , 7)
             </when>
             <otherwise>
                 1 = 0

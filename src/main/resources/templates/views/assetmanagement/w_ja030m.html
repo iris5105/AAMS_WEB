@@ -105,27 +105,23 @@
                     rowStatus:row.getData().isNew ? 'C' : 'U'
                 });
             };
-            const calendarButtonFormatter = title => cell => {
-                const disabled = isCurrentCompanyMode() && isProtectedMaturityRow(cell.getRow().getData());
-                return `<button type="button" class="btn-grid-addon btn-cal${disabled ? ' disabled' : ''}" title="${title}"${disabled ? ' disabled' : ''}><i class="fa-regular fa-calendar-days"></i></button>`;
-            };
+            const isCalDisabled = cell => isCurrentCompanyMode() && isProtectedMaturityRow(cell.getRow().getData());
             const openDatePicker = (event, cell, field, title) => {
-                event.stopPropagation();
                 const row = cell.getRow();
                 if (isCurrentCompanyMode() && isProtectedMaturityRow(row.getData())) return;
                 if (!window.AamsCalendar || typeof window.AamsCalendar.pickDate !== 'function') {
                     toast('달력 기능을 불러오지 못했습니다.', 'warning');
                     return;
                 }
-                const target = row.getCell(field);
-                window.AamsCalendar.pickDate(target.getValue(), selectedYmd => {
+                const anchorEl = (event && event.currentTarget) ? event.currentTarget : cell.getElement();
+                window.AamsCalendar.pickDate(cell.getValue(), selectedYmd => {
                     row.update({ [field]:selectedYmd });
                     if (field === 'balhYmd') {
-                        syncSanghwYmd(target).catch(error => toast(error.message, 'error'));
+                        syncSanghwYmd(cell).catch(error => toast(error.message, 'error'));
                     } else {
-                        markUpdated(target);
+                        markUpdated(cell);
                     }
-                }, event.target, { pane, format:'dash', title });
+                }, anchorEl, { pane, format:'dash', title });
             };
 
             async function loadDddw(selectedCorpGr) {
@@ -178,10 +174,8 @@
                 }
                 columns.push(
                     { title:'증권(수탁)사', field:'sutakCd', width:165, editor:allCorp ? false : 'list', editable:allCorp ? false : isEditableMaturityCell, editorParams:{ values:() => optionValues('sutakCd') }, formatter:cell => optionValues('sutakCd')[cell.getValue()] || cell.getValue(), cellClick:aamsCellEdit, cellEdited:markUpdated },
-                    { title:'발행일자', field:'balhYmd', width:105, hozAlign:'center', editor:window.aamsDateEditor || 'input', editable:allCorp ? true : isEditableMaturityCell, editorParams:{ separator:'-' }, cellClick:aamsCellEdit, cellEdited:cell => syncSanghwYmd(cell).catch(error => toast(error.message, 'error')) },
-                    { title:'', field:'p_dd_balh_ymd', width:36, minWidth:36, maxWidth:36, hozAlign:'center', headerSort:false, resizable:false, formatter:calendarButtonFormatter('발행일자 선택'), cellClick:(event, cell) => openDatePicker(event, cell, 'balhYmd', '발행일자 선택') },
-                    { title:'만기인출일', field:'sanghwYmd', width:105, hozAlign:'center', editor:window.aamsDateEditor || 'input', editable:allCorp ? true : isEditableMaturityCell, editorParams:{ separator:'-' }, cellClick:aamsCellEdit, cellEdited:markUpdated },
-                    { title:'', field:'p_dd_sanghw_ymd', width:36, minWidth:36, maxWidth:36, hozAlign:'center', headerSort:false, resizable:false, formatter:calendarButtonFormatter('만기인출일 선택'), cellClick:(event, cell) => openDatePicker(event, cell, 'sanghwYmd', '만기인출일 선택') },
+                    { title:'발행일자', field:'balhYmd', width:123, hozAlign:'center', editor:window.aamsDateEditor || 'input', editable:allCorp ? true : isEditableMaturityCell, editorParams:{ separator:'-' }, formatter:window.aamsDatePickerFormatter, _calTitle:'발행일자 선택', _isCalDisabled:isCalDisabled, _openCalendar:(e, cell) => openDatePicker(e, cell, 'balhYmd', '발행일자 선택'), cellClick:aamsCellEdit, cellEdited:cell => syncSanghwYmd(cell).catch(error => toast(error.message, 'error')) },
+                    { title:'만기인출일', field:'sanghwYmd', width:123, hozAlign:'center', editor:window.aamsDateEditor || 'input', editable:allCorp ? true : isEditableMaturityCell, editorParams:{ separator:'-' }, formatter:window.aamsDatePickerFormatter, _calTitle:'만기인출일 선택', _isCalDisabled:isCalDisabled, _openCalendar:(e, cell) => openDatePicker(e, cell, 'sanghwYmd', '만기인출일 선택'), cellClick:aamsCellEdit, cellEdited:markUpdated },
                     { title:'이율(%)', field:'pyomIyulPer', width:110, hozAlign:'right', editor:'number', editable:allCorp ? true : isEditableMaturityCell, editorParams:{ step:0.0001 }, formatter:'money', formatterParams:{ precision:4 }, cellClick:aamsCellEdit, cellEdited:syncRateColumns },
                     { title:'종 목 명', field:'hjNm', minWidth:220, editor:'input', cellClick:aamsCellEdit, cellEdited:markUpdated },
                     { title:'종목코드', field:'jmCd', width:130, hozAlign:'center', editable:false }

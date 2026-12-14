@@ -325,15 +325,15 @@
                         {title: '수령일자', field: 'suryYmd', width: 76, hozAlign: 'center', formatter: cell => cell.getValue() ? formatDateDot(cell.getValue()) : ''},
                         numeric('단주대금', 'aek', 108, true, true),
                         {title: '전환(교환)종목', field: 'chgJmCd', width: 118, hozAlign: 'center'},
-                        {title: '매도제한일', field: 'lockEnd', width: 90, hozAlign: 'center', headerCssClass: 'col-hdr-red',
-                            formatter: cell => cell.getValue() ? formatDateDot(cell.getValue()) : '',
+                        {title: '매도제한일', field: 'lockEnd', width: 108, hozAlign: 'center', headerCssClass: 'col-hdr-red',
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: '매도제한일 달력',
+                            _formatDate: raw => raw ? formatDateDot(raw) : '',
+                            _openCalendar: (e, cell) => {
+                                if (!canEdit(cell)) return;
+                                AamsCalendar.pickDate(cell.getValue(), value => { cell.setValue(value); edited(cell); }, e.currentTarget || cell.getElement(), {pane: pane, format: 'dash'});
+                            },
                             editor: aamsDateEditor, editable: cell => canEdit(cell), cellClick: aamsCellEdit},
-                        {title: '', width: 36, hozAlign: 'center', headerSort: false, formatter: cell => cell.getRow().getData().isSummaryRow ? '' : '<button type="button" class="btn-grid-addon btn-cal" title="매도제한일 달력"><i class="fa-regular fa-calendar-days"></i></button>',
-                            cellClick: (event, cell) => {
-                                event.stopPropagation(); if (!canEdit(cell)) return;
-                                const target = cell.getRow().getCell('lockEnd');
-                                AamsCalendar.pickDate(target.getValue(), value => { target.setValue(value); edited(target); }, event.target, {pane: pane, format: 'dash'});
-                            }}
                     ]});
                 gridDetail.on('cellEdited', edited);
                 setupTabulatorRowSelection(gridDetail);

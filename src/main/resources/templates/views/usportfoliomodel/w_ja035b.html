@@ -536,38 +536,15 @@
                     {
                         title: "결제일자",
                         field: "gyuljeYmd",
-                        width: 100,
+                        width: 118,
                         hozAlign: "center",
                         headerSort: false,
                         editor: window.aamsDateEditor || "input",
                         editable: function (cell) { return !cell.getRow().getData().isSummaryRow; },
                         editorParams: { separator: "-" },
-                        cellClick: window.aamsCellEdit,
-                        cellEdited: function (cell) {
-                            if (typeof window.aamsValidateDateCell === 'function') {
-                                window.aamsValidateDateCell(cell, function (c) {
-                                    markRowUpdated(c);
-                                });
-                            } else {
-                                markRowUpdated(cell);
-                            }
-                        }
-                    },
-                    {
-                        title: "",
-                        field: "p_dd_gyulje_ymd",
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        hozAlign: "center",
-                        headerSort: false,
-                        resizable: false,
-                        formatter: function (cell) {
-                            if (cell.getRow().getData().isSummaryRow) return '';
-                            return '<button type="button" class="btn-grid-addon btn-cal" title="결제일자 선택"><i class="fa-regular fa-calendar-days"></i></button>';
-                        },
-                        cellClick: function (e, cell) {
-                            e.stopPropagation();
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: "결제일자 선택",
+                        _openCalendar: function (e, cell) {
                             var row = cell.getRow();
                             if (row.getData().isSummaryRow || (window.isAamsSummaryRow && window.isAamsSummaryRow(row))) return;
                             var curVal = row.getData().gyuljeYmd || "";
@@ -581,6 +558,16 @@
                                         markRowUpdated(cell);
                                     }
                                 });
+                            }
+                        },
+                        cellClick: window.aamsCellEdit,
+                        cellEdited: function (cell) {
+                            if (typeof window.aamsValidateDateCell === 'function') {
+                                window.aamsValidateDateCell(cell, function (c) {
+                                    markRowUpdated(c);
+                                });
+                            } else {
+                                markRowUpdated(cell);
                             }
                         }
                     },

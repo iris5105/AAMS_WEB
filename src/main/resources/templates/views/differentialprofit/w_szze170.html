@@ -298,38 +298,20 @@
                     {
                         title: '전보수인출',
                         field: 'bfBosuYmd1',
-                        width: 95,
+                        width: 113,
                         hozAlign: 'center',
                         headerHozAlign: 'center',
                         editor: window.aamsDateEditor || 'input',
                         editable: isRowEditable,
                         cellClick: window.aamsCellEdit || null,
-                        formatter: cell => formatDateDot(cell.getValue()),
-                        cellEdited: cell => {
-                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, grid)) return;
-                            const row = cell.getRow();
-                            const d = row.getData();
-                            const afBosu = addMonths(cell.getValue(), d.bosuGigan1);
-                            row.update({ afBosuYmd1: afBosu });
-                            if (cudManager) cudManager.markUpdated(row);
-                        }
-                    },
-                    {
-                        title: '',
-                        field: 'p_dd_bf_bosu_ymd1',
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        hozAlign: 'center',
-                        headerSort: false,
-                        resizable: false,
-                        formatter: cell => {
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '날짜 선택',
+                        _formatDate: raw => formatDateDot(raw),
+                        _isCalDisabled: cell => {
                             const d = cell.getRow().getData();
-                            const disabled = (!d || (!d.isNew && Number(d.rowProtect) === 1)) ? 'disabled' : '';
-                            return `<button type="button" class="btn-grid-addon btn-cal ${disabled}" title="날짜 선택"><i class="fa-regular fa-calendar-days"></i></button>`;
+                            return !d || (!d.isNew && Number(d.rowProtect) === 1);
                         },
-                        cellClick: (e, cell) => {
-                            e.stopPropagation();
+                        _openCalendar: (e, cell) => {
                             const row = cell.getRow();
                             const d = row.getData();
                             if (!d || (!d.isNew && Number(d.rowProtect) === 1)) return;
@@ -344,6 +326,14 @@
                                     if (cudManager) cudManager.markUpdated(row);
                                 }
                             });
+                        },
+                        cellEdited: cell => {
+                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, grid)) return;
+                            const row = cell.getRow();
+                            const d = row.getData();
+                            const afBosu = addMonths(cell.getValue(), d.bosuGigan1);
+                            row.update({ afBosuYmd1: afBosu });
+                            if (cudManager) cudManager.markUpdated(row);
                         }
                     },
                     {

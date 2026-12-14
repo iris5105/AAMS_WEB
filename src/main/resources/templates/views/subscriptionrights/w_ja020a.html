@@ -1422,42 +1422,22 @@
                         { title: "상장예정종목", field: "sjJmCd", width: 105, hozAlign: "center" },
                         { title: "신청증권사", field: "jgTrCoNm", width: 110, hozAlign: "left" },
                         {
-                            title: "청약일", field: "cyYmd", width: 90, hozAlign: "center", headerCssClass: "col-hdr-blue",
+                            title: "청약일", field: "cyYmd", width: 108, hozAlign: "center", headerCssClass: "col-hdr-blue", cssClass: "cell-text-blue",
                             editor: (window.aamsDateEditor || "input"),
                             editorParams: { separator: "." },
                             cellClick: (window.aamsCellEdit || null),
                             editable: function (cell) {
                                 return isT4aEditable(cell.getRow().getData());
                             },
-                            formatter: function (c) {
-                                var v = c.getValue();
-                                if (!v) return '';
-                                var formatted = formatDotDate(v);
-                                return '<span class="cell-text-blue">' + formatted + '</span>';
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "날짜 선택",
+                            _isCalDisabled: function (cell) {
+                                return !isT4aEditable(cell.getRow().getData());
                             },
-                            cellEdited: function (cell) {
-                                var row = cell.getRow();
-                                var d = row.getData();
-                                d.isUpdated = true;
-                                if (d.scJusu && (!d.cyJusu || d.cyJusu == 0)) {
-                                    var jusu = d.scJusu;
-                                    var danga = d.scDanga || d.totGDanga || 0;
-                                    var aek = Math.round(jusu * danga);
-                                    var jkm = (d.jkmPer && d.jkmPer > 0) ? Math.floor(aek * d.jkmPer / 100) : aek;
-                                    row.update({ cyJusu: jusu, cyDanga: danga, cyAek: aek, cyJkm: jkm });
-                                }
-                            }
-                        },
-                        {
-                            title: "", field: "p_dd_cy_ymd", width: 32, hozAlign: "center", headerSort: false, resizable: false,
-                            formatter: function (cell) {
-                                var isEditable = isT4aEditable(cell.getRow().getData());
-                                var disClass = isEditable ? "" : "disabled";
-                                var disStyle = isEditable ? "" : 'style="opacity: 0.35; cursor: not-allowed;"';
-                                return '<button type="button" class="btn-grid-addon btn-cal ' + disClass + '" ' + disStyle + ' title="' + (isEditable ? '날짜 선택' : '청약금 납입일 경과로 편집 불가') + '"><i class="fa-regular fa-calendar-days"></i></button>';
+                            _formatDate: function (raw) {
+                                return raw ? formatDotDate(raw) : '';
                             },
-                            cellClick: function (e, cell) {
-                                e.stopPropagation();
+                            _openCalendar: function (e, cell) {
                                 var row = cell.getRow();
                                 var data = row.getData();
                                 // 청약금 납입일이 현재 일자보다 큰 경우에만 click 활성화
@@ -1474,6 +1454,18 @@
                                             row.update({ cyYmd: selYmd, isUpdated: true });
                                         }
                                     });
+                                }
+                            },
+                            cellEdited: function (cell) {
+                                var row = cell.getRow();
+                                var d = row.getData();
+                                d.isUpdated = true;
+                                if (d.scJusu && (!d.cyJusu || d.cyJusu == 0)) {
+                                    var jusu = d.scJusu;
+                                    var danga = d.scDanga || d.totGDanga || 0;
+                                    var aek = Math.round(jusu * danga);
+                                    var jkm = (d.jkmPer && d.jkmPer > 0) ? Math.floor(aek * d.jkmPer / 100) : aek;
+                                    row.update({ cyJusu: jusu, cyDanga: danga, cyAek: aek, cyJkm: jkm });
                                 }
                             }
                         },
@@ -1546,33 +1538,22 @@
                             }
                         },
                         {
-                            title: "매도제한일", field: "lockEnd", width: 90, hozAlign: "center", headerCssClass: "col-hdr-red",
+                            title: "매도제한일", field: "lockEnd", width: 108, hozAlign: "center", headerCssClass: "col-hdr-red", cssClass: "cell-text-red",
                             editor: (window.aamsDateEditor || "input"),
                             editorParams: { separator: "." },
                             cellClick: (window.aamsCellEdit || null),
                             editable: function (cell) {
                                 return isT4aEditable(cell.getRow().getData());
                             },
-                            formatter: function (c) {
-                                var v = c.getValue();
-                                if (!v) return '';
-                                var formatted = formatDotDate(v);
-                                return '<span class="cell-text-red">' + formatted + '</span>';
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "날짜 선택",
+                            _isCalDisabled: function (cell) {
+                                return !isT4aEditable(cell.getRow().getData());
                             },
-                            cellEdited: function (cell) {
-                                cell.getRow().getData().isUpdated = true;
-                            }
-                        },
-                        {
-                            title: "", field: "p_dd_lock_end", width: 32, hozAlign: "center", headerSort: false, resizable: false,
-                            formatter: function (cell) {
-                                var isEditable = isT4aEditable(cell.getRow().getData());
-                                var disClass = isEditable ? "" : "disabled";
-                                var disStyle = isEditable ? "" : 'style="opacity: 0.35; cursor: not-allowed;"';
-                                return '<button type="button" class="btn-grid-addon btn-cal ' + disClass + '" ' + disStyle + ' title="' + (isEditable ? '날짜 선택' : '청약금 납입일 경과로 편집 불가') + '"><i class="fa-regular fa-calendar-days"></i></button>';
+                            _formatDate: function (raw) {
+                                return raw ? formatDotDate(raw) : '';
                             },
-                            cellClick: function (e, cell) {
-                                e.stopPropagation();
+                            _openCalendar: function (e, cell) {
                                 var row = cell.getRow();
                                 var data = row.getData();
                                 if (!isT4aEditable(data)) return;
@@ -1587,38 +1568,28 @@
                                         }
                                     });
                                 }
+                            },
+                            cellEdited: function (cell) {
+                                cell.getRow().getData().isUpdated = true;
                             }
                         },
                         {
-                            title: "청약금<br>납입일", field: "nabibYmd", width: 90, hozAlign: "center",
+                            title: "청약금<br>납입일", field: "nabibYmd", width: 108, hozAlign: "center",
                             editor: (window.aamsDateEditor || "input"),
                             editorParams: { separator: "." },
                             cellClick: (window.aamsCellEdit || null),
                             editable: function (cell) {
                                 return isT4aEditable(cell.getRow().getData());
                             },
-                            formatter: function (c) {
-                                var v = c.getValue();
-                                return v ? formatDotDate(v) : '';
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "날짜 선택",
+                            _isCalDisabled: function (cell) {
+                                return !isT4aEditable(cell.getRow().getData());
                             },
-                            cellEdited: function (cell) {
-                                var row = cell.getRow();
-                                var d = row.getData();
-                                d.isUpdated = true;
-                                updateT4bAddButtonState(d);
-                                row.reformat();
-                            }
-                        },
-                        {
-                            title: "", field: "p_dd_nabib_ymd", width: 32, hozAlign: "center", headerSort: false, resizable: false,
-                            formatter: function (cell) {
-                                var isEditable = isT4aEditable(cell.getRow().getData());
-                                var disClass = isEditable ? "" : "disabled";
-                                var disStyle = isEditable ? "" : 'style="opacity: 0.35; cursor: not-allowed;"';
-                                return '<button type="button" class="btn-grid-addon btn-cal ' + disClass + '" ' + disStyle + ' title="' + (isEditable ? '날짜 선택' : '청약금 납입일 경과로 편집 불가') + '"><i class="fa-regular fa-calendar-days"></i></button>';
+                            _formatDate: function (raw) {
+                                return raw ? formatDotDate(raw) : '';
                             },
-                            cellClick: function (e, cell) {
-                                e.stopPropagation();
+                            _openCalendar: function (e, cell) {
                                 var row = cell.getRow();
                                 var data = row.getData();
                                 if (!isT4aEditable(data)) return;
@@ -1635,6 +1606,13 @@
                                         }
                                     });
                                 }
+                            },
+                            cellEdited: function (cell) {
+                                var row = cell.getRow();
+                                var d = row.getData();
+                                d.isUpdated = true;
+                                updateT4bAddButtonState(d);
+                                row.reformat();
                             }
                         },
                         {

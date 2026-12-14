@@ -290,25 +290,15 @@
                         hozAlign: 'center',
                         editor: 'number'
                     }),
-                    editCol('gyuljeYmd', '결제일자', 105, {
+                    editCol('gyuljeYmd', '결제일자', 123, {
                         hozAlign: 'center',
                         editor: window.aamsDateEditor || 'input',
-                        formatter: cell => window.formatDateVal ? window.formatDateVal(cell.getValue()) : (cell.getValue() || '')
-                    }),
-                    {
-                        title: '',
-                        field: 'pDdGyuljeYmd',
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        resizable: false,
-                        hozAlign: 'center',
-                        formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="결제일자 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: function (event, cell) {
-                            event.stopPropagation();
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '결제일자 선택',
+                        _openCalendar: function (e, cell) {
                             openGridCalendar(cell);
                         }
-                    },
+                    }),
                     numCol('trAek', '비용액', 135, 2, true),
                     numCol('wonTrAek', '비용액(원화)', 135, 0, false),
                     numCol('balAek', '발생금액', 135, 2, true),

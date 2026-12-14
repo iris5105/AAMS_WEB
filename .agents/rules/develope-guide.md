@@ -86,7 +86,7 @@ mybatis.mapper-locations=classpath*:com/kfp/aams/**/*.xml
 - 단일 화면의 모바일 하단 여백은 5px로 제한한다. 두 pane이 모두 Tabulator이면 50:50으로 배치하고, 한쪽만 Tabulator이면 그리드 pane은 약 10행 높이(360px), 반대 pane은 내용 기반 높이를 사용한다.
 - Master 그리드와 입력 폼 DETAIL 조합은 모바일에서 DETAIL을 중앙 모달로 전환하고, 모달 내부에 새로고침·저장·닫기 액션을 제공한다. 데스크톱 Split은 그대로 유지한다.
 - `formatDateVal`, `aamsDateEditor`, `aamsCellEdit`를 날짜 표준으로 사용한다. API는 `yyyy-MM-dd`를 기준으로 한다.
-- `p_xx_` 검색 버튼과 `p_dd_` 달력 버튼은 별도 36px 컬럼으로 만들고, 기존 행 보호 조건과 버튼 disabled 상태를 함께 적용한다.
+- `p_xx_` 검색 버튼과 `p_dd_` 달력 버튼은 별도 컬럼으로 분리하지 않고, 해당 코드/날짜 컬럼 정의 내부에 `window.aamsCodeSearchFormatter`(`_openSearch`) 및 `window.aamsDatePickerFormatter`(`_openCalendar`, `_calTitle`, `_isCalDisabled`)를 직접 지정하여 셀 내부에 통합 배치한다(기존 행 보호 조건 및 disabled 상태 함께 적용).
 - DDDW는 `ue_dddw_retrieve`에서 관리한다. 단일 옵션은 `f_dddwctl(...)`, 복수 옵션은 `f_dddwctl.retrieveMultiple({...})`을 사용하고 결과는 `dddwOptionsMap`으로 정규화한다. 2열 옵션은 `get2ColItemFormatter`를 사용한다.
 - PB `ue_retrieve`는 웹에서 `pane.onSearch`/`pane.onRetrieve`와 화면 조회 함수의 진입점으로 매핑한다. `ue_dddw_retrieve`와 업무 데이터 조회를 무조건 한 함수로 합치지 말고, PB 이벤트 순서와 탭 범위를 보존한다.
 
@@ -97,7 +97,7 @@ mybatis.mapper-locations=classpath*:com/kfp/aams/**/*.xml
 - master 선택 시 `corpGr + ymd + fundCd + portNum`처럼 실제 키를 조합해 detail API를 호출한다. 필수 키가 없으면 이전 detail을 지우고 빈 목록을 표시한다.
 - 탭 화면의 공통 버튼은 활성 탭의 master/detail만 조작한다. 전체 탭을 일괄 삭제하거나 첫 번째 그리드를 자동 선택하지 않는다.
 - 화면별 예외는 템플릿에서 `pane.onRefresh`, `pane.onInput`, `pane.onCopy`, `pane.onDelete`, `pane.onSave`, `pane.onExcel`로 처리한다. 화면 하나의 예외를 위해 공통 `button.js`를 수정하지 않는다.
-- `detailNav` 버튼 조합은 PB detail의 `eb_new_false`, `eb_copy_false`, `eb_delete_false`, 권한 문자열을 그대로 반영한다. 버튼이 있다고 저장 API가 생기는 것은 아니다.
+- `detailNav` (`fragments/grid/detail_nav`)의 `buttons` 값은 파워빌더 `.srw`/`.sru` 소스의 `islist4subbtnauth` 10자리 권한 문자열(미지정 시 `fw_u_dwo` 기본값 `'0011111001'`)과 `eb_new_false`(4번째 자리→`'0'`), `eb_copy_false`(5번째 자리→`'0'`), `eb_delete_false`(6번째 자리→`'0'`) 반영 결과를 그대로 사용한다. `'1111111111'`, `'all'`, 임의 키워드 문자열 지정을 금지하며, 버튼이 있다고 저장 API가 생기는 것은 아니다.
 
 ### 0.8 저장·삭제·프로시저
 

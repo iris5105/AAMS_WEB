@@ -57,36 +57,6 @@
             background: #f8fafc;
             border-top: 1px solid #e2e8f0;
         }
-        .ja990b-container .ja990b-code-cell {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 4px;
-            width: 100%;
-        }
-        .ja990b-container .ja990b-code-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .ja990b-container .ja990b-code-btn {
-            border: 1px solid #000000;
-            border-radius: 3px;
-            background: #ffffff;
-            color: #334155;
-            cursor: pointer;
-            padding: 2px 3px;
-            font-size: 11px;
-            line-height: 1;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .ja990b-container .ja990b-code-btn:hover {
-            color: #1d4ed8;
-            background-color: #eff6ff;
-        }
     </style>
 
     <!-- Row 1: Top Action Toolbar -->
@@ -127,7 +97,7 @@
         <div class="pane-bottom detail-section">
             <div class="pane-header" style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
                 <span><i class="fa-solid fa-percent"></i> <span id="ja990b-detail-title">수수료 구간</span></span>
-                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990b-detail-grid', fileName='매매처_수수료구간', buttons='1111111111')}"></div>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990b-detail-grid', fileName='매매처_수수료구간', buttons='0011111001')}"></div>
             </div>
             <div class="pane-body">
                 <div id="ja990b-detail-grid" class="tabulator-aams-grid" style="height: 100%;"></div>
@@ -280,32 +250,6 @@
                 });
             }
 
-            function makeCodeSearchFormatter(columnNm, codeField, nameField, title) {
-                return function (cell) {
-                    const val = cell.getValue() ?? '';
-                    const wrap = document.createElement('div');
-                    wrap.className = 'ja990b-code-cell';
-
-                    const span = document.createElement('span');
-                    span.className = 'ja990b-code-text';
-                    span.textContent = val;
-
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'ja990b-code-btn';
-                    btn.title = title;
-                    btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>';
-                    btn.addEventListener('click', (e) => {
-                        e.stopPropagation();
-                        openCodeSearchForCell(cell, columnNm, codeField, nameField, title);
-                    });
-
-                    wrap.appendChild(span);
-                    wrap.appendChild(btn);
-                    return wrap;
-                };
-            }
-
             function buildGrids() {
                 masterGrid = new Tabulator(q('#ja990b-master-grid'), {
                     layout: 'fitDataFill',
@@ -349,7 +293,9 @@
                             headerHozAlign: 'center',
                             editor: 'input',
                             editorParams: { elementAttributes: { maxlength: '5', style: 'text-transform:uppercase;' } },
-                            formatter: makeCodeSearchFormatter('ksd_cd', 'ksdCd', 'xxKsdCd', '매매처 검색'),
+                            formatter: window.aamsCodeSearchFormatter,
+                            _searchTitle: '매매처 검색',
+                            _openSearch: (e, cell) => openCodeSearchForCell(cell, 'ksd_cd', 'ksdCd', 'xxKsdCd', '매매처 검색'),
                             cellClick: window.aamsCellEdit,
                             editable: true,
                             cellEdited: cell => {
@@ -382,7 +328,9 @@
                             headerHozAlign: 'center',
                             editor: 'input',
                             editorParams: { elementAttributes: { maxlength: '3', style: 'text-transform:uppercase;' } },
-                            formatter: makeCodeSearchFormatter('bank_cd', 'bankCd', 'xxBankCd', '예탁은행 검색'),
+                            formatter: window.aamsCodeSearchFormatter,
+                            _searchTitle: '예탁은행 검색',
+                            _openSearch: (e, cell) => openCodeSearchForCell(cell, 'bank_cd', 'bankCd', 'xxBankCd', '예탁은행 검색'),
                             cellClick: window.aamsCellEdit,
                             editable: true,
                             cellEdited: cell => {
@@ -401,7 +349,9 @@
                             headerHozAlign: 'center',
                             editor: 'input',
                             editorParams: { elementAttributes: { maxlength: '5', style: 'text-transform:uppercase;' } },
-                            formatter: makeCodeSearchFormatter('comp_cd', 'compCd', 'xxCompCd', '발행기관 검색'),
+                            formatter: window.aamsCodeSearchFormatter,
+                            _searchTitle: '발행기관 검색',
+                            _openSearch: (e, cell) => openCodeSearchForCell(cell, 'comp_cd', 'compCd', 'xxCompCd', '발행기관 검색'),
                             cellClick: window.aamsCellEdit,
                             editable: true,
                             cellEdited: cell => {
@@ -420,7 +370,9 @@
                             headerHozAlign: 'center',
                             editor: 'input',
                             editorParams: { elementAttributes: { maxlength: '7', style: 'text-transform:uppercase;' } },
-                            formatter: makeCodeSearchFormatter('fss_tr_co_cd', 'fssTrCoCd', 'xxFssTrCoCd', '금감원 매매처 검색'),
+                            formatter: window.aamsCodeSearchFormatter,
+                            _searchTitle: '금감원 매매처 검색',
+                            _openSearch: (e, cell) => openCodeSearchForCell(cell, 'fss_tr_co_cd', 'fssTrCoCd', 'xxFssTrCoCd', '금감원 매매처 검색'),
                             cellClick: window.aamsCellEdit,
                             editable: true,
                             cellEdited: cell => {

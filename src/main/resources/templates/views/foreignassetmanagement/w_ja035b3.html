@@ -520,24 +520,13 @@
                     numberCol('gyuljeAek', '외화결제금액', 135, 2),
                     numberCol('transRt', '거래환율', 100, 2),
                     numberCol('wonGyuljeAek', '원화결제액', 135, 0, false),
-                    editCol('gyuljeYmd', '결제일자', 115, {
+                    editCol('gyuljeYmd', '결제일자', 133, {
                         editor: window.aamsDateEditor,
                         hozAlign: 'center',
-                        formatter: cell => window.formatDateVal ? window.formatDateVal(cell.getValue()) : (cell.getValue() || '')
-                    }),
-                    {
-                        title: '',
-                        field: 'p_dd_gyulje_ymd',
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        resizable: false,
-                        hozAlign: 'center',
-                        formatter: cell => isSummary(cell.getRow())
-                            ? ''
-                            : '<button type="button" class="btn-grid-addon btn-cal" title="결제일자 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: function (event, cell) {
-                            event.stopPropagation();
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '결제일자 선택',
+                        _isCalDisabled: cell => !canManage() || isSummary(cell.getRow()),
+                        _openCalendar: function (event, cell) {
                             const row = cell.getRow();
                             if (!canManage() || isSummary(row) || !window.AamsCalendar) return;
                             AamsCalendar.openDatePicker({
@@ -547,7 +536,7 @@
                                 onSelect: value => markRowUpdated(row, { gyuljeYmd: value })
                             });
                         }
-                    },
+                    }),
                     dropdownCol('currency', '통화', 85, 'currency'),
                     dropdownCol('gyuljeJmCd', '결제종목', 130, 'gyulje_jm_cd'),
                     numberCol('unitAek', '거래단위', 95, 2, false),

@@ -244,20 +244,13 @@
                         hozAlign: 'right', formatter: cell => money(cell.getValue())
                     },
                     {
-                        title: '결제일자', field: 'gyuljeYmd', width: 115,
+                        title: '결제일자', field: 'gyuljeYmd', width: 133,
                         hozAlign: 'center', editor: window.aamsDateEditor,
                         editable, cellClick: aamsCellEdit,
-                        formatter: cell => window.formatDateVal(cell.getValue())
-                    },
-                    {
-                        title: '', field: 'p_dd_gyulje_ymd', width: 36,
-                        minWidth: 36, maxWidth: 36, headerSort: false,
-                        resizable: false, hozAlign: 'center',
-                        formatter: () =>
-                            '<button type="button" class="btn-grid-addon btn-cal" title="결제일자 선택">' +
-                            '<i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: (event, cell) => {
-                            event.stopPropagation();
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '결제일자 선택',
+                        _isCalDisabled: () => !canManage(),
+                        _openCalendar: (event, cell) => {
                             if (!canManage() || !window.AamsCalendar) return;
                             const row = cell.getRow();
                             AamsCalendar.openDatePicker({

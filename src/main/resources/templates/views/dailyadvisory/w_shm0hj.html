@@ -392,34 +392,17 @@
                             cellEdited: handleMasterCellEdited
                         },
                         // tab=30 (mask:yyyy.mm.dd)
-                        { 
-                            title: "발행일", 
-                            field: "balhYmd", 
-                            hozAlign: "center", 
-                            width: 95, 
-                            formatter: cell => formatDateVal(cell.getValue()),
-                            editor: aamsDateEditor,
-                            cellClick: aamsCellEdit,
-                            editable: isMasterRowEditable,
-                            cellEdited: handleMasterCellEdited
-                        },
-                        // p_dd_balh_ymd (Grid Internal Rule 3, 4: Empty column with calendar popup button)
                         {
-                            title: "",
-                            field: "_btn_balhYmd",
-                            width: 36,
-                            minWidth: 36,
-                            maxWidth: 36,
+                            title: "발행일",
+                            field: "balhYmd",
                             hozAlign: "center",
-                            headerSort: false,
-                            resizable: false,
-                            formatter: function(cell) {
-                                const isNew = cell.getRow().getData().isNew;
-                                const disClass = isNew ? "" : "disabled";
-                                return `<button type="button" class="btn-grid-addon btn-cal ${disClass}" title="발행일 선택"><i class="fa-regular fa-calendar-days"></i></button>`;
+                            width: 113,
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "발행일 선택",
+                            _isCalDisabled: function(cell) {
+                                return !cell.getRow().getData().isNew;
                             },
-                            cellClick: function(e, cell) {
-                                e.stopPropagation();
+                            _openCalendar: function(e, cell) {
                                 const row = cell.getRow();
                                 const data = row.getData();
                                 if (!data.isNew && !data._isNew) {
@@ -438,38 +421,26 @@
                                         }
                                     });
                                 }
-                            }
-                        },
-                        // tab=50 (mask:yyyy.mm.dd)
-                        { 
-                            title: "매입일", 
-                            headerCssClass: "col-hdr-blue",
-                            field: "meibYmd", 
-                            hozAlign: "center", 
-                            width: 95,
-                            formatter: cell => `<span class="cell-text-blue">${formatDateVal(cell.getValue())}</span>`,
+                            },
                             editor: aamsDateEditor,
                             cellClick: aamsCellEdit,
                             editable: isMasterRowEditable,
                             cellEdited: handleMasterCellEdited
                         },
-                        // p_dd_meib_ymd (Grid Internal Rule 3, 4: Empty column with calendar popup button)
+                        // tab=50 (mask:yyyy.mm.dd)
                         {
-                            title: "",
-                            field: "_btn_meibYmd",
-                            width: 36,
-                            minWidth: 36,
-                            maxWidth: 36,
+                            title: "매입일",
+                            headerCssClass: "col-hdr-blue",
+                            cssClass: "cell-text-blue",
+                            field: "meibYmd",
                             hozAlign: "center",
-                            headerSort: false,
-                            resizable: false,
-                            formatter: function(cell) {
-                                const isNew = cell.getRow().getData().isNew;
-                                const disClass = isNew ? "" : "disabled";
-                                return `<button type="button" class="btn-grid-addon btn-cal ${disClass}" title="매입일 선택"><i class="fa-regular fa-calendar-days"></i></button>`;
+                            width: 113,
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "매입일 선택",
+                            _isCalDisabled: function(cell) {
+                                return !cell.getRow().getData().isNew;
                             },
-                            cellClick: function(e, cell) {
-                                e.stopPropagation();
+                            _openCalendar: function(e, cell) {
                                 const row = cell.getRow();
                                 const data = row.getData();
                                 if (!data.isNew && !data._isNew) {
@@ -488,7 +459,11 @@
                                         }
                                     });
                                 }
-                            }
+                            },
+                            editor: aamsDateEditor,
+                            cellClick: aamsCellEdit,
+                            editable: isMasterRowEditable,
+                            cellEdited: handleMasterCellEdited
                         },
                         // tab=90 (mask:yyyy.mm.dd)
                         { 

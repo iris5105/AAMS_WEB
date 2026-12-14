@@ -220,22 +220,13 @@
                 {
                     title: '발행일자',
                     field: 'balhYmd',
-                    width: 110,
+                    width: 128,
                     hozAlign: 'center',
                     headerHozAlign: 'center',
-                    editor: 'input'
-                },
-                {
-                    title: '',
-                    field: 'pDdBalhYmd',
-                    width: 34,
-                    hozAlign: 'center',
-                    headerSort: false,
-                    formatter: function () {
-                        return '<button type="button" class="btn-grid-addon btn-calendar" title="발행일자 선택"><i class="fa-regular fa-calendar-days"></i></button>';
-                    },
-                    cellClick: function (e, cell) {
-                        e.stopPropagation();
+                    editor: 'input',
+                    formatter: window.aamsDatePickerFormatter,
+                    _calTitle: '발행일자 선택',
+                    _openCalendar: function (e, cell) {
                         const row = cell.getRow();
                         const d = row.getData() || {};
                         if (window.AamsCalendar && typeof window.AamsCalendar.openGridCell === 'function') {
@@ -308,22 +299,13 @@
                 {
                     title: '상환일자',
                     field: 'sanghwYmd',
-                    width: 110,
+                    width: 128,
                     hozAlign: 'center',
                     headerHozAlign: 'center',
-                    editor: 'input'
-                },
-                {
-                    title: '',
-                    field: 'pDdSanghwYmd',
-                    width: 34,
-                    hozAlign: 'center',
-                    headerSort: false,
-                    formatter: function () {
-                        return '<button type="button" class="btn-grid-addon btn-calendar" title="상환일자 선택"><i class="fa-regular fa-calendar-days"></i></button>';
-                    },
-                    cellClick: function (e, cell) {
-                        e.stopPropagation();
+                    editor: 'input',
+                    formatter: window.aamsDatePickerFormatter,
+                    _calTitle: '상환일자 선택',
+                    _openCalendar: function (e, cell) {
                         const row = cell.getRow();
                         const d = row.getData() || {};
                         if (window.AamsCalendar && typeof window.AamsCalendar.openGridCell === 'function') {

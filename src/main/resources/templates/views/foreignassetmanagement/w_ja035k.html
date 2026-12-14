@@ -411,27 +411,15 @@
                     {
                         title: '결제일자',
                         field: 'gyuljeYmd',
-                        width: 115,
+                        width: 133,
                         hozAlign: 'center',
                         editor: window.aamsDateEditor,
                         editable,
                         cellClick: window.aamsCellEdit,
-                        formatter: cell => window.formatDateVal(cell.getValue())
-                    },
-                    {
-                        title: '',
-                        field: 'p_dd_gyulje_ymd',
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        headerSort: false,
-                        resizable: false,
-                        hozAlign: 'center',
-                        formatter: cell => isSummary(cell.getRow())
-                            ? ''
-                            : '<button type="button" class="btn-grid-addon btn-cal" title="결제일자 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: (event, cell) => {
-                            event.stopPropagation();
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '결제일자 선택',
+                        _isCalDisabled: cell => !canManage() || isSummary(cell.getRow()),
+                        _openCalendar: (event, cell) => {
                             const row = cell.getRow();
                             if (!canManage() || isSummary(row) || !window.AamsCalendar) return;
                             AamsCalendar.openDatePicker({

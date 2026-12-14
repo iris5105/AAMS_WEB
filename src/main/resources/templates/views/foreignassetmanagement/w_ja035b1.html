@@ -201,20 +201,27 @@
                             /^[JF]/.test(trCd()) && cell.getRow().getData().sjGb !== 'Z'
                     }),
                     numberColumn('mkSuikPer', '매매 수익률(%)', 2),
-                    edit('gyuljeYmd', '결제일자', 125, { editor: window.aamsDateEditor,
-                        hozAlign: 'center', formatter: cell => window.formatDateVal(cell.getValue()),
+                    edit('gyuljeYmd', '결제일자', 143, { editor: window.aamsDateEditor,
+                        hozAlign: 'center',
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '결제일자 선택',
+                        _isCalDisabled: cell => cell.getRow().getData().isSummaryRow || ['J10', 'K10'].includes(trCd()),
+                        _openCalendar: (event, cell) => {
+                            if (cell.getRow().getData().isSummaryRow || ['J10', 'K10'].includes(trCd())) return;
+                            if (!window.AamsCalendar) return;
+                            AamsCalendar.openDatePicker({
+                                anchorEl: cell.getElement(),
+                                initialYmd: cell.getRow().getData().gyuljeYmd || '',
+                                format: 'dash',
+                                onSelect: value => cell.getRow().update({
+                                    gyuljeYmd: value,
+                                    isUpdated: !cell.getRow().getData().isNew,
+                                    rowStatus: cell.getRow().getData().isNew ? 'C' : 'U'
+                                })
+                            });
+                        },
                         editable: cell => !cell.getRow().getData().isSummaryRow &&
                             !['J10', 'K10'].includes(trCd()) }),
-                    {title:'',field:'p_dd_gyulje_ymd',width:36,minWidth:36,maxWidth:36,headerSort:false,resizable:false,hozAlign:'center',
-                        formatter: cell => cell.getRow().getData().isSummaryRow ? '' :
-                            '<button type="button" class="btn-grid-addon btn-cal" title="결제일자 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick:(event,cell)=>{
-                            event.stopPropagation();
-                            if(cell.getRow().getData().isSummaryRow || ['J10','K10'].includes(trCd())) return;
-                            if(!window.AamsCalendar) return;
-                            AamsCalendar.openDatePicker({anchorEl:cell.getElement(),initialYmd:cell.getRow().getData().gyuljeYmd||'',format:'dash',
-                                onSelect:value=>cell.getRow().update({gyuljeYmd:value,isUpdated:!cell.getRow().getData().isNew,rowStatus:cell.getRow().getData().isNew?'C':'U'})});
-                        }},
                     numberColumn('todayIja', '상환이자금액(*이자차이액)', 2),
                     dropdown('currency', '통화', 90, 'currency'),
                     numberColumn('wonGyuljeAek', '원화결제액', 0, false),

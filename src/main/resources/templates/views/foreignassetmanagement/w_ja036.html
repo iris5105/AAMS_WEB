@@ -953,18 +953,16 @@
                     columns: [
                         { title: 'No.', formatter: 'rownum', width: 46, hozAlign: 'center', headerSort: false },
                         { title: '전이자일', field: 'bfIjaYmd', width: 98, hozAlign: 'center', editor: 'input' },
-                        { title: '후이자일', field: 'afIjaYmd', width: 98, hozAlign: 'center', editor: 'input' },
                         {
-                            title: '',
-                            field: 'pDdAfIjaYmd',
-                            width: 30,
+                            title: '후이자일',
+                            field: 'afIjaYmd',
+                            width: 116,
                             hozAlign: 'center',
-                            headerSort: false,
-                            formatter: function () {
-                                return '<button type="button" class="btn-grid-addon btn-calendar" title="후이자일 선택"><i class="fa-regular fa-calendar"></i></button>';
-                            },
-                            cellClick: function (e, cell) {
-                                e.stopPropagation();
+                            editor: 'input',
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: '후이자일 선택',
+                            _formatDate: function (raw) { return raw != null ? String(raw) : ''; },
+                            _openCalendar: function (e, cell) {
                                 const row = cell.getRow();
                                 const d = row.getData() || {};
                                 if (window.AamsCalendar && typeof window.AamsCalendar.openGridCell === 'function') {

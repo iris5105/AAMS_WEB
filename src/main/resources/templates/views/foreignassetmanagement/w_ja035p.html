@@ -313,25 +313,15 @@
                         cellClick: (e, cell) => { e.stopPropagation(); openFundSearch(cell); }
                     },
                     { title: '계좌명', field: 'xxFundCd', width: 190, hozAlign: 'left' },
-                    editCol('trYmd', '매매일자', 105, cudMaster, onMasterCellEdited, {
+                    editCol('trYmd', '매매일자', 123, cudMaster, onMasterCellEdited, {
                         hozAlign: 'center',
                         editor: window.aamsDateEditor || 'input',
-                        formatter: cell => window.formatDateVal ? window.formatDateVal(cell.getValue()) : (cell.getValue() || '')
-                    }),
-                    {
-                        title: '',
-                        field: 'pDdTrYmd',
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        resizable: false,
-                        hozAlign: 'center',
-                        formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="매매일자 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: (e, cell) => {
-                            e.stopPropagation();
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '매매일자 선택',
+                        _openCalendar: (e, cell) => {
                             openGridCalendar(cell, 'trYmd', cudMaster, (row, picked) => syncMasterKeyToDetail('trYmd', picked));
                         }
-                    },
+                    }),
                     editCol('trSeq', '거래순번', 75, cudMaster, onMasterCellEdited, { hozAlign: 'center', editor: 'number' }),
                     editCol('trCd', '거래코드', 145, cudMaster, onMasterCellEdited, {
                         hozAlign: 'left',
@@ -381,54 +371,27 @@
                     numCol('wonAek', '원화유보금액', 140, 0, true, cudMaster, onMasterCellEdited),
                     numCol('wonJanAek', '원화유보잔액', 140, 0, true, cudMaster, onMasterCellEdited),
                     numCol('wonSanghwAek', '원화상환잔액', 130, 0, false, cudMaster, onMasterCellEdited),
-                    editCol('sanghwYmd', '상환완료일', 105, cudMaster, onMasterCellEdited, {
+                    editCol('sanghwYmd', '상환완료일', 123, cudMaster, onMasterCellEdited, {
                         hozAlign: 'center',
                         editor: window.aamsDateEditor || 'input',
-                        formatter: cell => window.formatDateVal ? window.formatDateVal(cell.getValue()) : (cell.getValue() || '')
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '상환완료일 선택',
+                        _openCalendar: (e, cell) => { openGridCalendar(cell, 'sanghwYmd', cudMaster); }
                     }),
-                    {
-                        title: '',
-                        field: 'pDdSanghwYmd',
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        resizable: false,
-                        hozAlign: 'center',
-                        formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="상환완료일 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: (e, cell) => { e.stopPropagation(); openGridCalendar(cell, 'sanghwYmd', cudMaster); }
-                    },
-                    editCol('bfYmd', '미상환대상구간 후시작일', 130, cudMaster, onMasterCellEdited, {
+                    editCol('bfYmd', '미상환대상구간 후시작일', 148, cudMaster, onMasterCellEdited, {
                         hozAlign: 'center',
                         editor: window.aamsDateEditor || 'input',
-                        formatter: cell => window.formatDateVal ? window.formatDateVal(cell.getValue()) : (cell.getValue() || '')
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '후시작일 선택',
+                        _openCalendar: (e, cell) => { openGridCalendar(cell, 'bfYmd', cudMaster); }
                     }),
-                    {
-                        title: '',
-                        field: 'pDdBfYmd',
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        resizable: false,
-                        hozAlign: 'center',
-                        formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="후시작일 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: (e, cell) => { e.stopPropagation(); openGridCalendar(cell, 'bfYmd', cudMaster); }
-                    },
-                    editCol('afYmd', '미상환대상구간 전시작일', 130, cudMaster, onMasterCellEdited, {
+                    editCol('afYmd', '미상환대상구간 전시작일', 148, cudMaster, onMasterCellEdited, {
                         hozAlign: 'center',
                         editor: window.aamsDateEditor || 'input',
-                        formatter: cell => window.formatDateVal ? window.formatDateVal(cell.getValue()) : (cell.getValue() || '')
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '전시작일 선택',
+                        _openCalendar: (e, cell) => { openGridCalendar(cell, 'afYmd', cudMaster); }
                     }),
-                    {
-                        title: '',
-                        field: 'pDdAfYmd',
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        resizable: false,
-                        hozAlign: 'center',
-                        formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="전시작일 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: (e, cell) => { e.stopPropagation(); openGridCalendar(cell, 'afYmd', cudMaster); }
-                    },
                     editCol('bigo', '발생사유내역', 200, cudMaster, onMasterCellEdited, { hozAlign: 'left' })
                 ]
             });
@@ -468,22 +431,13 @@
                         hozAlign: 'center',
                         formatter: cell => cell.getRow().getPosition(true)
                     },
-                    editCol('sanghwYmd', '상환일자', 110, cudDetail, onDetailCellEdited, {
+                    editCol('sanghwYmd', '상환일자', 128, cudDetail, onDetailCellEdited, {
                         hozAlign: 'center',
                         editor: window.aamsDateEditor || 'input',
-                        formatter: cell => window.formatDateVal ? window.formatDateVal(cell.getValue()) : (cell.getValue() || '')
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '상환일자 선택',
+                        _openCalendar: (e, cell) => { openGridCalendar(cell, 'sanghwYmd', cudDetail); }
                     }),
-                    {
-                        title: '',
-                        field: 'pDdDetailSanghwYmd',
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        resizable: false,
-                        hozAlign: 'center',
-                        formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="상환일자 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: (e, cell) => { e.stopPropagation(); openGridCalendar(cell, 'sanghwYmd', cudDetail); }
-                    },
                     numCol('sanghwAek', '외화상환금액', 135, 0, true, cudDetail, onDetailCellEdited),
                     numCol('wonSanghwAek', '원화상환금액', 145, 0, true, cudDetail, onDetailCellEdited),
                     numCol('wonHwanCha', '환차손익(원화)', 135, 0, true, cudDetail, onDetailCellEdited),

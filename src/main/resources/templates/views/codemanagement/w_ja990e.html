@@ -46,60 +46,6 @@
             flex: 1 1 0%;
             min-height: 0;
         }
-        .ja990e-container .ja990e-code-cell {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 4px;
-            width: 100%;
-        }
-        .ja990e-container .ja990e-code-text {
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
-        }
-        .ja990e-container .ja990e-code-btn {
-            border: 1px solid #000000;
-            border-radius: 3px;
-            background: #ffffff;
-            color: #334155;
-            cursor: pointer;
-            padding: 2px 3px;
-            font-size: 11px;
-            line-height: 1;
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            flex-shrink: 0;
-        }
-        .ja990e-container .ja990e-code-btn:hover {
-            color: #1d4ed8;
-            background-color: #eff6ff;
-        }
-        .ja990e-container .ja990e-yonsan-group {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            gap: 10px;
-        }
-        .ja990e-container .ja990e-yonsan-radio {
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-            margin: 0;
-            font-size: 12px;
-            font-weight: 600;
-            color: #334155;
-            cursor: pointer;
-            user-select: none;
-        }
-        .ja990e-container .ja990e-yonsan-radio input[type="radio"] {
-            margin: 0;
-            width: 13px;
-            height: 13px;
-            cursor: pointer;
-            accent-color: #2563eb;
-        }
     </style>
 
     <!-- Row 1: Top Action Toolbar -->
@@ -132,7 +78,7 @@
             <div class="pane-right detail-section">
                 <div class="pane-header" style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
                     <span><i class="fa-solid fa-sitemap"></i> <span id="ja990e-t1-detail-title">합계계정 세부항목</span></span>
-                    <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990e-t1-detail-grid', fileName='계정관리_합계계정', buttons='1111111111')}"></div>
+                    <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990e-t1-detail-grid', fileName='계정관리_합계계정', buttons='0011111001')}"></div>
                 </div>
                 <div class="pane-body">
                     <div id="ja990e-t1-detail-grid" class="tabulator-aams-grid" style="height: 100%;"></div>
@@ -156,7 +102,7 @@
             <div class="pane-right detail-section">
                 <div class="pane-header" style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
                     <span><i class="fa-solid fa-list-ol"></i> <span id="ja990e-t2-detail-title">보고서별 계정과목</span></span>
-                    <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990e-t2-detail-grid', fileName='보고서별_계정과목', buttons='1111111111')}"></div>
+                    <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990e-t2-detail-grid', fileName='보고서별_계정과목', buttons='0011111001')}"></div>
                 </div>
                 <div class="pane-body">
                     <div id="ja990e-t2-detail-grid" class="tabulator-aams-grid" style="height: 100%;"></div>
@@ -238,15 +184,6 @@
 
             const tabLoaded = { T1: false, T2: false, T3: false };
 
-            function buildLabelMap(items) {
-                const map = {};
-                (items || []).forEach(item => {
-                    const v = item.value != null ? String(item.value) : '';
-                    map[v] = item.label != null ? String(item.label) : v;
-                });
-                return map;
-            }
-
             async function loadDddwOptions() {
                 const corpGr = getCorpGr();
                 if (!corpGr || typeof window.f_dddwctl !== 'function') return;
@@ -264,100 +201,13 @@
                     dddwMap.inpGb = (inp || []).map(x => ({ value: x.code, label: x.name || x.code }));
                     dddwMap.gwamokGg = (gg || []).map(x => ({ value: x.code, label: x.name || x.code }));
 
-                    dddwLabelMap.gwamokGb = buildLabelMap(dddwMap.gwamokGb);
-                    dddwLabelMap.taxGb = buildLabelMap(dddwMap.taxGb);
-                    dddwLabelMap.inpGb = buildLabelMap(dddwMap.inpGb);
-                    dddwLabelMap.gwamokGg = buildLabelMap(dddwMap.gwamokGg);
+                    dddwLabelMap.gwamokGb = window.aamsBuildLabelMap(dddwMap.gwamokGb);
+                    dddwLabelMap.taxGb = window.aamsBuildLabelMap(dddwMap.taxGb);
+                    dddwLabelMap.inpGb = window.aamsBuildLabelMap(dddwMap.inpGb);
+                    dddwLabelMap.gwamokGg = window.aamsBuildLabelMap(dddwMap.gwamokGg);
                 } catch (e) {
                     console.error('W_JA990E DDDW load failed:', e);
                 }
-            }
-
-            function get1ColFormatter(title) {
-                if (typeof window.f_dddwctl === 'function' && typeof window.f_dddwctl.get1ColItemFormatter === 'function') {
-                    return window.f_dddwctl.get1ColItemFormatter(title);
-                }
-                return undefined;
-            }
-
-            function get2ColFormatter(codeTitle, nameTitle) {
-                if (typeof window.f_dddwctl === 'function' && typeof window.f_dddwctl.get2ColItemFormatter === 'function') {
-                    return window.f_dddwctl.get2ColItemFormatter(codeTitle, nameTitle);
-                }
-                return undefined;
-            }
-
-            function codeSearchFormatter(cell) {
-                const val = cell.getValue() ?? '';
-                const wrap = document.createElement('div');
-                wrap.className = 'ja990e-code-cell';
-
-                const span = document.createElement('span');
-                span.className = 'ja990e-code-text';
-                span.textContent = val;
-
-                const btn = document.createElement('button');
-                btn.type = 'button';
-                btn.className = 'ja990e-code-btn';
-                btn.title = '코드 검색';
-                btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>';
-                btn.addEventListener('click', (e) => {
-                    e.stopPropagation();
-                    const colDef = cell.getColumn().getDefinition();
-                    if (typeof colDef._openSearch === 'function') {
-                        colDef._openSearch(cell);
-                    }
-                });
-
-                wrap.appendChild(span);
-                wrap.appendChild(btn);
-                return wrap;
-            }
-
-            let yonsanRadioSeq = 0;
-
-            function yonsanRoundFormatter(cell) {
-                const current = Number(cell.getValue());
-                const radioName = `ja990e_yonsan_${++yonsanRadioSeq}`;
-                const wrap = document.createElement('div');
-                wrap.className = 'ja990e-yonsan-group';
-
-                const options = [
-                    { val: 1, text: '+' },
-                    { val: -1, text: '-' }
-                ];
-
-                options.forEach(opt => {
-                    const label = document.createElement('label');
-                    label.className = 'ja990e-yonsan-radio';
-                    label.addEventListener('click', (e) => e.stopPropagation());
-
-                    const radio = document.createElement('input');
-                    radio.type = 'radio';
-                    radio.name = radioName;
-                    radio.value = String(opt.val);
-                    radio.checked = (current === opt.val);
-                    radio.addEventListener('change', (e) => {
-                        e.stopPropagation();
-                        const row = cell.getRow();
-                        const d = row.getData();
-                        if (Number(d.yonsan) === opt.val) return;
-                        row.update({
-                            yonsan: opt.val,
-                            isUpdated: !d.isNew,
-                            rowStatus: d.isNew ? 'C' : 'U'
-                        });
-                    });
-
-                    const span = document.createElement('span');
-                    span.textContent = opt.text;
-
-                    label.appendChild(radio);
-                    label.appendChild(span);
-                    wrap.appendChild(label);
-                });
-
-                return wrap;
             }
 
             function markRowUpdated(row) {
@@ -407,6 +257,35 @@
                 });
             }
 
+            function openT3GrCdSearch(cell) {
+                const corpGr = getCorpGr();
+                if (!corpGr) {
+                    showToast('회사그룹 정보를 확인할 수 없습니다.', 'warning');
+                    return;
+                }
+                if (typeof window.DynamicCodeSearch === 'undefined' || typeof window.DynamicCodeSearch.openModal !== 'function') {
+                    showToast('코드 검색 기능을 사용할 수 없습니다.', 'warning');
+                    return;
+                }
+
+                const row = cell.getRow();
+                const currentVal = cell.getValue() || '';
+                window.DynamicCodeSearch.openModal({
+                    columnNm: 'gr_cd',
+                    seq: 1,
+                    corpGr: corpGr,
+                    initialKeyword: currentVal,
+                    onSelect: (code, name) => {
+                        row.update({
+                            grCd: code || '',
+                            xxGrCd: name || '',
+                            isUpdated: !row.getData().isNew,
+                            rowStatus: row.getData().isNew ? 'C' : 'U'
+                        });
+                    }
+                });
+            }
+
             function openT2DetailGwamokSearch(cell) {
                 const corpGr = getCorpGr();
                 if (!corpGr) {
@@ -429,6 +308,35 @@
                         row.update({
                             gwamok: code || '',
                             xxGwamok: name || '',
+                            isUpdated: !row.getData().isNew,
+                            rowStatus: row.getData().isNew ? 'C' : 'U'
+                        });
+                    }
+                });
+            }
+
+            function openT3GrCdSearch(cell) {
+                const corpGr = getCorpGr();
+                if (!corpGr) {
+                    showToast('회사그룹 정보를 확인할 수 없습니다.', 'warning');
+                    return;
+                }
+                if (typeof window.DynamicCodeSearch === 'undefined' || typeof window.DynamicCodeSearch.openModal !== 'function') {
+                    showToast('코드 검색 기능을 사용할 수 없습니다.', 'warning');
+                    return;
+                }
+
+                const row = cell.getRow();
+                const currentVal = cell.getValue() || '';
+                window.DynamicCodeSearch.openModal({
+                    columnNm: 'gr_cd',
+                    seq: 1,
+                    corpGr: corpGr,
+                    initialKeyword: currentVal,
+                    onSelect: (code, name) => {
+                        row.update({
+                            grCd: code || '',
+                            xxGrCd: name || '',
                             isUpdated: !row.getData().isNew,
                             rowStatus: row.getData().isNew ? 'C' : 'U'
                         });
@@ -474,7 +382,7 @@
                                 values: dddwMap.gwamokGb,
                                 autocomplete: true,
                                 listOnEmpty: true,
-                                itemFormatter: get2ColFormatter('코드', '계정구분')
+                                itemFormatter: window.aamsDddw2ColFormatter('코드', '계정구분')
                             }),
                             formatter: (cell) => {
                                 const v = cell.getValue();
@@ -489,7 +397,7 @@
                                 values: dddwMap.taxGb,
                                 autocomplete: true,
                                 listOnEmpty: true,
-                                itemFormatter: get2ColFormatter('코드', '과세구분')
+                                itemFormatter: window.aamsDddw2ColFormatter('코드', '과세구분')
                             }),
                             formatter: (cell) => {
                                 const v = cell.getValue();
@@ -504,7 +412,7 @@
                                 values: dddwMap.inpGb,
                                 autocomplete: true,
                                 listOnEmpty: true,
-                                itemFormatter: get2ColFormatter('코드', '입력구분')
+                                itemFormatter: window.aamsDddw2ColFormatter('코드', '입력구분')
                             }),
                             formatter: (cell) => {
                                 const v = cell.getValue();
@@ -521,7 +429,7 @@
                                 values: dddwMap.gwamokGg,
                                 autocomplete: true,
                                 listOnEmpty: true,
-                                itemFormatter: get2ColFormatter('코드', '계정그룹')
+                                itemFormatter: window.aamsDddw2ColFormatter('코드', '계정그룹')
                             }),
                             formatter: (cell) => {
                                 const v = cell.getValue();
@@ -578,14 +486,15 @@
                         {
                             title: '세부계정코드', field: 'gwamok', width: 125, hozAlign: 'center',
                             editor: 'input', cellClick: window.aamsCellEdit, cssClass: 'cell-editable-blue',
-                            formatter: codeSearchFormatter,
-                            _openSearch: openT1DetailGwamokSearch,
+                            formatter: window.aamsCodeSearchFormatter,
+                            _openSearch: (e, cell) => openT1DetailGwamokSearch(cell),
                             cellDblClick: function (e, cell) { openT1DetailGwamokSearch(cell); }
                         },
                         { title: '세부계정명', field: 'xxGwamok', minWidth: 150 },
                         {
                             title: '연산', field: 'yonsan', width: 88, hozAlign: 'center', headerSort: false,
-                            formatter: yonsanRoundFormatter
+                            formatter: window.aamsRadioGroupFormatter,
+                            _radioOptions: YONSAN_OPTIONS
                         }
                     ]
                 });
@@ -595,12 +504,6 @@
                     if (cell.getField() === 'gwamok' && window.DynamicCodeSearch && typeof window.DynamicCodeSearch.resolveCodeForCell === 'function') {
                         window.DynamicCodeSearch.resolveCodeForCell(cell, (ev, c) => openT1DetailGwamokSearch(c));
                     }
-                });
-
-                initDetailNavActions(detailEl, {
-                    onAdd: addT1DetailRow,
-                    onCopy: copyT1DetailRow,
-                    onDelete: deleteT1DetailRow
                 });
             }
 
@@ -643,14 +546,15 @@
                         {
                             title: '계정코드', field: 'gwamok', width: 125, hozAlign: 'center',
                             editor: 'input', cellClick: window.aamsCellEdit, cssClass: 'cell-editable-blue',
-                            formatter: codeSearchFormatter,
-                            _openSearch: openT2DetailGwamokSearch,
+                            formatter: window.aamsCodeSearchFormatter,
+                            _openSearch: (e, cell) => openT2DetailGwamokSearch(cell),
                             cellDblClick: function (e, cell) { openT2DetailGwamokSearch(cell); }
                         },
                         { title: '계정과목명', field: 'xxGwamok', minWidth: 170 },
                         {
                             title: '연산', field: 'yonsan', width: 88, hozAlign: 'center', headerSort: false,
-                            formatter: yonsanRoundFormatter
+                            formatter: window.aamsRadioGroupFormatter,
+                            _radioOptions: YONSAN_OPTIONS
                         },
                         { title: '표시명칭', field: 'descNm', minWidth: 160, editor: 'input', cellClick: window.aamsCellEdit, cssClass: 'cell-editable' }
                     ]
@@ -697,12 +601,6 @@
                         }
                     }
                 });
-
-                initDetailNavActions(detailEl, {
-                    onAdd: addT2DetailRow,
-                    onCopy: copyT2DetailRow,
-                    onDelete: deleteT2DetailRow
-                });
             }
 
             function initT3Table() {
@@ -717,14 +615,21 @@
                         { title: 'No.', formatter: 'rownum', width: 48, hozAlign: 'center', headerSort: false },
                         { title: '계정그룹', field: 'gwamokGg', width: 105, hozAlign: 'center', editor: 'input', cellClick: window.aamsCellEdit, cssClass: 'cell-editable-blue' },
                         { title: '계정그룹명', field: 'ggNm', minWidth: 165, editor: 'input', cellClick: window.aamsCellEdit, cssClass: 'cell-editable' },
-                        { title: '분개유형코드', field: 'grCd', width: 125, hozAlign: 'center', editor: 'input', cellClick: window.aamsCellEdit, cssClass: 'cell-editable-blue' },
+                        {
+                            title: '분개유형코드', field: 'grCd', width: 125, hozAlign: 'center',
+                            editor: 'input', cellClick: window.aamsCellEdit, cssClass: 'cell-editable-blue',
+                            formatter: window.aamsCodeSearchFormatter,
+                            _searchTitle: '분개유형코드 검색',
+                            _openSearch: (e, cell) => openT3GrCdSearch(cell),
+                            cellDblClick: function (e, cell) { openT3GrCdSearch(cell); }
+                        },
                         { title: '분개유형명', field: 'xxGrCd', minWidth: 165 },
                         {
                             title: '위치구분', field: 'cpos', width: 135, hozAlign: 'center',
                             editor: 'list',
                             editorParams: () => ({
                                 values: CPOS_OPTIONS,
-                                itemFormatter: get1ColFormatter('위치구분')
+                                itemFormatter: window.aamsDddw1ColFormatter('위치구분')
                             }),
                             formatter: (cell) => {
                                 const v = cell.getValue();
@@ -740,23 +645,27 @@
 
                 t3Table.on('cellEdited', function (cell) {
                     markRowUpdated(cell.getRow());
+                    if (cell.getField() === 'grCd' && window.DynamicCodeSearch && typeof window.DynamicCodeSearch.resolveCodeForCell === 'function') {
+                        window.DynamicCodeSearch.resolveCodeForCell(cell, (ev, c) => openT3GrCdSearch(c));
+                    }
                 });
             }
 
-            function initDetailNavActions(gridEl, handlers) {
-                const section = gridEl ? gridEl.closest('.detail-section') : null;
-                if (!section) return;
-                const nav = section.querySelector('.detail-nav-bar');
-                if (!nav) return;
-
-                const btnAdd = nav.querySelector('[data-action="add"], .btn-detail-add');
-                const btnCopy = nav.querySelector('[data-action="copy"], .btn-detail-copy');
-                const btnDelete = nav.querySelector('[data-action="delete"], .btn-detail-delete');
-
-                if (btnAdd && handlers.onAdd) btnAdd.addEventListener('click', handlers.onAdd);
-                if (btnCopy && handlers.onCopy) btnCopy.addEventListener('click', handlers.onCopy);
-                if (btnDelete && handlers.onDelete) btnDelete.addEventListener('click', handlers.onDelete);
-            }
+            pane.onDetailInput = function (btn) {
+                const target = btn && btn.closest('.grid-nav-group') ? btn.closest('.grid-nav-group').dataset.targetGrid : '';
+                if (target === '#ja990e-t1-detail-grid') addT1DetailRow();
+                else if (target === '#ja990e-t2-detail-grid') addT2DetailRow();
+            };
+            pane.onDetailCopy = function (btn) {
+                const target = btn && btn.closest('.grid-nav-group') ? btn.closest('.grid-nav-group').dataset.targetGrid : '';
+                if (target === '#ja990e-t1-detail-grid') copyT1DetailRow();
+                else if (target === '#ja990e-t2-detail-grid') copyT2DetailRow();
+            };
+            pane.onDetailDelete = function (btn) {
+                const target = btn && btn.closest('.grid-nav-group') ? btn.closest('.grid-nav-group').dataset.targetGrid : '';
+                if (target === '#ja990e-t1-detail-grid') deleteT1DetailRow();
+                else if (target === '#ja990e-t2-detail-grid') deleteT2DetailRow();
+            };
 
             async function loadT1Master() {
                 deletedT1Masters = [];

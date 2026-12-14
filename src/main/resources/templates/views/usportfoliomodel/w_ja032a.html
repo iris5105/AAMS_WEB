@@ -52,7 +52,7 @@
                 <div class="pane-left master-section">
                     <div class="sub-grid-header">
                         <span class="sub-title"><i class="fa-solid fa-layer-group"></i> 포트별 설정 목록</span>
-                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032aPort', fileName='포트별설정목록', buttons='excel,add,copy,del')}"></div>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032aPort', fileName='포트별설정목록', buttons='0011010000')}"></div>
                     </div>
                     <div class="pane-body">
                         <div id="gridJa032aPort" class="tabulator-aams-grid"></div>
@@ -66,7 +66,7 @@
                 <div class="pane-right detail-section">
                     <div class="sub-grid-header">
                         <span class="sub-title"><i class="fa-solid fa-chart-pie"></i> 포트 내 종목 상세 목록</span>
-                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032aDetail', fileName='포트내종목상세목록', buttons='0011010000')}"></div>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032aDetail', fileName='포트내종목상세목록', buttons='0011110000')}"></div>
                     </div>
                     <div class="pane-body">
                         <div id="gridJa032aDetail" class="tabulator-aams-grid"></div>
@@ -469,45 +469,18 @@
                     {
                         title: "만기일",
                         field: "mangiYmd",
-                        width: 95,
+                        width: 113,
                         hozAlign: "center",
                         headerHozAlign: "center",
                         editor: (window.aamsDateEditor || "input"),
                         editable: isNotSummaryRow,
                         editorParams: { separator: "-" },
-                        formatter: function (cell) {
-                            var row = cell.getRow().getData();
-                            if (row && row.isSummaryRow) return "";
-                            return cell.getValue() || "";
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: "만기일 선택",
+                        _formatDate: function (raw) {
+                            return raw || "";
                         },
-                        cellClick: aamsCellEdit,
-                        cellEdited: function (cell) {
-                            if (window.aamsValidateDateCell) {
-                                window.aamsValidateDateCell(cell, function (c, validDate) {
-                                    onPortMangiChanged(c);
-                                });
-                            } else {
-                                onPortMangiChanged(cell);
-                            }
-                        }
-                    },
-                    // p_dd_mangi_ymd (달력 선택 팝업 버튼)
-                    {
-                        title: "",
-                        field: "p_dd_mangi_ymd",
-                        width: 36,
-                        minWidth: 36,
-                        maxWidth: 36,
-                        hozAlign: "center",
-                        headerSort: false,
-                        resizable: false,
-                        formatter: function (cell) {
-                            var row = cell.getRow().getData();
-                            if (row && row.isSummaryRow) return "";
-                            return '<button type="button" class="btn-grid-addon btn-cal" title="만기일 선택"><i class="fa-regular fa-calendar-days"></i></button>';
-                        },
-                        cellClick: function (e, cell) {
-                            e.stopPropagation();
+                        _openCalendar: function (e, cell) {
                             var row = cell.getRow();
                             if (row.getData().isSummaryRow) return;
                             var curVal = row.getData().mangiYmd || "";
@@ -518,9 +491,19 @@
                                     format: 'dash',
                                     onSelect: function (selectedYmd) {
                                         row.update({ mangiYmd: selectedYmd, isUpdated: true });
-                                        onPortMangiChanged(row.getCell('mangiYmd'));
+                                        onPortMangiChanged(cell);
                                     }
                                 });
+                            }
+                        },
+                        cellClick: aamsCellEdit,
+                        cellEdited: function (cell) {
+                            if (window.aamsValidateDateCell) {
+                                window.aamsValidateDateCell(cell, function (c, validDate) {
+                                    onPortMangiChanged(c);
+                                });
+                            } else {
+                                onPortMangiChanged(cell);
                             }
                         }
                     },

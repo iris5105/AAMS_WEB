@@ -101,9 +101,21 @@
                       } },
                     dateColumn('returnYmd', '환급일자', 108, false),
                     amountColumn('returnAek', '환급액(원화)', 130, true, 'cell-text-red'),
-                    dateColumn('requestYmd', '신청일자', 108, true),
-                    { title: '', field: 'pDdRequestYmd', width: 36, headerSort: false, resizable: false, formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="날짜 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                      cellClick: (event, cell) => { event.stopPropagation(); if (!isManageData() || !window.AamsCalendar || !window.AamsCalendar.openDatePicker) return; const row = cell.getRow(); window.AamsCalendar.openDatePicker({ anchorEl: cell.getElement(), initialYmd: row.getData().requestYmd || '', format: 'dash', onSelect: selected => { row.update({ requestYmd: selected, isUpdated: true, rowStatus: 'U' }); } }); } },
+                    Object.assign(dateColumn('requestYmd', '신청일자', 126, true), {
+                        formatter: window.aamsDatePickerFormatter,
+                        _calTitle: '날짜 선택',
+                        _formatDate: raw => date(raw),
+                        _openCalendar: (e, cell) => {
+                            if (!isManageData() || !window.AamsCalendar || !window.AamsCalendar.openDatePicker) return;
+                            const row = cell.getRow();
+                            window.AamsCalendar.openDatePicker({
+                                anchorEl: cell.getElement(),
+                                initialYmd: row.getData().requestYmd || '',
+                                format: 'dash',
+                                onSelect: selected => { row.update({ requestYmd: selected, isUpdated: true, rowStatus: 'U' }); }
+                            });
+                        }
+                    }),
                     amountColumn('requestAek', '환급신청액', 130, true),
                     amountColumn('grossUpAek', 'GROSS-UP(원화)', 130, false),
                     dateColumn('trYmd', '발생일자', 108, false),

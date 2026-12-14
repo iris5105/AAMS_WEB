@@ -438,38 +438,15 @@
                             {
                                 title: "배당락일",
                                 field: "brokYmd",
-                                width: 100,
+                                width: 118,
                                 hozAlign: "center",
                                 headerHozAlign: "center",
                                 editor: (window.aamsDateEditor || "input"),
                                 editable: isCellEditable,
                                 cellClick: (window.aamsCellEdit || null),
-                                cellEdited: function (cell) {
-                                    if (typeof window.aamsValidateDateCell === 'function') {
-                                        window.aamsValidateDateCell(cell, function (c) {
-                                            const r = c.getRow();
-                                            r.update({ isUpdated: true, rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U' });
-                                        });
-                                    } else {
-                                        const r = cell.getRow();
-                                        r.update({ isUpdated: true, rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U' });
-                                    }
-                                }
-                            },
-                            {
-                                title: "",
-                                field: "p_dd_brokYmd",
-                                width: 36,
-                                minWidth: 36,
-                                maxWidth: 36,
-                                hozAlign: "center",
-                                headerSort: false,
-                                resizable: false,
-                                formatter: function () {
-                                    return '<button type="button" class="btn-grid-addon btn-cal" title="날짜 선택"><i class="fa-regular fa-calendar-days"></i></button>';
-                                },
-                                cellClick: function (e, cell) {
-                                    e.stopPropagation();
+                                formatter: window.aamsDatePickerFormatter,
+                                _calTitle: "날짜 선택",
+                                _openCalendar: function (e, cell) {
                                     const row = cell.getRow();
                                     const curVal = row.getData().brokYmd || "";
                                     if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
@@ -485,6 +462,17 @@
                                                 });
                                             }
                                         });
+                                    }
+                                },
+                                cellEdited: function (cell) {
+                                    if (typeof window.aamsValidateDateCell === 'function') {
+                                        window.aamsValidateDateCell(cell, function (c) {
+                                            const r = c.getRow();
+                                            r.update({ isUpdated: true, rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U' });
+                                        });
+                                    } else {
+                                        const r = cell.getRow();
+                                        r.update({ isUpdated: true, rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U' });
                                     }
                                 }
                             },

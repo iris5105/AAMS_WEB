@@ -303,29 +303,14 @@
                 {
                     title: "부도일자",
                     field: "budoYmd",
-                    width: 105,
+                    width: 123,
                     hozAlign: "center",
                     headerHozAlign: "center",
                     headerCssClass: "col-hdr-red",
                     cssClass: "cell-text-red",
-                    formatter: cell => formatDateVal(cell.getValue()),
-                    editor: "date",
-                    cellClick: aamsCellEdit
-                },
-                {
-                    title: "",
-                    field: "p_dd_budo_ymd",
-                    width: 36,
-                    minWidth: 36,
-                    maxWidth: 36,
-                    hozAlign: "center",
-                    headerHozAlign: "center",
-                    headerSort: false,
-                    resizable: false,
-                    formatter: function() {
-                        return `<button type="button" class="btn-grid-addon btn-calendar" title="부도일자 선택"><i class="fa-regular fa-calendar-days"></i></button>`;
-                    },
-                    cellClick: function(e, cell) {
+                    formatter: window.aamsDatePickerFormatter,
+                    _calTitle: "부도일자 선택",
+                    _openCalendar: function(e, cell) {
                         aamsCellEdit(e, cell);
                         const row = cell.getRow();
                         if (window.AamsCalendar && window.AamsCalendar.pickDate) {
@@ -333,7 +318,9 @@
                                 row.update({ budoYmd: selectedDate, isUpdated: true });
                             });
                         }
-                    }
+                    },
+                    editor: "date",
+                    cellClick: aamsCellEdit
                 }
             ];
 

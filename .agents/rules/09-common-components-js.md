@@ -435,5 +435,38 @@ var formattedPct = formatPercent(12.3456, 2);   // "12.35%"
    - `localStorage`: 장기 인증 토큰(`accessToken`, `refreshToken`), 사용자 고유 식별자(`userId`, `userNm`, `corpGr`) 등 영속 데이터만 저장.
    - `sessionStorage`: 현재 탭 세션의 MDI 탭 상태(`AAMS_MDI_TABS_STATE`), 현재 작업회사의 최신 영업일자(`workDate`, `workYmd`), 전영업일자(`junyongDate`, `junyongYmd`), 화면 캐시(`aams_work_dates`) 보관.
 2. **로고 클릭 및 회사 변경 시 실시간 동기화 (`selectCompany`)**:
-   - 상단 헤더 로고 또는 사이드바 로고 클릭 후 회사 변경 모달에서 새 회사를 선택했을 때, 백엔드 `/api/auth/switch-company` 응답으로 반환되는 새 회사의 `corpGr`, `workDate`, `junyongDate`를 `sessionStorage`에 즉시 반영하고, `localStorage`에 남아있던 오래된 날짜 키는 완전 삭제(`removeItem`)한다.
+   - 상단 헤더 로고 또는 사이드바 로고 클릭 후 회사 변경 모달에서 새 회사를 선택했을 때, 백엔드 `/api/auth/switch-company` 응답으로 반환되는 새 회사의 `corpGr`, `workDate`, `workYmd`, `junyongDate`를 `sessionStorage`에 즉시 반영하고, `localStorage`에 남아있던 오래된 날짜 키는 완전 삭제(`removeItem`)한다.
    - 전역 런타임 변수(`window.currentCorpGr`, `window.currentWorkDate`, `window.currentJunyongDate`) 및 `WorkDateSyncManager`에 즉시 반영 후 화면을 갱신한다.
+
+---
+
+## 7. 그리드 서브 네비게이션 버튼 (`fragments/grid/detail_nav.html`) 권한 표준
+
+파워빌더 `fw_u_dwo.sru` 및 화면별 `.srw`/`.sru` 소스의 **`islist4subbtnauth`** 10자리 권한 마스크를 `fragments/grid/detail_nav :: detailNav(targetGrid=..., fileName=..., buttons=...)`의 `buttons` 값으로 그대로 사용한다.
+
+1. **10자리 마스크 자리별 의미 (`fw_u_dwo.sru` 표준)**:
+   - `1:save`, `2:load`, `3:excel`, `4:input(행추가)`, `5:copy(행복사)`, `6:delete(행삭제)`, `7:first(첫행)`, `8:prior(이전행)`, `9:next(다음행)`, `10:last(마지막행)`
+   - `.srw`/`.sru`에 `islist4subbtnauth`가 명시되지 않은 경우 `fw_u_dwo` 기본값 **`'0011111001'`**을 사용한다.
+2. **`eb_*_false` 속성 오버라이드 반영**:
+   - `eb_new_false = true` → 4번째 자리를 `'0'`으로 치환
+   - `eb_copy_false = true` → 5번째 자리를 `'0'`으로 치환
+   - `eb_delete_false = true` → 6번째 자리를 `'0'`으로 치환
+3. **임의 값 사용 금지**:
+   - `'1111111111'`, `'all'`, 또는 임의 키워드(`'excel,first,last'` 등) 대신 반드시 파워빌더 소스 기준 10자리 마스크 문자열을 사용한다.
+
+---
+
+## 8. 그리드 셀 내 코드검색(`p_xx_`) 및 달력(`p_dd_`) 버튼 통합 표준 (`common.js`)
+
+그리드 내 코드 검색(`p_xx_`) 및 달력 선택(`p_dd_`) 버튼은 별도의 좁은 컬럼으로 분리하지 않고, 해당 코드/날짜 컬럼 정의 내부에 공통 포매터를 직접 연결하여 셀 우측에 일체형(`.aams-code-cell`)으로 표시한다.
+
+1. **날짜(`p_dd_`) 컬럼 표준 — `window.aamsDatePickerFormatter`**:
+   - 별도 `_btn_*` / `p_dd_*` 컬럼을 만들지 않고 날짜 컬럼 정의에 다음 속성을 지정한다:
+     - `formatter: window.aamsDatePickerFormatter`
+     - `_calTitle`: 버튼 툴팁 문자열 (기본값 `'날짜 선택'`)
+     - `_openCalendar: function(e, cell) { ... }` (달력 팝업 호출 및 `row.update(...)`)
+     - `_isCalDisabled: function(cell) { ... }` (선택, 행 보호 조건 등으로 버튼 비활성화가 필요한 경우)
+     - `_formatDate: function(raw, cell) { ... }` (선택, `formatDateVal` 외 커스텀 날짜 포맷이 필요한 경우)
+   - 합계행(`isSummaryRow`)에서는 `aamsDatePickerFormatter`가 자동으로 빈 문자열을 반환한다.
+2. **코드 검색(`p_xx_`) 컬럼 표준 — `window.aamsCodeSearchFormatter`**:
+   - 코드 컬럼 정의에 `formatter: window.aamsCodeSearchFormatter`, `_openSearch: function(e, cell) { ... }`, `_searchTitle`, `_isSearchDisabled`를 지정하고, `cellEdited`에서 `DynamicCodeSearch.resolveCodeForCell`을 호출한다.

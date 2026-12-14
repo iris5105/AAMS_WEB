@@ -102,13 +102,6 @@
             background-color: #eff6ff;
             transform: scale(1.1);
         }
-        .btn-grid-addon.btn-calendar, .btn-grid-addon.btn-cal {
-            color: #2563eb;
-        }
-        .btn-grid-addon.btn-calendar:hover, .btn-grid-addon.btn-cal:hover {
-            color: #1d4ed8;
-            background-color: #eff6ff;
-        }
 
         /* 신주인수권 목록은 주식종목 마스터와 같은 단일 pane 카드로 표시한다. */
         .ja990d-container .ja990d-right-list-pane {
@@ -744,26 +737,16 @@
                 { title: "단축코드", field: "koscomCd", width: 85, hozAlign: "center", headerHozAlign: "center", editor: "input", cellClick: aamsCellEdit },
                 { title: "발행가", field: "balhGa", width: 90, hozAlign: "right", headerHozAlign: "center", formatter: numFormatter, editor: "number", cellClick: aamsCellEdit },
                 { title: "총발행주수", field: "sangjJusu", width: 100, hozAlign: "right", headerHozAlign: "center", formatter: numFormatter, editor: "number", cellClick: aamsCellEdit },
-                { title: "권리발생일", field: "kweonriYmd", width: 95, hozAlign: "center", headerHozAlign: "center", formatter: dateFormatter, editor: aamsDateEditor, cellClick: aamsCellEdit },
                 {
-                    title: "",
-                    field: "p_dd_kweonri_ymd",
-                    width: 36,
-                    minWidth: 36,
-                    maxWidth: 36,
-                    hozAlign: "center",
-                    headerHozAlign: "center",
-                    headerSort: false,
-                    resizable: false,
-                    formatter: function() {
-                        return `<button type="button" class="btn-grid-addon btn-cal btn-calendar" title="권리발생일 선택"><i class="fa-regular fa-calendar-days"></i></button>`;
-                    },
-                    cellClick: function(e, cell) {
-                        e.stopPropagation();
+                    title: "권리발생일", field: "kweonriYmd", width: 113, hozAlign: "center", headerHozAlign: "center",
+                    formatter: window.aamsDatePickerFormatter,
+                    _formatDate: raw => formatDateDot(raw),
+                    _calTitle: "권리발생일 선택",
+                    _openCalendar: function(e, cell) {
                         aamsCellEdit(e, cell);
                         const row = cell.getRow();
                         const curVal = row.getData().kweonriYmd || "";
-                        const anchorEl = (e.target && e.target.closest) ? (e.target.closest("button") || cell.getElement()) : cell.getElement();
+                        const anchorEl = (e && e.target && e.target.closest) ? (e.target.closest("button") || cell.getElement()) : cell.getElement();
                         if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
                             window.AamsCalendar.openDatePicker({
                                 anchorEl: anchorEl,
@@ -778,28 +761,19 @@
                                 row.update({ kweonriYmd: selectedDate, isUpdated: true });
                             }, anchorEl);
                         }
-                    }
-                },
-                { title: "상장일", field: "sangjYmd", width: 95, hozAlign: "center", headerHozAlign: "center", formatter: dateFormatter, editor: aamsDateEditor, cellClick: aamsCellEdit },
-                {
-                    title: "",
-                    field: "p_dd_sangj_ymd",
-                    width: 36,
-                    minWidth: 36,
-                    maxWidth: 36,
-                    hozAlign: "center",
-                    headerHozAlign: "center",
-                    headerSort: false,
-                    resizable: false,
-                    formatter: function() {
-                        return `<button type="button" class="btn-grid-addon btn-cal btn-calendar" title="상장일 선택"><i class="fa-regular fa-calendar-days"></i></button>`;
                     },
-                    cellClick: function(e, cell) {
-                        e.stopPropagation();
+                    editor: aamsDateEditor, cellClick: aamsCellEdit
+                },
+                {
+                    title: "상장일", field: "sangjYmd", width: 113, hozAlign: "center", headerHozAlign: "center",
+                    formatter: window.aamsDatePickerFormatter,
+                    _formatDate: raw => formatDateDot(raw),
+                    _calTitle: "상장일 선택",
+                    _openCalendar: function(e, cell) {
                         aamsCellEdit(e, cell);
                         const row = cell.getRow();
                         const curVal = row.getData().sangjYmd || "";
-                        const anchorEl = (e.target && e.target.closest) ? (e.target.closest("button") || cell.getElement()) : cell.getElement();
+                        const anchorEl = (e && e.target && e.target.closest) ? (e.target.closest("button") || cell.getElement()) : cell.getElement();
                         if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
                             window.AamsCalendar.openDatePicker({
                                 anchorEl: anchorEl,
@@ -814,7 +788,8 @@
                                 row.update({ sangjYmd: selectedDate, isUpdated: true });
                             }, anchorEl);
                         }
-                    }
+                    },
+                    editor: aamsDateEditor, cellClick: aamsCellEdit
                 },
                 { 
                     title: "전환비율", 

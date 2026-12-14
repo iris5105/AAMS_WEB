@@ -311,32 +311,23 @@
                         {
                             title: "매도일자",
                             field: "medoYmd",
-                            width: 95,
+                            width: 113,
                             hozAlign: "center",
                             headerHozAlign: "center",
+                            cssClass: "cell-text-brown",
                             editor: window.aamsDateEditor,
                             editable: isEditableRow,
                             cellClick: window.aamsCellEdit,
-                            formatter: function (cell) {
-                                const d = cell.getRow().getData();
-                                if (d && d.isSummaryRow) return '';
-                                return `<span class="cell-text-brown">${formatYmdDash(cell.getValue())}</span>`;
-                            }
-                        },
-                        {
-                            title: "",
-                            field: "p_dd_medo_ymd",
-                            width: 30,
-                            hozAlign: "center",
-                            headerSort: false,
-                            resizable: false,
-                            formatter: function (cell) {
-                                const d = cell.getRow().getData();
-                                if (!d || d.isSummaryRow || Number(d.pVisible) !== 1) return '';
-                                return '<button type="button" class="btn-grid-addon btn-calendar" title="매도일자 선택"><i class="fa-regular fa-calendar"></i></button>';
+                            formatter: window.aamsDatePickerFormatter,
+                            _formatDate: function (raw) {
+                                return formatYmdDash(raw);
                             },
-                            cellClick: function (e, cell) {
-                                e.stopPropagation();
+                            _calTitle: "매도일자 선택",
+                            _isCalDisabled: function (cell) {
+                                const d = cell.getRow().getData();
+                                return !d || d.isSummaryRow || Number(d.pVisible) !== 1;
+                            },
+                            _openCalendar: function (e, cell) {
                                 const row = cell.getRow();
                                 const d = row.getData();
                                 if (!d || d.isSummaryRow || Number(d.pVisible) !== 1) return;

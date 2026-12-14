@@ -463,6 +463,7 @@ window.DynamicCodeSearch = (function() {
             height: "100%",
             layout: "fitColumns",
             selectableRows: 1,
+            autoSelectFirst: false,
             headerSort: true,
             // [핵심] No. 컬럼을 제외한 첫 번째 데이터 컬럼 기준 오름차순 기본 정렬 적용
             initialSort: [
@@ -595,7 +596,7 @@ window.DynamicCodeSearch = (function() {
                 tabulatorInstance.deselectRow();
                 targetRow.select();
                 try {
-                    targetRow.scrollTo("nearest", false);
+                    targetRow.scrollTo("center", false);
                 } catch (e) {
                     try { targetRow.scrollTo(); } catch (err) {}
                 }
@@ -643,17 +644,26 @@ window.DynamicCodeSearch = (function() {
 
         // 테이블 빌드 완료 시 키워드가 있으면 위치 이동, 없으면 첫 행 선택
         tabulatorInstance.on("tableBuilt", function() {
-            if (initialKeyword && initialKeyword.trim()) {
-                scrollToMatchingRow(initialKeyword);
-            } else {
-                setTimeout(() => selectFirstSortedRow(false), 30);
-            }
+            setTimeout(() => {
+                if (initialKeyword && initialKeyword.trim()) {
+                    scrollToMatchingRow(initialKeyword);
+                } else {
+                    selectFirstSortedRow(false);
+                }
+            }, 40);
         });
 
-        // 헤더 클릭 정렬 등 정렬 이벤트 발생 시 첫 번째 행으로 선택 동기화 (검색창 포커스 탈취 금지)
+        // 헤더 클릭 정렬 등 정렬 이벤트 발생 시 선택 동기화 (초기 키워드/검색어 유지)
         tabulatorInstance.on("dataSorted", function() {
             const keepInputFocus = (document.activeElement === filterInput);
-            setTimeout(() => selectFirstSortedRow(!keepInputFocus), 30);
+            const kw = (filterInput && filterInput.value) ? filterInput.value.trim() : "";
+            setTimeout(() => {
+                if (kw && !isFiltered) {
+                    scrollToMatchingRow(kw);
+                } else {
+                    selectFirstSortedRow(!keepInputFocus);
+                }
+            }, 40);
         });
 
         // 실시간 검색어 입력 이벤트 (한글 조합 고려) -> 위치 이동만 실행

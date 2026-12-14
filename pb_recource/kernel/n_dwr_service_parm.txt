@@ -1,0 +1,177 @@
+f_xlsx			ib_export_invisible = false
+f_xlsx_invisible	ib_export_invisible = true
+
+	(datawindow, 파일명, sheet명, title, 중앙정돈 title 길이(il_width_max - 100)
+
+
+n_dwr_service_parm object
+
+ib_header                           헤더 밴드 변환 허용 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_foreground                       포 그라운드 밴드 변환 허용 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_background                       백그라운드 밴드 변환 허용 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_detail                           세부 밴드 변환이 허용되는지 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_summary                          요약 밴드 변환 허용 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_footer                           바닥 글 밴드 변환 허용 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_group_header                     그룹 헤더 변환이 허용되는지 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_group_trailer                    그룹 예고편 변환이 허용되는지 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_keep_band_height                 모든 밴드의 높이를 유지해야하는지 여부를 제어하는 Boolean입니다. 기본값은 false입니다.
+ib_enable_merge_cells               셀을 병합 할 수 있는지 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_show_progress                    진행률 표시 줄을 표시할지 여부를 결정하는 Boolean입니다. 기본값은 true입니다.
+ib_hide_grid                        결과 문서의 격자 선을 숨길 지 여부를 제어하는 Boolean입니다. 기본값은 false입니다.
+is_version                          값이 Excel 버전 인 문자열입니다. 사용 가능한 값은 '97', 'OOXML'입니다. 기본값은 '97'입니다
+is_sheet_name                       워크 시트 이름 인 값의 문자열 기본값은 'Sheet1'입니다.
+ib_group_pagebreak                  "그룹 나누기의 새 페이지"옵션이 설정된 경우 페이지 나누기를 각 그룹 나누기의 Excel 파일에 추가할지 여부를 제어하는 Boolean입니다. 기본값은 false입니다.
+ib_group_pageheader                 "그룹 나누기의 새 페이지"옵션이 설정된 경우 각 페이지에 "헤더"밴드를 추가할지 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+ib_nested                           중첩 DW의 변환 여부를 제어하는 Boolean입니다. 기본값은 true입니다.
+id_min_width                        Excel 단위로 열의 최소 너비를 제어하는 double 값입니다.
+id_min_height                       Excel 단위로 행의 최소 높이를 제어하는 double 값입니다.
+ib_background_color                 밴드 배경색을 내보낼 지 여부를 제어하는 Boolean입니다. 기본값은 false입니다.
+ib_lines                            Export lines(not inclined). Default is false.
+ib_rectangles                       Export rectangles. Default is false.
+ib_trim_overlapped                  겹치는 객체의 트리밍을 켜거나 끕니다. 기본값은 true입니다.
+ib_export_invisible                 보이지 않는 개체의 내보내기를 켜거나 끕니다. 기본값은 false
+ib_always_export_grid_header        false 인 경우 헤더의 객체가 최대 상세 열 X 좌표 뒤에 배치되면 내 보내지 않습니다. 기본값은 true입니다
+ib_font_height_expression           글꼴 높이 식 계산을 켜거나 끕니다. 기본값은 true입니다.
+ib_grid_columns_by_rowheight        참이면 그리드 DW의 경우 열의 높이는 RowHeight ()입니다. 기본값은 true입니다.
+ib_export_hidden_treeview_levels    참이면 TreeView DW의 경우 축소 된 레벨도 내보내집니다. 기본값은 true입니다.
+ib_nested_workaround                true 인 경우 중첩 보고서의 경우 소스 DW를 직접 수정하여 하위 보고서를 얻습니다. Appeon 전용. 기본값은 false입니다.
+ib_check_suppressed                 참이면 반복 값 억제 설정을 고려합니다. 기본값은 false입니다.
+ib_pictures			    true이면 사진을 내 보냅니다. OOXML 형식에만 해당합니다. 기본값은 false입니다.
+ib_draw_dw_grid_lines               true이면 Grid DW를 내보낼 때 보이지 않는 테두리가있는 필드에 대시 테두리를 그립니다. 기본값은 true입니다.
+ib_fix_date_base                    true 인 경우 1900-03-01 이전의 날짜에 대한 해결 방법을 적용하며, 이는 OpenOffice 및 LibreOffice와 비교하여 Excel에서 다른 방식으로 계산됩니다.
+ib_nonvisual_calc_height            true 인 경우 비 시각적 객체를 사용하여 자동 높이 열의 높이를 계산합니다. Appeon에서는 작동하지 않습니다. 기본값은 false입니다.
+
+
+XLS 헤더 관련 매개 변수
+
+is_title_text		    문자열 값 XLS 위에 추가 할 텍스트입니다. is_header_text = ""인 경우 나머지 헤더 매개 변수는 무시되고 헤더가 생성되지 않습니다.
+is_title_sub 
+is_title_font		    문자열 값 글꼴 이름 기본 : 맑은 고딕
+il_title_font_family	    long. 폰트 패밀리. 0-AnyFont, 1-Roman, 2-Swiss, 3-Modern, 4-Script, 5-Decorative. 기본값 : 0
+il_title_font_charset	    long. 폰트 문자셋. 0-Ansi, 1-기본값, 2-Symbol, 128-Shift JIS, 255-OEM. 기본값 : 0
+il_title_fg_color	    long. 전경색. RGB ()를 사용하십시오. 기본 : 블랙
+il_title_bg_color	    long. 배경색입니다. RGB ()를 사용하십시오. 기본값 : 흰색
+is_title_text_align	    문자열 값 머리글 셀 내부의 텍스트 정렬 ("center"|"left"|"right"). Default: center.
+is_title_align		    문자열 값 페이지 내부의 머리글 셀 정렬 ("center"|"left"|"right"). Default: left.
+il_title_font_size	    long. 글꼴 크기 기본값 : 10
+ib_title_font_bold	    Boolean 글꼴은 굵게 표시됩니다. 기본값 : True
+ib_title_font_underline	    Boolean 밑줄이 그어져 있습니다. 기본값 : False
+ib_title_font_italic	    Boolean 글꼴은 기울임 꼴입니다. 기본값 : False
+il_title_height		    long. 헤더 셀의 높이 (DW 단위) 기본값 : 100
+il_title_width		    long. 헤더 셀의 너비 (DW 단위) 기본값 : 2800
+il_title_separator_height   long. 나머지 데이터와 헤더를 분리하는 빈 행의 높이입니다. 기본값 : 0
+
+
+n_dwr_field ... of_setformat	수정
+
+	   inv_format.setVAlign(inv_format.handle, inv_const.ALIGN_VCENTER)	: ALIGN_TOP -> ALIGN_VCENTER
+	   inv_format.setBorderStyle(inv_format.handle, 1)			: 7 -> 1
+
+n_dwr_service ... of_store_header	수정
+
+	is_title_sub1, is_title_sub2, is_title_sub3 신규 , title font size 12 , subtitle font size 10
+
+
+IF	f_null (invo_parm.is_title_text) THEN RETURN
+
+n_dwr_format	lnv_format
+
+ulong	ll_color
+long	ll_format_ix, ll_y1, ll_y2, ll_sub = 0
+
+// prepare cell format
+lnv_format = inv_book.of_CreateFormat()
+
+lnv_format.SetNumFormat(lnv_format.handle, "@")
+lnv_format.SetFontName(lnv_format.handle, '맑은 고딕')
+lnv_format.SetFontSize(lnv_format.handle, 12)
+If invo_parm.ib_title_font_italic Then lnv_format.SetFontItalic(lnv_format.handle, 1)
+If invo_parm.ib_title_font_underline Then lnv_format.SetFontUnderline(lnv_format.handle, 1)
+If invo_parm.ib_title_font_bold Then lnv_format.setFontWeight(lnv_format.handle, 700)
+lnv_format.setHAlign(lnv_format.handle, lnv_format.of_str2alignment('center')) 
+lnv_format.setVAlign(lnv_format.handle, inv_const.ALIGN_VCENTER)
+lnv_format.setWrap(lnv_format.handle, 1)
+lnv_format.setFgColor(lnv_format.handle, invo_parm.il_title_fg_color)
+lnv_format.setBgColor(lnv_format.handle, invo_parm.il_title_bg_color)
+lnv_format.SetFontCharset(lnv_format.handle, invo_parm.il_title_font_charset)
+lnv_format.SetFontFamily(lnv_format.handle, invo_parm.il_title_font_family)
+
+ll_format_ix = inv_book.of_AddFormat(lnv_format)
+
+ll_y1 = 0
+ll_y2 = ll_y1 + 120
+
+// write cell
+inv_sheet.of_create_cell (0, il_bg_x2, ll_y1, ll_y2, invo_parm.is_title_text, ll_format_ix, 0)
+
+If	f_notnull (invo_parm.is_title_sub1)	Then
+	ll_sub ++
+	lnv_format.SetFontSize(lnv_format.handle, 10)
+	lnv_format.setFontWeight(lnv_format.handle, 400)
+
+	ll_format_ix = inv_book.of_AddFormat(lnv_format)
+
+	ll_y1 = ll_y2
+	ll_y2 = ll_y1 + 100
+
+	inv_sheet.of_create_cell (0, il_bg_x2, ll_y1, ll_y2, invo_parm.is_title_sub1, ll_format_ix, 0)
+End IF
+
+If	f_notnull (invo_parm.is_title_sub2) And f_notnull (invo_parm.is_title_sub3)	Then
+	ll_sub ++
+	lnv_format.SetFontSize(lnv_format.handle, 10)
+	lnv_format.setFontWeight(lnv_format.handle, 400)
+	lnv_format.setHAlign(lnv_format.handle, lnv_format.of_str2alignment('left')) 
+
+	ll_format_ix = inv_book.of_AddFormat(lnv_format)
+
+	ll_y1 = ll_y2
+	ll_y2 = ll_y1 + 100
+
+	inv_sheet.of_create_cell (0, il_bg_x3, ll_y1, ll_y2, invo_parm.is_title_sub2, ll_format_ix, 0)
+
+	lnv_format.setVAlign(lnv_format.handle, inv_const.ALIGN_BOTTOM)
+	lnv_format.setHAlign(lnv_format.handle, lnv_format.of_str2alignment('right')) 
+
+	ll_format_ix = inv_book.of_AddFormat(lnv_format)
+
+	inv_sheet.of_create_cell (il_bg_x3, il_bg_x2, ll_y1, ll_y2, invo_parm.is_title_sub3, ll_format_ix, 0)
+ElseIf f_notnull (invo_parm.is_title_sub2)	Then
+	ll_sub ++
+	lnv_format.SetFontSize(lnv_format.handle, 10)
+	lnv_format.setFontWeight(lnv_format.handle, 400)
+	lnv_format.setHAlign(lnv_format.handle, lnv_format.of_str2alignment('left')) 
+
+	ll_format_ix = inv_book.of_AddFormat(lnv_format)
+
+	ll_y1 = ll_y2
+	ll_y2 = ll_y1 + 100
+
+	inv_sheet.of_create_cell (0, il_bg_x2, ll_y1, ll_y2, invo_parm.is_title_sub2, ll_format_ix, 0)
+ElseIf f_notnull (invo_parm.is_title_sub3)	Then
+	ll_sub ++
+	lnv_format.SetFontSize(lnv_format.handle, 10)
+	lnv_format.setFontWeight(lnv_format.handle, 400)
+	lnv_format.setHAlign(lnv_format.handle, lnv_format.of_str2alignment('right')) 
+
+	ll_format_ix = inv_book.of_AddFormat(lnv_format)
+
+	ll_y1 = ll_y2
+	ll_y2 = ll_y1 + 100
+
+	inv_sheet.of_create_cell (0, il_bg_x2, ll_y1, ll_y2, invo_parm.is_title_sub3, ll_format_ix, 0)
+End IF
+
+IF	ll_sub=0	Then
+	lnv_format = inv_book.of_CreateFormat()
+	ll_format_ix = inv_book.of_AddFormat(lnv_format)
+
+	ll_y1 = ll_y2
+	ll_y2 = ll_y1 + 100
+
+	inv_sheet.of_create_cell (0, il_bg_x2, ll_y1, ll_y2, "", ll_format_ix, 0)
+End If
+
+// commit XLS data
+inv_sheet.updateY (inv_sheet.Handle, ib_enable_merge_cells)
+

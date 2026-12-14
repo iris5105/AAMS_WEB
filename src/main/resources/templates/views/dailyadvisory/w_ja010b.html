@@ -284,10 +284,34 @@
                         { 
                             title: "(재)<br/>계약일", 
                             headerCssClass: "col-hdr-blue", 
+                            cssClass: "cell-text-blue",
                             field: "reSeoljYmd", 
                             hozAlign: "center", 
-                            minWidth: 85, 
-                            formatter: cell => `<span class="cell-text-blue">${formatDateVal(cell.getValue())}</span>`, 
+                            minWidth: 103, 
+                            formatter: window.aamsDatePickerFormatter,
+                            _calTitle: "재설정일자 선택",
+                            _openCalendar: function(e, cell) {
+                                const row = cell.getRow();
+                                const curVal = row.getData().reSeoljYmd || "";
+                                if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
+                                    window.AamsCalendar.openDatePicker({
+                                        anchorEl: cell.getElement(),
+                                        initialYmd: curVal,
+                                        format: 'raw',
+                                        onSelect: function(rawYmd) {
+                                            if (isReSeoljYmdExceedWorkDate(rawYmd)) {
+                                                if (typeof showToast === 'function') {
+                                                    showToast("재설정일이 작업일보다 클 수 없습니다.", "warning");
+                                                } else {
+                                                    alert("재설정일이 작업일보다 클 수 없습니다.");
+                                                }
+                                                return;
+                                            }
+                                            row.update({ reSeoljYmd: rawYmd, isUpdated: true });
+                                        }
+                                    });
+                                }
+                            },
                             editor: aamsDateEditor, 
                             cellClick: aamsCellEdit,
                             cellEdited: function(cell) {
@@ -324,41 +348,6 @@
                                     if (!data.isNew && data.rowStatus !== 'C') {
                                         row.update({ rowStatus: 'U', isUpdated: true });
                                     }
-                                }
-                            }
-                        },
-                        // p_dd_re_seolj_ymd (Grid Internal Rule 3, 4: Empty column with calendar popup button)
-                        {
-                            title: "",
-                            field: "_btn_reSeoljYmd",
-                            width: 36,
-                            minWidth: 36,
-                            maxWidth: 36,
-                            hozAlign: "center",
-                            headerSort: false,
-                            resizable: false,
-                            formatter: () => `<button type="button" class="btn-grid-addon btn-cal" title="재설정일자 선택"><i class="fa-regular fa-calendar-days"></i></button>`,
-                            cellClick: function(e, cell) {
-                                e.stopPropagation();
-                                const row = cell.getRow();
-                                const curVal = row.getData().reSeoljYmd || "";
-                                if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
-                                    window.AamsCalendar.openDatePicker({
-                                        anchorEl: cell.getElement(),
-                                        initialYmd: curVal,
-                                        format: 'raw',
-                                        onSelect: function(rawYmd) {
-                                            if (isReSeoljYmdExceedWorkDate(rawYmd)) {
-                                                if (typeof showToast === 'function') {
-                                                    showToast("재설정일이 작업일보다 클 수 없습니다.", "warning");
-                                                } else {
-                                                    alert("재설정일이 작업일보다 클 수 없습니다.");
-                                                }
-                                                return;
-                                            }
-                                            row.update({ reSeoljYmd: rawYmd, isUpdated: true });
-                                        }
-                                    });
                                 }
                             }
                         },

@@ -3056,6 +3056,204 @@ function aamsCellEdit(e, cell) {
         });
     }
 
+    function buildCodeAddonCell(opts) {
+        const wrap = document.createElement('div');
+        wrap.className = 'aams-code-cell';
+
+        const span = document.createElement('span');
+        span.className = 'aams-code-text';
+        const content = opts.content;
+        if (content && content.nodeType === 1) {
+            span.appendChild(content);
+        } else if (opts.isHtml) {
+            span.innerHTML = content !== undefined && content !== null ? String(content) : '';
+        } else {
+            span.textContent = content !== undefined && content !== null ? String(content) : '';
+        }
+
+        const addonType = opts.addonType === 'cal' ? 'cal' : 'search';
+        const isDisabled = !!opts.isDisabled;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'aams-code-btn ' + (addonType === 'cal' ? 'btn-cal' : 'btn-search') + (isDisabled ? ' disabled' : '');
+        btn.title = opts.title || (addonType === 'cal' ? '날짜 선택' : '코드 검색');
+        if (isDisabled) btn.disabled = true;
+        btn.innerHTML = addonType === 'cal'
+            ? '<i class="fa-regular fa-calendar-days"></i>'
+            : '<i class="fa-solid fa-magnifying-glass"></i>';
+        btn.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (isDisabled) return;
+            if (typeof opts.onClick === 'function') {
+                opts.onClick(e, opts.cell);
+            }
+        });
+
+        wrap.appendChild(span);
+        wrap.appendChild(btn);
+        return wrap;
+    }
+
+    window.aamsCodeSearchFormatter = function(cell, formatterParams) {
+        const colDef = cell && typeof cell.getColumn === 'function' ? cell.getColumn().getDefinition() : {};
+        const params = formatterParams || {};
+        const onClick = params.onClick || colDef._openSearch;
+        const title = params.title || colDef._searchTitle || '코드 검색';
+        const isDisabled = typeof params.isDisabled === 'function'
+            ? params.isDisabled(cell)
+            : (typeof colDef._isSearchDisabled === 'function' ? colDef._isSearchDisabled(cell) : false);
+        const raw = cell ? cell.getValue() : '';
+        return buildCodeAddonCell({
+            cell: cell,
+            content: raw !== undefined && raw !== null ? String(raw) : '',
+            isHtml: false,
+            addonType: params.addonType || 'search',
+            title: title,
+            isDisabled: isDisabled,
+            onClick: onClick
+        });
+    };
+
+    window.aamsDatePickerFormatter = function(cell, formatterParams) {
+        const rowData = cell && typeof cell.getRow === 'function' ? cell.getRow().getData() : null;
+        if (rowData && rowData.isSummaryRow) return '';
+        const colDef = cell && typeof cell.getColumn === 'function' ? cell.getColumn().getDefinition() : {};
+        const params = formatterParams || {};
+        const onClick = params.onClick || colDef._openCalendar;
+        const title = params.title || colDef._calTitle || '날짜 선택';
+        const isDisabled = typeof params.isDisabled === 'function'
+            ? params.isDisabled(cell)
+            : (typeof colDef._isCalDisabled === 'function' ? colDef._isCalDisabled(cell) : false);
+        const raw = cell ? cell.getValue() : '';
+        const displayVal = typeof params.formatText === 'function'
+            ? params.formatText(raw, cell)
+            : (typeof colDef._formatDate === 'function'
+                ? colDef._formatDate(raw, cell)
+                : (typeof window.formatDateVal === 'function' ? window.formatDateVal(raw) : (raw != null ? String(raw) : '')));
+        return buildCodeAddonCell({
+            cell: cell,
+            content: displayVal,
+            isHtml: false,
+            addonType: 'cal',
+            title: title,
+            isDisabled: isDisabled,
+            onClick: onClick
+        });
+    };
+
+    let aamsRadioSeq = 0;
+    window.aamsRadioGroupFormatter = function(cell, formatterParams) {
+        const colDef = cell && typeof cell.getColumn === 'function' ? cell.getColumn().getDefinition() : {};
+        const params = formatterParams || {};
+        const options = params.options || colDef._radioOptions || [];
+        const field = colDef.field;
+        const current = cell && cell.getValue() != null ? String(cell.getValue()).trim().toUpperCase() : '';
+        const radioName = 'aams_radio_' + (++aamsRadioSeq);
+
+        const wrap = document.createElement('div');
+        wrap.className = 'aams-radio-group';
+
+        options.forEach(function(opt) {
+            const label = document.createElement('label');
+            label.className = 'aams-radio-item';
+            label.addEventListener('click', function(e) { e.stopPropagation(); });
+
+            const radio = document.createElement('input');
+            radio.type = 'radio';
+            radio.name = radioName;
+            radio.value = String(opt.value);
+            radio.checked = (current === String(opt.value).trim().toUpperCase());
+            radio.addEventListener('change', function(e) {
+                e.stopPropagation();
+                const row = cell.getRow();
+                const d = row.getData();
+                if (typeof params.onChange === 'function') {
+                    params.onChange(opt.value, cell, row);
+                    return;
+                }
+                if (typeof colDef._onRadioChange === 'function') {
+                    colDef._onRadioChange(opt.value, cell, row);
+                    return;
+                }
+                if (!field) return;
+                if (String(d[field] ?? '').trim().toUpperCase() === String(opt.value).trim().toUpperCase()) return;
+                const patch = { isUpdated: !d.isNew, rowStatus: d.isNew ? 'C' : 'U' };
+                patch[field] = opt.value;
+                row.update(patch);
+            });
+
+            const span = document.createElement('span');
+            span.textContent = opt.label != null ? String(opt.label) : String(opt.value);
+
+            label.appendChild(radio);
+            label.appendChild(span);
+            wrap.appendChild(label);
+        });
+
+        return wrap;
+    };
+
+    window.aamsBuildLabelMap = function(items) {
+        const map = {};
+        (items || []).forEach(function(item) {
+            const v = item.value != null ? String(item.value) : (item.code != null ? String(item.code) : '');
+            map[v] = item.label != null ? String(item.label) : (item.name != null ? String(item.name) : v);
+        });
+        return map;
+    };
+
+    window.aamsDddw1ColFormatter = function(title) {
+        if (typeof window.f_dddwctl === 'function' && typeof window.f_dddwctl.get1ColItemFormatter === 'function') {
+            return window.f_dddwctl.get1ColItemFormatter(title);
+        }
+        return undefined;
+    };
+
+    window.aamsDddw2ColFormatter = function(codeTitle, nameTitle) {
+        if (typeof window.f_dddwctl === 'function' && typeof window.f_dddwctl.get2ColItemFormatter === 'function') {
+            return window.f_dddwctl.get2ColItemFormatter(codeTitle, nameTitle);
+        }
+        return undefined;
+    };
+
+    function parseAddonMeta(addonRes, addonType) {
+        const hasAddon = !!(addonRes && (typeof addonRes !== 'string' || addonRes.trim() !== ''));
+        let isDisabled = !hasAddon;
+        let btnTitle = addonType === 'cal' ? '날짜 선택' : '코드 검색';
+        if (hasAddon) {
+            if (typeof addonRes === 'string') {
+                isDisabled = /\bdisabled\b/i.test(addonRes);
+                const titleMatch = addonRes.match(/title=["']([^"']*)["']/i);
+                if (titleMatch && titleMatch[1]) btnTitle = titleMatch[1];
+            } else if (addonRes && addonRes.nodeType === 1) {
+                isDisabled = addonRes.disabled || addonRes.classList.contains('disabled');
+                if (addonRes.title) btnTitle = addonRes.title;
+            }
+        }
+        return { hasAddon: hasAddon, isDisabled: isDisabled, btnTitle: btnTitle };
+    }
+
+    function attachSearchDblClick(col, openFn, isDisabledFn) {
+        if (!col || typeof openFn !== 'function' || col._aamsSearchDblClickBound) return;
+        col._aamsSearchDblClickBound = true;
+        const origDblClick = col.cellDblClick;
+        col.cellDblClick = function(e, cell) {
+            if (typeof origDblClick === 'function') {
+                origDblClick.call(this, e, cell);
+                return;
+            }
+            if (typeof isDisabledFn === 'function' && isDisabledFn(cell)) {
+                return;
+            }
+            try {
+                if (cell && typeof cell.cancelEdit === 'function') {
+                    cell.cancelEdit();
+                }
+            } catch (err) {}
+            openFn(e, cell);
+        };
+    }
+
     // 별도 검색/달력 버튼(p_xx, p_dd) 컬럼을 직전 컬럼 내부로 통합하여 일체형(.aams-code-cell)으로 렌더링
     function getAddonColumnType(col) {
         if (!col || col.editor || (Array.isArray(col.columns) && col.columns.length > 0)) return null;
@@ -3076,6 +3274,9 @@ function aamsCellEdit(e, cell) {
             if (!col) continue;
             if (Array.isArray(col.columns)) {
                 processColumnsMergeSearchAddon(col.columns);
+            }
+            if (col.formatter === window.aamsCodeSearchFormatter && typeof col._openSearch === 'function') {
+                attachSearchDblClick(col, col._openSearch, col._isSearchDisabled);
             }
             const addonType = (i + 1 < columns.length) ? getAddonColumnType(columns[i + 1]) : null;
             if (addonType) {
@@ -3105,6 +3306,15 @@ function aamsCellEdit(e, cell) {
                             });
                         }
                     };
+                    attachSearchDblClick(
+                        prev,
+                        function(ev, c) { addonClick.call(addonCol, ev, c); },
+                        function(c) {
+                            let res = '';
+                            try { res = addonFormatter.call(prev, c, {}, function() {}); } catch (err) { res = ''; }
+                            return parseAddonMeta(res, 'search').isDisabled;
+                        }
+                    );
                 }
 
                 prev.formatter = function(cell, formatterParams, onRendered) {
@@ -3123,54 +3333,24 @@ function aamsCellEdit(e, cell) {
                         addonRes = '';
                     }
 
-                    const hasAddon = !!(addonRes && (typeof addonRes !== 'string' || addonRes.trim() !== ''));
-                    if (!hasAddon) {
+                    const meta = parseAddonMeta(addonRes, addonType);
+                    if (!meta.hasAddon) {
                         return origVal;
                     }
 
-                    let isDisabled = false;
-                    let btnTitle = addonType === 'cal' ? '날짜 선택' : '코드 검색';
-                    if (typeof addonRes === 'string') {
-                        isDisabled = /\bdisabled\b/i.test(addonRes);
-                        const titleMatch = addonRes.match(/title=["']([^"']*)["']/i);
-                        if (titleMatch && titleMatch[1]) btnTitle = titleMatch[1];
-                    } else if (addonRes && addonRes.nodeType === 1) {
-                        isDisabled = addonRes.disabled || addonRes.classList.contains('disabled');
-                        if (addonRes.title) btnTitle = addonRes.title;
-                    }
-
-                    const wrap = document.createElement('div');
-                    wrap.className = 'aams-code-cell';
-
-                    const span = document.createElement('span');
-                    span.className = 'aams-code-text';
-                    if (origVal && origVal.nodeType === 1) {
-                        span.appendChild(origVal);
-                    } else if (typeof origFormatter === 'function') {
-                        span.innerHTML = origVal !== undefined && origVal !== null ? String(origVal) : '';
-                    } else {
-                        span.textContent = origVal !== undefined && origVal !== null ? String(origVal) : '';
-                    }
-
-                    const btn = document.createElement('button');
-                    btn.type = 'button';
-                    btn.className = 'aams-code-btn ' + (addonType === 'cal' ? 'btn-cal' : 'btn-search') + (isDisabled ? ' disabled' : '');
-                    btn.title = btnTitle;
-                    if (isDisabled) btn.disabled = true;
-                    btn.innerHTML = addonType === 'cal'
-                        ? '<i class="fa-regular fa-calendar-days"></i>'
-                        : '<i class="fa-solid fa-magnifying-glass"></i>';
-                    btn.addEventListener('click', function(e) {
-                        e.stopPropagation();
-                        if (isDisabled) return;
-                        if (typeof addonClick === 'function') {
-                            addonClick.call(addonCol, e, cell);
+                    return buildCodeAddonCell({
+                        cell: cell,
+                        content: origVal,
+                        isHtml: typeof origFormatter === 'function',
+                        addonType: addonType,
+                        title: meta.btnTitle,
+                        isDisabled: meta.isDisabled,
+                        onClick: function(e, c) {
+                            if (typeof addonClick === 'function') {
+                                addonClick.call(addonCol, e, c);
+                            }
                         }
                     });
-
-                    wrap.appendChild(span);
-                    wrap.appendChild(btn);
-                    return wrap;
                 };
 
                 columns.splice(i + 1, 1);

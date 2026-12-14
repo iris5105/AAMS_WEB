@@ -416,7 +416,7 @@
                     {
                         title: '우선배분<br>기준일자',
                         field: 'fstMeibYmd',
-                        width: 95,
+                        width: 113,
                         hozAlign: 'center',
                         headerHozAlign: 'center',
                         headerCssClass: 'col-hdr-blue',
@@ -424,29 +424,14 @@
                         editor: window.aamsDateEditor || 'input',
                         editable: isMasterMainEditable,
                         cellClick: window.aamsCellEdit || null,
-                        formatter: cell => cell.getRow().getData().isSummaryRow ? '' : formatDateDot(cell.getValue()),
-                        cellEdited: cell => {
-                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, masterGrid)) return;
-                            if (masterCud) masterCud.markUpdated(cell.getRow());
-                            handleMasterItemChangedNext(cell.getRow(), 'fstMeibYmd');
-                        }
-                    },
-                    {
-                        title: '',
-                        field: 'p_dd_fst_meib_ymd',
-                        width: 34,
-                        minWidth: 34,
-                        maxWidth: 34,
-                        hozAlign: 'center',
-                        headerSort: false,
-                        resizable: false,
-                        formatter: cell => {
+                        formatter: window.aamsDatePickerFormatter,
+                        _formatDate: raw => formatDateDot(raw),
+                        _calTitle: '날짜 선택',
+                        _isCalDisabled: cell => {
                             const d = cell.getRow().getData();
-                            if (!d || d.isSummaryRow || d.fundEnm === '2종' || Number(d.pVisible) === 0) return '';
-                            return '<button type="button" class="btn-grid-addon btn-cal" title="날짜 선택"><i class="fa-regular fa-calendar-days"></i></button>';
+                            return !d || d.isSummaryRow || d.fundEnm === '2종' || Number(d.pVisible) === 0;
                         },
-                        cellClick: (e, cell) => {
-                            e.stopPropagation();
+                        _openCalendar: (e, cell) => {
                             const row = cell.getRow();
                             const d = row.getData();
                             if (!d || d.isSummaryRow || d.isDeleted || d.fundEnm === '2종' || Number(d.pVisible) === 0) return;
@@ -461,6 +446,11 @@
                                     handleMasterItemChangedNext(row, 'fstMeibYmd');
                                 }
                             });
+                        },
+                        cellEdited: cell => {
+                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, masterGrid)) return;
+                            if (masterCud) masterCud.markUpdated(cell.getRow());
+                            handleMasterItemChangedNext(cell.getRow(), 'fstMeibYmd');
                         }
                     },
                     {
@@ -511,7 +501,7 @@
                     {
                         title: '매도일자',
                         field: 'medoYmd',
-                        width: 95,
+                        width: 113,
                         hozAlign: 'center',
                         headerHozAlign: 'center',
                         headerCssClass: 'col-hdr-red',
@@ -519,29 +509,14 @@
                         editor: window.aamsDateEditor || 'input',
                         editable: isMasterMedoEditable,
                         cellClick: window.aamsCellEdit || null,
-                        formatter: cell => cell.getRow().getData().isSummaryRow ? '' : formatDateDot(cell.getValue()),
-                        cellEdited: cell => {
-                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, masterGrid)) return;
-                            if (masterCud) masterCud.markUpdated(cell.getRow());
-                            handleMasterItemChangedNext(cell.getRow(), 'medoYmd');
-                        }
-                    },
-                    {
-                        title: '',
-                        field: 'p_dd_medo_ymd',
-                        width: 34,
-                        minWidth: 34,
-                        maxWidth: 34,
-                        hozAlign: 'center',
-                        headerSort: false,
-                        resizable: false,
-                        formatter: cell => {
+                        formatter: window.aamsDatePickerFormatter,
+                        _formatDate: raw => formatDateDot(raw),
+                        _calTitle: '날짜 선택',
+                        _isCalDisabled: cell => {
                             const d = cell.getRow().getData();
-                            if (!d || d.isSummaryRow || d.fundEnm === '2종') return '';
-                            return '<button type="button" class="btn-grid-addon btn-cal" title="날짜 선택"><i class="fa-regular fa-calendar-days"></i></button>';
+                            return !d || d.isSummaryRow || d.fundEnm === '2종';
                         },
-                        cellClick: (e, cell) => {
-                            e.stopPropagation();
+                        _openCalendar: (e, cell) => {
                             const row = cell.getRow();
                             const d = row.getData();
                             if (!d || d.isSummaryRow || d.isDeleted || d.fundEnm === '2종') return;
@@ -556,6 +531,11 @@
                                     handleMasterItemChangedNext(row, 'medoYmd');
                                 }
                             });
+                        },
+                        cellEdited: cell => {
+                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, masterGrid)) return;
+                            if (masterCud) masterCud.markUpdated(cell.getRow());
+                            handleMasterItemChangedNext(cell.getRow(), 'medoYmd');
                         }
                     },
                     {

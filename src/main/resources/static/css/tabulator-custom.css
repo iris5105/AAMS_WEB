@@ -621,9 +621,21 @@
 }
 
 .btn-grid-addon.btn-search {
-  border: 1px solid #000000;
-  background-color: #ffffff;
-  padding: 2px 3px;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 3px;
+  background-color: #f8fafc;
+  color: #2563eb;
+  font-size: 10px;
+}
+
+.btn-grid-addon.btn-search:hover {
+  background-color: #eff6ff;
+  border-color: #3b82f6;
+  color: #1d4ed8;
+  transform: none;
 }
 
 .btn-grid-addon[disabled],
@@ -652,36 +664,66 @@
 }
 
 .aams-code-btn {
-  border: 1px solid #000000;
+  width: 18px;
+  height: 18px;
+  min-width: 18px;
+  border: 1px solid #cbd5e1;
   border-radius: 3px;
-  background: #ffffff;
-  color: #334155;
+  background-color: #f8fafc;
+  color: #2563eb;
   cursor: pointer;
-  padding: 2px 3px;
-  font-size: 11px;
+  padding: 0;
+  font-size: 10px;
   line-height: 1;
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: color 0.15s ease, background-color 0.15s ease;
+  box-sizing: border-box;
+  transition: all 0.15s ease-in-out;
 }
 
-.aams-code-btn:hover {
-  color: #1d4ed8;
+.aams-code-btn:hover:not(:disabled),
+.aams-code-btn.btn-cal:hover:not(:disabled) {
   background-color: #eff6ff;
-}
-
-.aams-code-btn.btn-cal:hover {
-  color: #059669;
-  background-color: #ecfdf5;
+  border-color: #3b82f6;
+  color: #1d4ed8;
 }
 
 .aams-code-btn[disabled],
 .aams-code-btn.disabled {
-  opacity: 0.35;
+  opacity: 0.45;
   cursor: not-allowed;
   pointer-events: none;
+  filter: grayscale(60%);
+}
+
+/* 9-2. Inline Radio Button Group (차/대, +/- 등 셀 내 라디오 선택) */
+.aams-radio-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.aams-radio-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+  user-select: none;
+}
+
+.aams-radio-item input[type="radio"] {
+  margin: 0;
+  width: 13px;
+  height: 13px;
+  cursor: pointer;
+  accent-color: #2563eb;
 }
 
 /* ==========================================================================

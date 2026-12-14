@@ -474,57 +474,52 @@
                 return col;
             }
 
-            function pddCol(field, title, targetField, tab) {
-                return {
-                    title: '',
-                    field: field,
-                    width: 36,
-                    minWidth: 36,
-                    maxWidth: 36,
-                    headerSort: false,
-                    resizable: false,
-                    hozAlign: 'center',
-                    formatter: function (cell) {
-                        const rowData = cell.getRow().getData();
-                        if (rowData && rowData.isSummaryRow) return '';
-                        const disabled = !isEditable(cell);
-                        return '<button type="button" class="btn-grid-addon btn-cal' + (disabled ? ' disabled' : '') + '"' + (disabled ? ' disabled' : '') + ' title="' + title + '"><i class="fa-regular fa-calendar-days"></i></button>';
-                    },
-                    cellClick: function (e, cell) {
-                        e.stopPropagation();
-                        if (!isEditable(cell)) return;
-                        const row = cell.getRow();
-                        const data = row.getData() || {};
-                        if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
-                            window.AamsCalendar.openDatePicker({
-                                anchorEl: cell.getElement(),
-                                initialYmd: data[targetField] || getWorkDateDash(),
-                                format: 'dash',
-                                onSelect: function (selectedYmd) {
-                                    if (targetField === 'trYmd') {
-                                        const selDigits = normalizeYmdDigits(selectedYmd);
-                                        const workDigits = getWorkDateDigits();
-                                        if (selDigits && workDigits && selDigits < workDigits) {
-                                            notify('상장일자가 작업일보다 같거나 커야 합니다.', 'warning');
-                                            return;
-                                        }
-                                    }
-                                    const patch = {};
-                                    patch[targetField] = selectedYmd;
-                                    markRowUpdated(row, patch);
-                                    if (targetField === 'trYmd') {
-                                        loadDetail(tab, row.getData(), true).catch(function (err) {
-                                            notify(err.message, 'error');
-                                        });
+            function datePickerCol(title, field, width, calTitle, tab, color) {
+                const col = textCol(title, field, width + 18, true, 'center', color);
+                if (color) {
+                    col.cssClass = 'cell-text-' + color;
+                }
+                col.formatter = window.aamsDatePickerFormatter;
+                col._calTitle = calTitle;
+                col._isCalDisabled = function (cell) {
+                    return !isEditable(cell);
+                };
+                col._formatDate = function (raw) {
+                    return formatDateCell(raw);
+                };
+                col._openCalendar = function (e, cell) {
+                    if (!isEditable(cell)) return;
+                    const row = cell.getRow();
+                    const data = row.getData() || {};
+                    if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
+                        window.AamsCalendar.openDatePicker({
+                            anchorEl: cell.getElement(),
+                            initialYmd: data[field] || getWorkDateDash(),
+                            format: 'dash',
+                            onSelect: function (selectedYmd) {
+                                if (field === 'trYmd') {
+                                    const selDigits = normalizeYmdDigits(selectedYmd);
+                                    const workDigits = getWorkDateDigits();
+                                    if (selDigits && workDigits && selDigits < workDigits) {
+                                        notify('상장일자가 작업일보다 같거나 커야 합니다.', 'warning');
+                                        return;
                                     }
                                 }
-                            });
-                        } else {
-                            const targetCell = row.getCell(targetField);
-                            if (targetCell && typeof targetCell.edit === 'function') targetCell.edit();
-                        }
+                                const patch = {};
+                                patch[field] = selectedYmd;
+                                markRowUpdated(row, patch);
+                                if (field === 'trYmd') {
+                                    loadDetail(tab, row.getData(), true).catch(function (err) {
+                                        notify(err.message, 'error');
+                                    });
+                                }
+                            }
+                        });
+                    } else if (typeof cell.edit === 'function') {
+                        cell.edit();
                     }
                 };
+                return col;
             }
 
             function resolveCodeSearchConfig(tab, targetField, rowData) {
@@ -667,8 +662,7 @@
                 if (tab === 't2') {
                     return [
                         noCol(),
-                        textCol('상장일자', 'trYmd', 110, true, 'center', 'blue'),
-                        pddCol('p_dd_trYmd', '상장일자 선택', 'trYmd', tab),
+                        datePickerCol('상장일자', 'trYmd', 110, '상장일자 선택', tab, 'blue'),
                         textCol('발행기관', 'balhCo', 90, true, 'center'),
                         pxxCol('p_xx_balhCo', 'balhCo', '발행기관 검색', tab),
                         textCol('발행기관명', 'balhNm', 180, false, 'left'),
@@ -688,16 +682,14 @@
                 if (tab === 't3') {
                     return [
                         noCol(),
-                        textCol('신주인수권<br>상장일자', 'trYmd', 110, true, 'center', 'blue'),
-                        pddCol('p_dd_trYmd', '상장일자 선택', 'trYmd', tab),
+                        datePickerCol('신주인수권<br>상장일자', 'trYmd', 110, '상장일자 선택', tab, 'blue'),
                         textCol('발행기관', 'balhCo', 90, true, 'center'),
                         pxxCol('p_xx_balhCo', 'balhCo', '발행기관 검색', tab),
                         textCol('발행기관명', 'balhNm', 180, false, 'left'),
                         textCol('신주인수권', 'jmCd', 130, true, 'center'),
                         pxxCol('p_xx_jmCd', 'jmCd', '신주인수권 검색', tab),
                         textCol('신주인수권명', 'jmNm', 180, false, 'left'),
-                        textCol('신주인수권<br>상장폐지일', 'closeYmd', 110, true, 'center'),
-                        pddCol('p_dd_closeYmd', '상장폐지일 선택', 'closeYmd', tab),
+                        datePickerCol('신주인수권<br>상장폐지일', 'closeYmd', 110, '상장폐지일 선택', tab),
                         numberCol('유상증자<br>발행가액', 'balhGa', 120, false),
                         textCol('KOSCOM', 'sjKoscomCd', 120, true, 'center'),
                         pxxCol('p_xx_sjKoscomCd', 'sjKoscomCd', 'KOSCOM 검색', tab),
@@ -705,8 +697,7 @@
                         textCol('상장종목코드', 'sjJmCd', 130, false, 'center'),
                         pxxCol('p_xx_sjJmCd', 'sjJmCd', '상장종목 검색', tab),
                         numberCol('확정발행가', 'hwakjBalhGa', 120, true),
-                        textCol('발행가액<br>확정일자', 'hwakjYmd', 110, true, 'center'),
-                        pddCol('p_dd_hwakjYmd', '확정일자 선택', 'hwakjYmd', tab),
+                        datePickerCol('발행가액<br>확정일자', 'hwakjYmd', 110, '확정일자 선택', tab),
                         textCol('권리락일', 'krakYmd', 110, false, 'center'),
                         textCol('배정기준일', 'baejGijunYmd', 110, false, 'center'),
                         textCol('청약일자', 'chengYmd', 110, false, 'center')
@@ -715,8 +706,7 @@
                 if (tab === 't4') {
                     return [
                         noCol(),
-                        textCol('변경일자', 'trYmd', 110, true, 'center', 'blue'),
-                        pddCol('p_dd_trYmd', '변경일자 선택', 'trYmd', tab),
+                        datePickerCol('변경일자', 'trYmd', 110, '변경일자 선택', tab, 'blue'),
                         textCol('발행기관', 'balhCo', 90, true, 'center'),
                         pxxCol('p_xx_balhCo', 'balhCo', '발행기관 검색', tab),
                         textCol('발행기관명', 'balhNm', 180, false, 'left'),
@@ -734,8 +724,7 @@
                 }
                 return [
                     noCol(),
-                    textCol('상장일자', 'trYmd', 110, true, 'center', 'blue'),
-                    pddCol('p_dd_trYmd', '상장일자 선택', 'trYmd', tab),
+                    datePickerCol('상장일자', 'trYmd', 110, '상장일자 선택', tab, 'blue'),
                     textCol('발행기관', 'balhCo', 90, true, 'center'),
                     pxxCol('p_xx_balhCo', 'balhCo', '발행기관 검색', tab),
                     textCol('발행기관명', 'balhNm', 180, false, 'left'),

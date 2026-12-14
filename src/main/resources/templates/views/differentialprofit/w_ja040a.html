@@ -564,30 +564,16 @@
                     {
                         title: '적용시작일',
                         field: 'jekyoYmd',
-                        width: 95,
+                        width: 113,
                         hozAlign: 'center',
                         headerHozAlign: 'center',
                         editor: window.aamsDateEditor || 'input',
                         editable: cell => !cell.getRow().getData().isDeleted,
                         cellClick: window.aamsCellEdit || null,
-                        formatter: cell => formatDateDot(cell.getValue()),
-                        cellEdited: cell => {
-                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, detailGrid)) return;
-                            if (detailCud) detailCud.markUpdated(cell.getRow());
-                        }
-                    },
-                    {
-                        title: '',
-                        field: 'p_dd_jekyo_ymd',
-                        width: 34,
-                        minWidth: 34,
-                        maxWidth: 34,
-                        hozAlign: 'center',
-                        headerSort: false,
-                        resizable: false,
-                        formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="날짜 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: (e, cell) => {
-                            e.stopPropagation();
+                        formatter: window.aamsDatePickerFormatter,
+                        _formatDate: raw => formatDateDot(raw),
+                        _calTitle: '날짜 선택',
+                        _openCalendar: (e, cell) => {
                             const row = cell.getRow();
                             const d = row.getData();
                             if (!d || d.isDeleted) return;
@@ -601,6 +587,10 @@
                                     if (detailCud) detailCud.markUpdated(row);
                                 }
                             });
+                        },
+                        cellEdited: cell => {
+                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, detailGrid)) return;
+                            if (detailCud) detailCud.markUpdated(cell.getRow());
                         }
                     },
                     {
@@ -732,35 +722,16 @@
                     {
                         title: '적용시작일',
                         field: 'jekyoYmd',
-                        width: 95,
+                        width: 113,
                         hozAlign: 'center',
                         headerHozAlign: 'center',
                         editor: window.aamsDateEditor || 'input',
                         editable: cell => !cell.getRow().getData().isDeleted,
                         cellClick: window.aamsCellEdit || null,
-                        formatter: cell => formatDateDot(cell.getValue()),
-                        cellEdited: cell => {
-                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, prepanGrid)) return;
-                            const val = String(cell.getValue() || '').replace(/\D/g, '');
-                            const base = String(workDate || '').replace(/\D/g, '');
-                            if (val.length === 8 && base.length === 8 && val < base) {
-                                notify('적용시작일이 당일 이전입니다.', 'warning');
-                            }
-                            if (prepanCud) prepanCud.markUpdated(cell.getRow());
-                        }
-                    },
-                    {
-                        title: '',
-                        field: 'p_dd_jekyo_ymd',
-                        width: 34,
-                        minWidth: 34,
-                        maxWidth: 34,
-                        hozAlign: 'center',
-                        headerSort: false,
-                        resizable: false,
-                        formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="날짜 선택"><i class="fa-regular fa-calendar-days"></i></button>',
-                        cellClick: (e, cell) => {
-                            e.stopPropagation();
+                        formatter: window.aamsDatePickerFormatter,
+                        _formatDate: raw => formatDateDot(raw),
+                        _calTitle: '날짜 선택',
+                        _openCalendar: (e, cell) => {
                             const row = cell.getRow();
                             const d = row.getData();
                             if (!d || d.isDeleted) return;
@@ -779,6 +750,15 @@
                                     if (prepanCud) prepanCud.markUpdated(row);
                                 }
                             });
+                        },
+                        cellEdited: cell => {
+                            if (window.aamsValidateDateCell && !window.aamsValidateDateCell(cell, prepanGrid)) return;
+                            const val = String(cell.getValue() || '').replace(/\D/g, '');
+                            const base = String(workDate || '').replace(/\D/g, '');
+                            if (val.length === 8 && base.length === 8 && val < base) {
+                                notify('적용시작일이 당일 이전입니다.', 'warning');
+                            }
+                            if (prepanCud) prepanCud.markUpdated(cell.getRow());
                         }
                     },
                     {
