@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.Ja990fMapper">
+    <select id="selectTransactions" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990fTrDto">
+        SELECT gc.TR_CD AS trCd
+             , gc.TR_NM AS trNm
+             , gc.TR_DR_GB AS trDrGb
+             , gc.TR_CD AS origTrCd
+          FROM SZX0GC gc
+         ORDER BY gc.TR_CD ASC
+    </select>
+
+    <select id="selectDescriptions" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990fJeokyoDto">
+        SELECT gy.JEOKYO_CD AS jeokyoCd
+             , gy.JEOKYO_NM AS jeokyoNm
+             , gy.JEOKYO_GR AS jeokyoGr
+             , gy.JEOKYO_CD AS origJeokyoCd
+          FROM SZX0GY gy
+         ORDER BY gy.JEOKYO_CD ASC
+    </select>
+
+    <select id="selectEntries" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990fEntryDto">
+        SELECT t1.TR_CD AS trCd
+             , t1.UPMU_GB AS upmuGb
+             , t1.JASAN_GB AS jasanGb
+             , t1.ROW_NO AS rowNo
+             , t1.GWAMOK AS gwamok
+             , t1.CHADAE_GB AS chadaeGb
+             , t1.JEOKYO_CD AS jeokyoCd
+             , (SELECT GWAMOK_NM FROM SZX0GM ta WHERE ta.GWAMOK = t1.GWAMOK AND SUBSTR(t1.GWAMOK, 1, 1) != '['
+                UNION ALL
+                SELECT GG_NM FROM SZX0GG ta WHERE ta.GWAMOK_GG = t1.GWAMOK AND SUBSTR(t1.GWAMOK, 1, 1) = '[') AS xxGwamok
+             , (SELECT JEOKYO_NM FROM SZX0GY ta WHERE ta.JEOKYO_CD = t1.JEOKYO_CD) AS xxJeokyoCd
+             , t1.TR_CD AS origTrCd
+             , t1.UPMU_GB AS origUpmuGb
+             , t1.JASAN_GB AS origJasanGb
+             , t1.ROW_NO AS origRowNo
+          FROM SZX0GA t1
+         WHERE t1.TR_CD = #{trCd}
+         ORDER BY t1.UPMU_GB ASC, t1.JASAN_GB ASC, t1.ROW_NO ASC
+    </select>
+
+    <select id="selectMarkets" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990fMarketDto">
+        SELECT gd.TR_CD AS trCd
+             , gd.DANC_GB AS dancGb
+             , gd.TR_CD AS origTrCd
+             , gd.DANC_GB AS origDancGb
+          FROM SZX0GD gd
+         WHERE gd.TR_CD = #{trCd}
+         ORDER BY gd.DANC_GB ASC
+    </select>
+</mapper>

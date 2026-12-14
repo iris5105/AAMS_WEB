@@ -44,6 +44,17 @@ public interface Ja032dMapper {
                                            @Param("offset") int offset,
                                            @Param("pageSize") int pageSize);
 
+    List<Ja032dDetailDto> selectErrorPage(@Param("tableNm") String tableNm,
+                                          @Param("ymd") String ymd,
+                                          @Param("errorType") String errorType,
+                                          @Param("offset") int offset,
+                                          @Param("pageSize") int pageSize);
+
+    int resetErrorRequests(@Param("tableNm") String tableNm,
+                           @Param("ymd") String ymd,
+                           @Param("errorType") String errorType,
+                           @Param("apiKeys") List<String> apiKeys);
+
     /**
      * d_ja032d3 (API 처리상태 요약) 조회
      */

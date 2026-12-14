@@ -93,6 +93,48 @@ public class Ja032dService {
         return ja032dMapper.selectStatus(apiKey.trim());
     }
 
+    public Map<String, Object> getErrorPage(String tableNm, String ymd, String errorType,
+                                             Integer page, Integer size) {
+        Map<String, Object> result = new HashMap<>();
+        if (!hasErrorSearchCriteria(tableNm, ymd, errorType)) {
+            result.put("data", Collections.emptyList());
+            result.put("last_page", 1);
+            return result;
+        }
+
+        int pageSize = (size != null && size > 0) ? Math.min(size, 100) : 50;
+        int currentPage = (page != null && page > 0) ? page : 1;
+        List<Ja032dDetailDto> list = ja032dMapper.selectErrorPage(tableNm.trim(), ymd.trim(), errorType.trim(),
+                (currentPage - 1) * pageSize, pageSize + 1);
+        boolean hasNext = list.size() > pageSize;
+        result.put("data", hasNext ? list.subList(0, pageSize) : list);
+        result.put("has_next", hasNext);
+        return result;
+    }
+
+    @Transactional
+    public int resetErrorRequests(String tableNm, String ymd, String errorType, List<String> apiKeys) {
+        if (!hasErrorSearchCriteria(tableNm, ymd, errorType) || apiKeys == null || apiKeys.isEmpty()) {
+            return 0;
+        }
+        List<String> distinctApiKeys = apiKeys.stream()
+                .filter(Objects::nonNull)
+                .map(String::trim)
+                .filter(key -> !key.isEmpty())
+                .distinct()
+                .toList();
+        if (distinctApiKeys.isEmpty()) {
+            return 0;
+        }
+        return ja032dMapper.resetErrorRequests(tableNm.trim(), ymd.trim(), errorType.trim(), distinctApiKeys);
+    }
+
+    private boolean hasErrorSearchCriteria(String tableNm, String ymd, String errorType) {
+        return tableNm != null && !tableNm.isBlank()
+                && ymd != null && ymd.matches("\\d{10}")
+                && ("request".equals(errorType) || "response".equals(errorType));
+    }
+
     /**
      * 4. 테이블 컬럼 메타정보 및 실제 데이터 값 조회 (d_ja032d4)
      */

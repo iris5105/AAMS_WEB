@@ -2,6 +2,7 @@ package com.kfp.aams.domain.usportfoliomodel.controller;
 
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja032dDetailDto;
+import com.kfp.aams.domain.usportfoliomodel.dto.Ja032dErrorResetRequestDto;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja032dMasterDto;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja032dStatusDto;
 import com.kfp.aams.domain.usportfoliomodel.service.Ja032dService;
@@ -142,6 +143,38 @@ public class Ja032dController {
         } catch (Exception e) {
             log.error("상태 요약 조회 실패 apiKey={}: {}", apiKey, e.getMessage(), e);
             return null;
+        }
+    }
+
+    @GetMapping("/api/usportfoliomodel/ja032d/error-page")
+    @ResponseBody
+    public Map<String, Object> getErrorPage(@RequestParam(name = "tableNm") String tableNm,
+                                            @RequestParam(name = "ymd") String ymd,
+                                            @RequestParam(name = "errorType") String errorType,
+                                            @RequestParam(name = "page", required = false) Integer page,
+                                            @RequestParam(name = "size", required = false) Integer size) {
+        try {
+            return ja032dService.getErrorPage(tableNm, ymd, errorType, page, size);
+        } catch (Exception e) {
+            log.error("오류 요청 목록 조회 실패 tableNm={}, ymd={}, errorType={}: {}",
+                    tableNm, ymd, errorType, e.getMessage(), e);
+            return Map.of("data", Collections.emptyList(), "last_page", 1);
+        }
+    }
+
+    @PostMapping("/api/usportfoliomodel/ja032d/reset-error-requests")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> resetErrorRequests(
+            @RequestBody Ja032dErrorResetRequestDto requestDto) {
+        try {
+            int updatedCount = ja032dService.resetErrorRequests(
+                    requestDto.getTableNm(), requestDto.getYmd(), requestDto.getErrorType(), requestDto.getApiKeys());
+            return ResponseEntity.ok(Map.of("success", true, "updatedCount", updatedCount,
+                    "message", updatedCount + "건을 재요청 대기 상태로 변경했습니다."));
+        } catch (Exception e) {
+            log.error("오류 요청 재처리 대상 변경 실패: {}", e.getMessage(), e);
+            return ResponseEntity.internalServerError().body(Map.of("success", false,
+                    "message", "재요청 대기 상태 변경 중 오류가 발생했습니다."));
         }
     }
 

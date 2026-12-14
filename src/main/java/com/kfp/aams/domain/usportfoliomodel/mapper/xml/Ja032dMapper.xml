@@ -17,7 +17,7 @@
              , COUNT (CASE WHEN t1.REQUEST='0' THEN 1 END)            AS wait_cnt
              , COUNT (CASE WHEN t1.REQUEST='1' THEN 1 END)            AS ok_cnt
              , COUNT (CASE WHEN t1.REQUEST='2' THEN 1 END)            AS err_cnt
-             , COUNT (CASE WHEN t1.RT_CD NOT IN('0','7') THEN 1 END)  AS err_cnt2
+             , COUNT (CASE WHEN t1.RT_CD &lt;&gt; 0 THEN 1 END)           AS err_cnt2
           FROM API_Q      t1
              , API_PARAMS pa
          WHERE t1.UPDATED_AT >= TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD')
@@ -106,6 +106,61 @@
            AND row_num &lt;= #{offset} + #{pageSize}
          ORDER BY row_num
     </select>
+
+    <sql id="errorCondition">
+        <choose>
+            <when test="errorType == 'request'">
+                t1.REQUEST = '2'
+            </when>
+            <when test="errorType == 'response'">
+                t1.RT_CD &lt;&gt; 0
+            </when>
+            <otherwise>
+                1 = 0
+            </otherwise>
+        </choose>
+    </sql>
+
+    <select id="selectErrorPage" resultType="com.kfp.aams.domain.usportfoliomodel.dto.Ja032dDetailDto">
+        SELECT api_key
+             , key1
+             , msg_cd
+             , msg1
+          FROM (
+                SELECT t1.API_KEY                                                            AS api_key
+                     , CASE WHEN t1.TABLENAME = 'API_KSE_INFO' THEN t1.MSG1 ELSE t1.KEY1 END AS key1
+                     , t1.MSG_CD                                                             AS msg_cd
+                     , t1.MSG1                                                               AS msg1
+                     , ROW_NUMBER() OVER (ORDER BY t1.CREATED_AT DESC, t1.API_KEY)           AS row_num
+                  FROM API_Q t1
+                 WHERE (
+                          (INSTR(#{tableNm}, 'SUB') &gt; 0 AND t1.SUBTABLE = #{tableNm})
+                       OR (INSTR(#{tableNm}, 'SUB') = 0 AND t1.TABLENAME = #{tableNm})
+                       )
+                   AND t1.CREATED_AT >= TO_DATE(#{ymd}, 'YYYYMMDDHH24')
+                   AND t1.CREATED_AT &lt; TO_DATE(#{ymd}, 'YYYYMMDDHH24') + 1 / 24
+                   AND <include refid="errorCondition"/>
+          )
+         WHERE row_num > #{offset}
+           AND row_num &lt;= #{offset} + #{pageSize}
+         ORDER BY row_num
+    </select>
+
+    <update id="resetErrorRequests">
+        UPDATE API_Q t1
+           SET t1.REQUEST = '0'
+         WHERE (
+                  (INSTR(#{tableNm}, 'SUB') &gt; 0 AND t1.SUBTABLE = #{tableNm})
+               OR (INSTR(#{tableNm}, 'SUB') = 0 AND t1.TABLENAME = #{tableNm})
+               )
+           AND t1.CREATED_AT >= TO_DATE(#{ymd}, 'YYYYMMDDHH24')
+           AND t1.CREATED_AT &lt; TO_DATE(#{ymd}, 'YYYYMMDDHH24') + 1 / 24
+           AND <include refid="errorCondition"/>
+           AND t1.API_KEY IN
+            <foreach collection="apiKeys" item="apiKey" open="(" separator="," close=")">
+                #{apiKey}
+            </foreach>
+    </update>
 
     <!-- 3. API 처리상태 요약 조회 (d_ja032d3.srd) -->
     <select id="selectStatus" resultType="com.kfp.aams.domain.usportfoliomodel.dto.Ja032dStatusDto">

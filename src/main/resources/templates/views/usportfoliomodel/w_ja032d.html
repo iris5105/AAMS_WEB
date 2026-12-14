@@ -8,7 +8,7 @@
   - dw_status: d_ja032d3 (API 처리상태 요약)
   - dw_data: d_ja032d4 (수신자료 컬럼별 Key-Value 인스펙터)
 -->
-<div class="view-container layout-split layout-mobile-stack-container" th:fragment="mainView" data-pgm-id="W_JA032D"
+<div class="view-container layout-split layout-mobile-stack-container ja032d-container" th:fragment="mainView" data-pgm-id="W_JA032D"
      style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background-color: #ffffff; position: relative;">
 
     <!-- 0. 대용량 데이터 로딩 오버레이 (마스터 선택 시 디테일 로딩 등에 사용) -->
@@ -131,6 +131,22 @@
         .status-input-white {
             background-color: #ffffff;
         }
+        .ja032d-container .ja032d-error-modal { position: fixed; inset: 0; z-index: 1060; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(15, 23, 42, 0.45); box-sizing: border-box; }
+        .ja032d-container .ja032d-error-modal[hidden] { display: none; }
+        .ja032d-container .ja032d-error-modal-window { display: flex; flex-direction: column; width: min(960px, 100%); max-height: min(680px, 100%); background: #ffffff; border-radius: 6px; box-shadow: 0 18px 48px rgba(15, 23, 42, 0.35); overflow: hidden; }
+        .ja032d-container .ja032d-error-modal-header, .ja032d-container .ja032d-error-modal-footer { display: flex; align-items: center; padding: 10px 14px; }
+        .ja032d-container .ja032d-error-modal-header { justify-content: space-between; background: #1e3a5f; color: #ffffff; }
+        .ja032d-container .ja032d-error-modal-header h3 { margin: 0; font-size: 15px; }
+        .ja032d-container .ja032d-error-modal-close { width: 28px; height: 28px; padding: 0; color: #ffffff; background: transparent; border: 0; border-radius: 3px; cursor: pointer; }
+        .ja032d-container .ja032d-error-modal-close:hover { background: rgba(255, 255, 255, 0.16); }
+        .ja032d-container .ja032d-error-modal-body { position: relative; flex: 1 1 420px; height: 420px; min-height: 180px; padding: 12px; overflow: hidden; box-sizing: border-box; }
+        .ja032d-container .ja032d-error-loading { position: absolute; inset: 12px; z-index: 2; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, 0.9); color: #334155; }
+        .ja032d-container .ja032d-error-loading[hidden] { display: none; }
+        .ja032d-container .ja032d-error-grid { height: 100%; }
+        .ja032d-container .ja032d-error-modal-footer { justify-content: space-between; gap: 8px; border-top: 1px solid #cbd5e1; background: #f8fafc; }
+        .ja032d-container .ja032d-error-page-controls, .ja032d-container .ja032d-error-actions { display: flex; align-items: center; gap: 6px; }
+        .ja032d-container .ja032d-error-page-text { min-width: 52px; color: #334155; font-size: 12px; text-align: center; }
+        @media (max-width: 640px) { .ja032d-container .ja032d-error-modal { padding: 8px; } .ja032d-container .ja032d-error-modal-body { flex-basis: 330px; height: 330px; } .ja032d-container .ja032d-error-modal-footer { align-items: flex-start; flex-direction: column; } }
     </style>
 
     <!-- 3. 메인 콘텐츠 섹션 (외부 좌우 수평 분할 AamsSplitter) -->
@@ -224,6 +240,31 @@
     </div>
 
     <!-- 4. 화면 전용 스크립트 격리 블록 -->
+    <div id="ja032dErrorModal" class="ja032d-error-modal" hidden
+         role="dialog" aria-modal="true" aria-labelledby="ja032dErrorModalTitle" aria-hidden="true">
+        <div class="ja032d-error-modal-window">
+            <div class="ja032d-error-modal-header">
+                <h3 id="ja032dErrorModalTitle">오류 요청 목록</h3>
+                <button type="button" id="btnCloseJa032dErrorModal" class="ja032d-error-modal-close" aria-label="오류 요청 목록 닫기"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="ja032d-error-modal-body">
+                <div id="gridJa032dError" class="tabulator-aams-grid ja032d-error-grid"></div>
+                <div id="ja032dErrorLoading" class="ja032d-error-loading" role="status" hidden>오류 요청 목록을 조회하고 있습니다...</div>
+            </div>
+            <div class="ja032d-error-modal-footer">
+                <div class="ja032d-error-page-controls">
+                    <button type="button" id="btnJa032dErrorPrev" class="btn-grid-nav" title="이전 페이지"><i class="fa-solid fa-chevron-left"></i></button>
+                    <span id="textJa032dErrorPage" class="ja032d-error-page-text">1 페이지</span>
+                    <button type="button" id="btnJa032dErrorNext" class="btn-grid-nav" title="다음 페이지"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+                <div class="ja032d-error-actions">
+                    <button type="button" id="btnResetJa032dErrorRequests" class="btn btn-primary btn-sm">선택 건 재요청</button>
+                    <button type="button" id="btnConfirmJa032dErrorModal" class="btn btn-secondary btn-sm">닫기</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <script>
         (function () {
             // MDI 최상위 탭 컨테이너 획득 (Zero-Hardcoded-ID 표준)
@@ -234,6 +275,7 @@
             var gridMaster = null;
             var gridDetail = null;
             var gridData = null;
+            var gridError = null;
 
             var isInitialized = false;
             var lastLoadedMasterKey = null;
@@ -247,6 +289,12 @@
             var detailPageIndex = 0;
             var detailTotalPageCount = 0;
             var detailPager = null;
+            var errorModalContext = null;
+            var errorPageIndex = 1;
+            var errorHasNextPage = false;
+            var errorLoading = false;
+            var errorRequestId = 0;
+            var selectedErrorApiKeys = new Set();
 
             // [로딩 화면 제어 헬퍼]
             function showLoading(show, message, enabled) {
@@ -276,6 +324,175 @@
                             // 필터 변경 시 자동 조회 금지 (규칙 08 준수)
                         }
                     });
+                }
+            }
+
+            function initErrorModal() {
+                var modal = pane.querySelector('#ja032dErrorModal');
+                var elErrorGrid = pane.querySelector('#gridJa032dError');
+                if (elErrorGrid) {
+                    gridError = new Tabulator(elErrorGrid, {
+                        height: '100%',
+                        layout: 'fitDataFill',
+                        placeholder: '오류 요청 데이터가 없습니다.',
+                        columns: [
+                            { title: 'No.', formatter: 'rownum', width: 55, hozAlign: 'center', headerHozAlign: 'center', headerSort: false },
+                            {
+                                title: '', field: 'selected', width: 48, hozAlign: 'center', headerHozAlign: 'center', headerSort: false,
+                                formatter: function (cell) {
+                                    var apiKey = cell.getRow().getData().apiKey || '';
+                                    return '<input type="checkbox" class="ja032d-error-select"' + (selectedErrorApiKeys.has(apiKey) ? ' checked' : '') + ' aria-label="재요청 대상 선택">';
+                                },
+                                cellClick: function (e, cell) {
+                                    e.stopPropagation();
+                                    var row = cell.getRow();
+                                    var apiKey = row.getData().apiKey || '';
+                                    if (!apiKey) return;
+                                    if (selectedErrorApiKeys.has(apiKey)) {
+                                        selectedErrorApiKeys.delete(apiKey);
+                                    } else {
+                                        selectedErrorApiKeys.add(apiKey);
+                                    }
+                                    row.reformat();
+                                }
+                            },
+                            { title: 'API_KEY', field: 'apiKey', minWidth: 230, hozAlign: 'left', headerHozAlign: 'center' },
+                            { title: 'KEY1', field: 'key1', minWidth: 150, hozAlign: 'left', headerHozAlign: 'center' },
+                            { title: '오류코드', field: 'msgCd', width: 120, hozAlign: 'left', headerHozAlign: 'center' },
+                            { title: '오류내용', field: 'msg1', minWidth: 240, widthGrow: 2, hozAlign: 'left', headerHozAlign: 'center' }
+                        ]
+                    });
+                }
+
+                var closeModal = function () {
+                    if (!modal) return;
+                    modal.hidden = true;
+                    modal.setAttribute('aria-hidden', 'true');
+                };
+                pane.querySelectorAll('#btnCloseJa032dErrorModal, #btnConfirmJa032dErrorModal').forEach(function (button) {
+                    button.addEventListener('click', closeModal);
+                });
+                if (typeof window.setupModalBackdrop === 'function') {
+                    window.setupModalBackdrop(modal, closeModal);
+                }
+
+                var prevButton = pane.querySelector('#btnJa032dErrorPrev');
+                if (prevButton) prevButton.onclick = function () {
+                    if (!errorLoading && errorPageIndex > 1) loadErrorPage(errorPageIndex - 1);
+                };
+                var nextButton = pane.querySelector('#btnJa032dErrorNext');
+                if (nextButton) nextButton.onclick = function () {
+                    if (!errorLoading && errorHasNextPage) loadErrorPage(errorPageIndex + 1);
+                };
+                var resetButton = pane.querySelector('#btnResetJa032dErrorRequests');
+                if (resetButton) resetButton.onclick = resetSelectedErrorRequests;
+            }
+
+            function openErrorModal(masterData, errorType) {
+                if (!masterData) return;
+                errorModalContext = {
+                    tableNm: masterData.qtable || '',
+                    ymd: masterData.dt || '',
+                    errorType: errorType
+                };
+                selectedErrorApiKeys.clear();
+                errorPageIndex = 1;
+                errorHasNextPage = false;
+                var modal = pane.querySelector('#ja032dErrorModal');
+                var title = pane.querySelector('#ja032dErrorModalTitle');
+                if (title) title.textContent = errorType === 'request' ? '요청 실패 목록' : '응답 오류 목록';
+                if (modal) {
+                    modal.hidden = false;
+                    modal.setAttribute('aria-hidden', 'false');
+                }
+                if (gridError) gridError.redraw(true);
+                loadErrorPage(1);
+            }
+
+            function loadErrorPage(page) {
+                if (!errorModalContext) return;
+                var context = errorModalContext;
+                var requestId = ++errorRequestId;
+                errorLoading = true;
+                updateErrorPagingUI();
+                var loading = pane.querySelector('#ja032dErrorLoading');
+                if (loading) loading.hidden = false;
+                var url = '/api/usportfoliomodel/ja032d/error-page?tableNm=' + encodeURIComponent(context.tableNm) +
+                    '&ymd=' + encodeURIComponent(context.ymd) +
+                    '&errorType=' + encodeURIComponent(context.errorType) +
+                    '&page=' + encodeURIComponent(page) + '&size=50';
+                fetch(url)
+                    .then(function (res) {
+                        if (!res.ok) throw new Error('error-page request failed');
+                        return res.json();
+                    })
+                    .then(function (result) {
+                        if (requestId !== errorRequestId) return;
+                        errorHasNextPage = !!(result && result.has_next);
+                        errorPageIndex = Math.max(1, page);
+                        if (gridError) {
+                            return gridError.setData((result && result.data) || []).then(function () {
+                                gridError.redraw(true);
+                            });
+                        }
+                    })
+                    .catch(function (err) {
+                        if (requestId !== errorRequestId) return;
+                        console.error('오류 요청 목록 조회 실패:', err);
+                        if (typeof window.showToast === 'function') window.showToast('오류 요청 목록 조회 중 오류가 발생했습니다.', 'error');
+                    }).finally(function () {
+                        if (requestId !== errorRequestId) return;
+                        errorLoading = false;
+                        if (loading) loading.hidden = true;
+                        updateErrorPagingUI();
+                    });
+            }
+
+            function updateErrorPagingUI() {
+                var pageText = pane.querySelector('#textJa032dErrorPage');
+                if (pageText) pageText.textContent = errorPageIndex + ' 페이지';
+                var prevButton = pane.querySelector('#btnJa032dErrorPrev');
+                var nextButton = pane.querySelector('#btnJa032dErrorNext');
+                if (prevButton) prevButton.disabled = errorLoading || errorPageIndex <= 1;
+                if (nextButton) nextButton.disabled = errorLoading || !errorHasNextPage;
+                var resetButton = pane.querySelector('#btnResetJa032dErrorRequests');
+                if (resetButton) resetButton.disabled = errorLoading;
+            }
+
+            function resetSelectedErrorRequests() {
+                if (!errorModalContext || selectedErrorApiKeys.size === 0) {
+                    if (typeof window.showToast === 'function') window.showToast('재요청할 오류 건을 선택해주세요.', 'warning');
+                    return;
+                }
+                var requestBody = {
+                    tableNm: errorModalContext.tableNm,
+                    ymd: errorModalContext.ymd,
+                    errorType: errorModalContext.errorType,
+                    apiKeys: Array.from(selectedErrorApiKeys)
+                };
+                var sendReset = function () {
+                    var headers = { 'Content-Type': 'application/json' };
+                    var csrfToken = (typeof window.getCookie === 'function') ? window.getCookie('XSRF-TOKEN') : '';
+                    if (csrfToken) headers['X-XSRF-TOKEN'] = csrfToken;
+                    fetch('/api/usportfoliomodel/ja032d/reset-error-requests', {
+                        method: 'POST', headers: headers, credentials: 'same-origin', body: JSON.stringify(requestBody)
+                    })
+                        .then(function (res) { return res.json(); })
+                        .then(function (result) {
+                            if (!result || !result.success) throw new Error((result && result.message) || 'reset request failed');
+                            if (typeof window.showToast === 'function') window.showToast(result.message, 'success');
+                            pane.querySelector('#btnCloseJa032dErrorModal').click();
+                            loadMasterList();
+                        })
+                        .catch(function (err) {
+                            console.error('오류 요청 재처리 대상 변경 실패:', err);
+                            if (typeof window.showToast === 'function') window.showToast('재요청 대기 상태 변경 중 오류가 발생했습니다.', 'error');
+                        });
+                };
+                if (typeof window.showAlert === 'function') {
+                    window.showAlert(selectedErrorApiKeys.size + '건을 재요청 대기 상태로 변경하시겠습니까?', sendReset);
+                } else if (window.confirm('선택 건을 재요청 대기 상태로 변경하시겠습니까?')) {
+                    sendReset();
                 }
             }
 
@@ -350,6 +567,16 @@
                     }
                     gridMaster.on("rowClick", function (e, row) {
                         syncMasterToDetail(row, row ? row.getData() : null);
+                    });
+                    gridMaster.on('cellDblClick', function (e, cell) {
+                        var field = cell.getField();
+                        var value = Number(cell.getValue() || 0);
+                        if (value <= 0) return;
+                        if (field === 'errCnt') {
+                            openErrorModal(cell.getRow().getData(), 'request');
+                        } else if (field === 'errCnt2') {
+                            openErrorModal(cell.getRow().getData(), 'response');
+                        }
                     });
                 }
 
@@ -1001,6 +1228,7 @@
 
                 initCalendar();
                 initGrids();
+                initErrorModal();
                 initActionButtons();
                 updateDetailPagingUI();
                 initToolbar();
