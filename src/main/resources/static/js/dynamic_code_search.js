@@ -274,7 +274,7 @@ window.DynamicCodeSearch = (function() {
                     }
                 }
 
-                renderModalDOM(config, allData, initialKeyword, onSelect, modalOptions.title);
+                renderModalDOM(config, allData, initialKeyword, onSelect, modalOptions.title, modalOptions.onCancel);
             })
             .catch(err => {
                 console.error("Failed to load code search modal data:", err);
@@ -286,27 +286,31 @@ window.DynamicCodeSearch = (function() {
             });
     }
 
-    function closeModal() {
+    function closeModal(isSelected) {
         const existing = document.getElementById("aamsDynamicCodeSearchModal");
         if (existing) {
+            const onCancel = !isSelected ? existing._onCancel : null;
             if (existing._tabulatorInstance) {
                 try { existing._tabulatorInstance.destroy(); } catch (e) {}
             }
             existing.remove();
+            if (typeof onCancel === "function") {
+                try { onCancel(); } catch (e) {}
+            }
         }
         document.removeEventListener("keydown", handleModalEscKey);
     }
 
     function handleModalEscKey(e) {
         if (e.key === "Escape") {
-            closeModal();
+            closeModal(false);
         }
     }
 
     /**
      * Render the modal DOM with Tabulator grid and handle interactions
      */
-    function renderModalDOM(config, fullList, initialKeyword, onSelectCallback, customTitle) {
+    function renderModalDOM(config, fullList, initialKeyword, onSelectCallback, customTitle, onCancelCallback) {
         let title = customTitle ? customTitle : ((config && config.cmnt) ? config.cmnt : "코드(더블클릭) 선택");
         if (!title.includes("선택") && !title.includes("더블클릭")) {
             title += "(더블클릭) 선택";
@@ -412,6 +416,7 @@ window.DynamicCodeSearch = (function() {
         `;
 
         document.body.appendChild(overlay);
+        overlay._onCancel = onCancelCallback;
         document.addEventListener("keydown", handleModalEscKey);
 
         const modalWindow = overlay.querySelector(".dynamic-code-modal-window");
@@ -420,7 +425,7 @@ window.DynamicCodeSearch = (function() {
         const filterBtn = overlay.querySelector(".dynamic-code-filter-btn");
         const gridContainer = overlay.querySelector("#dynamicCodeSearchGrid");
 
-        closeBtn.onclick = closeModal;
+        closeBtn.onclick = function() { closeModal(false); };
         // 창 외부(overlay 배경) 클릭 시 닫히는 현상 방지: x버튼 클릭 또는 그리드 더블클릭으로만 닫힘
 
         // 데이터 매핑: 각 행에 code, name, col_... 필드 바인딩
@@ -451,7 +456,7 @@ window.DynamicCodeSearch = (function() {
             const code = rowObj.code != null ? String(rowObj.code) : "";
             const name = rowObj.name != null ? String(rowObj.name) : "";
 
-            closeModal();
+            closeModal(true);
             if (typeof onSelectCallback === "function") {
                 onSelectCallback(code, name, rawItem);
             }
@@ -901,7 +906,17 @@ window.DynamicCodeSearch = (function() {
                         cell._aamsResolvingCode = false;
                     }
                 } else {
-                    const modalOpts = Object.assign({}, capturedOpts, { initialKeyword: typedCode });
+                    const modalOpts = Object.assign({}, capturedOpts, {
+                        initialKeyword: typedCode,
+                        onCancel: function() {
+                            cell._aamsResolvingCode = true;
+                            try {
+                                capturedOpts.onSelect(typedCode, "", null);
+                            } finally {
+                                cell._aamsResolvingCode = false;
+                            }
+                        }
+                    });
                     openModal(modalOpts);
                 }
             })

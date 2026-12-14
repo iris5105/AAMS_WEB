@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single layout-mobile-stack-container weekly-report-container"
+     th:fragment="weeklyReportView" data-pgm-id="W_WEEKLY_REPORT"
+     th:attr="data-corp-gr=${corpGr}, data-user-id=${weeklyReportUserId}">
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/d_weekly_report :: filter}"></div>
+    <div class="report-container-panel">
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerBottomPane(reportTitle='주간업무일지 출력', defaultStatus='출력주와 담당자를 선택하세요.')}"></div>
+    </div>
+    <div th:replace="~{fragments/report/report_viewer :: reportMobileModal(modalId='weeklyReportMobileModal', modalTitle='주간업무일지 출력')}"></div>
+
+    <script th:inline="none">
+    (function () {
+        const view = document.currentScript?.closest('.weekly-report-container');
+        const pane = view?.closest('.tab-pane') || view;
+        if (!pane || view.dataset.initialized) return;
+        view.dataset.initialized = 'true';
+        pane.ibManageData = false;
+        pane.keepSearchControlsEnabled = true;
+
+        const weekField = view.querySelector('#weeklyReportWeek');
+        const staffField = view.querySelector('#weeklyReportStaff');
+        const reportField = view.querySelector('#weeklyReportForReporting');
+        const {corpGr, userId} = view.dataset;
+        const weekLabels = new Map();
+        const emptySelection = ' '; // 공통 DDDW가 공백을 빈 코드와 비교해 선택한다.
+        let selectedReport = null;
+        let filtersReady = false;
+
+        const title = '주간업무일지 출력';
+        const defaultStatus = '출력주와 담당자를 선택하세요.';
+        const reportFile = data => data.forReporting ? 'rd_weekly_rep.mrd' : 'rd_weekly.mrd';
+        // The PB window passes sb, while the bundled MRD samples use bs_cd.
+        const reportParams = data => ({week: data.week, ymd: data.ymd, sb: data.staff, bs_cd: data.staff});
+        const engine = window.AamsReport;
+        const viewer = engine.bindViewer(pane, {
+            reportFile,
+            modalId: 'weeklyReportMobileModal',
+            defaultStatus,
+            getCorpGr: () => corpGr,
+            buildParams: reportParams,
+            getTitle: data => data.forReporting ? title + ' (보고용)' : title,
+            getStatus: data => data.week,
+            getDownloadName: data => data.ymd + (data.forReporting ? '_주간업무일지_보고용' : '_주간업무일지')
+        });
+
+        function hideWriteButtons() {
+            view.querySelectorAll('.toolbar-buttons :is(.btn-input, .btn-copy, .btn-delete, .btn-save)')
+                .forEach(button => button.style.setProperty('display', 'none', 'important'));
+        }
+        hideWriteButtons();
+        pane.addEventListener('buttonAuthApplied', hideWriteButtons);
+
+        async function prepareFilters() {
+            const [weeks, staff] = await Promise.all([
+                f_dddwctl('week', corpGr, '', 1, "ymd >= DATE '2017-09-01'"),
+                f_dddwctl('sb_cd', corpGr, '', 1, '')
+            ]);
+            const weekOptions = weeks.filter(item => item.code);
+            const staffOptions = staff.filter(item => item.code && item.code !== '%');
+            weekOptions.forEach(item => weekLabels.set(item.code, item.name || item.code));
+
+            await Promise.all([
+                initFilterDddw(view, {
+                    selectId: weekField.id, defaultOptions: [{code: '', name: '출력주 선택'}, ...weekOptions],
+                    defaultVal: emptySelection, codeTitle: '기준일', nameTitle: '출력주'
+                }),
+                initFilterDddw(view, {
+                    selectId: staffField.id,
+                    defaultOptions: [{code: '', name: '담당자 선택'}, {code: '%', name: '전체'}, ...staffOptions],
+                    defaultVal: staffOptions.some(item => item.code === userId) ? userId : emptySelection,
+                    codeTitle: '사번', nameTitle: '담당자'
+                })
+            ]);
+            filtersReady = weekOptions.length > 0;
+            if (!filtersReady) showToast('출력주 목록을 불러오지 못했습니다.', 'warning');
+        }
+
+        pane.onSearch = () => {
+            const ymd = weekField.value;
+            const week = weekLabels.get(ymd);
+            const staff = staffField.value;
+            if (!filtersReady || !week || !staff) {
+                showToast(filtersReady ? defaultStatus : '출력주 목록을 확인해 주세요.', 'warning');
+                window.ButtonRole?.setSearchState(pane, Boolean(selectedReport));
+                return;
+            }
+
+            selectedReport = {week, ymd, staff, forReporting: reportField.checked};
+            if (engine.isMobileView(pane)) viewer.openMobile(selectedReport);
+            else viewer.loadPreview(selectedReport, null, true);
+        };
+
+        pane.onExcel = () => viewer.exportFormat('excel');
+        pane.onPrint = () => {
+            if (!selectedReport) {
+                showToast('인쇄할 주간업무일지를 먼저 조회하세요.', 'warning');
+                return;
+            }
+            printMrdReport(reportFile(selectedReport), reportParams(selectedReport), {corpGr});
+        };
+        pane.onRefresh = () => {
+            selectedReport = null;
+            viewer.closeMobile();
+            viewer.clear();
+        };
+
+        // wt_listole defaults to manual retrieval for this screen.
+        prepareFilters().catch(() => showToast('출력 조건을 불러오지 못했습니다.', 'error'));
+    })();
+    </script>
+</div>
+</html>

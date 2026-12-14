@@ -70,6 +70,7 @@
             let isInitialized = false;
             let lastLoadedMasterKey = null;
             let currentMasterRowData = null;
+            const initialTrDates = /*[[${trDates}]]*/ [];
 
             // DDDW Option Caches (Populated via ue_dddw_retrieve and f_dddwctl)
             let dddwOptionsMap = {
@@ -111,8 +112,13 @@
 
             // [초기화 1] 달력 컴포넌트 초기화
             function initCalendar() {
+                const curCorpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '';
                 if (typeof window.initFilterCalendar === 'function') {
                     window.initFilterCalendar(pane, {
+                        highlightDates: Array.isArray(initialTrDates) ? initialTrDates : [],
+                        datesApiUrl: '/api/subscriptionrights/ja021a/dates',
+                        corpGr: curCorpGr,
+                        historyTitle: '공시내역 존재',
                         onSelect: function (selectedDate) {
                             // 규칙 08 준수: 필터 변경 시 자동 조회를 절대 실행하지 않음
                         }
@@ -843,6 +849,10 @@
                 .then(res => {
                     if (res && res.success) {
                         if (typeof showToast === 'function') showToast(res.message || "정상적으로 저장되었습니다.", "success");
+                        if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                            const curCorpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '';
+                            window.AamsCalendar.loadHighlightDates('filterYmd', '/api/subscriptionrights/ja021a/dates', curCorpGr);
+                        }
                         loadMasterData();
                     } else {
                         if (typeof showToast === 'function') showToast(res.message || "저장 실패", "error");
@@ -1160,6 +1170,9 @@
 
                 pane.onCorpGrChange = function (newCorpGr) {
                     // 필터 변경 시 자동 조회 절대 금지 (규칙 08 준수)
+                    if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                        window.AamsCalendar.loadHighlightDates('filterYmd', '/api/subscriptionrights/ja021a/dates', newCorpGr || '');
+                    }
                     if (newCorpGr) {
                         fetch(`/api/subscriptionrights/ja021a/company-name?corpGr=${encodeURIComponent(newCorpGr)}`)
                             .then(r => r.json())

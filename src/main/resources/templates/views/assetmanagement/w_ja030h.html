@@ -40,6 +40,7 @@
 
             const api = '/api/assetmanagement/ja030h';
             const initialYmd = /*[[${ymd}]]*/ '';
+            const initialTrDates = /*[[${trDates}]]*/ [];
             const field = id => pane.querySelector('#' + id);
             const text = value => String(value == null ? '' : value).trim();
             const number = value => Number(value || 0);
@@ -132,7 +133,11 @@
                 try {
                     const result = await json(api + '/save?' + new URLSearchParams({corpGr: corpGr()}), {method: 'POST', headers: {'Content-Type': 'application/json'},
                         body: JSON.stringify({trYmd: ymd(field('filterYmd').value), trCd: field('filterDddw').value, items: items, deletedList: deletedList})});
-                    message(result.message || '저장되었습니다.', 'success'); await retrieve();
+                    message(result.message || '저장되었습니다.', 'success');
+                    if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                        window.AamsCalendar.loadHighlightDates('filterYmd', api + '/dates', corpGr());
+                    }
+                    await retrieve();
                 } catch (error) { message(error.message || '저장하지 못했습니다.', 'error'); } finally { saving = false; }
             }
 
@@ -141,7 +146,17 @@
                     addWhere: "szx1pt.obj_id='W_JA030H'", defaultVal: field('filterDddw').value || 'K30', codeTitle: '코드', nameTitle: '매도코드명'});
             }
 
-            function initCalendar() { if (typeof window.initFilterCalendar === 'function') window.initFilterCalendar(pane, {initialYmd: field('filterYmd').value || initialYmd}); }
+            function initCalendar() {
+                if (typeof window.initFilterCalendar === 'function') {
+                    window.initFilterCalendar(pane, {
+                        initialYmd: field('filterYmd').value || initialYmd,
+                        highlightDates: Array.isArray(initialTrDates) ? initialTrDates : [],
+                        datesApiUrl: api + '/dates',
+                        corpGr: corpGr(),
+                        historyTitle: '매도거래 내역 존재'
+                    });
+                }
+            }
 
             async function start() {
                 buildGrid();
@@ -152,7 +167,7 @@
                 pane.onDelete = remove; pane.onSave = save;
                 pane.onExcel = () => grid.download('xlsx', '주식_매도거래_등록.xlsx', {sheetName: '주식매도거래'});
                 pane.onRefresh = async () => { deletedList = []; field('filterYmd').value = initialYmd; field('filterFundCd').value = ''; field('textFundName').textContent = ''; await initDddw(); initCalendar(); await grid.clearData(); };
-                pane.onCorpGrChange = async value => { pane.dataset.corpGr = value || ''; deletedList = []; await initDddw(); await grid.clearData(); };
+                pane.onCorpGrChange = async value => { pane.dataset.corpGr = value || ''; deletedList = []; await initDddw(); if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') window.AamsCalendar.loadHighlightDates('filterYmd', api + '/dates', value || ''); await grid.clearData(); };
             }
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true}); else start();
         })();

@@ -1,0 +1,391 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split manual-container layout-mobile-stack-container" th:fragment="manualView" data-pgm-id="W_MANUAL"
+     th:attr="data-corp-gr=${manualCorpGr}, data-user-id=${manualUserId}, data-user-nm=${manualUserNm}, data-can-delete=${manualCanDelete}">
+    <style>
+        .manual-container .manual-text { display:flex; flex-direction:column; min-height:0; flex:1 1 0; }
+        .manual-container .manual-text textarea { width:100%; min-height:0; flex:1 1 0; padding:8px; resize:none; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:4px; background:#fff; color:#1e293b; }
+        .manual-container .manual-text textarea:disabled { background:#f8fafc; color:#475569; }
+        .manual-container .manual-grid { height:100%; }
+        .manual-container .manual-obj-cell { display:flex; align-items:center; justify-content:space-between; gap:4px; width:100%; }
+        .manual-container .manual-obj-btn { border:1px solid #cbd5e1; background:#f8fafc; color:#2563eb; border-radius:3px; padding:1px 5px; cursor:pointer; font-size:11px; line-height:1.2; flex:0 0 auto; }
+        .manual-container .manual-obj-btn:disabled { opacity:0.5; cursor:not-allowed; }
+    </style>
+    <div class="view-toolbar"><div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div><div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div></div>
+    <div th:replace="~{fragments/filter/d_manual_c :: filter}"></div>
+    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_MANUAL_MAIN" data-default-ratio="60:40">
+        <div class="split-pane pane-left master-section aams-nested-pane-host"><div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_MANUAL_LEFT" data-default-ratio="60:40">
+            <div class="split-pane pane-top master-section"><div class="pane-header"><span><i class="fa-solid fa-list"></i> 업무 목록</span></div><div class="pane-body"><div class="manual-master manual-grid tabulator-aams-grid"></div></div></div>
+            <div class="split-gutter-v"></div>
+            <div class="split-pane pane-bottom detail-section"><div class="pane-header"><span><i class="fa-solid fa-list-check"></i> 업무 세부사항</span><div class="panel-actions"><div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='.manual-detail', fileName='업무세부사항', buttons='0011011111')}"></div></div></div><div class="pane-body"><div class="manual-detail manual-grid tabulator-aams-grid"></div></div></div>
+        </div></div>
+        <div class="split-gutter-h"></div>
+        <div class="split-pane pane-right detail-section aams-nested-pane-host"><div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_MANUAL_RIGHT" data-default-ratio="60:40">
+            <div class="split-pane pane-top"><div class="pane-header"><span><i class="fa-solid fa-align-left"></i> 업무 상세설명(상세히 기록)</span></div><div class="pane-body manual-text"><textarea class="manual-job" readonly disabled></textarea></div></div>
+            <div class="split-gutter-v"></div>
+            <div class="split-pane pane-bottom"><div class="pane-header"><span><i class="fa-solid fa-align-left"></i> 화면별 상세설명(상세히 기록)</span></div><div class="pane-body manual-text"><textarea class="manual-notes" readonly disabled></textarea></div></div>
+        </div></div>
+    </div>
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript, pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.manualInitialized) return;
+        pane.dataset.manualInitialized = 'true';
+        const q = s => pane.querySelector(s), root = q('.manual-container') || pane;
+        const job = q('.manual-job'), notes = q('.manual-notes');
+        const userId = root.dataset.userId || '', userNm = root.dataset.userNm || userId;
+        const canDelete = root.dataset.canDelete === 'true';
+
+        // w_manual.srw 권한 계약: 복사 불가(eb_copy_false=true), 삭제는 admin/aams만 허용
+        pane.ebCopyFalse = true;
+        pane.ebDeleteFalse = !canDelete;
+        pane.ibManageData = false;
+
+        let requestId = 0, detailId = 0, labels = { mBun: {}, mTimeZone: {} };
+        let currentMasterRow = null, currentDetailRow = null;
+        let deletedMasters = [], deletedDetails = [], saving = false;
+
+        const notify = (text, type) => typeof showToast === 'function' ? showToast(text, type || 'error') : alert(text);
+        const label = (map, value) => { const span = document.createElement('span'); span.textContent = map[String(value || '')] || value || ''; return span; };
+        const toSelectValues = map => {
+            const out = {};
+            Object.keys(map || {}).forEach(k => { out[k] = map[k]; });
+            return out;
+        };
+
+        // w_manual.srw dw_list::ue_protect (ib_manageData && (admin || aams || work_user == 본인 || update_user == 본인 || update_user == '%'))
+        function canEditMasterRow(data) {
+            if (!pane.ibManageData || !data) return false;
+            if (canDelete || data.isNew) return true;
+            return data.workUser === userNm || data.updateUser === userNm || data.updateUser === '%';
+        }
+        const canEditMasterCell = cell => canEditMasterRow(cell.getRow().getData());
+        const canEditDetailCell = () => !!(currentMasterRow && canEditMasterRow(currentMasterRow.getData()));
+
+        function markUpdated(row) {
+            if (!row) return;
+            const d = row.getData();
+            if (!d.isNew) row.update({ isUpdated: true, rowStatus: 'U' });
+        }
+
+        function updateDetailNavState() {
+            const nav = q('.detail-section .grid-nav-group');
+            if (!nav) return;
+            const hasMaster = master && master.getDataCount() > 0;
+            const editableMaster = !!(currentMasterRow && canEditMasterRow(currentMasterRow.getData()));
+            nav.querySelectorAll('button').forEach(btn => {
+                let enabled = false;
+                if (hasMaster) {
+                    if (btn.classList.contains('nav-add')) enabled = editableMaster;
+                    else if (btn.classList.contains('nav-delete')) enabled = editableMaster && canDelete;
+                    else if (btn.classList.contains('nav-copy')) enabled = false;
+                    else enabled = true;
+                }
+                btn.disabled = !enabled;
+                btn.classList.toggle('disabled', !enabled);
+            });
+        }
+
+        function syncTextareaAccess() {
+            const masterEditable = !!(currentMasterRow && canEditMasterRow(currentMasterRow.getData()));
+            job.disabled = !currentMasterRow;
+            job.readOnly = !masterEditable;
+            const detailEditable = !!(currentDetailRow && masterEditable);
+            notes.disabled = !currentDetailRow;
+            notes.readOnly = !detailEditable;
+        }
+
+        function updateButtonStates() {
+            pane.ebCopyFalse = true;
+            pane.ebDeleteFalse = !canDelete;
+            updateDetailNavState();
+            syncTextareaAccess();
+        }
+        pane.addEventListener('buttonAuthApplied', updateButtonStates);
+
+        const number = { title: 'No.', formatter: 'rownum', width: 55, hozAlign: 'center', headerSort: false };
+        const master = new Tabulator(q('.manual-master'), {
+            layout: 'fitDataFill', height: '100%', selectableRows: 1, editTriggerEvent: 'click',
+            columns: [
+                number,
+                { title: '업무별분류', field: 'mBun', width: 140, formatter: c => label(labels.mBun, c.getValue()), editor: 'list', editorParams: () => ({ values: toSelectValues(labels.mBun), autocomplete: false, listOnEmpty: true, itemFormatter: window.aamsDddw2ColFormatter ? window.aamsDddw2ColFormatter('코드', '업무별분류') : undefined }), editable: canEditMasterCell, cellClick: window.aamsCellEdit },
+                { title: '업무처리', field: 'mTimeZone', width: 110, formatter: c => label(labels.mTimeZone, c.getValue()), editor: 'list', editorParams: () => ({ values: toSelectValues(labels.mTimeZone), autocomplete: false, listOnEmpty: true, itemFormatter: window.aamsDddw2ColFormatter ? window.aamsDddw2ColFormatter('코드', '업무처리') : undefined }), editable: canEditMasterCell, cellClick: window.aamsCellEdit },
+                { title: '작업자', field: 'workUser', width: 100, editable: false },
+                { title: '시간', field: 'workTime', width: 80, hozAlign: 'center', editor: 'input', editable: canEditMasterCell, cellClick: window.aamsCellEdit },
+                { title: '처리 업무 상세내용', field: 'title', minWidth: 220, editor: 'input', editable: canEditMasterCell, cellClick: window.aamsCellEdit }
+            ]
+        });
+
+        function openObjSearch(row) {
+            if (!canEditDetailCell() || !window.DynamicCodeSearch || typeof window.DynamicCodeSearch.open !== 'function') return;
+            const bun = q('.manual-bun').value;
+            const seq = bun === '재무회계' ? 2 : (bun === '전자결재' ? 3 : 1);
+            window.DynamicCodeSearch.open({
+                columnNm: 'obj_id',
+                seq: seq,
+                corpGr: root.dataset.corpGr || '',
+                onSelect: item => {
+                    if (!item) return;
+                    const d = row.getData();
+                    row.update({
+                        objId: item.code || '',
+                        xxObjId: item.name || '',
+                        isUpdated: !d.isNew,
+                        rowStatus: d.isNew ? 'C' : 'U'
+                    });
+                }
+            });
+        }
+
+        const detail = new Tabulator(q('.manual-detail'), {
+            layout: 'fitDataFill', height: '100%', selectableRows: 1, editTriggerEvent: 'click',
+            columns: [
+                number,
+                {
+                    title: '중점', field: 'point', width: 65, hozAlign: 'center', headerSort: false,
+                    formatter: c => {
+                        const checked = String(c.getValue() || '') === '1';
+                        return '<input type="checkbox" ' + (checked ? 'checked ' : '') + (canEditDetailCell() ? '' : 'disabled ') + 'style="pointer-events:none;" />';
+                    },
+                    cellClick: (e, cell) => {
+                        if (!canEditDetailCell()) return;
+                        const row = cell.getRow(), d = row.getData();
+                        const next = String(d.point || '') === '1' ? '0' : '1';
+                        row.update({ point: next, isUpdated: !d.isNew, rowStatus: d.isNew ? 'C' : 'U' });
+                    }
+                },
+                { title: '시간', field: 'workTime', width: 80, hozAlign: 'center', editor: 'input', editable: canEditDetailCell, cellClick: window.aamsCellEdit },
+                { title: '화면번호', field: 'objNo', width: 110, hozAlign: 'center', editable: false },
+                {
+                    title: 'Object', field: 'objId', width: 150, editor: 'input', editable: canEditDetailCell,
+                    formatter: c => {
+                        const wrap = document.createElement('div');
+                        wrap.className = 'manual-obj-cell';
+                        const span = document.createElement('span');
+                        span.textContent = c.getValue() || '';
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'manual-obj-btn';
+                        btn.innerHTML = '<i class="fa-solid fa-magnifying-glass"></i>';
+                        btn.disabled = !canEditDetailCell();
+                        btn.onclick = ev => { ev.stopPropagation(); openObjSearch(c.getRow()); };
+                        wrap.appendChild(span);
+                        wrap.appendChild(btn);
+                        return wrap;
+                    },
+                    cellClick: (e, cell) => {
+                        if (e.target && e.target.closest('.manual-obj-btn')) return;
+                        if (typeof window.aamsCellEdit === 'function') window.aamsCellEdit(e, cell);
+                    }
+                },
+                { title: 'Object 명', field: 'xxObjId', minWidth: 180, editable: false }
+            ]
+        });
+
+        master.on('cellEdited', cell => markUpdated(cell.getRow()));
+        detail.on('cellEdited', cell => markUpdated(cell.getRow()));
+
+        job.addEventListener('input', () => {
+            if (!currentMasterRow || !canEditMasterRow(currentMasterRow.getData())) return;
+            const d = currentMasterRow.getData();
+            currentMasterRow.update({ cwork: job.value, isUpdated: !d.isNew, rowStatus: d.isNew ? 'C' : 'U' });
+        });
+        notes.addEventListener('input', () => {
+            if (!currentDetailRow || !canEditDetailCell()) return;
+            const d = currentDetailRow.getData();
+            currentDetailRow.update({ cwork: notes.value, isUpdated: !d.isNew, rowStatus: d.isNew ? 'C' : 'U' });
+        });
+
+        async function get(url) {
+            const r = await fetch(url, { credentials: 'same-origin' });
+            if (!r.ok) throw new Error('업무 매뉴얼 조회에 실패했습니다.');
+            return r.json();
+        }
+
+        function selectDetail(row) {
+            currentDetailRow = row || null;
+            const d = row && row.getData();
+            notes.value = d ? (d.cwork || '') : '';
+            syncTextareaAccess();
+        }
+
+        async function selectMaster(row) {
+            const id = ++detailId;
+            currentMasterRow = row || null;
+            const d = row && row.getData();
+            job.value = d ? (d.cwork || '') : '';
+            selectDetail(null);
+            await detail.clearData();
+            updateDetailNavState();
+            syncTextareaAccess();
+            if (!d || !d.bfname || d.isNew) return;
+            try {
+                const items = await get('/api/codemanagement/manual/detail?bun=' + encodeURIComponent(q('.manual-bun').value) + '&bfname=' + encodeURIComponent(d.bfname));
+                if (id !== detailId) return;
+                await detail.setData(items || []);
+                const first = detail.getRows()[0];
+                if (first) { first.select(); selectDetail(first); }
+            } catch (e) { notify(e.message); }
+        }
+
+        master.on('rowClick', (e, row) => selectMaster(row));
+        detail.on('rowClick', (e, row) => selectDetail(row));
+
+        async function search() {
+            const id = ++requestId, bun = q('.manual-bun').value, keyword = q('.manual-keyword').value.trim();
+            try {
+                const items = await get('/api/codemanagement/manual/master?bun=' + encodeURIComponent(bun) + '&keyword=' + encodeURIComponent(keyword));
+                if (id !== requestId) return;
+                ++detailId;
+                deletedMasters = []; deletedDetails = [];
+                currentMasterRow = null; currentDetailRow = null;
+                pane.ibManageData = (keyword === '');
+                job.value = ''; selectDetail(null);
+                await detail.clearData();
+                await master.setData(items || []);
+                const first = master.getRows()[0];
+                if (first) { first.select(); await selectMaster(first); }
+                if (window.ButtonRole) window.ButtonRole.setSearchState(pane, true);
+                updateButtonStates();
+            } catch (e) { notify(e.message); }
+        }
+
+        function makeBfname() {
+            const now = new Date();
+            const pad = (n, l) => String(n).padStart(l || 2, '0');
+            return '' + now.getFullYear() + pad(now.getMonth() + 1) + pad(now.getDate()) +
+                pad(now.getHours()) + pad(now.getMinutes()) + pad(now.getSeconds()) + pad(now.getMilliseconds(), 3) + '_' + userId;
+        }
+
+        async function addMasterRow() {
+            if (!pane.ibManageData) return notify('검색 모드에서는 입력할 수 없습니다.', 'warning');
+            const ref = currentMasterRow ? currentMasterRow.getData() : {};
+            const row = await master.addRow({
+                bun: q('.manual-bun').value,
+                bfname: makeBfname(),
+                mBun: ref.mBun || '',
+                mTimeZone: ref.mTimeZone || '',
+                workTime: ref.workTime || '',
+                workUser: userNm,
+                updateUser: userNm,
+                title: '',
+                cwork: '',
+                isNew: true, isUpdated: false, rowStatus: 'C'
+            }, true);
+            master.deselectRow();
+            row.select();
+            await selectMaster(row);
+            updateButtonStates();
+            row.getCell('workTime').edit();
+        }
+
+        async function deleteMasterRow() {
+            if (!pane.ibManageData || !canDelete) return notify('삭제 권한이 없습니다.', 'warning');
+            if (!currentMasterRow) return notify('삭제할 업무 행을 선택하세요.', 'warning');
+            const d = currentMasterRow.getData();
+            if (!d.isNew) deletedMasters.push(Object.assign({}, d, { isDeleted: true, rowStatus: 'D' }));
+            await currentMasterRow.delete();
+            const next = master.getRows()[0];
+            if (next) { next.select(); await selectMaster(next); }
+            else { await selectMaster(null); }
+            updateButtonStates();
+        }
+
+        async function addDetailRow() {
+            if (!currentMasterRow || !canEditMasterRow(currentMasterRow.getData())) return notify('편집 권한이 없습니다.', 'warning');
+            const mData = currentMasterRow.getData();
+            const row = await detail.addRow({
+                bfname: mData.bfname,
+                point: '0',
+                workTime: detail.getDataCount() === 0 ? (mData.workTime || '') : '',
+                objId: '',
+                xxObjId: '',
+                objNo: '',
+                cwork: '',
+                isNew: true, isUpdated: false, rowStatus: 'C'
+            }, false);
+            detail.deselectRow();
+            row.select();
+            selectDetail(row);
+            row.getCell('workTime').edit();
+        }
+
+        async function deleteDetailRow() {
+            if (!canEditDetailCell() || !canDelete) return notify('삭제 권한이 없습니다.', 'warning');
+            if (!currentDetailRow) return notify('삭제할 세부 행을 선택하세요.', 'warning');
+            const d = currentDetailRow.getData();
+            if (!d.isNew) deletedDetails.push(Object.assign({}, d, { isDeleted: true, rowStatus: 'D' }));
+            await currentDetailRow.delete();
+            const next = detail.getRows()[0];
+            if (next) { next.select(); selectDetail(next); }
+            else selectDetail(null);
+        }
+
+        async function saveAll() {
+            if (saving || !pane.ibManageData) return;
+            const masters = master.getData().filter(r => r.isNew || r.isUpdated).concat(deletedMasters);
+            const details = detail.getData().filter(r => r.isNew || r.isUpdated).concat(deletedDetails);
+            if (!masters.length && !details.length) return notify('변경된 자료가 없습니다.', 'info');
+            saving = true;
+            try {
+                const res = await fetch('/api/codemanagement/manual/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ bun: q('.manual-bun').value, masters: masters, details: details })
+                });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok || body.success === false) throw new Error(body.message || '저장에 실패했습니다.');
+                notify(body.message || '저장되었습니다.', 'success');
+                await search();
+            } catch (e) { notify(e.message || '저장 중 오류가 발생했습니다.'); }
+            finally { saving = false; }
+        }
+
+        pane.onSearch = search;
+        pane.onInput = addMasterRow;
+        pane.onDelete = deleteMasterRow;
+        pane.onSave = saveAll;
+        pane.onDetailInput = pane.onDetailAdd = addDetailRow;
+        pane.onDetailDelete = deleteDetailRow;
+        pane.onRefresh = () => {
+            ++requestId; ++detailId;
+            deletedMasters = []; deletedDetails = [];
+            currentMasterRow = null; currentDetailRow = null;
+            pane.ibManageData = false;
+            q('.manual-keyword').value = '';
+            master.clearData(); detail.clearData();
+            job.value = ''; selectDetail(null);
+            if (window.ButtonRole) window.ButtonRole.setSearchState(pane, false);
+            updateButtonStates();
+        };
+        pane.onExcel = () => master.download('xlsx', '업무매뉴얼.xlsx', { sheetName: '업무목록' });
+
+        Promise.all([new Promise(resolve => master.on('tableBuilt', resolve)), new Promise(resolve => detail.on('tableBuilt', resolve))]).then(async () => {
+            if (window.AamsSplitter && window.AamsSplitter.init) window.AamsSplitter.init(pane);
+            const bunSelect = q('#manualFilterBun');
+            if (bunSelect && typeof window.f_dddwctl === 'function' && typeof window.f_dddwctl.get2ColItemFormatter === 'function') {
+                const bunOptions = Array.from(bunSelect.options).map(opt => ({ code: opt.value, name: opt.textContent.trim() }));
+                window.f_dddwctl.get2ColItemFormatter(bunSelect, bunOptions, {
+                    codeTitle: '코드',
+                    nameTitle: '분류',
+                    defaultVal: bunSelect.value || '재무회계'
+                });
+            }
+            updateButtonStates();
+            if (window.f_dddwctl && root.dataset.corpGr) {
+                const results = await Promise.allSettled([
+                    window.f_dddwctl('m_bun', root.dataset.corpGr, '', 1, ''),
+                    window.f_dddwctl('m_time_zone', root.dataset.corpGr, '', 1, '')
+                ]);
+                if (results[0].status === 'fulfilled') labels.mBun = window.aamsBuildLabelMap(results[0].value);
+                if (results[1].status === 'fulfilled') labels.mTimeZone = window.aamsBuildLabelMap(results[1].value);
+                if (results.some(result => result.status === 'rejected')) notify('일부 공통코드를 불러오지 못했습니다.');
+                master.redraw(true);
+            }
+            search();
+        });
+    })();
+    </script>
+</div>
+</html>

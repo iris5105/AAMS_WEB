@@ -34,8 +34,17 @@ public class Ja030hController {
         var menu = menuService.getMenuByPgmId("W_JA030H");
         model.addAttribute("corpGr", resolvedCorpGr);
         model.addAttribute("ymd", workDate);
+        model.addAttribute("trDates", service.getHighlightDates(resolvedCorpGr));
         model.addAttribute("fullpgm2", menu == null ? "" : menu.getFullpgm2());
         return "views/assetmanagement/w_ja030h";
+    }
+
+    @GetMapping("/api/assetmanagement/ja030h/dates")
+    @ResponseBody
+    public List<String> dates(@AuthenticationPrincipal UserPrincipal principal,
+                              @RequestParam(required = false) String corpGr,
+                              @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr) {
+        return service.getHighlightDates(resolveCorpGr(principal, corpGr, savedCorpGr));
     }
 
     @GetMapping("/api/assetmanagement/ja030h/list")

@@ -41,8 +41,17 @@ public class Ja030fController {
         String workDate = workDateService.getWorkDateOrDefault(resolvedCorpGr);
         model.addAttribute("corpGr", resolvedCorpGr);
         model.addAttribute("ymd", workDate);
+        model.addAttribute("trDates", service.getHighlightDates(resolvedCorpGr));
         model.addAttribute("fullpgm2", menu == null ? "" : menu.getFullpgm2());
         return "views/assetmanagement/w_ja030f";
+    }
+
+    @GetMapping("/api/assetmanagement/ja030f/dates")
+    @ResponseBody
+    public List<String> dates(@AuthenticationPrincipal UserPrincipal principal,
+                              @RequestParam(required = false) String corpGr,
+                              @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr) {
+        return service.getHighlightDates(resolveCorpGr(principal, corpGr, savedCorpGr));
     }
 
     @GetMapping("/api/assetmanagement/ja030f/list")

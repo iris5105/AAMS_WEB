@@ -28,6 +28,10 @@ public class Ja030hService {
         return mapper.selectInitialHoldings(corpGr, trYmd, trCd, fundCd);
     }
 
+    public List<String> getHighlightDates(String corpGr) {
+        return blank(corpGr) ? Collections.emptyList() : mapper.selectHighlightDates(corpGr);
+    }
+
     @Transactional
     public int save(String corpGr, Ja030hSaveRequest request) {
         if (blank(corpGr) || request == null || request.getTrYmd() == null || blank(request.getTrCd())) return 0;

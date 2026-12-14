@@ -54,4 +54,15 @@
            AND cg.TR_CD = #{trCd}
          ORDER BY cg.FUND_CD, cg.JM_CD, cg.SEQ_NO
     </select>
+
+    <!-- w_ja030d.srw / dw_c::ue_getdate / SCT0CG -->
+    <select id="selectHighlightDates" resultType="string">
+        SELECT DISTINCT TO_CHAR(t1.TR_YMD, 'YYYY-MM-DD')
+          FROM SCT0CG t1
+         WHERE t1.CORP_GR = #{corpGr}
+           <if test="trCd != null and trCd != ''">
+               AND t1.TR_CD = #{trCd}
+           </if>
+         ORDER BY 1
+    </select>
 </mapper>

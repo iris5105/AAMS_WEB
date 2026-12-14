@@ -38,4 +38,13 @@
            AND t1.TR_CD = 'J32'
          ORDER BY t1.FUND_CD
     </select>
+
+    <!-- w_ja030f.srw / dw_c::ue_getdate / SHT0HG -->
+    <select id="selectHighlightDates" resultType="string">
+        SELECT DISTINCT TO_CHAR(t1.TR_YMD, 'YYYY-MM-DD')
+          FROM SHT0HG t1
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.TR_CD = 'J32'
+         ORDER BY 1
+    </select>
 </mapper>

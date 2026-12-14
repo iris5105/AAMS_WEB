@@ -26,6 +26,7 @@
 
             const api = '/api/assetmanagement/ja030f';
             const initialYmd = /*[[${ymd}]]*/ '';
+            const initialTrDates = /*[[${trDates}]]*/ [];
             const field = id => pane.querySelector('#' + id);
             const text = value => String(value == null ? '' : value).trim();
             const ymd = value => {
@@ -131,6 +132,9 @@
                         body: JSON.stringify({trYmd: ymd(field('filterYmd').value), items: items, deletedList: deletedList})
                     });
                     message(result.message || '저장되었습니다.', 'success');
+                    if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                        window.AamsCalendar.loadHighlightDates('filterYmd', api + '/dates', corpGr());
+                    }
                     await retrieve();
                 } catch (error) {
                     message(error.message || '저장하지 못했습니다.', 'error');
@@ -139,7 +143,13 @@
 
             function initCalendar() {
                 if (typeof window.initFilterCalendar !== 'function') return;
-                window.initFilterCalendar(pane, {initialYmd: field('filterYmd').value || initialYmd});
+                window.initFilterCalendar(pane, {
+                    initialYmd: field('filterYmd').value || initialYmd,
+                    highlightDates: Array.isArray(initialTrDates) ? initialTrDates : [],
+                    datesApiUrl: api + '/dates',
+                    corpGr: corpGr(),
+                    historyTitle: '매입거래 내역 존재'
+                });
             }
 
             async function start() {
@@ -151,7 +161,7 @@
                 pane.onSave = save;
                 pane.onExcel = () => grid.download('xlsx', '현금_매입거래_등록.xlsx', {sheetName: '현금매입거래'});
                 pane.onRefresh = async () => { deletedList = []; field('filterYmd').value = initialYmd; initCalendar(); await retrieve(); };
-                pane.onCorpGrChange = async value => { pane.dataset.corpGr = value || ''; deletedList = []; initCalendar(); await retrieve(); };
+                pane.onCorpGrChange = async value => { pane.dataset.corpGr = value || ''; deletedList = []; initCalendar(); if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') window.AamsCalendar.loadHighlightDates('filterYmd', api + '/dates', value || ''); await retrieve(); };
             }
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start, {once: true}); else start();
         })();

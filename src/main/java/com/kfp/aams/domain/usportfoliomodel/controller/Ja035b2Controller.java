@@ -51,6 +51,7 @@ public class Ja035b2Controller {
         model.addAttribute("corpGr", corpGr);
         model.addAttribute("initialYmd", workDate);
         model.addAttribute("ymd", workDate);
+        model.addAttribute("trDates", ja035b2Service.getHighlightDates(corpGr));
 
         return "views/usportfoliomodel/w_ja035b2";
     }
@@ -65,6 +66,17 @@ public class Ja035b2Controller {
         String targetCorpGr = (corpGr != null && !corpGr.isBlank()) ? corpGr : resolveCorpGr(null, principalObj);
         String workDate = ja035b2Service.getWorkDate(targetCorpGr);
         return Map.of("workDate", workDate != null ? workDate : "");
+    }
+
+    /**
+     * 달력 하이라이트용 매매일자 목록 조회 (w_ja035b2.srw / dw_c::ue_getdate / SYT1MG)
+     */
+    @GetMapping("/api/usportfoliomodel/ja035b2/dates")
+    @ResponseBody
+    public ResponseEntity<List<String>> getDates(@RequestParam(name = "corpGr", required = false) String corpGr,
+                                                 @AuthenticationPrincipal Object principalObj) {
+        String targetCorpGr = (corpGr != null && !corpGr.isBlank()) ? corpGr : resolveCorpGr(null, principalObj);
+        return ResponseEntity.ok(ja035b2Service.getHighlightDates(targetCorpGr));
     }
 
     /**

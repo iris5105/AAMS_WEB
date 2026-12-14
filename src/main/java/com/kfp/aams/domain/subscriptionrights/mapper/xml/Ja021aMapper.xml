@@ -188,4 +188,17 @@
            AND BALH_CO = #{balhCo}
     </delete>
 
+    <!-- 1-1. 달력 하이라이트용 공시일자 목록 조회 (w_ja021a.srw / dw_c::ue_getdate / SJT0BK) -->
+    <select id="selectHighlightDates" resultType="string">
+        SELECT DISTINCT TO_CHAR(t1.TR_YMD, 'YYYY-MM-DD')
+          FROM SJT0BK t1
+         WHERE (t1.CORP_GR = '%'
+                <if test="corpGr != null and corpGr != ''">
+                    OR t1.CORP_GR = #{corpGr}
+                </if>
+               )
+           AND t1.TR_CD = 'G10'
+         ORDER BY 1
+    </select>
+
 </mapper>

@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="filter" class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item">
+                <label for="manualFilterBun">분류</label>
+                <select id="manualFilterBun" name="bun" class="filter-select manual-bun">
+                    <option value="재무회계">재무회계</option>
+                    <option value="전자결재">전자결재</option>
+                    <option value="신탁(자문)">신탁(자문)</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="manualFilterKeyword">검색문자</label>
+                <input type="search" id="manualFilterKeyword" name="keyword" class="filter-input manual-keyword"
+                       maxlength="200" autocomplete="off">
+            </div>
+        </div>
+    </div>
+</body>
+</html>

@@ -26,6 +26,10 @@ public class Ja030fService {
         return blank(corpGr) || trYmd == null ? Collections.emptyList() : mapper.selectList(corpGr, trYmd);
     }
 
+    public List<String> getHighlightDates(String corpGr) {
+        return blank(corpGr) ? Collections.emptyList() : mapper.selectHighlightDates(corpGr);
+    }
+
     @Transactional
     public int save(String corpGr, Ja030fSaveRequest request) {
         if (blank(corpGr) || request == null || request.getTrYmd() == null) return 0;

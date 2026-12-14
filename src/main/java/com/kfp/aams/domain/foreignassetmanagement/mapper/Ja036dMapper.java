@@ -9,4 +9,5 @@ import java.util.List;
 @Mapper
 public interface Ja036dMapper {
     List<Ja036dDto> selectList(@Param("corpGr") String corpGr, @Param("ymd") String ymd);
+    List<String> selectHighlightDates(@Param("corpGr") String corpGr);
 }

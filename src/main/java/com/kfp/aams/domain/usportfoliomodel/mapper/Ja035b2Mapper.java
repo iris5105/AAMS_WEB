@@ -39,4 +39,9 @@ public interface Ja035b2Mapper {
      * 최종 영업일자(최신 거래일자) 조회
      */
     String selectLatestWorkDate(@Param("corpGr") String corpGr);
+
+    /**
+     * 달력 하이라이트용 매매일자 목록 조회 (SYT1MG)
+     */
+    List<String> selectHighlightDates(@Param("corpGr") String corpGr);
 }

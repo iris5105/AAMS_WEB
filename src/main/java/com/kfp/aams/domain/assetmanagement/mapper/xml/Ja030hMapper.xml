@@ -80,4 +80,15 @@
            AND NVL(hm.BFIL_AEKM, 0) &gt; 0
          ORDER BY hm.JM_CD
     </select>
+
+    <!-- w_ja030h.srw / dw_c::ue_getdate / SHT0HG -->
+    <select id="selectHighlightDates" resultType="string">
+        SELECT DISTINCT TO_CHAR(t1.TR_YMD, 'YYYY-MM-DD')
+          FROM SHT0HG t1
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.TR_CD IN (SELECT tr_cd
+                              FROM SZX1PT h1
+                             WHERE h1.obj_id = 'W_SJA030H')
+         ORDER BY 1
+    </select>
 </mapper>

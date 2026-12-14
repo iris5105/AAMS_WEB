@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="filter" class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item">
+                <label for="weeklyReportWeek">출력주</label>
+                <select id="weeklyReportWeek" name="week" class="filter-select">
+                    <option value="">출력주 선택</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="weeklyReportStaff">담당자</label>
+                <select id="weeklyReportStaff" name="sbCd" class="filter-select">
+                    <option value="">담당자 선택</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <input type="checkbox" id="weeklyReportForReporting" name="report" value="1">
+                <label for="weeklyReportForReporting">보고용</label>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

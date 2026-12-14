@@ -15,6 +15,7 @@ import java.util.*;
 public class Ja030dService {
     private final Ja030dMapper mapper; private final Ja030dLedgerRepository ledger;
     public List<Ja030dDto> list(String corpGr, LocalDate ymd, String trCd) { return blank(corpGr)||ymd==null||blank(trCd) ? Collections.emptyList() : mapper.selectList(corpGr, ymd, trCd); }
+    public List<String> getHighlightDates(String corpGr, String trCd) { return blank(corpGr) ? Collections.emptyList() : mapper.selectHighlightDates(corpGr, trCd); }
     @Transactional public int save(String corpGr, Ja030dSaveRequest request) {
         if (blank(corpGr)||request==null||request.getYmd()==null||blank(request.getTrCd())) return 0; int count=0;
         if (request.getDeletedList()!=null) for (Ja030dDto d:request.getDeletedList()) if (d!=null) { prepare(d,corpGr,request); if(ledger.delete(d)) count++; }

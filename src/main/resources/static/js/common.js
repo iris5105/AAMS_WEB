@@ -613,6 +613,17 @@ function initFilterCalendar(pane, options) {
                 initialYmd: input.value || initialVal,
                 onSelect: options.onSelect
             });
+        } else if ((options.datesApiUrl || (Array.isArray(options.highlightDates) && options.highlightDates.length > 0) || options.highlight === true)
+                && typeof window.AamsCalendar.init === 'function') {
+            window.AamsCalendar.init(input.id || inputId, {
+                pane: pane,
+                initialYmd: input.value || initialVal,
+                highlightDates: Array.isArray(options.highlightDates) ? options.highlightDates : [],
+                datesApiUrl: options.datesApiUrl || null,
+                corpGr: options.corpGr || detectedCorpGr,
+                historyTitle: options.historyTitle || '데이터 존재',
+                onSelect: options.onSelect
+            });
         } else if (typeof window.AamsCalendar.initSimple === 'function') {
             window.AamsCalendar.initSimple(input.id || inputId, {
                 pane: pane,
@@ -3233,9 +3244,11 @@ function aamsCellEdit(e, cell) {
         return { hasAddon: hasAddon, isDisabled: isDisabled, btnTitle: btnTitle };
     }
 
+    const boundSearchDblClickCols = new WeakSet();
+
     function attachSearchDblClick(col, openFn, isDisabledFn) {
-        if (!col || typeof openFn !== 'function' || col._aamsSearchDblClickBound) return;
-        col._aamsSearchDblClickBound = true;
+        if (!col || typeof openFn !== 'function' || boundSearchDblClickCols.has(col)) return;
+        boundSearchDblClickCols.add(col);
         const origDblClick = col.cellDblClick;
         col.cellDblClick = function(e, cell) {
             if (typeof origDblClick === 'function') {
@@ -3252,6 +3265,35 @@ function aamsCellEdit(e, cell) {
             } catch (err) {}
             openFn(e, cell);
         };
+    }
+
+    // Tabulator v6 유효성 검사 경고(Invalid column definition option) 방지를 위해 커스텀 _* 옵션을 formatterParams로 이관 후 제거
+    function sanitizeCustomAddonProps(col) {
+        if (!col) return;
+        const extra = {};
+        let hasExtra = false;
+
+        if (col._openSearch !== undefined) { extra.onClick = col._openSearch; hasExtra = true; delete col._openSearch; }
+        if (col._searchTitle !== undefined) { extra.title = col._searchTitle; hasExtra = true; delete col._searchTitle; }
+        if (col._isSearchDisabled !== undefined) { extra.isDisabled = col._isSearchDisabled; hasExtra = true; delete col._isSearchDisabled; }
+        if (col._openCalendar !== undefined) { extra.onClick = col._openCalendar; hasExtra = true; delete col._openCalendar; }
+        if (col._calTitle !== undefined) { extra.title = col._calTitle; hasExtra = true; delete col._calTitle; }
+        if (col._isCalDisabled !== undefined) { extra.isDisabled = col._isCalDisabled; hasExtra = true; delete col._isCalDisabled; }
+        if (col._formatDate !== undefined) { extra.formatText = col._formatDate; hasExtra = true; delete col._formatDate; }
+        if (col._radioOptions !== undefined) { extra.options = col._radioOptions; hasExtra = true; delete col._radioOptions; }
+        if (col._onRadioChange !== undefined) { extra.onChange = col._onRadioChange; hasExtra = true; delete col._onRadioChange; }
+        if (col._aamsSearchDblClickBound !== undefined) { delete col._aamsSearchDblClickBound; }
+
+        if (!hasExtra) return;
+
+        const origParams = col.formatterParams;
+        if (typeof origParams === 'function') {
+            col.formatterParams = function(cell) {
+                return Object.assign({}, extra, origParams(cell));
+            };
+        } else {
+            col.formatterParams = Object.assign({}, extra, origParams || {});
+        }
     }
 
     // 별도 검색/달력 버튼(p_xx, p_dd) 컬럼을 직전 컬럼 내부로 통합하여 일체형(.aams-code-cell)으로 렌더링
@@ -3355,6 +3397,7 @@ function aamsCellEdit(e, cell) {
 
                 columns.splice(i + 1, 1);
             }
+            sanitizeCustomAddonProps(col);
         }
     }
 

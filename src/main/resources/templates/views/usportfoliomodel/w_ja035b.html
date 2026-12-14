@@ -82,6 +82,7 @@
         var isInitialized = false;
         var gridList = null;
         var gridBuilt = false;
+        var initialTrDates = /*[[${trDates}]]*/ [];
         function calcNormalSum(values, data, params) {
             return (data || []).reduce(function (sum, row) {
                 return row.isDeleted ? sum : sum + (Number(row[params.field]) || 0);
@@ -1134,6 +1135,9 @@
             .then(function (result) {
                 if (result.success) {
                     if (typeof window.showToast === 'function') window.showToast(result.message || "정상적으로 저장되었습니다.", "success");
+                    if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                        window.AamsCalendar.loadHighlightDates('filterYmd', '/api/usportfoliomodel/ja035b/dates', corpGr);
+                    }
                     loadMasterData();
                 } else {
                     if (typeof window.showToast === 'function') window.showToast(result.message || "저장 중 오류가 발생했습니다.", "error");
@@ -1304,9 +1308,12 @@
                 }
             };
 
-            currentPane.onCorpGrChange = function () {
+            currentPane.onCorpGrChange = function (newCorpGr) {
                 initFilterTrCdDddw();
                 ue_dddw_retrieve();
+                if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                    window.AamsCalendar.loadHighlightDates('filterYmd', '/api/usportfoliomodel/ja035b/dates', newCorpGr || (window.resolveCorpGr ? window.resolveCorpGr(currentPane) : ''));
+                }
             };
 
             // 서브 액션 버튼 연동
@@ -1326,7 +1333,12 @@
 
             // 1) 달력 초기화
             if (typeof window.initFilterCalendar === 'function') {
-                window.initFilterCalendar(currentPane);
+                window.initFilterCalendar(currentPane, {
+                    highlightDates: Array.isArray(initialTrDates) ? initialTrDates : [],
+                    datesApiUrl: '/api/usportfoliomodel/ja035b/dates',
+                    corpGr: window.resolveCorpGr ? window.resolveCorpGr(currentPane) : '',
+                    historyTitle: '매매내역 존재'
+                });
             }
 
             // 2) 그리드 초기화

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.ManualMapper">
+    <select id="selectMaster" resultType="com.kfp.aams.domain.codemanagement.dto.ManualDto">
+        SELECT t.bun, t.m_bun AS mBun, t.work_time AS workTime, t.m_time_zone AS mTimeZone,
+               t.title, t.work_user AS workUser, t.update_user AS updateUser,
+               t.update_dt AS updateDt, t.bfname, t.cwork
+          FROM MANUAL t
+         WHERE t.bun = #{bun}
+        <if test="keyword != null and keyword != ''">
+           AND (INSTR(LOWER(t.title), LOWER(#{keyword})) &gt; 0
+                OR DBMS_LOB.INSTR(LOWER(t.cwork), LOWER(#{keyword})) &gt; 0
+                OR EXISTS (SELECT 1 FROM MANUAL_DETAIL d WHERE d.bfname = t.bfname
+                             AND DBMS_LOB.INSTR(LOWER(d.cwork), LOWER(#{keyword})) &gt; 0))
+        </if>
+         ORDER BY CASE WHEN t.work_user = #{userId} THEN 0 ELSE 1 END,
+                  t.m_bun, t.m_time_zone, t.work_user, t.work_time, t.title
+    </select>
+    <select id="selectDetail" resultType="com.kfp.aams.domain.codemanagement.dto.ManualDetailDto">
+        SELECT t.bfname, t.cre_dt AS creDt, t.point, t.work_time AS workTime,
+               t.obj_id AS objId, t.cwork, F_OBJ_NM(#{bun}, t.obj_id) AS xxObjId,
+               F_OBJ_NO(#{bun}, t.obj_id) AS objNo
+          FROM MANUAL_DETAIL t
+         WHERE t.bfname = #{bfname}
+         ORDER BY t.work_time, objNo, t.obj_id
+    </select>
+
+    <insert id="insertMaster">
+        INSERT INTO MANUAL (
+            BUN, M_BUN, WORK_TIME, M_TIME_ZONE, TITLE,
+            WORK_USER, UPDATE_USER, UPDATE_DT, BFNAME, CWORK
+        ) VALUES (
+            #{bun}, #{mBun}, #{workTime}, #{mTimeZone}, #{title},
+            #{workUser}, #{updateUser}, SYSDATE, #{bfname}, #{cwork, jdbcType=CLOB}
+        )
+    </insert>
+
+    <update id="updateMaster">
+        UPDATE MANUAL
+           SET M_BUN       = #{mBun}
+             , WORK_TIME   = #{workTime}
+             , M_TIME_ZONE = #{mTimeZone}
+             , TITLE       = #{title}
+             , UPDATE_USER = #{updateUser}
+             , UPDATE_DT   = SYSDATE
+             , CWORK       = #{cwork, jdbcType=CLOB}
+         WHERE BFNAME      = #{bfname}
+    </update>
+
+    <delete id="deleteDetailsByBfname">
+        DELETE FROM MANUAL_DETAIL
+         WHERE BFNAME = #{bfname}
+    </delete>
+
+    <delete id="deleteMaster">
+        DELETE FROM MANUAL
+         WHERE BFNAME = #{bfname}
+    </delete>
+
+    <insert id="insertDetail">
+        INSERT INTO MANUAL_DETAIL (
+            BFNAME, CRE_DT, POINT, WORK_TIME, OBJ_ID, CWORK
+        ) VALUES (
+            #{bfname}, NVL(#{creDt, jdbcType=TIMESTAMP}, SYSDATE), #{point}, #{workTime}, #{objId}, #{cwork, jdbcType=CLOB}
+        )
+    </insert>
+
+    <update id="updateDetail">
+        UPDATE MANUAL_DETAIL
+           SET POINT     = #{point}
+             , WORK_TIME = #{workTime}
+             , OBJ_ID    = #{objId}
+             , CWORK     = #{cwork, jdbcType=CLOB}
+         WHERE BFNAME    = #{bfname}
+           AND CRE_DT    = #{creDt, jdbcType=TIMESTAMP}
+    </update>
+
+    <delete id="deleteDetail">
+        DELETE FROM MANUAL_DETAIL
+         WHERE BFNAME = #{bfname}
+           AND CRE_DT = #{creDt, jdbcType=TIMESTAMP}
+    </delete>
+</mapper>

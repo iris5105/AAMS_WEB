@@ -6,6 +6,53 @@ window.AamsCalendar = (function() {
     const instances = (window.AamsCalendar && window.AamsCalendar.instances) ? window.AamsCalendar.instances : {};
     const holidayCache = {};
     const holidayPromises = {};
+    let calPaneSeq = 0;
+    let outsideClickBound = false;
+
+    function getPaneId(pane) {
+        if (!pane || !pane.dataset) return null;
+        if (!pane.dataset.aamsCalPaneId) {
+            calPaneSeq += 1;
+            pane.dataset.aamsCalPaneId = 'calp_' + calPaneSeq;
+        }
+        return pane.dataset.aamsCalPaneId;
+    }
+
+    function getScopedKey(inputId, pane) {
+        if (typeof inputId === 'string' && instances[inputId] && inputId.includes('::')) {
+            return inputId;
+        }
+        const rawId = (inputId && typeof inputId === 'object' && inputId.nodeType === 1)
+            ? (inputId.id || inputId.getAttribute('name') || 'filterYmd')
+            : String(inputId || 'filterYmd');
+        let resolvedPane = pane || null;
+        if (!resolvedPane && inputId && typeof inputId === 'object' && inputId.nodeType === 1 && typeof inputId.closest === 'function') {
+            resolvedPane = inputId.closest('.tab-pane') || inputId.closest('.view-container');
+        }
+        const paneId = getPaneId(resolvedPane);
+        return paneId ? (paneId + '::' + rawId) : rawId;
+    }
+
+    function resolveInstanceKey(inputId, paneOrEl) {
+        if (typeof inputId === 'string' && instances[inputId] && inputId.includes('::')) {
+            return inputId;
+        }
+        let pane = null;
+        if (paneOrEl && typeof paneOrEl.closest === 'function') {
+            pane = (paneOrEl.classList && (paneOrEl.classList.contains('tab-pane') || paneOrEl.classList.contains('view-container')))
+                ? paneOrEl
+                : (paneOrEl.closest('.tab-pane') || paneOrEl.closest('.view-container'));
+        }
+        if (!pane && typeof document !== 'undefined') {
+            pane = document.querySelector('.tab-pane.active');
+        }
+        const scopedKey = getScopedKey(inputId, pane);
+        if (instances[scopedKey]) return scopedKey;
+        const rawId = (inputId && typeof inputId === 'object' && inputId.nodeType === 1)
+            ? (inputId.id || inputId.getAttribute('name') || 'filterYmd')
+            : String(inputId || 'filterYmd');
+        return instances[rawId] ? rawId : scopedKey;
+    }
 
     function normalizeHolidayYmd(ymd) {
         if (!ymd) return '';
@@ -19,8 +66,36 @@ window.AamsCalendar = (function() {
         const lower = String(text).toLowerCase();
         return lower.includes('us portfolio model')
             || lower.includes('외화자산운용')
-            || lower.includes('/usportfoliomodel/')
-            || lower.includes('/foreignassetmanagement/');
+            || lower.includes('usportfoliomodel')
+            || lower.includes('foreignassetmanagement')
+            || lower.includes('uspm');
+    }
+
+    const US_MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const US_WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const KR_WEEKDAY_NAMES = ['일', '월', '화', '수', '목', '금', '토'];
+
+    function getCalendarLocale(nationCd) {
+        const isUs = String(nationCd || '').trim().toUpperCase() === 'US';
+        return {
+            isUs: isUs,
+            weekdays: isUs ? US_WEEKDAY_NAMES : KR_WEEKDAY_NAMES,
+            todayLabel: isUs ? 'Today' : '오늘',
+            thisMonthLabel: isUs ? 'This Month' : '이번달',
+            prevYearTitle: isUs ? 'Prev Year' : '이전 년도',
+            prevMonthTitle: isUs ? 'Prev Month' : '이전 월',
+            nextMonthTitle: isUs ? 'Next Month' : '다음 월',
+            nextYearTitle: isUs ? 'Next Year' : '다음 년도',
+            holidayTitle: isUs ? 'Holiday' : '휴무일',
+            formatYearTitle: function(y) { return isUs ? String(y) : (y + '년'); },
+            formatYearMonthTitle: function(y, m) {
+                return isUs ? (US_MONTH_NAMES[m] + ' ' + y) : (y + '년 ' + (m + 1) + '월');
+            },
+            formatMonthCell: function(m, padZero) {
+                if (isUs) return US_MONTH_NAMES[m];
+                return (padZero ? String(m + 1).padStart(2, '0') : String(m + 1)) + '월';
+            }
+        };
     }
 
     function resolveNationCd(paneOrEl) {
@@ -219,14 +294,18 @@ window.AamsCalendar = (function() {
             }
 
             const isSimple = !!(options.isSimple || options.simple || options.highlight === false || isMonthMode);
+            const rawInputId = String(inputId || 'filterYmd');
+            const targetPane = options.pane || null;
+            const instKey = getScopedKey(rawInputId, targetPane);
 
-            instances[inputId] = {
-                inputId: inputId,
-                pane: options.pane || null,
-                popoverId: inputId + "_popover",
-                titleId: inputId + "_title",
-                monthsGridId: inputId + "_monthsGrid",
-                daysGridId: inputId + "_daysGrid",
+            instances[instKey] = {
+                instanceKey: instKey,
+                inputId: rawInputId,
+                pane: targetPane,
+                popoverId: instKey + "_popover",
+                titleId: instKey + "_title",
+                monthsGridId: instKey + "_monthsGrid",
+                daysGridId: instKey + "_daysGrid",
                 mode: isMonthMode ? 'month' : 'date',
                 calYear: initialYear,
                 calMonth: initialMonth,
@@ -238,12 +317,12 @@ window.AamsCalendar = (function() {
                 clickBound: false
             };
 
-            this.buildDOM(inputId, initialYmd);
-            this.render(inputId);
-            this.bindOutsideClick(inputId);
+            this.buildDOM(instKey, initialYmd);
+            this.render(instKey);
+            this.bindOutsideClick(instKey);
 
             if (!isSimple && options.datesApiUrl && (!options.highlightDates || options.highlightDates.length === 0)) {
-                this.loadHighlightDates(inputId, options.datesApiUrl, options.corpGr);
+                this.loadHighlightDates(instKey, options.datesApiUrl, options.corpGr, targetPane);
             }
         },
 
@@ -282,15 +361,13 @@ window.AamsCalendar = (function() {
         /**
          * 캘린더 인스턴스 제거 및 DOM 정리
          */
-        destroy: function(inputId) {
-            if (inputId && typeof inputId === 'object' && inputId.nodeType === 1) {
-                inputId = inputId.id || inputId.getAttribute('name') || 'filterYmd';
-            }
-            const inst = instances[inputId];
+        destroy: function(inputId, pane) {
+            const instKey = resolveInstanceKey(inputId, pane);
+            const inst = instances[instKey];
             if (!inst) return;
             const popover = this.getElement(inst.popoverId, inst.pane);
             if (popover) popover.remove();
-            delete instances[inputId];
+            delete instances[instKey];
         },
 
         getElement: function(inputId, pane) {
@@ -335,7 +412,7 @@ window.AamsCalendar = (function() {
             const inst = instances[inputId];
             if (!inst) return;
 
-            const inputEl = this.getElement(inputId, inst.pane);
+            const inputEl = this.getElement(inst.inputId, inst.pane);
             if (!inputEl) return;
 
             // 1. Create or ensure input wrapper
@@ -396,15 +473,21 @@ window.AamsCalendar = (function() {
             }
             popover.id = inst.popoverId;
 
+            const locale = getCalendarLocale(resolveNationCd(inst.pane || inputEl));
+            const weekdayColors = ['#ef4444', '#334155', '#334155', '#334155', '#334155', '#334155', '#2563eb'];
+            const weekdayHtml = locale.weekdays.map(function(w, idx) {
+                return `<span style="color: ${weekdayColors[idx]};">${w}</span>`;
+            }).join('');
+
             if (inst.mode === 'month') {
                 popover.innerHTML = `
                     <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">
                         <div style="display: flex; align-items: center; gap: 4px;">
-                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.prevYear('${inputId}', event)" title="이전 년도" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">«</button>
+                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.prevYear('${inputId}', event)" title="${locale.prevYearTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">«</button>
                             <span id="${inst.titleId}" class="calendar-title" style="font-weight: 700; font-size: 14px; color: #1e293b; margin: 0 4px;"></span>
-                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.nextYear('${inputId}', event)" title="다음 년도" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">»</button>
+                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.nextYear('${inputId}', event)" title="${locale.nextYearTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">»</button>
                         </div>
-                        <button type="button" onclick="AamsCalendar.setThisMonth('${inputId}', event)" style="background: #ffffff; border: 1px solid #16a34a; color: #16a34a; font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">이번달</button>
+                        <button type="button" onclick="AamsCalendar.setThisMonth('${inputId}', event)" style="background: #ffffff; border: 1px solid #16a34a; color: #16a34a; font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">${locale.thisMonthLabel}</button>
                     </div>
                     <div id="${inst.monthsGridId}" class="calendar-months-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 4px; text-align: center;"></div>
                 `;
@@ -412,35 +495,39 @@ window.AamsCalendar = (function() {
                 popover.innerHTML = `
                     <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">
                         <div style="display: flex; align-items: center; gap: 3px;">
-                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.prevYear('${inputId}', event)" title="이전 년도" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">«</button>
-                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.prevMonth('${inputId}', event)" title="이전 월" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">‹</button>
+                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.prevYear('${inputId}', event)" title="${locale.prevYearTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">«</button>
+                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.prevMonth('${inputId}', event)" title="${locale.prevMonthTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">‹</button>
                             <span id="${inst.titleId}" class="calendar-title" style="font-weight: 700; font-size: 13px; color: #1e293b; margin: 0 4px;"></span>
-                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.nextMonth('${inputId}', event)" title="다음 월" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">›</button>
-                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.nextYear('${inputId}', event)" title="다음 년도" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">»</button>
+                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.nextMonth('${inputId}', event)" title="${locale.nextMonthTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">›</button>
+                            <button type="button" class="cal-nav-btn" onclick="AamsCalendar.nextYear('${inputId}', event)" title="${locale.nextYearTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">»</button>
                         </div>
-                        <button type="button" onclick="AamsCalendar.setToday('${inputId}', event)" style="background: #ffffff; border: 1px solid #16a34a; color: #16a34a; font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">오늘</button>
+                        <button type="button" onclick="AamsCalendar.setToday('${inputId}', event)" style="background: #ffffff; border: 1px solid #16a34a; color: #16a34a; font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">${locale.todayLabel}</button>
                     </div>
                     <div style="background-color: #3b4859; color: #ffffff; padding: 4px 3px; margin: 3px 0;">
                         <div id="${inst.monthsGridId}" class="calendar-months-grid" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; text-align: center; font-size: 11px;"></div>
                     </div>
                     <div style="display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-weight: 600; font-size: 12px; padding: 3px 0; background: #fafafa;">
-                        <span style="color: #ef4444;">일</span>
-                        <span style="color: #334155;">월</span>
-                        <span style="color: #334155;">화</span>
-                        <span style="color: #334155;">수</span>
-                        <span style="color: #334155;">목</span>
-                        <span style="color: #334155;">금</span>
-                        <span style="color: #2563eb;">토</span>
+                        ${weekdayHtml}
                     </div>
                     <div id="${inst.daysGridId}" class="calendar-days-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; text-align: center; font-size: 12px; padding: 2px 0;"></div>
                 `;
             }
         },
 
-        loadHighlightDates: function(inputId, apiUrl, paramCorpGr) {
-            const inst = instances[inputId];
+        setHighlightDates: function(inputId, dates, pane) {
+            const instKey = resolveInstanceKey(inputId, pane);
+            const inst = instances[instKey];
+            if (!inst || inst.isSimple) return;
+            inst.trDatesSet = new Set(Array.isArray(dates) ? dates : []);
+            this.render(instKey);
+        },
+
+        loadHighlightDates: function(inputId, apiUrl, paramCorpGr, pane) {
+            const instKey = resolveInstanceKey(inputId, pane);
+            const inst = instances[instKey];
             if (!inst || inst.isSimple) return;
             const baseUrl = apiUrl || inst.datesApiUrl;
+            if (!baseUrl) return;
             const separator = baseUrl.includes('?')
                 ? (baseUrl.endsWith('?') || baseUrl.endsWith('&') ? '' : '&')
                 : '?';
@@ -450,7 +537,7 @@ window.AamsCalendar = (function() {
                 .then(dates => {
                     if (Array.isArray(dates)) {
                         inst.trDatesSet = new Set(dates);
-                        this.render(inputId);
+                        this.render(instKey);
                     }
                 })
                 .catch(err => console.error("AamsCalendar error loading dates:", err));
@@ -472,16 +559,19 @@ window.AamsCalendar = (function() {
             // 1) 이벤트 발생 위치로부터 현재 wrapper 및 tab-pane 감지
             const currentWrapper = (e && e.target && typeof e.target.closest === 'function') ? e.target.closest('.aams-calendar-wrapper') : null;
             const eventPane = (currentWrapper && typeof currentWrapper.closest === 'function')
-                ? currentWrapper.closest('.tab-pane')
-                : ((e && e.target && typeof e.target.closest === 'function') ? e.target.closest('.tab-pane') : null);
+                ? (currentWrapper.closest('.tab-pane') || currentWrapper.closest('.view-container'))
+                : ((e && e.target && typeof e.target.closest === 'function')
+                    ? (e.target.closest('.tab-pane') || e.target.closest('.view-container'))
+                    : null);
 
-            let inst = instances[inputId];
+            const scopedKey = eventPane ? getScopedKey(inputId, eventPane) : resolveInstanceKey(inputId, null);
+            let inst = instances[scopedKey];
 
             if (eventPane) {
                 if (!inst) {
                     const paneInput = (currentWrapper ? currentWrapper.querySelector('input') : null) || eventPane.querySelector('#' + inputId);
                     this.initSimple(inputId, { pane: eventPane, initialYmd: paneInput ? paneInput.value : "" });
-                    inst = instances[inputId];
+                    inst = instances[getScopedKey(inputId, eventPane)];
                 } else {
                     inst.pane = eventPane;
                 }
@@ -490,14 +580,16 @@ window.AamsCalendar = (function() {
             if (!inst) {
                 const inputEl = this.getElement(inputId, null);
                 if (inputEl) {
-                    this.initSimple(inputId, { initialYmd: inputEl.value });
-                    inst = instances[inputId];
+                    const fallbackPane = (typeof inputEl.closest === 'function') ? (inputEl.closest('.tab-pane') || inputEl.closest('.view-container')) : null;
+                    this.initSimple(inputId, { pane: fallbackPane, initialYmd: inputEl.value });
+                    inst = instances[getScopedKey(inputId, fallbackPane)];
                 }
             }
             if (!inst) {
                 console.warn("[AamsCalendar] No calendar instance registered for:", inputId);
                 return;
             }
+            const activeKey = inst.instanceKey || scopedKey;
 
             // 2) 현재 wrapper 내부에서 popover 찾기 (없으면 현재 wrapper에 즉시 생성)
             let popover = null;
@@ -505,14 +597,14 @@ window.AamsCalendar = (function() {
                 popover = currentWrapper.querySelector('.calendar-popover');
                 if (!popover) {
                     const inputVal = (currentWrapper.querySelector('input') ? currentWrapper.querySelector('input').value : "") || inst.initialYmd || "";
-                    this.buildDOM(inputId, inputVal);
+                    this.buildDOM(activeKey, inputVal);
                     popover = currentWrapper.querySelector('.calendar-popover');
                 }
             }
             if (!popover) {
                 popover = this.getElement(inst.popoverId, inst.pane);
                 if (!popover) {
-                    this.buildDOM(inputId, inst.initialYmd || "");
+                    this.buildDOM(activeKey, inst.initialYmd || "");
                     popover = this.getElement(inst.popoverId, inst.pane);
                 }
             }
@@ -525,7 +617,7 @@ window.AamsCalendar = (function() {
 
             // 4) 현재 팝오버 토글
             if (popover.style.display === "none" || popover.style.display === "") {
-                const currentInput = (currentWrapper ? currentWrapper.querySelector('input') : null) || this.getElement(inputId, inst.pane);
+                const currentInput = (currentWrapper ? currentWrapper.querySelector('input') : null) || this.getElement(inst.inputId, inst.pane);
                 if (currentInput && currentInput.value) {
                     const parts = currentInput.value.replace(/[^0-9]/g, '');
                     if (parts.length >= 6) {
@@ -534,12 +626,12 @@ window.AamsCalendar = (function() {
                     }
                 }
                 inst.nationCd = resolveNationCd(inst.pane || eventPane || (e && e.target));
-                this.render(inputId, popover);
+                this.render(activeKey, popover);
                 popover.style.display = "block";
                 const selfCal = this;
                 loadHolidays(inst.nationCd, function() {
                     if (popover && popover.style.display === "block") {
-                        selfCal.render(inputId, popover);
+                        selfCal.render(activeKey, popover);
                     }
                 });
             } else {
@@ -616,7 +708,7 @@ window.AamsCalendar = (function() {
 
             const popover = (e && e.target) ? e.target.closest('.calendar-popover') : null;
             const wrapper = popover ? popover.closest('.aams-calendar-wrapper') : null;
-            const inputEl = (wrapper ? wrapper.querySelector('input') : null) || this.getElement(inputId, inst.pane);
+            const inputEl = (wrapper ? wrapper.querySelector('input') : null) || this.getElement(inst.inputId, inst.pane);
             if (inputEl) {
                 inputEl.value = ymStr;
                 try {
@@ -645,7 +737,7 @@ window.AamsCalendar = (function() {
             
             const popover = (e && e.target) ? e.target.closest('.calendar-popover') : null;
             const wrapper = popover ? popover.closest('.aams-calendar-wrapper') : null;
-            const inputEl = (wrapper ? wrapper.querySelector('input') : null) || this.getElement(inputId, inst.pane);
+            const inputEl = (wrapper ? wrapper.querySelector('input') : null) || this.getElement(inst.inputId, inst.pane);
             if (inputEl) {
                 inputEl.value = normalizeDateInput(todayStr);
                 try {
@@ -674,13 +766,16 @@ window.AamsCalendar = (function() {
             const monthsGridEl = popover.querySelector('.calendar-months-grid') || this.getElement(inst.monthsGridId, inst.pane);
             const daysGridEl = popover.querySelector('.calendar-days-grid') || this.getElement(inst.daysGridId, inst.pane);
 
+            const inputElForLocale = this.getElement(inst.inputId, inst.pane);
+            const locale = getCalendarLocale(resolveNationCd(inst.pane || inputElForLocale));
+
             // [연월(Month) 달력 모드 렌더링]
             if (inst.mode === 'month') {
-                if (titleEl) titleEl.textContent = `${inst.calYear}년`;
+                if (titleEl) titleEl.textContent = locale.formatYearTitle(inst.calYear);
                 if (!monthsGridEl) return;
                 monthsGridEl.innerHTML = "";
 
-                const inputEl = this.getElement(inputId, inst.pane);
+                const inputEl = inputElForLocale;
                 const selectedVal = inputEl ? inputEl.value.trim() : "";
                 const cleanDigits = selectedVal.replace(/\D/g, "");
                 const selectedYear = cleanDigits.length >= 4 ? parseInt(cleanDigits.substring(0, 4), 10) : -1;
@@ -694,7 +789,7 @@ window.AamsCalendar = (function() {
                 for (let m = 0; m < 12; m++) {
                     const btn = document.createElement("button");
                     btn.type = "button";
-                    btn.textContent = (m + 1) + "월";
+                    btn.textContent = locale.formatMonthCell(m, false);
                     btn.style.cssText = "padding: 8px 0; font-size: 13px; font-weight: 500; border: 1px solid #e2e8f0; border-radius: 4px; background: #ffffff; color: #1e293b; cursor: pointer; transition: all 0.15s ease;";
 
                     const isSelected = (inst.calYear === selectedYear && m === selectedMonth);
@@ -750,12 +845,12 @@ window.AamsCalendar = (function() {
             if (!titleEl || !monthsGridEl || !daysGridEl) return;
 
             // 1. Header Title
-            titleEl.textContent = `${inst.calYear}년 ${inst.calMonth + 1}월`;
+            titleEl.textContent = locale.formatYearMonthTitle(inst.calYear, inst.calMonth);
 
             // 2. Month Selector Band
             monthsGridEl.innerHTML = "";
             for (let m = 0; m < 12; m++) {
-                const mNum = String(m + 1).padStart(2, '0') + "월";
+                const mNum = locale.formatMonthCell(m, true);
                 const mSpan = document.createElement("span");
                 mSpan.textContent = mNum;
                 mSpan.style.cursor = "pointer";
@@ -781,8 +876,9 @@ window.AamsCalendar = (function() {
             // 3. Days Grid (42 Cells)
             daysGridEl.innerHTML = "";
 
-            const inputEl = this.getElement(inputId, inst.pane);
-            const selectedYmd = inputEl ? inputEl.value : "";
+            const wrapper = popover.closest('.aams-calendar-wrapper');
+            const inputEl = (wrapper ? wrapper.querySelector('input') : null) || inputElForLocale;
+            const selectedYmd = normalizeHolidayYmd(inputEl ? inputEl.value : "");
 
             const firstDayOfWeek = new Date(inst.calYear, inst.calMonth, 1).getDay();
             const prevMonthLastDate = new Date(inst.calYear, inst.calMonth, 0).getDate();
@@ -804,7 +900,7 @@ window.AamsCalendar = (function() {
             for (let day = 1; day <= currentMonthLastDate; day++) {
                 const ymd = `${inst.calYear}-${String(inst.calMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
                 const hasHistory = !inst.isSimple && inst.trDatesSet.has(ymd);
-                const isSelected = (ymd === selectedYmd);
+                const isSelected = (selectedYmd !== "" && ymd === selectedYmd);
                 const dayOfWeek = new Date(inst.calYear, inst.calMonth, day).getDay();
 
                 const btn = this.createDayButton(inputId, day, ymd, false, hasHistory, isSelected, dayOfWeek);
@@ -851,9 +947,13 @@ window.AamsCalendar = (function() {
 
                 if (isSelected) {
                     btn.style.fontWeight = "900";
-                    btn.style.fontSize = "14px";
+                    btn.style.fontSize = "13px";
                     btn.style.textDecoration = "underline";
-                    btn.style.backgroundColor = "#e2e8f0";
+                    btn.style.backgroundColor = "#bfdbfe";
+                    btn.style.outline = "1px solid #3b82f6";
+                    if (!hasHistory && dayOfWeek !== 0 && !isHoliday) {
+                        btn.style.color = "#1d4ed8";
+                    }
                 }
             }
 
@@ -874,7 +974,7 @@ window.AamsCalendar = (function() {
                 const popover = btn.closest('.calendar-popover');
                 const wrapper = popover ? popover.closest('.aams-calendar-wrapper') : null;
                 const inst = instances[inputId];
-                const inputEl = (wrapper ? wrapper.querySelector('input') : null) || self.getElement(inputId, inst ? inst.pane : null);
+                const inputEl = (wrapper ? wrapper.querySelector('input') : null) || self.getElement(inst ? inst.inputId : inputId, inst ? inst.pane : null);
                 if (inputEl) {
                     inputEl.value = normalizeDateInput(ymd);
                     try {
@@ -895,8 +995,10 @@ window.AamsCalendar = (function() {
         bindOutsideClick: function(inputId) {
             const inst = instances[inputId];
             if (!inst || inst.clickBound) return;
+            inst.clickBound = true;
+            if (outsideClickBound) return;
+            outsideClickBound = true;
 
-            const self = this;
             document.addEventListener("click", function(e) {
                 const openPopovers = document.querySelectorAll('.calendar-popover');
                 openPopovers.forEach(function(popover) {
@@ -908,7 +1010,6 @@ window.AamsCalendar = (function() {
                     }
                 });
             });
-            inst.clickBound = true;
         },
 
         // =========================================================================
@@ -1090,31 +1191,31 @@ window.AamsCalendar = (function() {
             popover.id = inst.popoverId;
             popover.className = 'range-calendar-popover';
 
+            const rangeLocale = getCalendarLocale(resolveNationCd(inst.pane || fromEl));
+            const rangeWeekdayColors = ['#ef4444', '#334155', '#334155', '#334155', '#334155', '#334155', '#2563eb'];
+            const rangeWeekdayHtml = rangeLocale.weekdays.map(function(w, idx) {
+                return `<span style="color: ${rangeWeekdayColors[idx]};">${w}</span>`;
+            }).join('');
+
             popover.innerHTML = `
                 <div class="range-calendar-content">
                     <!-- 1. Left Calendar (From) -->
                     <div class="range-calendar-pane" id="pane_from_${rangeId}">
                         <div class="range-cal-header">
                             <div class="range-cal-nav">
-                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'prevYear')" title="이전 년도" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">«</button>
-                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'prevMonth')" title="이전 월" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">‹</button>
+                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'prevYear')" title="${rangeLocale.prevYearTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">«</button>
+                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'prevMonth')" title="${rangeLocale.prevMonthTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">‹</button>
                                 <span class="range-cal-title" id="title_from_${rangeId}"></span>
-                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'nextMonth')" title="다음 월" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">›</button>
-                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'nextYear')" title="다음 년도" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">»</button>
+                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'nextMonth')" title="${rangeLocale.nextMonthTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">›</button>
+                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'nextYear')" title="${rangeLocale.nextYearTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">»</button>
                             </div>
-                            <button type="button" class="range-cal-btn-today" onclick="AamsCalendar.rangeToday('${rangeId}', 'F')">오늘</button>
+                            <button type="button" class="range-cal-btn-today" onclick="AamsCalendar.rangeToday('${rangeId}', 'F')">${rangeLocale.todayLabel}</button>
                         </div>
                         <div class="range-cal-months-bar">
                             <div class="range-cal-months-grid" id="months_from_${rangeId}"></div>
                         </div>
                         <div class="range-cal-weekdays">
-                            <span style="color: #ef4444;">일</span>
-                            <span style="color: #334155;">월</span>
-                            <span style="color: #334155;">화</span>
-                            <span style="color: #334155;">수</span>
-                            <span style="color: #334155;">목</span>
-                            <span style="color: #334155;">금</span>
-                            <span style="color: #2563eb;">토</span>
+                            ${rangeWeekdayHtml}
                         </div>
                         <div class="range-cal-days-grid" id="days_from_${rangeId}"></div>
                     </div>
@@ -1141,25 +1242,19 @@ window.AamsCalendar = (function() {
                     <div class="range-calendar-pane" id="pane_to_${rangeId}">
                         <div class="range-cal-header">
                             <div class="range-cal-nav">
-                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'prevYear')" title="이전 년도" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">«</button>
-                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'prevMonth')" title="이전 월" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">‹</button>
+                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'prevYear')" title="${rangeLocale.prevYearTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">«</button>
+                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'prevMonth')" title="${rangeLocale.prevMonthTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">‹</button>
                                 <span class="range-cal-title" id="title_to_${rangeId}"></span>
-                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'nextMonth')" title="다음 월" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">›</button>
-                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'nextYear')" title="다음 년도" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">»</button>
+                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'nextMonth')" title="${rangeLocale.nextMonthTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">›</button>
+                                <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'nextYear')" title="${rangeLocale.nextYearTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">»</button>
                             </div>
-                            <button type="button" class="range-cal-btn-today" onclick="AamsCalendar.rangeToday('${rangeId}', 'T')">오늘</button>
+                            <button type="button" class="range-cal-btn-today" onclick="AamsCalendar.rangeToday('${rangeId}', 'T')">${rangeLocale.todayLabel}</button>
                         </div>
                         <div class="range-cal-months-bar">
                             <div class="range-cal-months-grid" id="months_to_${rangeId}"></div>
                         </div>
                         <div class="range-cal-weekdays">
-                            <span style="color: #ef4444;">일</span>
-                            <span style="color: #334155;">월</span>
-                            <span style="color: #334155;">화</span>
-                            <span style="color: #334155;">수</span>
-                            <span style="color: #334155;">목</span>
-                            <span style="color: #334155;">금</span>
-                            <span style="color: #2563eb;">토</span>
+                            ${rangeWeekdayHtml}
                         </div>
                         <div class="range-cal-days-grid" id="days_to_${rangeId}"></div>
                     </div>
@@ -1184,10 +1279,12 @@ window.AamsCalendar = (function() {
             const inst = this.rangeInstances[rangeId];
             const suffix = side === 'F' ? '_from_' + rangeId : '_to_' + rangeId;
 
+            const rangePaneLocale = getCalendarLocale(resolveNationCd(inst && (inst.pane || this.getElement(inst.fromInputId, inst.pane))));
+
             // Title
             const titleEl = (inst && inst.pane && inst.pane.querySelector('#title' + suffix)) || document.getElementById('title' + suffix);
             if (titleEl) {
-                titleEl.textContent = year + "년 " + (month + 1) + "월";
+                titleEl.textContent = rangePaneLocale.formatYearMonthTitle(year, month);
             }
 
             // Months Bar (01월 ~ 12월)
@@ -1197,7 +1294,7 @@ window.AamsCalendar = (function() {
                 for (let m = 0; m < 12; m++) {
                     const mSpan = document.createElement('span');
                     mSpan.className = 'range-cal-month-item' + (m === month ? ' active' : '');
-                    mSpan.textContent = (m < 9 ? '0' : '') + (m + 1) + '월';
+                    mSpan.textContent = rangePaneLocale.formatMonthCell(m, true);
                     mSpan.onclick = function(e) {
                         e.stopPropagation();
                         AamsCalendar.rangeSelectMonth(rangeId, side, m);
@@ -1216,19 +1313,23 @@ window.AamsCalendar = (function() {
                 const daysInMonth = new Date(year, month + 1, 0).getDate();
                 const daysInPrevMonth = new Date(year, month, 0).getDate();
 
+                const normalizedSelectedYmd = normalizeHolidayYmd(selectedYmd);
+
                 // Prev month days
                 for (let i = startDayOfWeek - 1; i >= 0; i--) {
                     const prevDay = daysInPrevMonth - i;
                     const cellDate = new Date(year, month - 1, prevDay);
                     const ymdStr = this.formatDate(cellDate.getFullYear(), cellDate.getMonth() + 1, cellDate.getDate(), '.');
-                    daysEl.appendChild(this.createRangeDayCell(rangeId, side, prevDay, ymdStr, true, ymdStr === selectedYmd));
+                    const isSel = normalizedSelectedYmd !== '' && normalizeHolidayYmd(ymdStr) === normalizedSelectedYmd;
+                    daysEl.appendChild(this.createRangeDayCell(rangeId, side, prevDay, ymdStr, true, isSel));
                 }
 
                 // Current month days
                 for (let d = 1; d <= daysInMonth; d++) {
                     const ymdStr = this.formatDate(year, month + 1, d, '.');
                     const dow = new Date(year, month, d).getDay();
-                    daysEl.appendChild(this.createRangeDayCell(rangeId, side, d, ymdStr, false, ymdStr === selectedYmd, dow));
+                    const isSel = normalizedSelectedYmd !== '' && normalizeHolidayYmd(ymdStr) === normalizedSelectedYmd;
+                    daysEl.appendChild(this.createRangeDayCell(rangeId, side, d, ymdStr, false, isSel, dow));
                 }
 
                 // Next month days to fill 42 cells (or 35)
@@ -1237,7 +1338,8 @@ window.AamsCalendar = (function() {
                 for (let n = 1; n <= nextDaysNeeded; n++) {
                     const cellDate = new Date(year, month + 1, n);
                     const ymdStr = this.formatDate(cellDate.getFullYear(), cellDate.getMonth() + 1, cellDate.getDate(), '.');
-                    daysEl.appendChild(this.createRangeDayCell(rangeId, side, n, ymdStr, true, ymdStr === selectedYmd));
+                    const isSel = normalizedSelectedYmd !== '' && normalizeHolidayYmd(ymdStr) === normalizedSelectedYmd;
+                    daysEl.appendChild(this.createRangeDayCell(rangeId, side, n, ymdStr, true, isSel));
                 }
             }
         },
@@ -1650,28 +1752,28 @@ window.AamsCalendar = (function() {
             popover.style.left = left + "px";
 
             function renderPicker() {
+                const pickerLocale = getCalendarLocale(gridNationCd);
+                const pickerWeekdayColors = ['#ef4444', '#334155', '#334155', '#334155', '#334155', '#334155', '#2563eb'];
+                const pickerWeekdayHtml = pickerLocale.weekdays.map(function(w, idx) {
+                    return `<span style="color: ${pickerWeekdayColors[idx]};">${w}</span>`;
+                }).join('');
+
                 popover.innerHTML = `
                     <div style="display: flex; align-items: center; justify-content: space-between; padding: 4px 2px; border-bottom: 1px solid #e2e8f0; font-size: 13px;">
                         <div style="display: flex; align-items: center; gap: 3px;">
-                            <button type="button" class="btn-picker-nav prev-year" title="이전 년도" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">«</button>
-                            <button type="button" class="btn-picker-nav prev-month" title="이전 월" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">‹</button>
-                            <span style="font-weight: 700; font-size: 13px; color: #1e293b; margin: 0 4px;">${calYear}년 ${calMonth + 1}월</span>
-                            <button type="button" class="btn-picker-nav next-month" title="다음 월" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">›</button>
-                            <button type="button" class="btn-picker-nav next-year" title="다음 년도" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">»</button>
+                            <button type="button" class="btn-picker-nav prev-year" title="${pickerLocale.prevYearTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">«</button>
+                            <button type="button" class="btn-picker-nav prev-month" title="${pickerLocale.prevMonthTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">‹</button>
+                            <span style="font-weight: 700; font-size: 13px; color: #1e293b; margin: 0 4px;">${pickerLocale.formatYearMonthTitle(calYear, calMonth)}</span>
+                            <button type="button" class="btn-picker-nav next-month" title="${pickerLocale.nextMonthTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">›</button>
+                            <button type="button" class="btn-picker-nav next-year" title="${pickerLocale.nextYearTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">»</button>
                         </div>
-                        <button type="button" class="btn-picker-today" style="background: #ffffff; border: 1px solid #16a34a; color: #16a34a; font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">오늘</button>
+                        <button type="button" class="btn-picker-today" style="background: #ffffff; border: 1px solid #16a34a; color: #16a34a; font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">${pickerLocale.todayLabel}</button>
                     </div>
                     <div style="background-color: #3b4859; color: #ffffff; padding: 4px 3px; margin: 3px 0;">
                         <div class="picker-months" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; text-align: center; font-size: 11px;"></div>
                     </div>
                     <div style="display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; font-weight: 600; font-size: 12px; padding: 3px 0; background: #fafafa;">
-                        <span style="color: #ef4444;">일</span>
-                        <span style="color: #334155;">월</span>
-                        <span style="color: #334155;">화</span>
-                        <span style="color: #334155;">수</span>
-                        <span style="color: #334155;">목</span>
-                        <span style="color: #334155;">금</span>
-                        <span style="color: #2563eb;">토</span>
+                        ${pickerWeekdayHtml}
                     </div>
                     <div class="picker-days" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; text-align: center; font-size: 12px; padding: 2px 0;"></div>
                 `;
@@ -1702,7 +1804,7 @@ window.AamsCalendar = (function() {
                 const monthsContainer = popover.querySelector(".picker-months");
                 for (let m = 0; m < 12; m++) {
                     const mSpan = document.createElement("span");
-                    mSpan.textContent = String(m + 1).padStart(2, '0') + "월";
+                    mSpan.textContent = pickerLocale.formatMonthCell(m, true);
                     mSpan.style.cursor = "pointer";
                     mSpan.style.padding = "1px 0";
                     if (m === calMonth) {

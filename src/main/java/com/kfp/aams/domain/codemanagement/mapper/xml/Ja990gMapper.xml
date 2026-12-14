@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.Ja990gMapper">
+    <select id="selectPrograms" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990gRowDto">
+        SELECT t.obj_id AS objId, MAX(n.pgm_nm) AS xxObjId
+          FROM SZX1PT t LEFT JOIN FW_PGM_MST n ON n.pgm_id = t.obj_id
+         GROUP BY t.obj_id ORDER BY t.obj_id
+    </select>
+    <select id="selectTransactions" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990gRowDto">
+        SELECT DISTINCT t.tr_cd AS trCd, F_TR_NM(t.tr_cd) AS xxTrCd,
+               CASE WHEN g.tr_cd IS NULL THEN '거래코드별 분개유형이 없습니다' END AS colorNaye
+          FROM SZX1PT t LEFT JOIN (SELECT DISTINCT tr_cd FROM SZX0GA) g ON g.tr_cd = t.tr_cd
+         ORDER BY t.tr_cd
+    </select>
+    <select id="selectByProgram" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990gRowDto">
+        SELECT t.obj_id AS objId, t.tr_cd AS trCd, F_TR_NM(t.tr_cd) AS xxTrCd,
+               CASE WHEN g.tr_cd IS NULL THEN '거래코드별 분개유형이 없습니다' END AS colorNaye
+          FROM SZX1PT t LEFT JOIN (SELECT DISTINCT tr_cd FROM SZX0GA) g ON g.tr_cd = t.tr_cd
+         WHERE t.obj_id = #{objId} ORDER BY t.tr_cd
+    </select>
+    <select id="selectByTransaction" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990gRowDto">
+        SELECT DISTINCT t.obj_id AS objId, n.pgm_nm AS xxObjId, t.tr_cd AS trCd
+          FROM SZX1PT t LEFT JOIN FW_PGM_MST n ON n.pgm_id = t.obj_id
+         WHERE t.tr_cd = #{trCd} ORDER BY t.obj_id
+    </select>
+</mapper>

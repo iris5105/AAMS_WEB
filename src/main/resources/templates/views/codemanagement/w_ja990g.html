@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split ja990g-container layout-mobile-stack-container" th:fragment="ja990gView" data-pgm-id="W_JA990G">
+    <style>
+        .ja990g-container .ja990g-tabs { display:flex; gap:4px; padding:6px 12px 0; border-bottom:1px solid #cbd5e1; }
+        .ja990g-container .ja990g-tab { padding:6px 16px; border:1px solid #cbd5e1; border-bottom:0; border-radius:4px 4px 0 0; cursor:pointer; }
+        .ja990g-container .ja990g-tab.active { background:#fff; color:#2563eb; font-weight:600; }
+        .ja990g-container .ja990g-warning { color:#d00; }
+    </style>
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div class="ja990g-tabs" role="tablist">
+        <button type="button" class="ja990g-tab active" data-program="true" role="tab" aria-selected="true">프로그램별 거래코드</button>
+        <button type="button" class="ja990g-tab" data-program="false" role="tab" aria-selected="false">거래코드별 프로그램</button>
+    </div>
+    <div class="layout-split-h split-body" data-split-key="W_JA990G_MAIN" data-default-ratio="45:55">
+        <div class="pane-left master-section">
+            <div class="pane-header"><span><i class="fa-solid fa-window-maximize ja990g-master-icon"></i> <span class="ja990g-master-title">프로그램</span></span></div>
+            <div class="pane-body"><div class="ja990g-master tabulator-aams-grid" style="height:100%"></div></div>
+        </div>
+        <div class="pane-right detail-section">
+            <div class="pane-header"><span><i class="fa-solid fa-right-left ja990g-detail-icon"></i> <span class="ja990g-detail-title">거래코드</span></span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990g-detail-grid', fileName='프로그램_거래코드', buttons='excel,add,copy,delete')}"></div>
+            </div>
+            <div class="pane-body"><div id="ja990g-detail-grid" class="ja990g-detail tabulator-aams-grid" style="height:100%"></div></div>
+        </div>
+    </div>
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.ja990gInitialized) return;
+        pane.dataset.ja990gInitialized = 'true';
+        const q = selector => pane.querySelector(selector);
+        const api = '/api/codemanagement/ja990g';
+        let program = true, selectedKey = null, currentMaster = null, active = 'master', requestId = 0;
+        let deleted = [];
+        const notify = (message, type = 'info') => typeof showToast === 'function' ? showToast(message, type) : alert(message);
+        const hasChanges = () => deleted.length > 0 || detail.getData().some(r => r.rowStatus === 'C' || r.rowStatus === 'U');
+        const canDiscard = () => !hasChanges() || confirm('저장하지 않은 변경사항이 있습니다. 계속하시겠습니까?');
+        async function get(url) {
+            const res = await fetch(url, {credentials:'same-origin'});
+            if (!res.ok) throw new Error('조회 중 오류가 발생했습니다.');
+            return res.json();
+        }
+        function mark(cell) {
+            const row = cell.getRow(), data = row.getData();
+            const field = cell.getField();
+            let value = String(cell.getValue() || '').trim();
+            if (field === 'trCd') value = value.toUpperCase();
+            const patch = {[field]:value, rowStatus:data.isNew ? 'C' : 'U'};
+            if (field === 'trCd') patch.xxTrCd = '';
+            if (field === 'objId') patch.xxObjId = '';
+            row.update(patch);
+        }
+        function searchColumn(field, editable) {
+            return {title:'', field:'search_' + field, width:36, headerSort:false, resizable:false, hozAlign:'center',
+                formatter:() => '<button type="button" class="btn-grid-addon btn-search" title="코드 검색"><i class="fa-solid fa-magnifying-glass"></i></button>',
+                cellClick:(event, cell) => {
+                    event.stopPropagation();
+                    const row = cell.getRow(), data = row.getData();
+                    if (editable && !editable(data)) return;
+                    if (!window.DynamicCodeSearch || !window.DynamicCodeSearch.openModal) return notify('코드 검색 기능을 사용할 수 없습니다.', 'warning');
+                    window.DynamicCodeSearch.openModal({columnNm:field === 'objId' ? 'obj_id' : 'tr_cd', seq:1,
+                        corpGr:typeof window.resolveCorpGr === 'function' ? window.resolveCorpGr(pane) : undefined,
+                        initialKeyword:data[field] || '', onSelect:(code, name) => {
+                            const patch = {[field]:code, [field === 'objId' ? 'xxObjId' : 'xxTrCd']:name};
+                            if (row.getTable() === detail) patch.rowStatus = data.isNew ? 'C' : 'U';
+                            row.update(patch);
+                            if (row.getTable() === master && data.isNew) { selectedKey = code; currentMaster = row; }
+                        }});
+                }};
+        }
+        const numberCol = {title:'No.', formatter:'rownum', width:55, hozAlign:'center', headerSort:false};
+        const master = new Tabulator(q('.ja990g-master'), {layout:'fitDataFill', height:'100%', selectableRows:1,
+            editTriggerEvent:'click', columns:[]});
+        const detail = new Tabulator(q('.ja990g-detail'), {layout:'fitDataFill', height:'100%', selectableRows:1,
+            editTriggerEvent:'click', columns:[], rowFormatter:row => row.getElement().classList.toggle('ja990g-warning', !!row.getData().colorNaye)});
+        function setColumns() {
+            const masterField = program ? 'objId' : 'trCd', detailField = program ? 'trCd' : 'objId';
+            const title = f => f === 'objId' ? 'Object' : '거래코드';
+            const name = f => f === 'objId' ? 'xxObjId' : 'xxTrCd';
+            const columns = (field, isMaster) => [numberCol,
+                {title:title(field), field:field, width:150, editor:'input', editable:cell => !isMaster || !!cell.getRow().getData().isNew,
+                    cellClick:window.aamsCellEdit, cellEdited:cell => {
+                        if (isMaster) { selectedKey = String(cell.getValue() || '').trim(); currentMaster = cell.getRow(); }
+                        else mark(cell);
+                    }},
+                searchColumn(field, data => !isMaster || data.isNew),
+                {title:title(field) + '명', field:name(field), minWidth:200},
+                ...(field === 'trCd' ? [{title:'안내', field:'colorNaye', minWidth:200}] : [])];
+            master.setColumns(columns(masterField, true));
+            detail.setColumns(columns(detailField, false));
+        }
+        async function loadDetail(row) {
+            const data = row.getData(), key = data[program ? 'objId' : 'trCd'];
+            if (row === currentMaster && selectedKey === key) return;
+            if (!canDiscard()) return;
+            currentMaster = row; selectedKey = key; deleted = []; const id = ++requestId;
+            if (!key || data.isNew) { await detail.clearData(); return; }
+            try {
+                const rows = await get(api + '/detail?program=' + program + '&key=' + encodeURIComponent(key));
+                if (id !== requestId) return;
+                await detail.setData(rows.map(r => ({...r, origObjId:r.objId, origTrCd:r.trCd})));
+            } catch (e) { notify(e.message, 'error'); }
+        }
+        async function loadMaster(force) {
+            if (!force && !canDiscard()) return;
+            selectedKey = null; currentMaster = null; deleted = []; ++requestId;
+            try {
+                const rows = await get(api + '/master?program=' + program);
+                await detail.clearData(); await master.setData(rows);
+                const first = master.getRows()[0];
+                if (first) { first.select(); await loadDetail(first); }
+            } catch (e) { notify(e.message, 'error'); }
+        }
+        master.on('rowClick', (event, row) => { active = 'master'; loadDetail(row); });
+        detail.on('rowClick', () => { active = 'detail'; });
+        q('.master-section .pane-body').addEventListener('pointerdown', () => { active = 'master'; });
+        q('.detail-section .pane-body').addEventListener('pointerdown', () => { active = 'detail'; });
+        function addRow() {
+            if (active === 'master') {
+                if (!canDiscard()) return;
+                deleted = []; detail.clearData(); selectedKey = null;
+                master.addRow({isNew:true}, true).then(row => { currentMaster = row; row.select(); });
+                return;
+            }
+            const key = currentMaster && currentMaster.getData()[program ? 'objId' : 'trCd'];
+            if (!key) return notify('먼저 기준 행의 코드를 입력하세요.', 'warning');
+            detail.addRow({[program ? 'objId' : 'trCd']:key, isNew:true, rowStatus:'C'}, true).then(row => row.select());
+        }
+        function deleteRow() {
+            if (active === 'master') return notify('연결된 상세 행을 삭제한 후 저장하세요.', 'warning');
+            const row = detail.getSelectedRows()[0];
+            if (!row) return notify('삭제할 행을 선택하세요.', 'warning');
+            const data = row.getData();
+            if (!data.isNew) deleted.push({...data, rowStatus:'D'});
+            row.delete();
+        }
+        function copyRow() {
+            if (active !== 'detail') return notify('복사할 상세 행을 선택하세요.', 'warning');
+            const row = detail.getSelectedRows()[0];
+            if (!row) return notify('복사할 행을 선택하세요.', 'warning');
+            const data = row.getData();
+            detail.addRow({...data, origObjId:null, origTrCd:null, isNew:true, rowStatus:'C'}, true).then(copy => copy.select());
+        }
+        async function save() {
+            const rows = [...deleted, ...detail.getData().filter(r => r.rowStatus === 'C' || r.rowStatus === 'U')];
+            if (!rows.length) return notify('저장할 변경사항이 없습니다.', 'info');
+            if (rows.some(r => r.rowStatus !== 'D' && (!r.objId || !r.trCd))) return notify('Object와 거래코드를 입력하세요.', 'warning');
+            try {
+                const res = await fetch(api + '/save', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify(rows)});
+                if (!res.ok) { const body = await res.json().catch(() => ({})); throw new Error(body.message || '저장에 실패했습니다.'); }
+                notify('저장되었습니다.', 'success'); await loadMaster(true);
+            } catch (e) { notify(e.message, 'error'); }
+        }
+        pane.onSearch = () => loadMaster(false);
+        pane.onRefresh = () => loadMaster(false);
+        pane.onInput = addRow; pane.onCopy = copyRow; pane.onDelete = deleteRow; pane.onSave = save;
+        pane.onDetailInput = () => { active = 'detail'; addRow(); };
+        pane.onDetailCopy = () => { active = 'detail'; copyRow(); };
+        pane.onDetailDelete = () => { active = 'detail'; deleteRow(); };
+        pane.onDetailExcel = () => detail.download('xlsx', '프로그램_거래코드.xlsx', {sheetName:'목록'});
+        pane.onExcel = () => (active === 'master' ? master : detail).download('xlsx', 'W_JA990G.xlsx', {sheetName:'목록'});
+        pane.querySelectorAll('.ja990g-tab').forEach(button => button.addEventListener('click', async () => {
+            const next = button.dataset.program === 'true';
+            if (next === program || !canDiscard()) return;
+            program = next; active = 'master'; deleted = []; currentMaster = null; selectedKey = null;
+            pane.querySelectorAll('.ja990g-tab').forEach(b => { const selected = b === button; b.classList.toggle('active', selected); b.setAttribute('aria-selected', String(selected)); });
+            q('.ja990g-master-title').textContent = program ? '프로그램' : '거래코드';
+            q('.ja990g-detail-title').textContent = program ? '거래코드' : '프로그램';
+            q('.ja990g-master-icon').classList.toggle('fa-window-maximize', program);
+            q('.ja990g-master-icon').classList.toggle('fa-right-left', !program);
+            q('.ja990g-detail-icon').classList.toggle('fa-right-left', program);
+            q('.ja990g-detail-icon').classList.toggle('fa-window-maximize', !program);
+            setColumns(); await loadMaster(true);
+        }));
+        Promise.all([new Promise(resolve => master.on('tableBuilt', resolve)), new Promise(resolve => detail.on('tableBuilt', resolve))]).then(() => {
+            setColumns();
+            if (window.AamsSplitter && window.AamsSplitter.init) window.AamsSplitter.init(pane);
+            loadMaster(true);
+        });
+    })();
+    </script>
+</div>
+</html>

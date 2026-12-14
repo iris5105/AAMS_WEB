@@ -2070,32 +2070,66 @@ body.header-compact-mode.sidebar-backdrop-open::after {
 }
 
 /* filter-bar 내 마스터그리드 조건 컨트롤 비활성화 스타일 (조회 완료 상태) */
+.filter-bar .aams-calendar-wrapper.disabled,
+.filter-bar .range-calendar-wrapper.disabled,
+.filter-bar .dddw-select-custom.disabled,
+.filter-bar .code-search-wrapper.disabled,
+.filter-bar .code-search-input-wrapper.disabled {
+  cursor: not-allowed !important;
+  pointer-events: none !important;
+}
+
 .filter-bar input:disabled,
 .filter-bar input.filter-disabled,
 .filter-bar select:disabled,
 .filter-bar .filter-select:disabled,
-.filter-bar .aams-calendar-wrapper.disabled,
-.filter-bar .range-calendar-wrapper.disabled,
-.filter-bar .dddw-select-custom.disabled {
-  opacity: 0.55 !important;
+.filter-bar .dddw-select-custom.disabled button,
+.filter-bar button.dddw-select-btn:disabled {
+  opacity: 1 !important;
   cursor: not-allowed !important;
-  background-color: #f1f5f9 !important;
-  color: #94a3b8 !important;
-  border-color: #e2e8f0 !important;
+  background-color: #f8fafc !important;
+  color: #475569 !important;
+  -webkit-text-fill-color: #475569 !important;
+  border-color: #cbd5e1 !important;
   pointer-events: none !important;
+}
+
+.filter-bar .dddw-select-custom.disabled button .dddw-select-label,
+.filter-bar button.dddw-select-btn:disabled .dddw-select-label {
+  color: #475569 !important;
+}
+
+.filter-bar .dddw-select-custom.disabled button .dddw-select-arrow,
+.filter-bar button.dddw-select-btn:disabled .dddw-select-arrow {
+  color: #64748b !important;
 }
 
 .filter-bar button.btn-calendar:disabled,
 .filter-bar button.btn-range-calendar:disabled,
 .filter-bar button.btn-search-icon:disabled,
-.filter-bar button.dddw-select-btn:disabled,
-.filter-bar .dddw-select-custom.disabled button,
+.filter-bar button.btn-code-search:disabled,
 .filter-bar .aams-calendar-wrapper.disabled button,
-.filter-bar .range-calendar-wrapper.disabled button {
-  opacity: 0.45 !important;
+.filter-bar .range-calendar-wrapper.disabled button,
+.filter-bar .code-search-wrapper.disabled button,
+.filter-bar .code-search-input-wrapper.disabled button {
+  opacity: 1 !important;
   cursor: not-allowed !important;
+  background-color: #f8fafc !important;
+  color: #64748b !important;
+  border-color: #cbd5e1 !important;
   pointer-events: none !important;
-  filter: grayscale(60%);
+  filter: none !important;
+}
+
+.filter-bar button.btn-calendar:disabled i,
+.filter-bar button.btn-range-calendar:disabled i,
+.filter-bar button.btn-search-icon:disabled i,
+.filter-bar button.btn-code-search:disabled i,
+.filter-bar .aams-calendar-wrapper.disabled button i,
+.filter-bar .range-calendar-wrapper.disabled button i,
+.filter-bar .code-search-wrapper.disabled button i,
+.filter-bar .code-search-input-wrapper.disabled button i {
+  color: #64748b !important;
 }
 
 /* filter-bar 내 서브 액션 버튼 비활성화 스타일 (조회 전 초기 상태) */

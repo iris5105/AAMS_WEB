@@ -90,6 +90,7 @@
         const options = { trustee: [], currency: [], gyulje_jm_cd: [] };
         const notify = (message, level) => { if (window.showToast) window.showToast(message, level); };
         const corpGr = () => window.resolveCorpGr ? window.resolveCorpGr(pane) : '';
+        const initialTrDates = /*[[${trDates}]]*/ [];
         const ymd = () => window.getFilterYmd ? window.getFilterYmd(pane) : pane.querySelector('#filterYmd').value;
         const trCd = () => pane.querySelector('#filterDddw').value;
         const url = (path, params) => '/api/usportfoliomodel/ja035b1/' + path + '?' + new URLSearchParams(params);
@@ -340,13 +341,24 @@
                 const result = await response.json();
                 if (!response.ok || !result.success) throw new Error(result.message || '저장 실패');
                 notify(result.message || '저장되었습니다.', 'success');
+                if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                    window.AamsCalendar.loadHighlightDates('filterYmd', '/api/usportfoliomodel/ja035b1/dates', corpGr());
+                }
                 load();
             } catch (error) { notify(error.message || '저장 중 오류가 발생했습니다.', 'error'); }
         }
         function start() {
             if (initialized) return;
             initialized = true;
-            if (window.initFilterCalendar) window.initFilterCalendar(pane, { onSelect: loadFilter });
+            if (window.initFilterCalendar) {
+                window.initFilterCalendar(pane, {
+                    highlightDates: Array.isArray(initialTrDates) ? initialTrDates : [],
+                    datesApiUrl: '/api/usportfoliomodel/ja035b1/dates',
+                    corpGr: corpGr(),
+                    historyTitle: '매매내역 존재',
+                    onSelect: loadFilter
+                });
+            }
             initGrid();
             loadOptions().catch(error => notify(error.message || '선택 목록을 불러오지 못했습니다.', 'error'));
             loadFilter();
@@ -355,7 +367,7 @@
             pane.onDelete = remove;
             pane.onSave = save;
             pane.onRefresh = () => { deleted = []; grid.setData([]).then(updateFooterVisibility); };
-            pane.onCorpGrChange = () => { grid.setData([]).then(updateFooterVisibility); loadOptions(); loadFilter(); };
+            pane.onCorpGrChange = (newCorpGr) => { grid.setData([]).then(updateFooterVisibility); loadOptions(); loadFilter(); if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') window.AamsCalendar.loadHighlightDates('filterYmd', '/api/usportfoliomodel/ja035b1/dates', newCorpGr || corpGr()); };
             pane.onExcel = () => grid.download('xlsx', '해외채권_매매내역.xlsx', { sheetName: '매매내역' });
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);

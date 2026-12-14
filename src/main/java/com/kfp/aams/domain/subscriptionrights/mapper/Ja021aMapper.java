@@ -43,4 +43,9 @@ public interface Ja021aMapper {
     int updateDetail(Ja021aDetailDto dto);
     int deleteDetail(Ja021aDetailDto dto);
     int deleteDetailsByMaster(Ja021aMasterDto dto);
+
+    /**
+     * 달력 하이라이트용 공시일자 목록 조회 (SJT0BK)
+     */
+    List<String> selectHighlightDates(@Param("corpGr") String corpGr);
 }

@@ -25,6 +25,12 @@ public class Ja036dService {
         return mapper.selectList(corpGr.trim(), ymd);
     }
 
+    @Transactional(readOnly = true)
+    public List<String> getHighlightDates(String corpGr) {
+        if (corpGr == null || corpGr.isBlank()) return Collections.emptyList();
+        return mapper.selectHighlightDates(corpGr.trim());
+    }
+
     @Transactional
     public int save(String corpGr, List<Ja036dDto> items) {
         if (corpGr == null || corpGr.isBlank() || items == null || items.isEmpty()) return 0;

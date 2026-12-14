@@ -57,4 +57,10 @@ public interface Ja035bMapper {
     BigDecimal selectCurrencyRate(@Param("corpGr") String corpGr,
                                   @Param("ymd") String ymd,
                                   @Param("currency") String currency);
+
+    /**
+     * 달력 하이라이트용 매매일자 목록 조회 (SYT0MG)
+     */
+    List<String> selectHighlightDates(@Param("corpGr") String corpGr,
+                                      @Param("objId") String objId);
 }

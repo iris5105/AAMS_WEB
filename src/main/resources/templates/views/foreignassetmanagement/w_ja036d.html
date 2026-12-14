@@ -19,6 +19,7 @@
         const api = '/api/foreignassetmanagement/ja036d';
         const initialYmd = viewEl ? viewEl.dataset.initialYmd : '';
         const workDate = viewEl ? viewEl.dataset.workDate : '';
+        const initialTrDates = /*[[${trDates}]]*/ [];
         let grid;
         let cudManager = null;
         let hasSucceededSearch = false;
@@ -174,15 +175,32 @@
                 const result = await response.json().catch(() => null);
                 if (!response.ok || !result || result.success === false) throw new Error(result?.message || '저장에 실패했습니다.');
                 notify(result.message || '저장되었습니다.', 'success');
+                if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                    window.AamsCalendar.loadHighlightDates('filterYmd', `${api}/dates`, corpGr());
+                }
                 await load();
             } catch (error) { notify(error.message || '저장 중 오류가 발생했습니다.', 'error'); }
         }
         function refresh() { hasSucceededSearch = false; if (grid) grid.clearData(); restoreToolbarState(); notify('화면이 초기화되었습니다.', 'info'); }
         function start() {
             pane.ebNewFalse = true; pane.ebCopyFalse = true; restoreToolbarState(); pane.addEventListener('buttonAuthApplied', restoreToolbarState);
-            if (window.initFilterCalendar) window.initFilterCalendar(pane, { initialYmd, corpGr: corpGr() });
+            if (window.initFilterCalendar) {
+                window.initFilterCalendar(pane, {
+                    initialYmd,
+                    highlightDates: Array.isArray(initialTrDates) ? initialTrDates : [],
+                    datesApiUrl: `${api}/dates`,
+                    corpGr: corpGr(),
+                    historyTitle: '환급신청 내역 존재'
+                });
+            }
             initGrid(); load();
-            pane.onSearch = load; pane.onDelete = deleteRow; pane.onSave = save; pane.onRefresh = refresh; pane.onCorpGrChange = load;
+            pane.onSearch = load; pane.onDelete = deleteRow; pane.onSave = save; pane.onRefresh = refresh;
+            pane.onCorpGrChange = (newCorpGr) => {
+                if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                    window.AamsCalendar.loadHighlightDates('filterYmd', `${api}/dates`, newCorpGr || corpGr());
+                }
+                load();
+            };
             pane.onExcel = () => grid && grid.download('xlsx', `외화_납부세금_환급_${(ymd() || '').replaceAll('-', '')}.xlsx`, { sheetName: '외화납부세금환급' });
         }
         if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();

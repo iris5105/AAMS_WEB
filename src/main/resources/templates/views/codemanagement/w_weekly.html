@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split weekly-container layout-mobile-stack-container" th:fragment="weeklyView" data-pgm-id="W_WEEKLY" th:attr="data-weekly-user=${weeklyUserNm},data-weekly-today=${weeklyToday},data-weekly-corp=${weeklyCorpGr}">
+    <style>
+        .weekly-container .weekly-filter-search { display:flex; align-items:center; gap:6px; }
+        .weekly-container .weekly-editors { display:flex; flex-direction:column; min-height:0; height:100%; }
+        .weekly-container .weekly-editor { display:flex; flex-direction:column; flex:1 1 0; min-height:0; }
+        .weekly-container .weekly-editor textarea { width:100%; flex:1 1 0; min-height:0; padding:8px; resize:none; box-sizing:border-box; }
+        .weekly-container .weekly-editor textarea:disabled { background-color:#f1f5f9; color:#64748b; cursor:not-allowed; }
+        .weekly-container .weekly-grid { height:100%; }
+    </style>
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div class="filter-bar"><div class="filter-left">
+        <div th:replace="~{fragments/filter/dc_ymd :: filter(label='조회기준일자')}"></div>
+        <div class="weekly-filter-search"><label>내용 검색 <input class="t-input weekly-keyword" type="search" maxlength="100"></label>
+            <button type="button" class="t-btn weekly-search"><i class="fa-solid fa-magnifying-glass"></i> 검색</button>
+        </div>
+    </div></div>
+    <div class="layout-split-h split-body" data-split-key="W_WEEKLY_MAIN" data-default-ratio="60:40">
+        <div class="pane-left master-section">
+            <div class="pane-header"><span><i class="fa-solid fa-list-check"></i> 주간업무 목록</span></div>
+            <div class="pane-body"><div class="weekly-grid tabulator-aams-grid"></div></div>
+        </div>
+        <div class="pane-right detail-section">
+            <div class="weekly-editors">
+                <div class="weekly-editor"><div class="pane-header"><span><i class="fa-solid fa-align-left"></i> 업무 상세내용</span></div><textarea class="weekly-detail" disabled readonly aria-readonly="true"></textarea></div>
+                <div class="weekly-editor"><div class="pane-header"><span><i class="fa-solid fa-clipboard-check"></i> 업무 처리결과(지시사항)</span></div><textarea class="weekly-result" disabled readonly aria-readonly="true"></textarea></div>
+            </div>
+        </div>
+    </div>
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.weeklyInitialized) return;
+        pane.dataset.weeklyInitialized = 'true';
+        pane.ibManageData = true;
+        pane.ebCopyFalse = true;
+        const q = selector => pane.querySelector(selector);
+        const view = q('.weekly-container') || (pane.classList.contains('weekly-container') ? pane : null);
+        const userNm = view.dataset.weeklyUser, today = view.dataset.weeklyToday, corpGr = view.dataset.weeklyCorp;
+        const detail = q('.weekly-detail'), result = q('.weekly-result');
+        const message = (text, kind) => typeof showToast === 'function' ? showToast(text, kind) : alert(text);
+        let requestId = 0, selectedRow = null, deletedRows = [], searchMode = false;
+        let sebuOptions = [], sebuLabels = {}, restoringSebu = false;
+        pane.hasUnsavedChanges = () => deletedRows.length > 0 || grid.getData().some(r => r.rowStatus === 'C' || r.rowStatus === 'U');
+        const canEdit = cell => !searchMode && !!cell.getRow().getData().editable;
+        function edited(cell) {
+            const row = cell.getRow(), data = row.getData();
+            const patch = {rowStatus:data.isNew ? 'C' : 'U', isUpdated:!data.isNew};
+            if ((cell.getField() === 'subject' || cell.getField() === 'ymd') && data.subject && data.subject.includes('주간') && data.ymd) {
+                const parts = data.ymd.split('-');
+                patch.bgroup = parts[0] + '.' + parts[1] + '월' + (Math.floor((Number(parts[2]) - 1) / 7) + 1) + '주';
+                patch.report = '1';
+            }
+            row.update(patch);
+        }
+        function dateEdited(cell) {
+            if (typeof window.aamsValidateDateCell === 'function') window.aamsValidateDateCell(cell, edited);
+            else edited(cell);
+        }
+        function calendarColumn(field, title) {
+            return {
+                title:'', field:'p_dd_' + field, width:36, minWidth:36, maxWidth:36,
+                hozAlign:'center', headerSort:false, resizable:false,
+                formatter:cell => {
+                    const enabled = canEdit(cell) && Number(cell.getRow().getData().pVisible) === 1;
+                    return '<button type="button" class="btn-grid-addon btn-cal" title="' + title + '"' +
+                        (enabled ? '' : ' disabled') + '><i class="fa-regular fa-calendar-days"></i></button>';
+                },
+                cellClick:(event, cell) => {
+                    event.stopPropagation();
+                    if (!canEdit(cell) || Number(cell.getRow().getData().pVisible) !== 1) return;
+                    if (!window.AamsCalendar || typeof window.AamsCalendar.openDatePicker !== 'function') {
+                        message('달력 기능을 사용할 수 없습니다.', 'warning');
+                        return;
+                    }
+                    const row = cell.getRow();
+                    grid.deselectRow(); row.select(); selectRow(row);
+                    window.AamsCalendar.openDatePicker({
+                        anchorEl:cell.getElement(), initialYmd:row.getData()[field] || '', format:'dash',
+                        onSelect:value => {
+                            if (value === row.getData()[field]) return;
+                            row.update({[field]:value}).then(() => edited(row.getCell(field)));
+                        }
+                    });
+                }
+            };
+        }
+        function columns(isSearch) {
+            const number = {title:'No.', formatter:'rownum', width:55, hozAlign:'center', headerSort:false};
+            const report = {title:isSearch ? '순서' : '*', field:'report', width:65, hozAlign:'center', editor:'input', editable:canEdit, cellClick:window.aamsCellEdit, cellEdited:edited};
+            const worker = {title:'작업자', field:'sbNm', width:90};
+            const group = {title:'분류', field:'bgroup', width:150, editor:'input', editable:canEdit, cellClick:window.aamsCellEdit, cellEdited:edited};
+            const subject = {title:'작업내용', field:'subject', minWidth:220, editor:'input', editable:canEdit, cellClick:window.aamsCellEdit, cellEdited:edited};
+            const start = {title:isSearch ? '작업일자' : '시작일자', field:'ymd', width:110, editor:window.aamsDateEditor || 'input', editorParams:{separator:'-'}, editable:canEdit, cellClick:window.aamsCellEdit, cellEdited:dateEdited};
+            const end = {title:'완료일자', field:'tymd', width:110, editor:window.aamsDateEditor || 'input', editorParams:{separator:'-'}, editable:canEdit, cellClick:window.aamsCellEdit, cellEdited:dateEdited};
+            const extension = {title:'확장자', field:'fexp', width:75, hozAlign:'center'};
+            const attachment = {title:'첨부파일', field:'orgFname', minWidth:150};
+            const detailCode = {
+                title:'세부코드', field:'sebuCd', width:160,
+                editor:'list', editable:cell => canEdit(cell) && !cell.getRow().getData().sebuCd && sebuOptions.length > 0,
+                editorParams:() => ({values:sebuOptions, autocomplete:true, listOnEmpty:true,
+                    itemFormatter:window.aamsDddw2ColFormatter('코드', '세부코드명')}),
+                formatter:cell => {
+                    const value = cell.getValue();
+                    const span = document.createElement('span');
+                    span.textContent = sebuLabels[String(value || '')] || value || '';
+                    return span;
+                },
+                cellClick:window.aamsCellEdit,
+                cellEdited:cell => {
+                    if (restoringSebu) return;
+                    if (!cell.getValue()) return;
+                    if (!confirm('업무 상세내용으로 이력관리를 생성하시겠습니까? 저장 시 함께 반영됩니다.')) {
+                        restoringSebu = true;
+                        cell.setValue(cell.getOldValue(), true);
+                        restoringSebu = false;
+                        return;
+                    }
+                    edited(cell);
+                }
+            };
+            return isSearch ? [number, report, worker, start, subject, end]
+                : [number, report, worker, group, subject, start, calendarColumn('ymd', '시작일자 선택'), end, calendarColumn('tymd', '완료일자 선택'), extension, attachment, detailCode];
+        }
+        const grid = new Tabulator(q('.weekly-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click', placeholder:'조회된 업무가 없습니다.',
+            columns:columns(false)
+        });
+        function syncEditors() {
+            const data = selectedRow ? selectedRow.getData() : null;
+            const disabled = !pane.isSearched || !data;
+            detail.disabled = result.disabled = disabled;
+            detail.readOnly = result.readOnly = disabled || searchMode || !data.editable;
+            detail.setAttribute('aria-readonly', String(detail.readOnly));
+            result.setAttribute('aria-readonly', String(result.readOnly));
+        }
+        function selectRow(row) {
+            selectedRow = row || null;
+            const data = selectedRow ? selectedRow.getData() : null;
+            detail.value = data ? (data.clobD || '') : '';
+            result.value = data ? (data.clobR || '') : '';
+            syncEditors();
+        }
+        grid.on('rowSelectionChanged', (data, rows) => selectRow(rows.length ? rows[0] : null));
+        pane.addEventListener('buttonSearchStateChanged', syncEditors);
+        for (const [el, field] of [[detail, 'clobD'], [result, 'clobR']]) {
+            el.addEventListener('input', () => {
+                if (!selectedRow || el.readOnly) return;
+                const data = selectedRow.getData();
+                selectedRow.update({[field]:el.value, rowStatus:data.isNew ? 'C' : 'U', isUpdated:!data.isNew});
+            });
+        }
+        async function load(url, isSearch) {
+            const id = ++requestId;
+            try {
+                const response = await fetch(url, {credentials:'same-origin'});
+                if (!response.ok) throw new Error('주간업무 조회에 실패했습니다.');
+                const rows = await response.json();
+                if (id !== requestId) return;
+                deletedRows = []; searchMode = isSearch; pane.ibManageData = !isSearch;
+                selectRow(null);
+                grid.setColumns(columns(isSearch));
+                await grid.setData(rows);
+                const first = grid.getRows()[0];
+                if (first) { first.select(); selectRow(first); }
+                if (window.ButtonRole && window.ButtonRole.setSearchState) window.ButtonRole.setSearchState(pane, true);
+            } catch (error) { message(error.message, 'error'); }
+        }
+        function searchDate() {
+            const value = typeof getFilterYmd === 'function' ? getFilterYmd(pane, 'YYYY-MM-DD') : q('#filterYmd').value;
+            if (!value) return message('조회기준일자를 입력하세요.', 'warning');
+            q('.weekly-keyword').value = '';
+            load('/api/codemanagement/weekly/list?ymd=' + encodeURIComponent(value), false);
+        }
+        function searchText() {
+            const keyword = q('.weekly-keyword').value.trim();
+            if (!keyword) return message('검색어를 입력하세요.', 'warning');
+            if (pane.hasUnsavedChanges() && !confirm('저장하지 않은 변경사항을 버리고 검색하시겠습니까?')) return;
+            load('/api/codemanagement/weekly/search?keyword=' + encodeURIComponent(keyword), true);
+        }
+        q('.weekly-search').addEventListener('click', searchText);
+        q('.weekly-keyword').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); searchText(); } });
+        pane.onSearch = searchDate;
+        pane.onRefresh = () => {
+            ++requestId; deletedRows = []; searchMode = false; pane.ibManageData = true;
+            selectRow(null);
+            q('.weekly-keyword').value = '';
+            grid.setColumns(columns(false));
+            grid.clearData();
+            if (window.ButtonRole && window.ButtonRole.setSearchState) window.ButtonRole.setSearchState(pane, false);
+        };
+        pane.onInput = () => {
+            if (searchMode) return;
+            grid.addRow({sbNm:userNm, ymd:today, bgroup:today, pVisible:1, editable:true, isNew:true, rowStatus:'C'}, true)
+                .then(row => { grid.deselectRow(); row.select(); selectRow(row); });
+        };
+        pane.onDelete = () => {
+            if (!selectedRow || !selectedRow.getData().editable || searchMode) return message('삭제할 본인 업무를 선택하세요.', 'warning');
+            const row = selectedRow, data = row.getData();
+            if (!confirm('선택한 업무를 삭제하시겠습니까?')) return;
+            if (!data.isNew) deletedRows.push({...data, rowStatus:'D', isDeleted:true});
+            selectRow(null);
+            row.delete();
+        };
+        pane.onSave = async () => {
+            const rows = [...grid.getData().filter(r => r.rowStatus === 'C' || r.rowStatus === 'U'), ...deletedRows];
+            if (!rows.length) return message('저장할 변경사항이 없습니다.', 'info');
+            if (rows.some(r => r.rowStatus !== 'D' && (!r.ymd || !r.bgroup))) return message('작업일자와 분류를 입력하세요.', 'warning');
+            if (window.aamsValidateGridDates && !window.aamsValidateGridDates(grid, ['ymd', 'tymd'])) return;
+            try {
+                const response = await fetch('/api/codemanagement/weekly/save', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify(rows)});
+                if (!response.ok) throw new Error('저장에 실패했습니다. 권한과 입력값을 확인하세요.');
+                deletedRows = []; selectRow(null);
+                await grid.clearData();
+                message('저장되었습니다.', 'success'); searchDate();
+            } catch (error) { message(error.message, 'error'); }
+        };
+        pane.onExcel = () => grid.download('xlsx', '주간업무.xlsx', {sheetName:'주간업무'});
+        grid.on('tableBuilt', () => {
+            if (typeof window.initFilterCalendar === 'function') window.initFilterCalendar(pane, q('#filterYmd').value);
+            if (window.AamsSplitter && window.AamsSplitter.init) window.AamsSplitter.init(pane);
+            if (typeof window.f_dddwctl === 'function' && corpGr) {
+                window.f_dddwctl('sebu_cd', corpGr, '', 1, '').then(items => {
+                    sebuOptions = (items || []).filter(item => item.code).map(item => ({value:item.code, label:item.name || item.code}));
+                    sebuLabels = window.aamsBuildLabelMap(sebuOptions);
+                    grid.redraw(true);
+                }).catch(() => message('세부코드 목록을 불러오지 못했습니다.', 'error'));
+            }
+            searchDate();
+        });
+    })();
+    </script>
+</div>
+</html>

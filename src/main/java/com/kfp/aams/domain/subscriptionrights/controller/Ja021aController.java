@@ -90,6 +90,7 @@ public class Ja021aController {
         model.addAttribute("workDate", workDate);
         model.addAttribute("initialYmd", workDate);
         model.addAttribute("ymd", workDate);
+        model.addAttribute("trDates", ja021aService.getHighlightDates(corpGr));
 
         return "views/subscriptionrights/w_ja021a";
     }
@@ -201,6 +202,22 @@ public class Ja021aController {
         res.put("balhCo", balhCo);
         res.put("method", method);
         return ResponseEntity.ok(res);
+    }
+
+    /**
+     * 달력 하이라이트용 공시일자 목록 조회 (w_ja021a.srw / dw_c::ue_getdate / SJT0BK)
+     */
+    @GetMapping("/api/subscriptionrights/ja021a/dates")
+    @ResponseBody
+    public ResponseEntity<List<String>> getHighlightDates(
+            @RequestParam(name = "corpGr", required = false) String paramCorpGr,
+            @AuthenticationPrincipal Object principalObj,
+            @CookieValue(name = "savedCorpGr", required = false) String cookieCorpGr1,
+            @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) {
+        UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
+        String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
+        String corpGr = resolveCorpGr(paramCorpGr, cookieCorpGr, principal);
+        return ResponseEntity.ok(ja021aService.getHighlightDates(corpGr));
     }
 
     /**

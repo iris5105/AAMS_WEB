@@ -262,4 +262,15 @@
            AND TR_SEQ  = #{trSeq}
     </delete>
 
+    <!-- w_ja035b / w_ja035b1.srw / dw_c::ue_getdate / SYT0MG -->
+    <select id="selectHighlightDates" resultType="string">
+        SELECT DISTINCT TO_CHAR(t1.TR_YMD, 'YYYY-MM-DD')
+          FROM SYT0MG t1
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.TR_CD IN (SELECT tr_cd
+                              FROM SZX1PT h1
+                             WHERE h1.obj_id = #{objId})
+         ORDER BY 1
+    </select>
+
 </mapper>

@@ -39,8 +39,15 @@ public class Ja036dController {
         model.addAttribute("workDate", workDate);
         model.addAttribute("initialYmd", selectedYmd);
         model.addAttribute("ymd", selectedYmd);
+        model.addAttribute("trDates", service.getHighlightDates(resolvedCorpGr));
         model.addAttribute("fullpgm2", menu != null ? menu.getFullpgm2() : "사무관리 > 외화자산운용 > 외화세금관리 > 외화 납부세금 환급");
         return "views/foreignassetmanagement/w_ja036d";
+    }
+
+    @GetMapping("/api/foreignassetmanagement/ja036d/dates") @ResponseBody
+    public List<String> dates(@AuthenticationPrincipal UserPrincipal principal, @RequestParam(required = false) String corpGr,
+                              @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr) {
+        return service.getHighlightDates(resolveCorpGr(principal, corpGr, savedCorpGr));
     }
 
     @GetMapping("/api/foreignassetmanagement/ja036d/list") @ResponseBody

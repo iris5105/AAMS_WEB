@@ -36,6 +36,17 @@ public class Ja035b2Service {
     }
 
     /**
+     * 달력 하이라이트용 매매일자 목록 조회 (SYT1MG)
+     */
+    @Transactional(readOnly = true)
+    public List<String> getHighlightDates(String corpGr) {
+        if (corpGr == null || corpGr.trim().isEmpty()) {
+            return List.of();
+        }
+        return mapper.selectHighlightDates(corpGr.trim());
+    }
+
+    /**
      * 종목 정보 단건 조회
      */
     public Map<String, Object> getItemInfo(String corpGr, String jmCd) {

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.WeeklyMapper">
+    <select id="selectInitialDate" resultType="java.time.LocalDate">
+        SELECT TRUNC(SYSDATE, 'MM') - 12 FROM DUAL
+    </select>
+    <select id="selectInputDate" resultType="java.time.LocalDate">
+        SELECT F_TRADE_YMD(hyun_ymd, '-7') FROM SZX0AA WHERE corp_gr = #{corpGr}
+    </select>
+    <select id="selectNow" resultType="java.time.LocalDateTime">
+        SELECT SYSDATE FROM DUAL
+    </select>
+    <sql id="weeklyColumns">
+        corp_gr AS corpGr, ymd, tymd, sb_nm AS sbNm, cre_ymd AS creYmd,
+        subject, report, bgroup, fexp, clob_d AS clobD, clob_r AS clobR,
+        org_fname AS orgFname, sebu_cd AS sebuCd
+    </sql>
+    <select id="selectList" resultType="com.kfp.aams.domain.codemanagement.dto.WeeklyDto">
+        SELECT <include refid="weeklyColumns"/>,
+               CASE WHEN sb_nm = #{userNm} AND ymd &gt;= #{ymd} THEN 1 ELSE 0 END AS pVisible
+          FROM WEEKLY
+         WHERE corp_gr = #{corpGr}
+           AND (ymd &gt;= #{ymd} OR NVL(tymd, #{ymd}) &gt;= #{ymd})
+           AND ((report = '-' AND sb_nm = #{userNm}) OR NVL(report, '0') != '-')
+         ORDER BY CASE WHEN sb_nm = #{userNm} THEN 16443086 ELSE 536870912 END,
+                  sb_nm, CASE report WHEN '-' THEN '00' ELSE NVL(report, '99') END,
+                  bgroup DESC, ymd DESC, subject, cre_ymd
+    </select>
+    <select id="search" resultType="com.kfp.aams.domain.codemanagement.dto.WeeklyDto">
+        SELECT <include refid="weeklyColumns"/>
+          FROM WEEKLY
+         WHERE corp_gr = #{corpGr}
+           AND (LOWER(subject) LIKE '%' || LOWER(#{keyword}) || '%'
+             OR DBMS_LOB.INSTR(LOWER(clob_d), LOWER(#{keyword})) &gt; 0
+             OR DBMS_LOB.INSTR(LOWER(clob_r), LOWER(#{keyword})) &gt; 0)
+         ORDER BY CASE WHEN sb_nm = #{userNm} THEN 16443086 ELSE 536870912 END,
+                  sb_nm, CASE report WHEN '-' THEN '00' ELSE NVL(report, '99') END,
+                  ymd DESC, cre_ymd
+    </select>
+</mapper>

@@ -179,7 +179,8 @@
 
                 // 2) 조회 버튼: 새로고침 버튼이 노출(DISPLAY=TRUE)된 화면이면 비활성화,
                 //    새로고침 버튼이 숨김(DISPLAY=FALSE)인 화면이면 재조회를 위해 활성화 유지
-                if (btnSearch) this._setElementEnabled(btnSearch, !hasRefreshButton);
+                //    keepSearchControlsEnabled를 설정한 보고서 화면은 조회 조건을 계속 변경할 수 있다.
+                if (btnSearch) this._setElementEnabled(btnSearch, !hasRefreshButton || container.keepSearchControlsEnabled === true);
 
                 // 3) 조회 버튼을 제외한 나머지 권한 버튼들: 활성화
                 //    단, 파워빌더 eb_new_false / eb_copy_false / eb_delete_false 설정이 true이거나
@@ -232,7 +233,7 @@
 
             // 새로고침 버튼이 존재하는 화면은 조회 완료 상태에서 필터를 잠그고, 새로고침 시 다시 활성화
             const hasRefreshButton = this._hasVisibleRefreshButton(container);
-            const isConditionEnabled = hasRefreshButton ? !isSearched : true;
+            const isConditionEnabled = container.keepSearchControlsEnabled === true || !hasRefreshButton || !isSearched;
 
             // Calendar, DDDW, Dynamic Search 관련 요소 판별 헬퍼
             function isConditionControl(el) {

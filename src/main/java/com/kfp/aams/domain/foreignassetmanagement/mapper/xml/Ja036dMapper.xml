@@ -39,4 +39,13 @@
            AND t1.REQUEST_YMD = TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD')
          ORDER BY t1.FUND_CD ASC, gi ASC, t1.TR_YMD ASC, t1.JM_CD ASC
     </select>
+
+    <!-- w_ja036d.srw / dw_c::ue_getdate / SYT0TAX -->
+    <select id="selectHighlightDates" resultType="string">
+        SELECT DISTINCT TO_CHAR(t1.REQUEST_YMD, 'YYYY-MM-DD')
+          FROM SYT0TAX t1
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.REQUEST_YMD IS NOT NULL
+         ORDER BY 1
+    </select>
 </mapper>

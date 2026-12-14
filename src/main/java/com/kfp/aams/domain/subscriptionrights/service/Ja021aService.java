@@ -136,6 +136,15 @@ public class Ja021aService {
     }
 
     /**
+     * 달력 하이라이트용 공시일자 목록 조회 (SJT0BK)
+     */
+    @Transactional(readOnly = true)
+    public List<String> getHighlightDates(String corpGr) {
+        String queryCorpGr = (corpGr != null && !corpGr.isBlank() && !"%".equals(corpGr.trim())) ? corpGr.trim() : null;
+        return ja021aMapper.selectHighlightDates(queryCorpGr);
+    }
+
+    /**
      * 운용사명 조회 (SZX0AA.COMPANY_NAME)
      */
     @Transactional(readOnly = true)

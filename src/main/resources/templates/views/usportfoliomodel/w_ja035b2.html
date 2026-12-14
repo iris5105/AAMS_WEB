@@ -39,6 +39,7 @@
         var isInitialized = false;
         var gridList = null;
         var curMaxTrSeq = 0;
+        var initialTrDates = /*[[${trDates}]]*/ [];
 
         // 파워빌더 dw_list::ue_dddw_retrieve 연동 DDDW 옵션 캐시
         const dddwOptionsMap = {
@@ -1045,6 +1046,9 @@
             .then(function (resData) {
                 if (resData && resData.success) {
                     if (typeof window.showToast === 'function') window.showToast(resData.message || "정상적으로 저장되었습니다.", "success");
+                    if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                        window.AamsCalendar.loadHighlightDates('filterYmd', '/api/usportfoliomodel/ja035b2/dates', corpGr);
+                    }
                     loadData();
                 } else {
                     if (typeof window.showToast === 'function') window.showToast((resData && resData.message) || "저장 중 오류가 발생했습니다.", "error");
@@ -1076,9 +1080,13 @@
                 deleteSelectedRow();
             };
 
-            currentPane.onCorpGrChange = function () {
+            currentPane.onCorpGrChange = function (newCorpGr) {
                 // 회사그룹 변경 시 DDDW 목록 전체 갱신
                 ue_dddw_retrieve();
+                if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
+                    var targetCorpGr = newCorpGr || (window.resolveCorpGr ? window.resolveCorpGr(currentPane) : '');
+                    window.AamsCalendar.loadHighlightDates('filterYmd', '/api/usportfoliomodel/ja035b2/dates', targetCorpGr);
+                }
             };
 
             currentPane.onExcel = function () {
@@ -1111,6 +1119,10 @@
             // 기준일자 달력 컴포넌트 초기화 (규칙 09)
             if (typeof window.initFilterCalendar === 'function') {
                 window.initFilterCalendar(currentPane, {
+                    highlightDates: Array.isArray(initialTrDates) ? initialTrDates : [],
+                    datesApiUrl: '/api/usportfoliomodel/ja035b2/dates',
+                    corpGr: window.resolveCorpGr ? window.resolveCorpGr(currentPane) : '',
+                    historyTitle: '매매내역 존재',
                     onSelect: function (dateStr) {
                         // 규칙 08 준수: 날짜 변경 시 자동 조회를 실행하지 않음
                     }

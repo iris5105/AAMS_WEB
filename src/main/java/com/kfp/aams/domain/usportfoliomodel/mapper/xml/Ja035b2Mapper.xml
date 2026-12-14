@@ -136,4 +136,12 @@
          WHERE CORP_GR = #{corpGr}
     </select>
 
+    <!-- 8. 달력 하이라이트용 매매일자 목록 조회 (w_ja035b2.srw / dw_c::ue_getdate / SYT1MG) -->
+    <select id="selectHighlightDates" resultType="string">
+        SELECT DISTINCT TO_CHAR(t1.TR_YMD, 'YYYY-MM-DD')
+          FROM SYT1MG t1
+         WHERE t1.CORP_GR = #{corpGr}
+         ORDER BY 1
+    </select>
+
 </mapper>

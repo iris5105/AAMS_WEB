@@ -49,6 +49,7 @@ public class Ja035bController {
         String workDate = paramYmd != null && !paramYmd.isBlank() ? paramYmd : workDateService.getWorkDateOrDefault(corpGr);
         model.addAttribute("initialYmd", workDate);
         model.addAttribute("ymd", workDate);
+        model.addAttribute("trDates", ja035bService.getHighlightDates(corpGr, "W_JA035B1"));
         return "views/foreignassetmanagement/w_ja035b1";
     }
 
@@ -81,8 +82,25 @@ public class Ja035bController {
         model.addAttribute("corpGr", corpGr);
         model.addAttribute("initialYmd", workDate);
         model.addAttribute("ymd", workDate);
+        model.addAttribute("trDates", ja035bService.getHighlightDates(corpGr, "W_JA035B"));
 
         return "views/usportfoliomodel/w_ja035b";
+    }
+
+    @GetMapping("/api/usportfoliomodel/ja035b/dates")
+    @ResponseBody
+    public ResponseEntity<List<String>> getDatesJa035b(@RequestParam(name = "corpGr", required = false) String paramCorpGr,
+                                                       @AuthenticationPrincipal Object principalObj) {
+        String corpGr = resolveCorpGr(paramCorpGr, principalObj);
+        return ResponseEntity.ok(ja035bService.getHighlightDates(corpGr, "W_JA035B"));
+    }
+
+    @GetMapping("/api/usportfoliomodel/ja035b1/dates")
+    @ResponseBody
+    public ResponseEntity<List<String>> getDatesJa035b1(@RequestParam(name = "corpGr", required = false) String paramCorpGr,
+                                                        @AuthenticationPrincipal Object principalObj) {
+        String corpGr = resolveCorpGr(paramCorpGr, principalObj);
+        return ResponseEntity.ok(ja035bService.getHighlightDates(corpGr, "W_JA035B1"));
     }
 
     /**

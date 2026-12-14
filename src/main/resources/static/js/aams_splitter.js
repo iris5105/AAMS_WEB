@@ -193,13 +193,19 @@
                 containerWidth = container.getBoundingClientRect().width;
 
                 document.addEventListener('mousemove', onMouseMove);
-                document.addEventListener('mouseup', onMouseUp);
+                // Detect release before grids or other child controls handle it.
+                window.addEventListener('mouseup', onMouseUp, true);
                 window.addEventListener('blur', onMouseUp);
                 e.preventDefault();
             };
 
             const onMouseMove = (e) => {
                 if (!isDragging) return;
+                // The release may have happened outside the page.
+                if ((e.buttons & 1) === 0) {
+                    onMouseUp();
+                    return;
+                }
                 const deltaX = e.clientX - startX;
                 let newLeftWidth = startLeftWidth + deltaX;
 
@@ -215,8 +221,8 @@
                 applyRatio(newPercent);
             };
 
-            const onMouseUp = () => {
-                if (!isDragging) return;
+            const onMouseUp = (e) => {
+                if (!isDragging || (e?.type === 'mouseup' && (e.buttons & 1) !== 0)) return;
                 isDragging = false;
                 gutter.classList.remove('is-dragging');
                 document.body.style.cursor = '';
@@ -226,7 +232,7 @@
                 AamsSplitter.enableIframePointerEvents();
 
                 document.removeEventListener('mousemove', onMouseMove);
-                document.removeEventListener('mouseup', onMouseUp);
+                window.removeEventListener('mouseup', onMouseUp, true);
                 window.removeEventListener('blur', onMouseUp);
 
                 // Save to localStorage

@@ -14,4 +14,6 @@ public interface Ja030hMapper {
 
     List<Ja030hDto> selectInitialHoldings(@Param("corpGr") String corpGr, @Param("trYmd") LocalDate trYmd,
                                           @Param("trCd") String trCd, @Param("fundCd") String fundCd);
+
+    List<String> selectHighlightDates(@Param("corpGr") String corpGr);
 }
