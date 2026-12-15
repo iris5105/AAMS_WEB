@@ -80,4 +80,16 @@
          WHERE BFNAME = #{bfname}
            AND CRE_DT = #{creDt, jdbcType=TIMESTAMP}
     </delete>
+
+    <delete id="deleteRowidIn">
+        DELETE FROM ROWID_IN
+         WHERE RT_KEY = #{rtKey}
+    </delete>
+
+    <insert id="insertRowidIn">
+        INSERT INTO ROWID_IN (RT_KEY, ROW_ID)
+        SELECT #{rtKey}, t.ROWID
+          FROM MANUAL t
+         WHERE t.BFNAME = #{bfname}
+    </insert>
 </mapper>

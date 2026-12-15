@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.Ja990jMapper">
+
+    <select id="selectList" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990jDto">
+        SELECT hl.NATION_CD                         AS nationCd
+             , TO_CHAR(hl.HOLI_YMD, 'YYYY-MM-DD') AS holiYmd
+             , TO_CHAR(hl.HOLI_YMD, 'YYYY-MM-DD') AS originalHoliYmd
+             , hl.HOLI_NM                           AS holiNm
+             , TO_CHAR(hl.LUNAR, 'YYYY-MM-DD')    AS lunar
+             , hl.LUNAR_YUN                         AS lunarYun
+             , 1                                    AS pVisible
+          FROM SZX0HL hl
+         WHERE hl.NATION_CD = #{nationCd}
+           AND hl.HOLI_YMD &gt;= TO_DATE(REPLACE(#{fromYmd}, '-', ''), 'YYYYMMDD')
+         ORDER BY hl.HOLI_YMD ASC
+    </select>
+
+    <select id="selectYearList" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990jDto">
+        SELECT hl.NATION_CD                         AS nationCd
+             , TO_CHAR(hl.HOLI_YMD, 'YYYY-MM-DD') AS holiYmd
+             , TO_CHAR(hl.HOLI_YMD, 'YYYY-MM-DD') AS originalHoliYmd
+             , hl.HOLI_NM                           AS holiNm
+             , TO_CHAR(hl.LUNAR, 'YYYY-MM-DD')    AS lunar
+             , hl.LUNAR_YUN                         AS lunarYun
+             , 1                                    AS pVisible
+          FROM SZX0HL hl
+         WHERE TO_CHAR(hl.HOLI_YMD, 'YYYY') = #{yyyy}
+           AND hl.NATION_CD = #{nationCd}
+         ORDER BY hl.HOLI_YMD ASC
+    </select>
+
+    <insert id="insertHoliday">
+        INSERT INTO SZX0HL (
+            NATION_CD, HOLI_YMD, HOLI_NM, LUNAR, LUNAR_YUN, IU_DT
+        ) VALUES (
+            #{nationCd},
+            TO_DATE(REPLACE(REPLACE(#{holiYmd}, '.', ''), '-', ''), 'YYYYMMDD'),
+            #{holiNm},
+            CASE WHEN #{lunar, jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{lunar, jdbcType=VARCHAR}) != ''
+                 THEN TO_DATE(REPLACE(REPLACE(#{lunar, jdbcType=VARCHAR}, '.', ''), '-', ''), 'YYYYMMDD')
+                 ELSE NULL END,
+            #{lunarYun, jdbcType=VARCHAR},
+            SYSDATE
+        )
+    </insert>
+
+    <update id="updateHoliday">
+        UPDATE SZX0HL
+           SET HOLI_YMD  = TO_DATE(REPLACE(REPLACE(#{holiYmd}, '.', ''), '-', ''), 'YYYYMMDD')
+             , HOLI_NM   = #{holiNm}
+             , LUNAR     = CASE WHEN #{lunar, jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{lunar, jdbcType=VARCHAR}) != ''
+                                THEN TO_DATE(REPLACE(REPLACE(#{lunar, jdbcType=VARCHAR}, '.', ''), '-', ''), 'YYYYMMDD')
+                                ELSE NULL END
+             , LUNAR_YUN = #{lunarYun, jdbcType=VARCHAR}
+             , IU_DT     = SYSDATE
+         WHERE NATION_CD = #{nationCd}
+           AND HOLI_YMD  = TO_DATE(REPLACE(REPLACE(NVL(#{originalHoliYmd, jdbcType=VARCHAR}, #{holiYmd}), '.', ''), '-', ''), 'YYYYMMDD')
+    </update>
+
+    <delete id="deleteHoliday">
+        DELETE FROM SZX0HL
+         WHERE NATION_CD = #{nationCd}
+           AND HOLI_YMD  = TO_DATE(REPLACE(REPLACE(#{holiYmd}, '.', ''), '-', ''), 'YYYYMMDD')
+    </delete>
+
+</mapper>

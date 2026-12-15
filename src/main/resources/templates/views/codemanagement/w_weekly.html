@@ -2,11 +2,9 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <div class="view-container layout-split weekly-container layout-mobile-stack-container" th:fragment="weeklyView" data-pgm-id="W_WEEKLY" th:attr="data-weekly-user=${weeklyUserNm},data-weekly-today=${weeklyToday},data-weekly-corp=${weeklyCorpGr}">
     <style>
-        .weekly-container .weekly-filter-search { display:flex; align-items:center; gap:6px; }
-        .weekly-container .weekly-editors { display:flex; flex-direction:column; min-height:0; height:100%; }
-        .weekly-container .weekly-editor { display:flex; flex-direction:column; flex:1 1 0; min-height:0; }
-        .weekly-container .weekly-editor textarea { width:100%; flex:1 1 0; min-height:0; padding:8px; resize:none; box-sizing:border-box; }
-        .weekly-container .weekly-editor textarea:disabled { background-color:#f1f5f9; color:#64748b; cursor:not-allowed; }
+        .weekly-container .weekly-text { display:flex; flex-direction:column; min-height:0; flex:1 1 0; }
+        .weekly-container .weekly-text textarea { width:100%; flex:1 1 0; min-height:0; padding:8px; resize:none; box-sizing:border-box; border:1px solid #cbd5e1; border-radius:4px; background:#ffffff; color:#1e293b; font-family:inherit; font-size:13px; }
+        .weekly-container .weekly-text textarea:disabled { background-color:#f8fafc; color:#475569; border-color:#cbd5e1; cursor:not-allowed; }
         .weekly-container .weekly-grid { height:100%; }
     </style>
     <div class="view-toolbar">
@@ -15,19 +13,29 @@
     </div>
     <div class="filter-bar"><div class="filter-left">
         <div th:replace="~{fragments/filter/dc_ymd :: filter(label='조회기준일자')}"></div>
-        <div class="weekly-filter-search"><label>내용 검색 <input class="t-input weekly-keyword" type="search" maxlength="100"></label>
-            <button type="button" class="t-btn weekly-search"><i class="fa-solid fa-magnifying-glass"></i> 검색</button>
+        <div class="filter-item">
+            <label for="weeklyKeyword">내용 검색</label>
+            <input id="weeklyKeyword" class="filter-input weekly-keyword" type="search" maxlength="100" autocomplete="off">
         </div>
+        <button type="button" class="t-btn btn-action weekly-search"><i class="fa-solid fa-magnifying-glass"></i> 검색</button>
     </div></div>
-    <div class="layout-split-h split-body" data-split-key="W_WEEKLY_MAIN" data-default-ratio="60:40">
-        <div class="pane-left master-section">
+    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_WEEKLY_MAIN" data-default-ratio="60:40">
+        <div class="split-pane pane-left master-section">
             <div class="pane-header"><span><i class="fa-solid fa-list-check"></i> 주간업무 목록</span></div>
             <div class="pane-body"><div class="weekly-grid tabulator-aams-grid"></div></div>
         </div>
-        <div class="pane-right detail-section">
-            <div class="weekly-editors">
-                <div class="weekly-editor"><div class="pane-header"><span><i class="fa-solid fa-align-left"></i> 업무 상세내용</span></div><textarea class="weekly-detail" disabled readonly aria-readonly="true"></textarea></div>
-                <div class="weekly-editor"><div class="pane-header"><span><i class="fa-solid fa-clipboard-check"></i> 업무 처리결과(지시사항)</span></div><textarea class="weekly-result" disabled readonly aria-readonly="true"></textarea></div>
+        <div class="split-gutter-h" title="드래그하여 좌우 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+        <div class="split-pane pane-right detail-section aams-nested-pane-host">
+            <div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_WEEKLY_RIGHT" data-default-ratio="50:50">
+                <div class="split-pane pane-top">
+                    <div class="pane-header"><span><i class="fa-solid fa-align-left"></i> 업무 상세내용</span></div>
+                    <div class="pane-body weekly-text"><textarea class="weekly-detail" disabled readonly aria-readonly="true"></textarea></div>
+                </div>
+                <div class="split-gutter-v" title="드래그하여 상하 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+                <div class="split-pane pane-bottom">
+                    <div class="pane-header"><span><i class="fa-solid fa-clipboard-check"></i> 업무 처리결과(지시사항)</span></div>
+                    <div class="pane-body weekly-text"><textarea class="weekly-result" disabled readonly aria-readonly="true"></textarea></div>
+                </div>
             </div>
         </div>
     </div>
@@ -101,13 +109,14 @@
             const extension = {title:'확장자', field:'fexp', width:75, hozAlign:'center'};
             const attachment = {title:'첨부파일', field:'orgFname', minWidth:150};
             const detailCode = {
-                title:'세부코드', field:'sebuCd', width:160,
+                title:'세부코드', field:'sebuCd', width:160, headerCssClass:'col-hdr-green',
                 editor:'list', editable:cell => canEdit(cell) && !cell.getRow().getData().sebuCd && sebuOptions.length > 0,
                 editorParams:() => ({values:sebuOptions, autocomplete:true, listOnEmpty:true,
                     itemFormatter:window.aamsDddw2ColFormatter('코드', '세부코드명')}),
                 formatter:cell => {
                     const value = cell.getValue();
                     const span = document.createElement('span');
+                    span.className = 'cell-text-green';
                     span.textContent = sebuLabels[String(value || '')] || value || '';
                     return span;
                 },
@@ -222,8 +231,9 @@
         };
         pane.onExcel = () => grid.download('xlsx', '주간업무.xlsx', {sheetName:'주간업무'});
         grid.on('tableBuilt', () => {
-            if (typeof window.initFilterCalendar === 'function') window.initFilterCalendar(pane, q('#filterYmd').value);
+            if (typeof window.initFilterCalendar === 'function') window.initFilterCalendar(pane, {initialYmd: q('#filterYmd').value});
             if (window.AamsSplitter && window.AamsSplitter.init) window.AamsSplitter.init(pane);
+            if (window.AamsResponsive && window.AamsResponsive.bindGridResize) window.AamsResponsive.bindGridResize(pane, [grid]);
             if (typeof window.f_dddwctl === 'function' && corpGr) {
                 window.f_dddwctl('sebu_cd', corpGr, '', 1, '').then(items => {
                     sebuOptions = (items || []).filter(item => item.code).map(item => ({value:item.code, label:item.name || item.code}));

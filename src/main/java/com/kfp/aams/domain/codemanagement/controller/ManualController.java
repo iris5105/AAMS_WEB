@@ -34,6 +34,14 @@ public class ManualController {
         model.addAttribute("manualCanDelete", canDelete);
         return "views/codemanagement/w_manual";
     }
+    @GetMapping({"/views/w_manual_report", "/views/codemanagement/w_manual_report"})
+    public String viewReport(@AuthenticationPrincipal UserPrincipal principal, Model model) {
+        requireUser(principal);
+        var menu = menuService.getMenuByPgmId("W_MANUAL_REPORT");
+        model.addAttribute("fullpgm2", menu == null ? "업무 매뉴얼 출력" : menu.getFullpgm2());
+        model.addAttribute("manualCorpGr", principal.getCorpGr());
+        return "views/codemanagement/w_manual_report";
+    }
     @GetMapping("/api/codemanagement/manual/master") @ResponseBody
     public List<ManualDto> master(@AuthenticationPrincipal UserPrincipal principal, @RequestParam String bun,
                                   @RequestParam(required = false) String keyword) {
@@ -52,6 +60,21 @@ public class ManualController {
         requireUser(principal);
         int count = service.save(principal.getUserId(), principal.getUserNm(), hasManageAllRole(principal), request);
         return Map.of("success", true, "count", count, "message", "저장되었습니다.");
+    }
+    @PostMapping("/api/codemanagement/manual/report-key") @ResponseBody
+    public Map<String, Object> prepareReportKey(@AuthenticationPrincipal UserPrincipal principal,
+                                                @RequestBody Map<String, Object> body) {
+        requireUser(principal);
+        String prevRtKey = body != null && body.get("prevRtKey") != null ? String.valueOf(body.get("prevRtKey")) : null;
+        @SuppressWarnings("unchecked")
+        List<String> bfnames = body != null && body.get("bfnames") instanceof List<?> list
+                ? list.stream().map(v -> v == null ? "" : String.valueOf(v)).toList()
+                : List.of();
+        if (bfnames.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "출력할 업무를 선택하세요.");
+        }
+        String rtKey = service.prepareReportKey(principal.getCorpGr(), principal.getUserId(), prevRtKey, bfnames);
+        return Map.of("success", true, "rtKey", rtKey);
     }
     private boolean hasManageAllRole(UserPrincipal principal) {
         if ("Y".equalsIgnoreCase(principal.getAdminYn()) || "Y".equalsIgnoreCase(principal.getManagerYn())) {

@@ -92,4 +92,21 @@ public class ManualService {
 
         return count;
     }
+
+    @Transactional
+    public String prepareReportKey(String corpGr, String userId, String prevRtKey, List<String> bfnames) {
+        if (prevRtKey != null && !prevRtKey.isBlank()) {
+            mapper.deleteRowidIn(prevRtKey);
+        }
+        String nextRtKey = (corpGr != null ? corpGr.trim() : "") + (userId != null ? userId.trim() : "")
+                + LocalDateTime.now().format(BFNAME_FMT);
+        if (bfnames != null) {
+            for (String bfname : bfnames) {
+                if (bfname != null && !bfname.isBlank()) {
+                    mapper.insertRowidIn(nextRtKey, bfname);
+                }
+            }
+        }
+        return nextRtKey;
+    }
 }

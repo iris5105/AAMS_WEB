@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split memo-container layout-mobile-stack-container"
+     th:fragment="memoView"
+     data-pgm-id="W_MEMO"
+     th:attr="data-user-id=${memoUserId}">
+    <style>
+        .memo-container .memo-grid { height: 100%; }
+        .memo-container .memo-text { display: flex; flex-direction: column; min-height: 0; flex: 1 1 0; }
+        .memo-container .memo-text textarea {
+            width: 100%;
+            flex: 1 1 0;
+            min-height: 0;
+            padding: 10px;
+            resize: none;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #1e293b;
+            font-family: inherit;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        .memo-container .memo-text textarea:disabled {
+            background-color: #f8fafc;
+            color: #475569;
+            border-color: #cbd5e1;
+            cursor: not-allowed;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 좌우 분할 메인 영역 (좌: d_memo / 우: rte_1 메모 내용) -->
+    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_MEMO_MAIN" data-default-ratio="42:58">
+        <div class="split-pane pane-left master-section">
+            <div class="pane-header"><span><i class="fa-solid fa-note-sticky"></i> 메모 목록</span></div>
+            <div class="pane-body"><div class="memo-grid tabulator-aams-grid"></div></div>
+        </div>
+        <div class="split-gutter-h" title="드래그하여 좌우 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+        <div class="split-pane pane-right detail-section">
+            <div class="pane-header"><span><i class="fa-solid fa-align-left"></i> 메모 내용</span></div>
+            <div class="pane-body memo-text">
+                <textarea class="memo-editor" disabled readonly aria-readonly="true" placeholder="메모를 선택하세요."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.memoInitialized === 'true') return;
+        pane.dataset.memoInitialized = 'true';
+        pane.ibManageData = true;
+        pane.ebCopyFalse = true;
+
+        const q = s => pane.querySelector(s);
+        const root = q('.memo-container') || pane;
+        const userId = root.dataset.userId || '';
+        const editor = q('.memo-editor');
+        const notify = (msg, kind) => typeof showToast === 'function' ? showToast(msg, kind || 'info') : alert(msg);
+
+        let requestId = 0, textSeq = 0;
+        let selectedRow = null, deletedRows = [], saving = false;
+
+        function formatNowDateTime() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+                + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+        }
+
+        function markUpdated(row) {
+            if (!row) return;
+            const d = row.getData();
+            if (!d.isNew) row.update({ isUpdated: true, rowStatus: 'U' });
+        }
+
+        const grid = new Tabulator(q('.memo-grid'), {
+            layout: 'fitDataFill',
+            height: '100%',
+            selectableRows: 1,
+            editTriggerEvent: 'click',
+            placeholder: '조회된 메모가 없습니다.',
+            columnDefaults: { vertAlign: 'middle', headerHozAlign: 'center' },
+            columns: [
+                { title: 'No.', formatter: 'rownum', width: 55, hozAlign: 'center', headerSort: false },
+                {
+                    title: '우선순서', field: 'priority', width: 85, hozAlign: 'center',
+                    headerCssClass: 'col-hdr-blue',
+                    formatter: c => {
+                        const checked = String(c.getValue() || '') === '1';
+                        return '<input type="checkbox" ' + (checked ? 'checked ' : '') + 'style="pointer-events:none;" />';
+                    },
+                    cellClick: (e, cell) => {
+                        const row = cell.getRow();
+                        const d = row.getData();
+                        const next = String(d.priority || '') === '1' ? '2' : '1';
+                        row.update({ priority: next, isUpdated: !d.isNew, rowStatus: d.isNew ? 'C' : 'U' });
+                    }
+                },
+                {
+                    title: '메모제목', field: 'title', minWidth: 220, hozAlign: 'left',
+                    editor: 'input',
+                    cellClick: window.aamsCellEdit,
+                    cellEdited: cell => markUpdated(cell.getRow())
+                },
+                { title: '작성자', field: 'creUser', width: 90, hozAlign: 'center' },
+                { title: '작성일시', field: 'dt', width: 145, hozAlign: 'center' }
+            ]
+        });
+
+        async function selectRow(row) {
+            selectedRow = row || null;
+            const d = row ? row.getData() : null;
+            if (!d) {
+                editor.value = '';
+                editor.disabled = true;
+                editor.readOnly = true;
+                editor.setAttribute('aria-readonly', 'true');
+                return;
+            }
+            editor.disabled = false;
+            editor.readOnly = false;
+            editor.setAttribute('aria-readonly', 'false');
+
+            if (d.text !== undefined && d.text !== null) {
+                editor.value = d.text;
+                return;
+            }
+            if (d.isNew) {
+                editor.value = '';
+                return;
+            }
+
+            const seq = ++textSeq;
+            editor.value = '';
+            try {
+                const params = new URLSearchParams({ dt: d.dt || '', creUser: d.creUser || '' });
+                const res = await fetch('/api/codemanagement/memo/text?' + params.toString(), { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('메모 내용을 불러오지 못했습니다.');
+                const body = await res.json();
+                if (seq !== textSeq || selectedRow !== row) return;
+                const loadedText = body.text || '';
+                row.update({ text: loadedText });
+                editor.value = loadedText;
+            } catch (err) {
+                notify(err.message, 'error');
+            }
+        }
+
+        grid.on('rowClick', (e, row) => selectRow(row));
+        editor.addEventListener('input', () => {
+            if (!selectedRow || editor.readOnly) return;
+            const d = selectedRow.getData();
+            selectedRow.update({
+                text: editor.value,
+                textModified: true,
+                isUpdated: !d.isNew,
+                rowStatus: d.isNew ? 'C' : 'U'
+            });
+        });
+
+        async function retrieve() {
+            const id = ++requestId;
+            try {
+                const res = await fetch('/api/codemanagement/memo/list?creUser=' + encodeURIComponent('%'), { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('메모 목록 조회에 실패했습니다.');
+                const rows = await res.json();
+                if (id !== requestId) return;
+                deletedRows = [];
+                await selectRow(null);
+                await grid.setData(rows || []);
+
+                const allRows = grid.getRows();
+                if (allRows.length) {
+                    const todoRow = allRows.find(r => r.getData().title === '해야 할 일') || allRows[0];
+                    todoRow.select();
+                    await selectRow(todoRow);
+                }
+                if (window.ButtonRole) window.ButtonRole.setSearchState(pane, true);
+            } catch (err) {
+                notify(err.message, 'error');
+            }
+        }
+
+        async function addRow() {
+            const row = await grid.addRow({
+                dt: formatNowDateTime(),
+                title: '',
+                creUser: userId,
+                priority: '2',
+                text: '',
+                textModified: true,
+                isNew: true,
+                isUpdated: false,
+                rowStatus: 'C'
+            }, true);
+            grid.deselectRow();
+            row.select();
+            await selectRow(row);
+            row.getCell('title').edit();
+        }
+
+        async function deleteRow() {
+            const rows = grid.getSelectedRows();
+            if (!rows.length) return notify('삭제할 메모를 선택하세요.', 'warning');
+            const row = rows[0];
+            const d = row.getData();
+            if (!confirm('선택한 메모를 삭제하시겠습니까?')) return;
+            if (!d.isNew) deletedRows.push(Object.assign({}, d, { isDeleted: true, rowStatus: 'D' }));
+            await row.delete();
+            const next = grid.getRows()[0];
+            if (next) { next.select(); await selectRow(next); }
+            else await selectRow(null);
+        }
+
+        async function saveAll() {
+            if (saving) return;
+            const changes = grid.getData().filter(r => r.isNew || r.isUpdated).concat(deletedRows);
+            if (!changes.length) return notify('저장할 변경사항이 없습니다.', 'info');
+            saving = true;
+            try {
+                const res = await fetch('/api/codemanagement/memo/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify(changes)
+                });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok || body.success === false) throw new Error(body.message || '저장에 실패했습니다.');
+                notify(body.message || '저장되었습니다.', 'success');
+                await retrieve();
+            } catch (err) {
+                notify(err.message || '저장 중 오류가 발생했습니다.', 'error');
+            } finally {
+                saving = false;
+            }
+        }
+
+        pane.onSearch = retrieve;
+        pane.onInput = addRow;
+        pane.onDelete = deleteRow;
+        pane.onSave = saveAll;
+        pane.onExcel = () => grid.download('xlsx', '메모목록.xlsx', { sheetName: '메모' });
+        pane.onRefresh = async () => {
+            ++requestId; ++textSeq;
+            deletedRows = [];
+            await selectRow(null);
+            await grid.clearData();
+            if (window.ButtonRole) window.ButtonRole.setSearchState(pane, false);
+        };
+
+        grid.on('tableBuilt', () => {
+            if (window.AamsSplitter && window.AamsSplitter.init) window.AamsSplitter.init(pane);
+            if (window.AamsResponsive && window.AamsResponsive.bindGridResize) window.AamsResponsive.bindGridResize(pane, [grid]);
+            retrieve();
+        });
+    })();
+    </script>
+</div>
+</html>

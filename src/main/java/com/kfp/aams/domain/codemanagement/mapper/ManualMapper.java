@@ -19,4 +19,7 @@ public interface ManualMapper {
     int insertDetail(ManualDetailDto dto);
     int updateDetail(ManualDetailDto dto);
     int deleteDetail(ManualDetailDto dto);
+
+    int deleteRowidIn(@Param("rtKey") String rtKey);
+    int insertRowidIn(@Param("rtKey") String rtKey, @Param("bfname") String bfname);
 }

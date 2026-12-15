@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.MemoMapper">
+
+    <select id="selectList" resultType="com.kfp.aams.domain.codemanagement.dto.MemoDto">
+        SELECT TO_CHAR(dt, 'YYYY-MM-DD HH24:MI:SS')                             AS dt
+             , title                                                            AS title
+             , cre_user                                                         AS creUser
+             , priority                                                         AS priority
+             , CASE WHEN title LIKE 'function%' THEN '99' ELSE priority END     AS sort
+          FROM MEMO
+         WHERE CRE_USER LIKE #{creUser}
+         ORDER BY sort ASC, title ASC
+    </select>
+
+    <select id="selectText" resultType="_byte[]">
+        SELECT text
+          FROM MEMO
+         WHERE dt       = TO_DATE(#{dt}, 'YYYY-MM-DD HH24:MI:SS')
+           AND cre_user = #{creUser}
+    </select>
+
+    <insert id="insertMemo">
+        INSERT INTO MEMO (
+            DT, TITLE, CRE_USER, PRIORITY
+        ) VALUES (
+            TO_DATE(#{dt}, 'YYYY-MM-DD HH24:MI:SS'),
+            #{title},
+            #{creUser},
+            #{priority}
+        )
+    </insert>
+
+    <update id="updateMemoMeta">
+        UPDATE MEMO
+           SET TITLE    = #{title}
+             , PRIORITY = #{priority}
+         WHERE DT       = TO_DATE(#{dt}, 'YYYY-MM-DD HH24:MI:SS')
+           AND CRE_USER = #{creUser}
+    </update>
+
+    <update id="updateMemoText">
+        UPDATE MEMO
+           SET TEXT     = #{textBytes, jdbcType=BLOB}
+         WHERE DT       = TO_DATE(#{dt}, 'YYYY-MM-DD HH24:MI:SS')
+           AND CRE_USER = #{creUser}
+    </update>
+
+    <delete id="deleteMemo">
+        DELETE FROM MEMO
+         WHERE DT       = TO_DATE(#{dt}, 'YYYY-MM-DD HH24:MI:SS')
+           AND CRE_USER = #{creUser}
+    </delete>
+
+</mapper>

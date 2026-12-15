@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single ja990j-container layout-mobile-stack-container"
+     th:fragment="ja990jView"
+     data-pgm-id="W_JA990J"
+     th:attr="data-corp-gr=${corpGr}, data-work-date=${workDate}, data-yyyy=${yyyy}">
+    <style>
+        .ja990j-container .ja990j-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 99990;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .ja990j-container .ja990j-modal-overlay.open {
+            display: flex;
+        }
+        .ja990j-container .ja990j-modal {
+            width: min(620px, 100%);
+            height: min(640px, 85vh);
+            background: #ffffff;
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .ja990j-container .ja990j-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #1e293b;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .ja990j-container .ja990j-modal-close {
+            background: none;
+            border: none;
+            color: #cbd5e1;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .ja990j-container .ja990j-modal-cond {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 8px 14px;
+            background: #f1f5f9;
+            border-bottom: 1px solid #cbd5e1;
+        }
+        .ja990j-container .ja990j-modal-cond-left {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .ja990j-container .ja990j-modal-body {
+            flex: 1 1 0;
+            min-height: 0;
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+        }
+        .ja990j-container .ja990j-popup-grid {
+            height: 100%;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 상단 필터바 (dw_c: 국가코드 + 일요일생성) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item">
+                <label for="filterDddw">국가코드</label>
+                <select id="filterDddw" name="dddw" class="filter-select"></select>
+            </div>
+            <button type="button" id="btnGenSunday" class="t-btn btn-action">
+                <i class="fa-solid fa-calendar-plus"></i> 일요일생성
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. 메인 그리드 (d_ja990j1) -->
+    <section class="grid-section" aria-label="공휴일 목록">
+        <div class="grid-table-wrapper">
+            <div id="gridJa990j" class="tabulator-aams-grid"></div>
+        </div>
+    </section>
+
+    <!-- 4. 휴일 생성 팝업 모달 (w_ja990j_popup) -->
+    <div id="ja990jPopupOverlay" class="ja990j-modal-overlay" role="dialog" aria-modal="true" aria-label="휴일 생성">
+        <div class="ja990j-modal">
+            <div class="ja990j-modal-header">
+                <span><i class="fa-solid fa-calendar-check"></i> 휴일 생성</span>
+                <button type="button" id="btnCloseJa990jPopup" class="ja990j-modal-close" title="닫기">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="ja990j-modal-cond">
+                <div class="ja990j-modal-cond-left">
+                    <label for="popupYyyy" style="font-size: 12px; font-weight: 600; color: #334155;">기준연도</label>
+                    <input type="text" id="popupYyyy" class="filter-input input-year" maxlength="4" th:value="${yyyy}" style="text-align: center;" />
+                    <span id="popupNationBadge" style="font-size: 12px; font-weight: 600; color: #2563eb;"></span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 6px;">
+                    <button type="button" id="btnExecGenerate" class="t-btn btn-action">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> 생성
+                    </button>
+                    <button type="button" id="btnCloseJa990jPopupFooter" class="t-btn">닫기</button>
+                </div>
+            </div>
+            <div class="ja990j-modal-body">
+                <div id="gridJa990jPopup" class="ja990j-popup-grid tabulator-aams-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        (function () {
+            const currentScript = document.currentScript;
+            const pane = currentScript ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container')) : null;
+            if (!pane || pane.dataset.ja990jInitialized === 'true') return;
+            pane.dataset.ja990jInitialized = 'true';
+
+            const root = pane.classList.contains('ja990j-container') ? pane : pane.querySelector('.ja990j-container');
+            const api = '/api/codemanagement/ja990j';
+            const initialYyyy = /*[[${yyyy}]]*/ '';
+            const q = sel => pane.querySelector(sel);
+            const notify = (msg, type) => typeof showToast === 'function' ? showToast(msg, type || 'info') : alert(msg);
+            const corpGr = () => typeof resolveCorpGr === 'function' ? resolveCorpGr(pane) : (root ? root.dataset.corpGr : '');
+            const nationCd = () => (q('#filterDddw') && q('#filterDddw').value) ? q('#filterDddw').value.trim() : 'KR';
+            const normalizeYmd = v => {
+                const raw = String(v == null ? '' : v).trim().replace(/\./g, '-');
+                if (/^\d{8}$/.test(raw)) return raw.slice(0, 4) + '-' + raw.slice(4, 6) + '-' + raw.slice(6, 8);
+                return raw.slice(0, 10);
+            };
+            const formatDot = v => {
+                const iso = normalizeYmd(v);
+                return iso ? iso.replace(/-/g, '.') : '';
+            };
+
+            let grid = null;
+            let popupGrid = null;
+            let deletedRows = [];
+            let saving = false;
+            let nationOptions = [];
+            let nationLabels = {};
+
+            function markUpdated(row) {
+                if (!row) return;
+                const d = row.getData();
+                if (!d.isNew) row.update({ isUpdated: true, rowStatus: 'U' });
+            }
+
+            // PB w_ja990j.srw dw_list::itemchanged (lunar 변경 시 이후 행 음력일자 연쇄 계산)
+            function parseIsoUtc(iso) {
+                const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(normalizeYmd(iso));
+                if (!m) return null;
+                return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])));
+            }
+            function formatIsoUtc(dt) {
+                const y = dt.getUTCFullYear();
+                const m = String(dt.getUTCMonth() + 1).padStart(2, '0');
+                const d = String(dt.getUTCDate()).padStart(2, '0');
+                return y + '-' + m + '-' + d;
+            }
+            function cascadeLunarDates(editedRow, newLunarIso) {
+                let ldt = parseIsoUtc(newLunarIso);
+                let ldtFrom = parseIsoUtc(editedRow.getData().holiYmd);
+                if (!ldt || !ldtFrom) return;
+
+                const rows = grid.getRows();
+                const idx = rows.indexOf(editedRow);
+                if (idx < 0) return;
+
+                for (let i = idx + 1; i < rows.length; i++) {
+                    const targetRow = rows[i];
+                    const ldtTo = parseIsoUtc(targetRow.getData().holiYmd);
+                    if (!ldtTo) continue;
+
+                    const diffDays = Math.round((ldtTo.getTime() - ldtFrom.getTime()) / 86400000);
+                    for (let step = 0; step < diffDays; step++) {
+                        ldt = new Date(ldt.getTime() + 86400000);
+                        if (ldt.getUTCDate() > 30) {
+                            const nextMonth = new Date(ldt.getTime() + 5 * 86400000);
+                            ldt = new Date(Date.UTC(nextMonth.getUTCFullYear(), nextMonth.getUTCMonth(), 1));
+                        }
+                    }
+                    const nextStr = formatIsoUtc(ldt);
+                    const rd = targetRow.getData();
+                    targetRow.update({
+                        lunar: nextStr,
+                        isUpdated: !rd.isNew,
+                        rowStatus: rd.isNew ? 'C' : 'U'
+                    });
+                    ldtFrom = ldtTo;
+                }
+            }
+
+            function calendarColumn(field, title) {
+                return {
+                    title: '', field: 'p_dd_' + field, width: 36, minWidth: 36, maxWidth: 36,
+                    hozAlign: 'center', headerSort: false, resizable: false,
+                    formatter: () => '<button type="button" class="btn-grid-addon btn-cal" title="' + title + '"><i class="fa-regular fa-calendar-days"></i></button>',
+                    cellClick: (event, cell) => {
+                        event.stopPropagation();
+                        if (!window.AamsCalendar || typeof window.AamsCalendar.openDatePicker !== 'function') return;
+                        const row = cell.getRow();
+                        grid.deselectRow();
+                        row.select();
+                        window.AamsCalendar.openDatePicker({
+                            anchorEl: cell.getElement(),
+                            initialYmd: row.getData()[field] || '',
+                            format: 'dash',
+                            onSelect: value => {
+                                if (value === row.getData()[field]) return;
+                                row.update({ [field]: value }).then(() => {
+                                    markUpdated(row);
+                                    if (field === 'lunar') cascadeLunarDates(row, value);
+                                });
+                            }
+                        });
+                    }
+                };
+            }
+
+            function initGrid() {
+                grid = new Tabulator(q('#gridJa990j'), {
+                    height: '100%',
+                    layout: 'fitDataFill',
+                    selectableRows: 1,
+                    editTriggerEvent: 'click',
+                    placeholder: '조회된 공휴일 정보가 없습니다.',
+                    columnDefaults: { vertAlign: 'middle', headerHozAlign: 'center' },
+                    columns: [
+                        { title: 'No.', formatter: 'rownum', width: 55, hozAlign: 'center', headerSort: false },
+                        {
+                            title: '공휴일일자', field: 'holiYmd', width: 120, hozAlign: 'center',
+                            headerCssClass: 'col-hdr-blue',
+                            editor: window.aamsDateEditor || 'input',
+                            editorParams: { separator: '-' },
+                            formatter: c => formatDot(c.getValue()),
+                            cellClick: window.aamsCellEdit,
+                            cellEdited: cell => {
+                                if (typeof window.aamsValidateDateCell === 'function') {
+                                    window.aamsValidateDateCell(cell, c => markUpdated(c.getRow()));
+                                } else {
+                                    markUpdated(cell.getRow());
+                                }
+                            }
+                        },
+                        calendarColumn('holiYmd', '공휴일일자 선택'),
+                        {
+                            title: '공휴일명칭', field: 'holiNm', minWidth: 260, hozAlign: 'left',
+                            editor: 'input',
+                            cellClick: window.aamsCellEdit,
+                            cellEdited: cell => markUpdated(cell.getRow())
+                        },
+                        {
+                            title: '음력일자', field: 'lunar', width: 120, hozAlign: 'center',
+                            editor: window.aamsDateEditor || 'input',
+                            editorParams: { separator: '-' },
+                            formatter: c => formatDot(c.getValue()),
+                            cellClick: window.aamsCellEdit,
+                            cellEdited: cell => {
+                                const onOk = c => {
+                                    markUpdated(c.getRow());
+                                    cascadeLunarDates(c.getRow(), c.getValue());
+                                };
+                                if (typeof window.aamsValidateDateCell === 'function') {
+                                    window.aamsValidateDateCell(cell, onOk);
+                                } else {
+                                    onOk(cell);
+                                }
+                            }
+                        },
+                        calendarColumn('lunar', '음력일자 선택'),
+                        {
+                            title: '윤년월', field: 'lunarYun', width: 100, hozAlign: 'center',
+                            editor: 'list',
+                            editorParams: {
+                                values: { '': '', '윤달': '윤달', '윤년': '윤년' },
+                                listOnEmpty: true,
+                                itemFormatter: window.aamsDddw1ColFormatter ? window.aamsDddw1ColFormatter('윤년월') : undefined
+                            },
+                            cellClick: window.aamsCellEdit,
+                            cellEdited: cell => markUpdated(cell.getRow())
+                        }
+                    ]
+                });
+                if (typeof setupTabulatorRowSelection === 'function') setupTabulatorRowSelection(grid);
+                if (window.AamsResponsive && window.AamsResponsive.bindGridResize) {
+                    window.AamsResponsive.bindGridResize(pane, [grid]);
+                }
+            }
+
+            function initPopupGrid() {
+                if (popupGrid) return;
+                popupGrid = new Tabulator(q('#gridJa990jPopup'), {
+                    height: '100%',
+                    layout: 'fitDataFill',
+                    selectableRows: 1,
+                    placeholder: '해당 연도의 휴일이 없습니다.',
+                    columnDefaults: { vertAlign: 'middle', headerHozAlign: 'center' },
+                    columns: [
+                        { title: 'No.', formatter: 'rownum', width: 55, hozAlign: 'center', headerSort: false },
+                        {
+                            title: '국가', field: 'nationCd', width: 120, hozAlign: 'center',
+                            formatter: c => nationLabels[c.getValue()] || c.getValue() || ''
+                        },
+                        {
+                            title: '공휴일일자', field: 'holiYmd', width: 120, hozAlign: 'center',
+                            headerCssClass: 'col-hdr-blue',
+                            formatter: c => formatDot(c.getValue())
+                        },
+                        { title: '공휴일명칭', field: 'holiNm', minWidth: 200, hozAlign: 'left' }
+                    ]
+                });
+            }
+
+            async function retrieve() {
+                const params = new URLSearchParams({ corpGr: corpGr(), nationCd: nationCd() });
+                const res = await fetch(api + '/list?' + params.toString(), { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('공휴일 목록 조회에 실패했습니다.');
+                const rows = await res.json();
+                deletedRows = [];
+                await grid.setData(rows || []);
+                if (window.ButtonRole) window.ButtonRole.setSearchState(pane, true);
+            }
+
+            async function addRow() {
+                const row = await grid.addRow({
+                    nationCd: nationCd(),
+                    holiYmd: '',
+                    holiNm: '',
+                    lunar: '',
+                    lunarYun: '',
+                    pVisible: 1,
+                    isNew: true,
+                    isUpdated: false,
+                    rowStatus: 'C'
+                }, true);
+                grid.deselectRow();
+                row.select();
+                row.getCell('holiYmd').edit();
+            }
+
+            async function deleteRow() {
+                const selected = grid.getSelectedRows();
+                if (!selected.length) return notify('삭제할 행을 선택하세요.', 'warning');
+                const row = selected[0];
+                const d = row.getData();
+                if (!d.isNew) deletedRows.push(Object.assign({}, d, { isDeleted: true, rowStatus: 'D' }));
+                await row.delete();
+            }
+
+            async function save() {
+                if (saving) return;
+                if (window.aamsValidateGridDates && !window.aamsValidateGridDates(grid, ['holiYmd', 'lunar'])) return;
+                const changes = grid.getData().filter(r => r.isNew || r.isUpdated).concat(deletedRows);
+                if (!changes.length) return notify('변경된 자료가 없습니다.', 'info');
+                if (changes.some(r => !r.isDeleted && (!r.holiYmd || !String(r.holiYmd).trim()))) {
+                    return notify('공휴일일자를 입력하세요.', 'warning');
+                }
+                saving = true;
+                try {
+                    const params = new URLSearchParams({ corpGr: corpGr(), nationCd: nationCd() });
+                    const res = await fetch(api + '/save?' + params.toString(), {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        credentials: 'same-origin',
+                        body: JSON.stringify(changes)
+                    });
+                    const body = await res.json().catch(() => ({}));
+                    if (!res.ok || body.success === false) throw new Error(body.message || '저장에 실패했습니다.');
+                    notify(body.message || '저장되었습니다.', 'success');
+                    await retrieve();
+                } catch (err) {
+                    notify(err.message || '저장 중 오류가 발생했습니다.', 'error');
+                } finally {
+                    saving = false;
+                }
+            }
+
+            async function openGeneratePopup() {
+                initPopupGrid();
+                const curNation = nationCd();
+                const yyyyEl = q('#popupYyyy');
+                if (yyyyEl && !yyyyEl.value) yyyyEl.value = initialYyyy || String(new Date().getFullYear());
+                const badge = q('#popupNationBadge');
+                if (badge) badge.textContent = '(' + (nationLabels[curNation] || curNation) + ')';
+                q('#ja990jPopupOverlay').classList.add('open');
+
+                try {
+                    const params = new URLSearchParams({ corpGr: corpGr(), nationCd: curNation, yyyy: yyyyEl.value.trim() });
+                    const res = await fetch(api + '/popup-list?' + params.toString(), { credentials: 'same-origin' });
+                    if (res.ok) {
+                        const rows = await res.json();
+                        await popupGrid.setData(rows || []);
+                    }
+                } catch (e) { /* ignore initial popup list error */ }
+            }
+
+            function closeGeneratePopup() {
+                q('#ja990jPopupOverlay').classList.remove('open');
+            }
+
+            async function executeGenerate() {
+                const yyyy = (q('#popupYyyy').value || '').trim();
+                if (!/^\d{4}$/.test(yyyy)) return notify('4자리 연도를 입력하세요.', 'warning');
+                try {
+                    const params = new URLSearchParams({ corpGr: corpGr(), nationCd: nationCd(), yyyy });
+                    const res = await fetch(api + '/generate?' + params.toString(), {
+                        method: 'POST',
+                        credentials: 'same-origin'
+                    });
+                    const body = await res.json().catch(() => ({}));
+                    if (!res.ok || body.success === false) throw new Error(body.message || '휴일 생성에 실패했습니다.');
+                    await popupGrid.setData(body.items || []);
+                    notify((body.inserted || 0) + '건의 휴일이 생성되었습니다.', 'success');
+                    await retrieve();
+                } catch (err) {
+                    notify(err.message || '휴일 생성 중 오류가 발생했습니다.', 'error');
+                }
+            }
+
+            async function initDddw() {
+                if (typeof window.f_dddwctl === 'function') {
+                    try {
+                        const list = await window.f_dddwctl('nation_cd', corpGr(), '', 1, '');
+                        nationOptions = Array.isArray(list) ? list : [];
+                        nationLabels = window.aamsBuildLabelMap ? window.aamsBuildLabelMap(nationOptions) : {};
+                    } catch (e) {
+                        nationOptions = [{ code: 'KR', name: '한국' }, { code: 'US', name: '미국' }];
+                        nationLabels = { KR: '한국', US: '미국' };
+                    }
+                }
+                if (typeof window.initFilterDddw === 'function') {
+                    await window.initFilterDddw(pane, {
+                        selectId: 'filterDddw',
+                        dddwId: 'nation_cd',
+                        corpGr: corpGr(),
+                        seq: 1,
+                        defaultOptions: nationOptions.length ? nationOptions : [{ code: 'KR', name: '한국' }, { code: 'US', name: '미국' }],
+                        defaultVal: 'KR',
+                        codeTitle: '코드',
+                        nameTitle: '국가명'
+                    });
+                }
+            }
+
+            q('#btnGenSunday').addEventListener('click', openGeneratePopup);
+            q('#btnCloseJa990jPopup').addEventListener('click', closeGeneratePopup);
+            q('#btnCloseJa990jPopupFooter').addEventListener('click', closeGeneratePopup);
+            q('#btnExecGenerate').addEventListener('click', executeGenerate);
+
+            pane.onSearch = () => retrieve().catch(err => notify(err.message, 'error'));
+            pane.onInput = addRow;
+            pane.onDelete = deleteRow;
+            pane.onSave = save;
+            pane.onExcel = () => grid && grid.download('xlsx', '공휴일관리_' + nationCd() + '.xlsx', { sheetName: '공휴일' });
+            pane.onRefresh = async () => {
+                deletedRows = [];
+                if (grid) await grid.clearData();
+                if (window.ButtonRole) window.ButtonRole.setSearchState(pane, false);
+            };
+            pane.onCorpGrChange = async () => {
+                await initDddw();
+                await pane.onRefresh();
+            };
+
+            async function startInit() {
+                pane.ebCopyFalse = true;
+                initGrid();
+                await initDddw();
+                // PB eb_direct_retrieve = true
+                retrieve().catch(err => notify(err.message, 'error'));
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', startInit, { once: true });
+            } else {
+                startInit();
+            }
+        })();
+    </script>
+</div>
+</html>

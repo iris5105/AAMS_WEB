@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split manual-report-container layout-mobile-stack-container"
+     th:fragment="manualReportView" data-pgm-id="W_MANUAL_REPORT"
+     th:attr="data-corp-gr=${manualCorpGr}">
+    <style>
+        .manual-report-container .manual-report-grid { height: 100%; }
+    </style>
+
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <div th:replace="~{fragments/filter/d_manual_c :: filter}"></div>
+
+    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_MANUAL_REPORT_MAIN" data-default-ratio="42:58">
+        <div class="split-pane pane-left master-section">
+            <div class="pane-header"><span><i class="fa-solid fa-list"></i> 업무 목록</span></div>
+            <div class="pane-body"><div class="manual-report-grid tabulator-aams-grid"></div></div>
+        </div>
+        <div class="split-gutter-h" title="드래그하여 좌우 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerPane(reportTitle='업무 매뉴얼 출력', defaultStatus='선택된 항목 없음')}"></div>
+    </div>
+
+    <div th:replace="~{fragments/report/report_viewer :: reportMobileModal(modalId='manualReportMobileModal', modalTitle='업무 매뉴얼 출력')}"></div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.manualReportInitialized) return;
+        pane.dataset.manualReportInitialized = 'true';
+        pane.ibManageData = false;
+        pane.ebNewFalse = true;
+        pane.ebCopyFalse = true;
+        pane.ebDeleteFalse = true;
+
+        const q = s => pane.querySelector(s);
+        const root = q('.manual-report-container') || pane;
+        const corpGr = root.dataset.corpGr || '';
+        const notify = (msg, kind) => typeof showToast === 'function' ? showToast(msg, kind || 'error') : alert(msg);
+        const label = (map, value) => {
+            const span = document.createElement('span');
+            span.textContent = map[String(value || '')] || value || '';
+            return span;
+        };
+
+        let requestId = 0, reportSeq = 0, currentRtKey = '', currentReportData = null;
+        let labels = { mBun: {}, mTimeZone: {} };
+
+        const engine = window.AamsReport;
+        const viewer = engine && typeof engine.bindViewer === 'function'
+            ? engine.bindViewer(pane, {
+                reportFile: 'rd_manual.mrd',
+                modalId: 'manualReportMobileModal',
+                defaultStatus: '선택된 항목 없음',
+                getCorpGr: () => corpGr,
+                buildParams: data => ({ rt_key: data.rtKey }),
+                getTitle: data => data.title || '업무 매뉴얼 출력',
+                getStatus: data => data.statusText || '',
+                getDownloadName: () => '업무매뉴얼'
+            })
+            : null;
+
+        function selectSameFieldRows(field, value) {
+            if (!value) return;
+            grid.deselectRow();
+            const matched = grid.getRows().filter(r => r.getData()[field] === value);
+            matched.forEach(r => r.select());
+        }
+
+        const grid = new Tabulator(q('.manual-report-grid'), {
+            layout: 'fitDataFill',
+            height: '100%',
+            selectableRows: true,
+            placeholder: '조회된 업무가 없습니다.',
+            columns: [
+                {
+                    title: 'No.', field: 'fseq_all', formatter: 'rownum', width: 50, hozAlign: 'center', headerSort: false,
+                    headerClick: () => {
+                        grid.selectRow();
+                        loadReportFromSelection(true);
+                    }
+                },
+                {
+                    title: '업무별분류', field: 'mBun', width: 120,
+                    formatter: c => label(labels.mBun, c.getValue()),
+                    cellDblClick: (e, cell) => {
+                        selectSameFieldRows('mBun', cell.getValue());
+                        loadReportFromSelection(true);
+                    }
+                },
+                { title: '업무처리', field: 'mTimeZone', width: 95, formatter: c => label(labels.mTimeZone, c.getValue()) },
+                {
+                    title: '작업자', field: 'workUser', width: 90,
+                    cellDblClick: (e, cell) => {
+                        selectSameFieldRows('workUser', cell.getValue());
+                        loadReportFromSelection(true);
+                    }
+                },
+                { title: '시간', field: 'workTime', width: 70, hozAlign: 'center' },
+                { title: '처리 업무 상세내용', field: 'title', minWidth: 200 }
+            ]
+        });
+
+        async function loadReportFromSelection(openOnMobile) {
+            if (!viewer) return;
+            const selectedRows = grid.getSelectedRows();
+            if (!selectedRows.length) {
+                currentReportData = null;
+                viewer.clear();
+                return;
+            }
+            const bfnames = selectedRows.map(r => r.getData().bfname).filter(Boolean);
+            if (!bfnames.length) return;
+
+            const seq = ++reportSeq;
+            try {
+                const res = await fetch('/api/codemanagement/manual/report-key', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ prevRtKey: currentRtKey, bfnames })
+                });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok || !body.rtKey) throw new Error(body.message || '리포트 키 생성에 실패했습니다.');
+                if (seq !== reportSeq) return;
+
+                currentRtKey = body.rtKey;
+                const firstTitle = selectedRows[0].getData().title || '업무 매뉴얼';
+                const statusText = selectedRows.length > 1
+                    ? firstTitle + ' 외 ' + (selectedRows.length - 1) + '건'
+                    : firstTitle;
+                currentReportData = { rtKey: currentRtKey, title: '업무 매뉴얼 출력', statusText };
+
+                if (openOnMobile && engine.isMobileView(pane)) viewer.openMobile(currentReportData);
+                else viewer.loadPreview(currentReportData, null, true);
+            } catch (err) {
+                notify(err.message || '리포트를 불러오지 못했습니다.');
+            }
+        }
+
+        grid.on('rowClick', () => loadReportFromSelection(true));
+
+        async function search() {
+            const id = ++requestId;
+            const bun = q('.manual-bun').value;
+            const keyword = q('.manual-keyword').value.trim();
+            try {
+                const res = await fetch('/api/codemanagement/manual/master?bun=' + encodeURIComponent(bun) + '&keyword=' + encodeURIComponent(keyword), {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('업무 매뉴얼 조회에 실패했습니다.');
+                const items = await res.json();
+                if (id !== requestId) return;
+                currentReportData = null;
+                if (viewer) viewer.clear();
+                await grid.setData(items || []);
+                if (window.ButtonRole) window.ButtonRole.setSearchState(pane, true);
+            } catch (err) {
+                notify(err.message);
+            }
+        }
+
+        pane.onSearch = search;
+        pane.onRefresh = () => {
+            ++requestId; ++reportSeq;
+            currentReportData = null;
+            q('.manual-keyword').value = '';
+            grid.clearData();
+            if (viewer) {
+                viewer.closeMobile();
+                viewer.clear();
+            }
+            if (window.ButtonRole) window.ButtonRole.setSearchState(pane, false);
+        };
+        pane.onExcel = () => {
+            if (currentReportData && viewer) viewer.exportFormat('excel');
+            else grid.download('xlsx', '업무매뉴얼목록.xlsx', { sheetName: '업무목록' });
+        };
+        pane.onPrint = () => {
+            if (!currentReportData) {
+                notify('인쇄할 업무를 먼저 선택하세요.', 'warning');
+                return;
+            }
+            if (typeof window.printMrdReport === 'function') {
+                window.printMrdReport('rd_manual.mrd', { rt_key: currentReportData.rtKey }, { corpGr });
+            }
+        };
+
+        grid.on('tableBuilt', async () => {
+            if (window.AamsSplitter && window.AamsSplitter.init) window.AamsSplitter.init(pane);
+            if (window.AamsResponsive && window.AamsResponsive.bindGridResize) window.AamsResponsive.bindGridResize(pane, [grid]);
+
+            const bunSelect = q('#manualFilterBun');
+            if (bunSelect && typeof window.f_dddwctl === 'function' && typeof window.f_dddwctl.get2ColItemFormatter === 'function') {
+                const bunOptions = Array.from(bunSelect.options).map(opt => ({ code: opt.value, name: opt.textContent.trim() }));
+                window.f_dddwctl.get2ColItemFormatter(bunSelect, bunOptions, {
+                    codeTitle: '코드',
+                    nameTitle: '분류',
+                    defaultVal: bunSelect.value || '재무회계'
+                });
+            }
+
+            if (window.f_dddwctl && corpGr) {
+                const results = await Promise.allSettled([
+                    window.f_dddwctl('m_bun', corpGr, '', 1, ''),
+                    window.f_dddwctl('m_time_zone', corpGr, '', 1, '')
+                ]);
+                if (results[0].status === 'fulfilled') labels.mBun = window.aamsBuildLabelMap(results[0].value);
+                if (results[1].status === 'fulfilled') labels.mTimeZone = window.aamsBuildLabelMap(results[1].value);
+                grid.redraw(true);
+            }
+            search();
+        });
+    })();
+    </script>
+</div>
+</html>
