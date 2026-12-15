@@ -13,11 +13,16 @@
          ORDER BY sort ASC, title ASC
     </select>
 
-    <select id="selectText" resultType="_byte[]">
+    <resultMap id="memoTextMap" type="com.kfp.aams.domain.codemanagement.dto.MemoDto">
+        <result column="text" property="textBytes" jdbcType="BLOB"/>
+    </resultMap>
+
+    <select id="selectText" resultMap="memoTextMap">
         SELECT text
           FROM MEMO
          WHERE dt       = TO_DATE(#{dt}, 'YYYY-MM-DD HH24:MI:SS')
            AND cre_user = #{creUser}
+           AND ROWNUM   = 1
     </select>
 
     <insert id="insertMemo">

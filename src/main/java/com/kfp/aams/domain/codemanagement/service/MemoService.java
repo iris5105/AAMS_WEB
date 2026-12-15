@@ -29,7 +29,8 @@ public class MemoService {
 
     public String getText(String dt, String creUser) {
         if (dt == null || dt.isBlank() || creUser == null || creUser.isBlank()) return "";
-        byte[] raw = mapper.selectText(dt.trim(), creUser.trim());
+        MemoDto memo = mapper.selectText(dt.trim(), creUser.trim());
+        byte[] raw = memo != null ? memo.getTextBytes() : null;
         if (raw == null || raw.length == 0) return "";
         String utf8 = new String(raw, StandardCharsets.UTF_8);
         if (utf8.startsWith("{\\rtf")) {

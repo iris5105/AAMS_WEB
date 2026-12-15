@@ -10,6 +10,7 @@ public class MemoDto {
     private String priority;
     private String sort;
     private String text;
+    private byte[] textBytes;
     private Boolean textModified;
     private Boolean isNew;
     private Boolean isUpdated;
