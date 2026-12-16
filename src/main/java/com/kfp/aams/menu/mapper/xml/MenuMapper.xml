@@ -26,6 +26,8 @@
            AND T1.PARENT_PGM = '00000'
            AND T1.MENU_USE_YN = 'Y'
            AND T1.PGM_USE_YN = 'Y'
+           AND UPPER(NVL(T1.PGM_ID, ' ')) NOT IN ('W_FW_VERSION_MANAGE', 'W_PBDUPDATE')
+           AND NVL(T1.PGM_NM, ' ') != '프레임관리'
          ORDER BY SORT_ORDER
     </select>
 
@@ -58,6 +60,7 @@
            AND t1.MENU_USE_YN = 'Y'
            AND t1.PGM_USE_YN = 'Y'
            AND t1.PARENT_PGM != '00000'
+           AND UPPER(NVL(t1.PGM_ID, ' ')) NOT IN ('W_FW_VERSION_MANAGE', 'W_PBDUPDATE')
          START WITH t1.PGM_NO = #{pgmNo}
         CONNECT BY PRIOR t1.PGM_NO = t1.PARENT_PGM
          ORDER SIBLINGS BY NVL(t1.SORT_ORDER, 0)
@@ -101,6 +104,8 @@
            AND T1.PGM_KIND_CODE = 'P'
            AND T1.MENU_USE_YN = 'Y'
            AND T1.PGM_USE_YN = 'Y'
+           AND UPPER(NVL(T1.PGM_ID, ' ')) NOT IN ('W_FW_VERSION_MANAGE', 'W_PBDUPDATE')
+           AND NVL(T1.FULLPGM, ' ') NOT LIKE '%프레임관리%'
          ORDER BY NVL(T1.SORT_ORDER, 0), T1.PGM_GO
     </select>
 

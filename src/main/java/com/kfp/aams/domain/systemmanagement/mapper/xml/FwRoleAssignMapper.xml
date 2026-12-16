@@ -1,0 +1,272 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwRoleAssignMapper">
+
+    <select id="selectRoleMstList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwRoleMstDto">
+        SELECT SYS_ID    AS sysId
+             , ROLE_NO   AS roleNo
+             , PGM_LV2   AS pgmLv2
+             , ROLE_NM   AS roleNm
+             , ROLE_DESC AS roleDesc
+          FROM KFP.FW_ROLE_MST
+         WHERE SYS_ID = #{sysId}
+           AND (PGM_LV2 LIKE #{pgmLv2} OR #{pgmLv2} = '%')
+         ORDER BY ROLE_NO ASC
+    </select>
+
+    <select id="selectPgmLv2Options" resultType="map">
+        SELECT tt.PGM_NO AS "code"
+             , tt.PGM_NM AS "name"
+          FROM (
+                SELECT t1.PGM_NO     AS PGM_NO
+                     , t1.PGM_NM     AS PGM_NM
+                     , 0             AS SORT_ORDER
+                  FROM KFP.FW_PGM_MST t1
+                 WHERE t1.SYS_ID     = #{sysId}
+                   AND t1.TREE_LEVEL = 1
+                UNION ALL
+                SELECT t1.PGM_NO     AS PGM_NO
+                     , t1.PGM_NM     AS PGM_NM
+                     , NVL(t1.SORT_ORDER, 9999) AS SORT_ORDER
+                  FROM KFP.FW_PGM_MST t1
+                 WHERE t1.SYS_ID     = #{sysId}
+                   AND t1.TREE_LEVEL = 2
+               ) tt
+         ORDER BY tt.SORT_ORDER ASC, tt.PGM_NO ASC
+    </select>
+
+    <select id="selectNextRoleNo" resultType="string">
+        SELECT LPAD(NVL(MAX(TO_NUMBER(REGEXP_SUBSTR(ROLE_NO, '^[0-9]+'))), 0) + 1, 5, '0')
+          FROM KFP.FW_ROLE_MST
+         WHERE SYS_ID = #{sysId}
+    </select>
+
+    <insert id="insertRoleMst" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwRoleMstDto">
+        INSERT INTO KFP.FW_ROLE_MST (
+               SYS_ID
+             , ROLE_NO
+             , PGM_LV2
+             , ROLE_NM
+             , ROLE_DESC
+        ) VALUES (
+               #{sysId}
+             , #{roleNo}
+             , NVL(#{pgmLv2,jdbcType=VARCHAR}, '00000')
+             , #{roleNm,jdbcType=VARCHAR}
+             , #{roleDesc,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateRoleMst" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwRoleMstDto">
+        UPDATE KFP.FW_ROLE_MST
+           SET PGM_LV2   = NVL(#{pgmLv2,jdbcType=VARCHAR}, '00000')
+             , ROLE_NM   = #{roleNm,jdbcType=VARCHAR}
+             , ROLE_DESC = #{roleDesc,jdbcType=VARCHAR}
+         WHERE SYS_ID    = #{sysId}
+           AND ROLE_NO   = #{roleNo}
+    </update>
+
+    <delete id="deleteRoleMst">
+        DELETE FROM KFP.FW_ROLE_MST
+         WHERE SYS_ID  = #{sysId}
+           AND ROLE_NO = #{roleNo}
+    </delete>
+
+    <select id="countRoleMemb" resultType="int">
+        SELECT COUNT(1)
+          FROM KFP.FW_ROLE_MEMB
+         WHERE SYS_ID  = #{sysId}
+           AND ROLE_NO = #{roleNo}
+    </select>
+
+    <select id="selectRoleMembList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwRoleMembDto">
+        SELECT SYS_ID        AS sysId
+             , ROLE_NO       AS roleNo
+             , MEMB_SEQ      AS membSeq
+             , MEMB_CODE1    AS membCode1
+             , MEMB_NAME1    AS membName1
+             , MEMB_CODE2    AS membCode2
+             , MEMB_NAME2    AS membName2
+             , MEMB_CODE3    AS membCode3
+             , MEMB_NAME3    AS membName3
+             , MEMB_CODE4    AS membCode4
+             , MEMB_NAME4    AS membName4
+             , MEMB_CODE5    AS membCode5
+             , MEMB_NAME5    AS membName5
+             , MEMB_CODE6    AS membCode6
+             , MEMB_NAME6    AS membName6
+             , MEMB_CODE7    AS membCode7
+             , MEMB_NAME7    AS membName7
+             , MEMB_CODE8    AS membCode8
+             , MEMB_NAME8    AS membName8
+             , VALID_DT_YN   AS validDtYn
+             , VALID_DT_FROM AS validDtFrom
+             , VALID_DT_TO   AS validDtTo
+             , IO_TYPE       AS ioType
+          FROM KFP.FW_ROLE_MEMB
+         WHERE SYS_ID  = #{sysId}
+           AND ROLE_NO = #{roleNo}
+         ORDER BY MEMB_SEQ ASC
+    </select>
+
+    <select id="selectNextMembSeq" resultType="int">
+        SELECT NVL(MAX(MEMB_SEQ), 0) + 1
+          FROM KFP.FW_ROLE_MEMB
+         WHERE SYS_ID  = #{sysId}
+           AND ROLE_NO = #{roleNo}
+    </select>
+
+    <insert id="insertRoleMemb" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwRoleMembDto">
+        INSERT INTO KFP.FW_ROLE_MEMB (
+               SYS_ID
+             , ROLE_NO
+             , MEMB_SEQ
+             , MEMB_CODE1, MEMB_NAME1
+             , MEMB_CODE2, MEMB_NAME2
+             , MEMB_CODE3, MEMB_NAME3
+             , MEMB_CODE4, MEMB_NAME4
+             , MEMB_CODE5, MEMB_NAME5
+             , MEMB_CODE6, MEMB_NAME6
+             , MEMB_CODE7, MEMB_NAME7
+             , MEMB_CODE8, MEMB_NAME8
+             , VALID_DT_YN
+             , VALID_DT_FROM
+             , VALID_DT_TO
+             , IO_TYPE
+        ) VALUES (
+               #{sysId}
+             , #{roleNo}
+             , #{membSeq}
+             , #{membCode1,jdbcType=VARCHAR}, #{membName1,jdbcType=VARCHAR}
+             , #{membCode2,jdbcType=VARCHAR}, #{membName2,jdbcType=VARCHAR}
+             , #{membCode3,jdbcType=VARCHAR}, #{membName3,jdbcType=VARCHAR}
+             , #{membCode4,jdbcType=VARCHAR}, #{membName4,jdbcType=VARCHAR}
+             , #{membCode5,jdbcType=VARCHAR}, #{membName5,jdbcType=VARCHAR}
+             , #{membCode6,jdbcType=VARCHAR}, #{membName6,jdbcType=VARCHAR}
+             , #{membCode7,jdbcType=VARCHAR}, #{membName7,jdbcType=VARCHAR}
+             , #{membCode8,jdbcType=VARCHAR}, #{membName8,jdbcType=VARCHAR}
+             , NVL(#{validDtYn,jdbcType=VARCHAR}, 'N')
+             , #{validDtFrom,jdbcType=VARCHAR}
+             , #{validDtTo,jdbcType=VARCHAR}
+             , #{ioType,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateRoleMemb" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwRoleMembDto">
+        UPDATE KFP.FW_ROLE_MEMB
+           SET MEMB_CODE1    = #{membCode1,jdbcType=VARCHAR}
+             , MEMB_NAME1    = #{membName1,jdbcType=VARCHAR}
+             , MEMB_CODE2    = #{membCode2,jdbcType=VARCHAR}
+             , MEMB_NAME2    = #{membName2,jdbcType=VARCHAR}
+             , MEMB_CODE3    = #{membCode3,jdbcType=VARCHAR}
+             , MEMB_NAME3    = #{membName3,jdbcType=VARCHAR}
+             , MEMB_CODE4    = #{membCode4,jdbcType=VARCHAR}
+             , MEMB_NAME4    = #{membName4,jdbcType=VARCHAR}
+             , MEMB_CODE5    = #{membCode5,jdbcType=VARCHAR}
+             , MEMB_NAME5    = #{membName5,jdbcType=VARCHAR}
+             , MEMB_CODE6    = #{membCode6,jdbcType=VARCHAR}
+             , MEMB_NAME6    = #{membName6,jdbcType=VARCHAR}
+             , MEMB_CODE7    = #{membCode7,jdbcType=VARCHAR}
+             , MEMB_NAME7    = #{membName7,jdbcType=VARCHAR}
+             , MEMB_CODE8    = #{membCode8,jdbcType=VARCHAR}
+             , MEMB_NAME8    = #{membName8,jdbcType=VARCHAR}
+             , VALID_DT_YN   = NVL(#{validDtYn,jdbcType=VARCHAR}, 'N')
+             , VALID_DT_FROM = #{validDtFrom,jdbcType=VARCHAR}
+             , VALID_DT_TO   = #{validDtTo,jdbcType=VARCHAR}
+             , IO_TYPE       = #{ioType,jdbcType=VARCHAR}
+         WHERE SYS_ID        = #{sysId}
+           AND ROLE_NO       = #{roleNo}
+           AND MEMB_SEQ      = #{membSeq}
+    </update>
+
+    <delete id="deleteRoleMemb">
+        DELETE FROM KFP.FW_ROLE_MEMB
+         WHERE SYS_ID   = #{sysId}
+           AND ROLE_NO  = #{roleNo}
+           AND MEMB_SEQ = #{membSeq}
+    </delete>
+
+    <select id="selectRolePgmTree" resultType="com.kfp.aams.domain.systemmanagement.dto.FwRolePgmTreeDto">
+        SELECT a.SYS_ID                                               AS sysId
+             , #{roleNo}                                              AS roleNo
+             , a.PGM_NO                                               AS pgmNo
+             , a.PGM_NM                                               AS pgmNm
+             , a.PARENT_PGM                                           AS parentPgm
+             , LEVEL                                                  AS treeLevel
+             , NVL(a.SORT_ORDER, 9999)                                AS pgmSeq
+             , a.PGM_KIND_CODE                                        AS pgmType
+             , CASE WHEN EXISTS (
+                        SELECT 1
+                          FROM KFP.FW_ROLE_PGM z
+                         WHERE z.SYS_ID  = a.SYS_ID
+                           AND z.ROLE_NO = #{roleNo}
+                           AND z.PGM_NO  = a.PGM_NO
+                    ) THEN 'Y' ELSE 'N' END                           AS pgmChk
+          FROM KFP.FW_PGM_MST a
+         WHERE a.SYS_ID      = #{sysId}
+           AND a.PGM_USE_YN  = 'Y'
+           AND a.MENU_USE_YN = 'Y'
+         START WITH a.PARENT_PGM = 'ROOT' AND a.SYS_ID = #{sysId}
+        CONNECT BY PRIOR a.PGM_NO = a.PARENT_PGM AND a.SYS_ID = #{sysId}
+         ORDER SIBLINGS BY NVL(a.SORT_ORDER, 9999), a.PGM_NO
+    </select>
+
+    <update id="mergeRolePgm">
+        MERGE INTO KFP.FW_ROLE_PGM t
+        USING (
+            SELECT #{sysId}  AS SYS_ID
+                 , #{roleNo} AS ROLE_NO
+                 , #{pgmNo}  AS PGM_NO
+              FROM DUAL
+        ) s
+        ON (t.SYS_ID = s.SYS_ID AND t.ROLE_NO = s.ROLE_NO AND t.PGM_NO = s.PGM_NO)
+        WHEN NOT MATCHED THEN
+            INSERT (
+                   SYS_ID
+                 , ROLE_NO
+                 , PGM_NO
+                 , VALID_DT_YN
+                 , RETRIEVE_AUTH_YN
+                 , INPUT_AUTH_YN
+                 , DELETE_AUTH_YN
+                 , UPDATE_AUTH_YN
+                 , PRINT_AUTH_YN
+                 , EXECUTE_AUTH_YN
+                 , CANCEL_AUTH_YN
+                 , EXCEL_AUTH_YN
+                 , COMM_BTN_AUTH_YN
+                 , EXT1_AUTH_YN
+            ) VALUES (
+                   s.SYS_ID
+                 , s.ROLE_NO
+                 , s.PGM_NO
+                 , 'N'
+                 , 'Y'
+                 , 'Y'
+                 , 'Y'
+                 , 'Y'
+                 , 'Y'
+                 , 'Y'
+                 , 'Y'
+                 , 'Y'
+                 , 'Y'
+                 , 'Y'
+            )
+    </update>
+
+    <delete id="deleteRolePgm">
+        DELETE FROM KFP.FW_ROLE_PGM
+         WHERE SYS_ID  = #{sysId}
+           AND ROLE_NO = #{roleNo}
+           AND PGM_NO  = #{pgmNo}
+    </delete>
+
+    <delete id="deleteAllRolePgmByRole">
+        DELETE FROM KFP.FW_ROLE_PGM
+         WHERE SYS_ID  = #{sysId}
+           AND ROLE_NO = #{roleNo}
+    </delete>
+
+</mapper>

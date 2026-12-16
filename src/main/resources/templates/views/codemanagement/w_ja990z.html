@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single ja990z-container layout-mobile-stack-container"
+     th:fragment="ja990zView"
+     data-pgm-id="W_JA990Z">
+    <style>
+        .ja990z-container .ja990z-grid { height: 100%; }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 메인 그리드 영역 (d_ja990z1) -->
+    <section class="grid-section" aria-label="프로세스 목록">
+        <div class="grid-table-wrapper">
+            <div class="ja990z-grid tabulator-aams-grid"></div>
+        </div>
+    </section>
+
+    <script th:inline="none">
+    (function() {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.ja990zInitialized === 'true') return;
+        pane.dataset.ja990zInitialized = 'true';
+
+        const gridEl = pane.querySelector('.ja990z-grid');
+        let grid = null;
+        let deletedRows = [];
+
+        function sparseSeqFormatter(cell) {
+            const val = cell.getValue();
+            if (val === null || val === undefined || val === '') return '';
+            const row = cell.getRow();
+            const prev = row ? row.getPrevRow() : null;
+            if (prev) {
+                const prevVal = prev.getData().procSeq;
+                if (prevVal !== null && prevVal !== undefined && String(prevVal) === String(val)) {
+                    return '';
+                }
+            }
+            const n = Number(val);
+            return Number.isNaN(n) ? val : n.toLocaleString('ko-KR');
+        }
+
+        grid = new Tabulator(gridEl, {
+            layout: 'fitDataFill',
+            height: '100%',
+            selectable: 1,
+            placeholder: '조회된 데이터가 없습니다.',
+            columnDefaults: {
+                headerSort: false,
+                resizable: true
+            },
+            columns: [
+                {
+                    title: 'No.',
+                    formatter: 'rownum',
+                    width: 48,
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    frozen: true
+                },
+                {
+                    title: '순번',
+                    field: 'procSeq',
+                    width: 90,
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    editor: 'number',
+                    formatter: sparseSeqFormatter
+                },
+                {
+                    title: '프로그램ID',
+                    field: 'pgmId',
+                    width: 220,
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    headerCssClass: 'col-hdr-blue',
+                    editor: 'input',
+                    formatter: function(cell) {
+                        const val = cell.getValue() || '';
+                        if (!val) return '';
+                        const safe = String(val).replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                        return '<span class="cell-text-blue">' + safe + '</span>';
+                    }
+                },
+                {
+                    title: '프로그램명',
+                    field: 'pgmNm',
+                    width: 480,
+                    hozAlign: 'left',
+                    headerHozAlign: 'center',
+                    editor: 'input'
+                }
+            ]
+        });
+
+        grid.on('cellClick', function(e, cell) {
+            if (typeof window.aamsCellEdit === 'function') {
+                window.aamsCellEdit(e, cell);
+            }
+        });
+
+        grid.on('cellEdited', function(cell) {
+            const row = cell.getRow();
+            const data = row.getData();
+            row.update({
+                isUpdated: !data.isNew ? true : data.isUpdated,
+                rowStatus: data.isNew ? 'C' : 'U'
+            });
+        });
+
+        async function loadList() {
+            deletedRows = [];
+            try {
+                const res = await fetch('/api/codemanagement/ja990z/list');
+                if (!res.ok) throw new Error('조회 실패 (' + res.status + ')');
+                const data = await res.json();
+                await grid.setData(data || []);
+            } catch (err) {
+                showToast(err.message || '조회 중 오류가 발생했습니다.', 'error', 5000);
+            }
+        }
+
+        function handleInput() {
+            grid.addRow({
+                procSeq: null,
+                pgmId: '',
+                pgmNm: '',
+                isNew: true,
+                isUpdated: false,
+                isDeleted: false,
+                rowStatus: 'C'
+            }, true).then(function(row) {
+                grid.deselectRow();
+                row.select();
+            });
+        }
+
+        function handleCopy() {
+            const selected = grid.getSelectedRows();
+            if (!selected || selected.length === 0) {
+                showToast('복사할 행을 선택하세요.', 'warning', 5000);
+                return;
+            }
+            const src = selected[0].getData();
+            grid.addRow({
+                procSeq: src.procSeq,
+                pgmId: (src.pgmId || '') + '_COPY',
+                pgmNm: src.pgmNm || '',
+                isNew: true,
+                isUpdated: false,
+                isDeleted: false,
+                rowStatus: 'C'
+            }, false, selected[0]).then(function(row) {
+                grid.deselectRow();
+                row.select();
+            });
+        }
+
+        function handleDelete() {
+            const selected = grid.getSelectedRows();
+            if (!selected || selected.length === 0) {
+                showToast('삭제할 행을 선택하세요.', 'warning', 5000);
+                return;
+            }
+            const target = selected[0];
+            const data = target.getData();
+            if (!data.isNew && (data.origPgmId || data.pgmId)) {
+                deletedRows.push({
+                    origPgmId: data.origPgmId || data.pgmId,
+                    isDeleted: true,
+                    rowStatus: 'D'
+                });
+            }
+            target.delete();
+        }
+
+        async function handleSave() {
+            const payload = [];
+            deletedRows.forEach(function(d) { payload.push(d); });
+            grid.getRows().forEach(function(r) {
+                const d = r.getData();
+                if (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U') {
+                    payload.push(d);
+                }
+            });
+
+            if (payload.length === 0) {
+                showToast('변경된 내용이 없습니다.', 'info', 5000);
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/codemanagement/ja990z/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    throw new Error((json && json.message) || '저장에 실패했습니다.');
+                }
+                showToast(json.message || '저장되었습니다.', 'success', 5000);
+                await loadList();
+            } catch (err) {
+                showToast(err.message || '저장 중 오류가 발생했습니다.', 'error', 5000);
+            }
+        }
+
+        pane.onSearch = loadList;
+        pane.onRefresh = loadList;
+        pane.onInput = handleInput;
+        pane.onCopy = handleCopy;
+        pane.onDelete = handleDelete;
+        pane.onSave = handleSave;
+        pane.onExcel = function() {
+            if (!grid) return;
+            grid.download('xlsx', 'ja990z_list.xlsx', { sheetName: 'JA990Z' });
+        };
+
+        loadList();
+    })();
+    </script>
+</div>
+</html>

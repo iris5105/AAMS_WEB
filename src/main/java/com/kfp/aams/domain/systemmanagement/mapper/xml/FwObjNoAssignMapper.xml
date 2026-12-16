@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwObjNoAssignMapper">
+
+    <select id="selectMenuTree" resultType="com.kfp.aams.domain.systemmanagement.dto.FwPgmMstDto">
+        SELECT LEVEL           AS treeLevel
+             , s01.SYS_ID      AS sysId
+             , s01.PGM_NO      AS pgmNo
+             , s01.PGM_GO      AS pgmGo
+             , s01.PGM_ID      AS pgmId
+             , s01.PGM_NM      AS pgmNm
+             , s01.PGM_KIND_CODE AS pgmKindCode
+             , s01.SORT_ORDER  AS sortOrder
+             , s01.PARENT_PGM  AS parentPgm
+          FROM KFP.FW_PGM_MST s01
+         START WITH s01.SYS_ID = #{sysId}
+                AND s01.PARENT_PGM = 'ROOT'
+        CONNECT BY PRIOR s01.PGM_NO = s01.PARENT_PGM
+               AND s01.SYS_ID = #{sysId}
+               AND s01.PGM_USE_YN = 'Y'
+         ORDER SIBLINGS BY s01.SORT_ORDER
+    </select>
+
+    <select id="selectObjNoList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwObjNoDto">
+        SELECT CASE WHEN PGM_ID IS NULL THEN 'N' ELSE 'Y' END AS objCheck
+             , PGM_GO AS pgmGo
+             , PGM_ID AS pgmId
+             , PGM_NO AS pgmNo
+          FROM KFP.FW_OBJ_NO
+         ORDER BY PGM_GO ASC
+    </select>
+
+    <update id="updateObjNo">
+        UPDATE KFP.FW_OBJ_NO
+           SET PGM_ID = #{pgmId,jdbcType=VARCHAR}
+             , PGM_NO = #{pgmNo,jdbcType=VARCHAR}
+         WHERE PGM_GO = #{pgmGo}
+    </update>
+
+    <update id="updatePgmMstGo">
+        UPDATE KFP.FW_PGM_MST
+           SET PGM_GO = #{pgmGo,jdbcType=VARCHAR}
+         WHERE SYS_ID = #{sysId}
+           AND PGM_NO = #{pgmNo}
+    </update>
+
+</mapper>

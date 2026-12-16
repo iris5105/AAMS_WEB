@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.PgmMstMapper">
+
+    <select id="selectMenuTree" resultType="com.kfp.aams.domain.systemmanagement.dto.FwPgmMstDto">
+        SELECT a.SYS_ID        AS sysId
+             , a.PGM_NO        AS pgmNo
+             , a.PGM_ID        AS pgmId
+             , a.PGM_NM        AS pgmNm
+             , a.PGM_KIND_CODE AS pgmKindCode
+             , a.SORT_ORDER    AS sortOrder
+             , a.PARENT_PGM    AS parentPgm
+             , LEVEL           AS treeLevel
+             , a.TREE_LINE     AS treeLine
+          FROM KFP.FW_PGM_MST a
+         WHERE a.PGM_KIND_CODE = 'M'
+         START WITH a.PARENT_PGM = 'ROOT'
+        CONNECT BY PRIOR a.PGM_NO = a.PARENT_PGM
+               AND PRIOR a.SYS_ID = a.SYS_ID
+               AND a.PGM_KIND_CODE = 'M'
+         ORDER SIBLINGS BY NVL(a.SORT_ORDER, 0), a.PGM_NO
+    </select>
+
+    <select id="selectProgramsByParent" resultType="com.kfp.aams.domain.systemmanagement.dto.PgmMstRowDto">
+        SELECT t1.SYS_ID                 AS sysId
+             , t1.PGM_NO                 AS pgmNo
+             , t1.PGM_ID                 AS pgmId
+             , t1.PGM_GO                 AS pgmGo
+             , t1.PGM_NM                 AS pgmNm
+             , t1.PGM_ICON               AS pgmIcon
+             , t1.SORT_ORDER             AS sortOrder
+             , t1.PARENT_PGM             AS parentPgm
+             , t1.IO_TYPE                AS ioType
+             , NVL(t1.TREE_LINE, 'N')    AS treeLine
+          FROM KFP.FW_PGM_MST t1
+         WHERE t1.SYS_ID        = #{sysId}
+           AND t1.PARENT_PGM    = #{parentPgm}
+           AND t1.PGM_KIND_CODE = 'P'
+         ORDER BY t1.SORT_ORDER ASC, t1.PGM_GO ASC
+    </select>
+
+    <select id="selectRegisteredParents" resultType="string">
+        SELECT PARENT_PGM
+          FROM KFP.FW_PGM_MST
+         WHERE SYS_ID = #{sysId}
+           AND PGM_ID IN (
+               SELECT PGM_ID
+                 FROM KFP.FW_PGM_MST
+                WHERE SYS_ID = #{sysId}
+                  AND PGM_NO = #{pgmNo}
+           )
+    </select>
+
+    <update id="updateProgramRow" parameterType="com.kfp.aams.domain.systemmanagement.dto.PgmMstRowDto">
+        UPDATE KFP.FW_PGM_MST
+           SET SORT_ORDER = #{sortOrder,jdbcType=NUMERIC}
+             , TREE_LINE  = NVL(#{treeLine,jdbcType=VARCHAR}, 'N')
+             , PARENT_PGM = #{parentPgm,jdbcType=VARCHAR}
+             , PGM_NM     = #{pgmNm,jdbcType=VARCHAR}
+             , IO_TYPE    = #{ioType,jdbcType=VARCHAR}
+             , PGM_ICON   = #{pgmIcon,jdbcType=VARCHAR}
+         WHERE SYS_ID     = #{sysId}
+           AND PGM_NO     = #{pgmNo}
+    </update>
+
+</mapper>

@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwUserMstManageMapper">
+
+    <select id="selectCorpList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwUserMstCorpDto">
+        SELECT aa.CORP_GR        AS corpGr
+             , aa.COMPANY_NAME   AS companyName
+             , aa.CUSTOMER_GR    AS customerGr
+             , COUNT(t1.USER_ID) AS userCount
+          FROM KFP.SZX0AA aa
+          JOIN KFP.FW_USER_MST t1
+            ON t1.CORP_GR = aa.CORP_GR
+         WHERE aa.CORP_GR LIKE #{corpGr}
+         GROUP BY aa.CORP_GR, aa.COMPANY_NAME, aa.CUSTOMER_GR
+         ORDER BY aa.CORP_GR ASC
+    </select>
+
+    <select id="selectUserList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwUserMstManageDto">
+        SELECT NVL(t1.SYS_ID, 'SY')                       AS sysId
+             , t1.CORP_GR                                 AS corpGr
+             , t1.USER_ID                                 AS userId
+             , t1.USER_ID                                 AS origUserId
+             , t1.USER_NM                                 AS userNm
+             , t1.NAYE1                                   AS naye1
+             , NVL(t1.ADMIN_YN, 'N')                      AS adminYn
+             , NVL(t1.WATCHMAN_YN, 'N')                   AS watchmanYn
+             , TO_CHAR(t1.IN_YMD, 'YYYY.MM.DD')           AS inYmd
+             , TO_CHAR(t1.OUT_YMD, 'YYYY.MM.DD')          AS outYmd
+             , t1.DEPT_CD                                 AS deptCd
+             , t1.REG_NUM                                 AS regNum
+             , TO_CHAR(t1.UN_SYMD, 'YYYY.MM.DD')          AS unSymd
+             , t1.NAYE2                                   AS naye2
+             , t1.NAYE4                                   AS naye4
+             , NVL(t1.BOOKMARK_START, 'N')                AS bookmarkStart
+             , TO_DECRYPTS(t1.ENC_E_MAIL)                 AS eMail
+             , TO_DECRYPTS(t1.ENC_TEL_NO)                 AS telNo
+          FROM KFP.FW_USER_MST t1
+         WHERE t1.CORP_GR = #{corpGr}
+         ORDER BY t1.DEPT_CD ASC, t1.USER_ID ASC
+    </select>
+
+    <insert id="insertUser" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwUserMstManageDto">
+        INSERT INTO KFP.FW_USER_MST (
+               SYS_ID
+             , CORP_GR
+             , USER_ID
+             , USER_NM
+             , NAYE1
+             , ADMIN_YN
+             , WATCHMAN_YN
+             , IN_YMD
+             , OUT_YMD
+             , DEPT_CD
+             , REG_NUM
+             , UN_SYMD
+             , NAYE2
+             , NAYE4
+             , BOOKMARK_START
+             , ENC_E_MAIL
+             , ENC_TEL_NO
+        ) VALUES (
+               NVL(#{sysId,jdbcType=VARCHAR}, 'SY')
+             , #{corpGr}
+             , #{userId}
+             , #{userNm,jdbcType=VARCHAR}
+             , #{naye1,jdbcType=VARCHAR}
+             , NVL(#{adminYn,jdbcType=VARCHAR}, 'N')
+             , NVL(#{watchmanYn,jdbcType=VARCHAR}, 'N')
+             , CASE WHEN #{inYmd,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{inYmd,jdbcType=VARCHAR}) != ''
+                    THEN TO_DATE(REGEXP_REPLACE(#{inYmd,jdbcType=VARCHAR}, '[^0-9]', ''), 'YYYYMMDD')
+                    ELSE NULL END
+             , CASE WHEN #{outYmd,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{outYmd,jdbcType=VARCHAR}) != ''
+                    THEN TO_DATE(REGEXP_REPLACE(#{outYmd,jdbcType=VARCHAR}, '[^0-9]', ''), 'YYYYMMDD')
+                    ELSE NULL END
+             , #{deptCd,jdbcType=VARCHAR}
+             , #{regNum,jdbcType=VARCHAR}
+             , CASE WHEN #{unSymd,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{unSymd,jdbcType=VARCHAR}) != ''
+                    THEN TO_DATE(REGEXP_REPLACE(#{unSymd,jdbcType=VARCHAR}, '[^0-9]', ''), 'YYYYMMDD')
+                    ELSE NULL END
+             , #{naye2,jdbcType=VARCHAR}
+             , #{naye4,jdbcType=VARCHAR}
+             , NVL(#{bookmarkStart,jdbcType=VARCHAR}, 'N')
+             , CASE WHEN #{eMail,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{eMail,jdbcType=VARCHAR}) != ''
+                    THEN TO_ENCRYPTS(TRIM(#{eMail,jdbcType=VARCHAR}))
+                    ELSE NULL END
+             , CASE WHEN #{telNo,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{telNo,jdbcType=VARCHAR}) != ''
+                    THEN TO_ENCRYPTS(TRIM(#{telNo,jdbcType=VARCHAR}))
+                    ELSE NULL END
+        )
+    </insert>
+
+    <update id="updateUser" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwUserMstManageDto">
+        UPDATE KFP.FW_USER_MST
+           SET USER_ID        = #{userId}
+             , USER_NM        = #{userNm,jdbcType=VARCHAR}
+             , NAYE1          = #{naye1,jdbcType=VARCHAR}
+             , ADMIN_YN       = NVL(#{adminYn,jdbcType=VARCHAR}, 'N')
+             , WATCHMAN_YN    = NVL(#{watchmanYn,jdbcType=VARCHAR}, 'N')
+             , IN_YMD         = CASE WHEN #{inYmd,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{inYmd,jdbcType=VARCHAR}) != ''
+                                     THEN TO_DATE(REGEXP_REPLACE(#{inYmd,jdbcType=VARCHAR}, '[^0-9]', ''), 'YYYYMMDD')
+                                     ELSE NULL END
+             , OUT_YMD        = CASE WHEN #{outYmd,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{outYmd,jdbcType=VARCHAR}) != ''
+                                     THEN TO_DATE(REGEXP_REPLACE(#{outYmd,jdbcType=VARCHAR}, '[^0-9]', ''), 'YYYYMMDD')
+                                     ELSE NULL END
+             , DEPT_CD        = #{deptCd,jdbcType=VARCHAR}
+             , REG_NUM        = #{regNum,jdbcType=VARCHAR}
+             , UN_SYMD        = CASE WHEN #{unSymd,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{unSymd,jdbcType=VARCHAR}) != ''
+                                     THEN TO_DATE(REGEXP_REPLACE(#{unSymd,jdbcType=VARCHAR}, '[^0-9]', ''), 'YYYYMMDD')
+                                     ELSE NULL END
+             , NAYE2          = #{naye2,jdbcType=VARCHAR}
+             , NAYE4          = #{naye4,jdbcType=VARCHAR}
+             , BOOKMARK_START = NVL(#{bookmarkStart,jdbcType=VARCHAR}, 'N')
+             , ENC_E_MAIL     = CASE WHEN #{eMail,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{eMail,jdbcType=VARCHAR}) != ''
+                                     THEN TO_ENCRYPTS(TRIM(#{eMail,jdbcType=VARCHAR}))
+                                     ELSE NULL END
+             , ENC_TEL_NO     = CASE WHEN #{telNo,jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{telNo,jdbcType=VARCHAR}) != ''
+                                     THEN TO_ENCRYPTS(TRIM(#{telNo,jdbcType=VARCHAR}))
+                                     ELSE NULL END
+         WHERE SYS_ID  = NVL(#{sysId,jdbcType=VARCHAR}, 'SY')
+           AND CORP_GR = #{corpGr}
+           AND USER_ID = #{origUserId}
+    </update>
+
+    <delete id="deleteUser">
+        DELETE FROM KFP.FW_USER_MST
+         WHERE SYS_ID  = NVL(#{sysId,jdbcType=VARCHAR}, 'SY')
+           AND CORP_GR = #{corpGr}
+           AND USER_ID = #{userId}
+    </delete>
+
+</mapper>

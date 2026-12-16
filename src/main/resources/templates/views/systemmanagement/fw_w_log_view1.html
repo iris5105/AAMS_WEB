@@ -454,7 +454,22 @@
             return checked ? checked.value : '%';
         }
 
+        function redrawGridPreserveScroll() {
+            if (!gridMaster) return;
+            const holder = gridMaster.element ? gridMaster.element.querySelector('.tabulator-tableholder') : null;
+            const prevTop = holder ? holder.scrollTop : 0;
+            const prevLeft = holder ? holder.scrollLeft : 0;
+            setTimeout(() => {
+                try { gridMaster.redraw(); } catch (e) {}
+                if (holder) {
+                    holder.scrollTop = prevTop;
+                    holder.scrollLeft = prevLeft;
+                }
+            }, 0);
+        }
+
         function hideErrorPanel() {
+            const wasHidden = rightPane && rightPane.classList.contains('is-hidden');
             lastLoadedErrorSeq = null;
             if (errorLogSeqInput) errorLogSeqInput.value = '';
             if (errorImageByteInput) errorImageByteInput.value = '';
@@ -468,8 +483,8 @@
                 leftPane.style.maxWidth = '100%';
                 leftPane.style.width = '100%';
             }
-            if (gridMaster) {
-                setTimeout(() => gridMaster.redraw(true), 0);
+            if (!wasHidden) {
+                redrawGridPreserveScroll();
             }
         }
 
@@ -487,9 +502,7 @@
                 rightPane.style.flex = window.innerWidth > 876 ? '1 1 auto' : '';
             }
             if (gutter) gutter.classList.remove('is-hidden');
-            if (gridMaster) {
-                setTimeout(() => gridMaster.redraw(true), 0);
-            }
+            redrawGridPreserveScroll();
         }
 
         async function loadEventCodes() {

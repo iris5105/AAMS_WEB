@@ -1283,7 +1283,7 @@ function renderErrorToastHistory() {
         <table class="aams-bell-table">
             <thead>
                 <tr>
-                    <th style="width: 68px;">pgmGo</th>
+                    <th style="width: 68px;">화면 번호</th>
                     <th style="width: 96px;">작동한 기능</th>
                     <th>실패 원인</th>
                 </tr>
@@ -1326,7 +1326,7 @@ function clearErrorToastHistory() {
 }
 window.clearErrorToastHistory = clearErrorToastHistory;
 
-function showToast(message, type = 'info', duration = 3000) {
+function showToast(message, type = 'info', duration = 5000) {
     if (!message) return;
     recordErrorToastLog(message, type);
 
@@ -1377,8 +1377,9 @@ function showToast(message, type = 'info', duration = 3000) {
         closeBtn.addEventListener('click', dismiss);
     }
 
-    if (duration > 0) {
-        timer = setTimeout(dismiss, duration);
+    const resolvedDuration = (typeof duration === 'number' && Number.isFinite(duration)) ? duration : 5000;
+    if (resolvedDuration > 0) {
+        timer = setTimeout(dismiss, resolvedDuration);
     }
 
     return toast;
@@ -1389,7 +1390,7 @@ window.showToast = showToast;
  * Global Alert Helper
  */
 function showAlert(message, callback) {
-    showToast(message, 'warning', 3500);
+    showToast(message, 'warning', 5000);
     if (typeof callback === 'function') {
         setTimeout(callback, 200);
     }

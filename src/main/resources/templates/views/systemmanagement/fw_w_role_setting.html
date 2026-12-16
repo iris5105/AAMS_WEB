@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single rolesetting-container layout-mobile-stack-container"
+     th:fragment="fwRoleSettingView"
+     data-pgm-id="FW_W_ROLE_SETTING">
+    <style>
+        .rolesetting-container .rolesetting-grid { height: 100%; }
+        .rolesetting-container .rs-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 99990;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .rolesetting-container .rs-modal-overlay.open {
+            display: flex;
+        }
+        .rolesetting-container .rs-modal {
+            width: min(760px, 100%);
+            max-height: 90vh;
+            background: #ffffff;
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .rolesetting-container .rs-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #1e293b;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .rolesetting-container .rs-modal-close {
+            background: none;
+            border: none;
+            color: #cbd5e1;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .rolesetting-container .rs-modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 14px;
+            overflow-y: auto;
+        }
+        .rolesetting-container .rs-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .rolesetting-container .rs-row.top-align {
+            align-items: flex-start;
+        }
+        .rolesetting-container .rs-label {
+            width: 150px;
+            flex-shrink: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+            text-align: right;
+        }
+        .rolesetting-container .rs-input,
+        .rolesetting-container .rs-textarea {
+            flex: 1 1 0;
+            min-width: 0;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 5px 8px;
+            font-size: 12px;
+            color: #1e293b;
+            background: #ffffff;
+        }
+        .rolesetting-container .rs-textarea.sql {
+            font-family: 'D2Coding', Consolas, monospace;
+            line-height: 1.45;
+            resize: vertical;
+        }
+        .rolesetting-container .rs-radio-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 12px;
+            color: #1e293b;
+        }
+        .rolesetting-container .rs-hint {
+            font-size: 11px;
+            color: #475569;
+            padding-left: 158px;
+        }
+        .rolesetting-container .rs-preview-box {
+            display: none;
+            margin-top: 6px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            height: 180px;
+            overflow: hidden;
+        }
+        .rolesetting-container .rs-preview-box.open {
+            display: block;
+        }
+        .rolesetting-container .rs-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 메인 그리드 영역 (fw_d_role_setting_1) -->
+    <section class="grid-section" aria-label="권한 멤버유형 목록">
+        <div class="grid-table-wrapper">
+            <div class="rolesetting-grid tabulator-aams-grid"></div>
+        </div>
+    </section>
+
+    <!-- 3. Role 카테고리 관리 모달 (fw_w_role_setting_config) -->
+    <div class="rs-modal-overlay" role="dialog" aria-modal="true" aria-label="Role 카테고리 관리">
+        <div class="rs-modal">
+            <div class="rs-modal-header">
+                <span class="rs-modal-title">Role 카테고리 관리</span>
+                <button type="button" class="rs-modal-close" aria-label="닫기">&times;</button>
+            </div>
+            <div class="rs-modal-body">
+                <div class="rs-row">
+                    <label class="rs-label">권한 유형 NO</label>
+                    <input type="text" class="result-info-value rs-f-no" readonly aria-readonly="true" style="max-width: 140px;" />
+                </div>
+                <div class="rs-row">
+                    <label class="rs-label">권한 유형 명칭</label>
+                    <input type="text" class="rs-input rs-f-nm" maxlength="100" />
+                </div>
+                <div class="rs-row">
+                    <label class="rs-label">사용자 테이블 컬럼명</label>
+                    <input type="text" class="rs-input rs-f-col" maxlength="50" />
+                </div>
+                <div class="rs-row">
+                    <label class="rs-label">코드 리스트용 DWObj</label>
+                    <input type="text" class="rs-input rs-f-dwo" maxlength="50" />
+                </div>
+                <div class="rs-row top-align">
+                    <label class="rs-label">코드 리스트 조회용 쿼리</label>
+                    <textarea class="rs-textarea sql rs-f-sql" rows="7"></textarea>
+                </div>
+                <div class="rs-hint">※ [코드 리스트 조회용 쿼리] 작성 시 1st컬럼 = 코드, 2nd컬럼 = 코드명칭 형태로 작성하세요.</div>
+                <div class="rs-row">
+                    <label class="rs-label">코드 선택 방법</label>
+                    <div class="rs-radio-group">
+                        <label><input type="radio" name="rsSearchType" value="popup" checked /> popup</label>
+                        <label><input type="radio" name="rsSearchType" value="dddw" /> dddw</label>
+                    </div>
+                </div>
+                <div class="rs-row top-align">
+                    <label class="rs-label">상세설명</label>
+                    <textarea class="rs-textarea rs-f-desc" rows="3" maxlength="500"></textarea>
+                </div>
+                <div class="rs-preview-box">
+                    <div class="rs-preview-grid" style="height: 100%;"></div>
+                </div>
+            </div>
+            <div class="rs-modal-footer">
+                <button type="button" class="t-btn btn-action btn-rs-preview"><i class="fa-solid fa-play"></i> SQL 미리보기</button>
+                <button type="button" class="t-btn btn-primary btn-rs-save"><i class="fa-solid fa-floppy-disk"></i> 저장</button>
+                <button type="button" class="t-btn btn-action btn-rs-close">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function() {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.rolesettingInitialized === 'true') return;
+        pane.dataset.rolesettingInitialized = 'true';
+        pane.ebCopyFalse = true;
+
+        const q = s => pane.querySelector(s);
+        const gridEl = q('.rolesetting-grid');
+        const modalOverlay = q('.rs-modal-overlay');
+        const modalTitleEl = q('.rs-modal-title');
+        const fNo = q('.rs-f-no');
+        const fNm = q('.rs-f-nm');
+        const fCol = q('.rs-f-col');
+        const fDwo = q('.rs-f-dwo');
+        const fSql = q('.rs-f-sql');
+        const fDesc = q('.rs-f-desc');
+        const previewBox = q('.rs-preview-box');
+        const previewGridEl = q('.rs-preview-grid');
+
+        let grid = null;
+        let previewGrid = null;
+        let isNewMode = false;
+        let currentSysId = 'SY';
+
+        grid = new Tabulator(gridEl, {
+            layout: 'fitDataFill',
+            height: '100%',
+            selectable: 1,
+            placeholder: '조회된 권한 유형이 없습니다.',
+            columnDefaults: {
+                headerSort: false,
+                resizable: true
+            },
+            columns: [
+                { title: 'No.', formatter: 'rownum', width: 48, hozAlign: 'center', headerHozAlign: 'center', frozen: true },
+                { title: '권한 유형 No.', field: 'roleCatNo', width: 110, hozAlign: 'center', headerHozAlign: 'center' },
+                { title: '권한 유형 명칭', field: 'roleCatNm', width: 160, hozAlign: 'left', headerHozAlign: 'center' },
+                { title: '컬럼명', field: 'userTblCol', width: 150, hozAlign: 'left', headerHozAlign: 'center' },
+                { title: '코드 검색 유형', field: 'searchType', width: 110, hozAlign: 'center', headerHozAlign: 'center' },
+                { title: 'Code List DWObject', field: 'codeListDwo', width: 180, hozAlign: 'left', headerHozAlign: 'center' },
+                { title: 'Code List Sql', field: 'codeListSql', width: 360, hozAlign: 'left', headerHozAlign: 'center' },
+                { title: '상세설명', field: 'roleCatDesc', width: 280, hozAlign: 'left', headerHozAlign: 'center' }
+            ]
+        });
+
+        grid.on('rowDblClick', function(e, row) {
+            openModal('수정', row.getData());
+        });
+
+        function openModal(mode, data) {
+            isNewMode = mode === '추가';
+            const d = data || {};
+            currentSysId = d.sysId || 'SY';
+            if (modalTitleEl) modalTitleEl.textContent = 'Role 카테고리 관리 [' + mode + ']';
+            fNo.value = isNewMode ? '(자동채번)' : (d.roleCatNo || '');
+            fNm.value = d.roleCatNm || '';
+            fCol.value = d.userTblCol || '';
+            fDwo.value = d.codeListDwo || '';
+            fSql.value = d.codeListSql || '';
+            fDesc.value = d.roleCatDesc || '';
+            const st = d.searchType || 'popup';
+            const radio = pane.querySelector('input[name="rsSearchType"][value="' + st + '"]');
+            if (radio) radio.checked = true;
+            if (previewBox) previewBox.classList.remove('open');
+            modalOverlay.classList.add('open');
+            fNm.focus();
+        }
+
+        function closeModal() {
+            modalOverlay.classList.remove('open');
+        }
+
+        q('.rs-modal-close').addEventListener('click', closeModal);
+        q('.btn-rs-close').addEventListener('click', closeModal);
+        modalOverlay.addEventListener('click', function(e) {
+            if (e.target === modalOverlay) closeModal();
+        });
+
+        q('.btn-rs-preview').addEventListener('click', async function() {
+            const sql = (fSql.value || '').trim();
+            if (!sql) {
+                showToast('코드 리스트 조회용 쿼리를 입력하세요.', 'warning', 5000);
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/fw-role-setting/preview-sql', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sql: sql })
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    showToast((json && json.message) || '잘못된 쿼리문입니다.', 'error', 5000);
+                    return;
+                }
+                const rows = json.rows || [];
+                if (rows.length === 0) {
+                    showToast('해당 쿼리는 데이터가 존재하지 않습니다.', 'info', 5000);
+                    return;
+                }
+                if (previewGrid) {
+                    try { previewGrid.destroy(); } catch (e) {}
+                }
+                const cols = (json.columns || []).map(function(c) {
+                    return { title: c, field: c, minWidth: 90 };
+                });
+                previewBox.classList.add('open');
+                previewGrid = new Tabulator(previewGridEl, {
+                    layout: 'fitDataFill',
+                    height: '100%',
+                    columns: cols,
+                    data: rows
+                });
+            } catch (err) {
+                showToast(err.message || 'SQL 미리보기 오류', 'error', 5000);
+            }
+        });
+
+        q('.btn-rs-save').addEventListener('click', async function() {
+            const checkedRadio = pane.querySelector('input[name="rsSearchType"]:checked');
+            const payload = {
+                isNew: isNewMode,
+                sysId: currentSysId,
+                roleCatNo: isNewMode ? '' : fNo.value,
+                roleCatNm: (fNm.value || '').trim(),
+                userTblCol: (fCol.value || '').trim(),
+                codeListDwo: (fDwo.value || '').trim(),
+                codeListSql: (fSql.value || '').trim(),
+                searchType: checkedRadio ? checkedRadio.value : 'popup',
+                roleCatDesc: (fDesc.value || '').trim()
+            };
+            try {
+                const res = await fetch('/api/systemmanagement/fw-role-setting/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    throw new Error((json && json.message) || '저장 실패');
+                }
+                showToast(json.message || '저장되었습니다.', 'success', 5000);
+                closeModal();
+                await loadList();
+            } catch (err) {
+                showToast(err.message || '저장 중 오류가 발생했습니다.', 'error', 5000);
+            }
+        });
+
+        async function loadList() {
+            try {
+                const res = await fetch('/api/systemmanagement/fw-role-setting/list');
+                if (!res.ok) throw new Error('조회 실패 (' + res.status + ')');
+                const data = await res.json();
+                await grid.setData(data || []);
+            } catch (err) {
+                showToast(err.message || '조회 중 오류가 발생했습니다.', 'error', 5000);
+            }
+        }
+
+        async function handleDelete() {
+            const selected = grid.getSelectedRows();
+            if (!selected || selected.length === 0) {
+                showToast('삭제할 권한 유형을 선택하세요.', 'warning', 5000);
+                return;
+            }
+            const d = selected[0].getData();
+            if (!confirm('선택하신 ' + (d.roleCatNm || '') + '[' + (d.roleCatNo || '') + '] 권한 카테고리를 삭제하시겠습니까?')) {
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/fw-role-setting/delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sysId: d.sysId || 'SY', roleCatNo: d.roleCatNo })
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    throw new Error((json && json.message) || '삭제 실패');
+                }
+                showToast(json.message || '삭제되었습니다.', 'success', 5000);
+                await loadList();
+            } catch (err) {
+                showToast(err.message || '삭제 중 오류가 발생했습니다.', 'error', 5000);
+            }
+        }
+
+        pane.onSearch = loadList;
+        pane.onRefresh = loadList;
+        pane.onInput = function() { openModal('추가', null); };
+        pane.onSave = function() {
+            const selected = grid.getSelectedRows();
+            if (!selected || selected.length === 0) {
+                showToast('수정할 행을 선택하거나 더블클릭하세요.', 'warning', 5000);
+                return;
+            }
+            openModal('수정', selected[0].getData());
+        };
+        pane.onDelete = handleDelete;
+        pane.onExcel = function() {
+            if (!grid) return;
+            grid.download('xlsx', 'fw_role_setting.xlsx', { sheetName: 'RoleCat' });
+        };
+
+        loadList();
+    })();
+    </script>
+</div>
+</html>

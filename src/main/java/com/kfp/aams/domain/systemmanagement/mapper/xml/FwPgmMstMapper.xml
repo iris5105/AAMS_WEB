@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwPgmMstMapper">
+
+    <select id="selectTreeList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwPgmMstDto">
+        SELECT a.SYS_ID                                              AS sysId
+             , a.PGM_NO                                              AS pgmNo
+             , a.PGM_ID                                              AS pgmId
+             , a.PGM_GO                                              AS pgmGo
+             , a.PGM_NM                                              AS pgmNm
+             , a.PGM_KIND_CODE                                       AS pgmKindCode
+             , a.PGM_ICON                                            AS pgmIcon
+             , a.SORT_ORDER                                          AS sortOrder
+             , a.PARENT_PGM                                          AS parentPgm
+             , LEVEL                                                 AS treeLevel
+             , a.IO_TYPE                                             AS ioType
+             , a.PGM_USE_YN                                          AS pgmUseYn
+             , a.MENU_USE_YN                                         AS menuUseYn
+             , a.TREE_LINE                                           AS treeLine
+             , (CASE WHEN a.PGM_KIND_CODE = 'M'
+                     THEN (SELECT COUNT(1)
+                             FROM KFP.FW_PGM_MST s01
+                            WHERE s01.SYS_ID = a.SYS_ID
+                              AND s01.PARENT_PGM = a.PGM_NO)
+                     ELSE 0
+                END)                                                 AS childCnt
+          FROM KFP.FW_PGM_MST a
+         START WITH a.PARENT_PGM = 'ROOT'
+        CONNECT BY PRIOR a.PGM_NO = a.PARENT_PGM
+               AND PRIOR a.SYS_ID = a.SYS_ID
+         ORDER SIBLINGS BY NVL(a.SORT_ORDER, 0), a.PGM_NO
+    </select>
+
+    <select id="selectDetail" resultType="com.kfp.aams.domain.systemmanagement.dto.FwPgmMstDto">
+        SELECT s01.SYS_ID                                 AS sysId
+             , s01.PGM_NO                                 AS pgmNo
+             , s01.PGM_ID                                 AS pgmId
+             , s01.PGM_GO                                 AS pgmGo
+             , s01.PGM_NM                                 AS pgmNm
+             , s01.PGM_ENM                                AS pgmEnm
+             , s01.PGM_LNM                                AS pgmLnm
+             , s01.PGM_KIND_CODE                          AS pgmKindCode
+             , NVL(s01.PGM_USE_YN, 'N')                   AS pgmUseYn
+             , NVL(s01.MENU_USE_YN, 'N')                  AS menuUseYn
+             , s01.PARENT_PGM                             AS parentPgm
+             , s02.PGM_NM                                 AS parentPgmNm
+             , s01.SORT_ORDER                             AS sortOrder
+             , s01.PGM_ICON                               AS pgmIcon
+             , NVL(s01.URL_LINK_YN, 'N')                  AS urlLinkYn
+             , s01.LINKED_URL                             AS linkedUrl
+             , s01.PGM_DESC                               AS pgmDesc
+             , s01.IO_TYPE                                AS ioType
+             , s01.PLATFORM_TYPE                          AS platformType
+             , NVL(SUBSTR(s01.PLATFORM_TYPE, 1, 1), '1')  AS platformType1
+             , NVL(SUBSTR(s01.PLATFORM_TYPE, 2, 1), '1')  AS platformType2
+             , NVL(SUBSTR(s01.PLATFORM_TYPE, 3, 1), '0')  AS platformType3
+             , s01.PARAMETER1                             AS parameter1
+             , s01.PARAMETER2                             AS parameter2
+             , s01.PARAMETER3                             AS parameter3
+             , s01.TREE_LEVEL                             AS treeLevel
+             , NVL(s01.TREE_LINE, 'N')                    AS treeLine
+          FROM KFP.FW_PGM_MST s01
+          LEFT OUTER JOIN KFP.FW_PGM_MST s02
+            ON s02.SYS_ID = s01.SYS_ID
+           AND s02.PGM_NO = s01.PARENT_PGM
+         WHERE s01.SYS_ID = #{sysId}
+           AND s01.PGM_NO = #{pgmNo}
+    </select>
+
+    <select id="selectNewPgmNo" resultType="string">
+        SELECT f_pgm_no FROM DUAL
+    </select>
+
+    <select id="countChildren" resultType="int">
+        SELECT COUNT(1)
+          FROM KFP.FW_PGM_MST
+         WHERE SYS_ID     = #{sysId}
+           AND PARENT_PGM = #{pgmNo}
+    </select>
+
+    <insert id="insertPgmMst" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwPgmMstDto">
+        INSERT INTO KFP.FW_PGM_MST (
+               SYS_ID
+             , PGM_NO
+             , PGM_ID
+             , PGM_GO
+             , PGM_NM
+             , PGM_ENM
+             , PGM_LNM
+             , PGM_KIND_CODE
+             , PGM_USE_YN
+             , MENU_USE_YN
+             , PARENT_PGM
+             , SORT_ORDER
+             , PGM_ICON
+             , URL_LINK_YN
+             , LINKED_URL
+             , PGM_DESC
+             , IO_TYPE
+             , PLATFORM_TYPE
+             , PARAMETER1
+             , PARAMETER2
+             , PARAMETER3
+             , TREE_LEVEL
+             , TREE_LINE
+        ) VALUES (
+               #{sysId}
+             , #{pgmNo}
+             , #{pgmId,jdbcType=VARCHAR}
+             , #{pgmGo,jdbcType=VARCHAR}
+             , #{pgmNm,jdbcType=VARCHAR}
+             , #{pgmEnm,jdbcType=VARCHAR}
+             , #{pgmLnm,jdbcType=VARCHAR}
+             , #{pgmKindCode,jdbcType=VARCHAR}
+             , NVL(#{pgmUseYn,jdbcType=VARCHAR}, 'Y')
+             , NVL(#{menuUseYn,jdbcType=VARCHAR}, 'Y')
+             , #{parentPgm,jdbcType=VARCHAR}
+             , #{sortOrder,jdbcType=NUMERIC}
+             , #{pgmIcon,jdbcType=VARCHAR}
+             , NVL(#{urlLinkYn,jdbcType=VARCHAR}, 'N')
+             , #{linkedUrl,jdbcType=VARCHAR}
+             , #{pgmDesc,jdbcType=VARCHAR}
+             , #{ioType,jdbcType=VARCHAR}
+             , #{platformType,jdbcType=VARCHAR}
+             , #{parameter1,jdbcType=VARCHAR}
+             , #{parameter2,jdbcType=VARCHAR}
+             , #{parameter3,jdbcType=VARCHAR}
+             , #{treeLevel,jdbcType=NUMERIC}
+             , NVL(#{treeLine,jdbcType=VARCHAR}, 'N')
+        )
+    </insert>
+
+    <update id="updatePgmMst" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwPgmMstDto">
+        UPDATE KFP.FW_PGM_MST
+           SET PGM_ID        = #{pgmId,jdbcType=VARCHAR}
+             , PGM_GO        = #{pgmGo,jdbcType=VARCHAR}
+             , PGM_NM        = #{pgmNm,jdbcType=VARCHAR}
+             , PGM_ENM       = #{pgmEnm,jdbcType=VARCHAR}
+             , PGM_LNM       = #{pgmLnm,jdbcType=VARCHAR}
+             , PGM_KIND_CODE = #{pgmKindCode,jdbcType=VARCHAR}
+             , PGM_USE_YN    = NVL(#{pgmUseYn,jdbcType=VARCHAR}, 'Y')
+             , MENU_USE_YN   = NVL(#{menuUseYn,jdbcType=VARCHAR}, 'Y')
+             , PARENT_PGM    = #{parentPgm,jdbcType=VARCHAR}
+             , SORT_ORDER    = #{sortOrder,jdbcType=NUMERIC}
+             , PGM_ICON      = #{pgmIcon,jdbcType=VARCHAR}
+             , URL_LINK_YN   = NVL(#{urlLinkYn,jdbcType=VARCHAR}, 'N')
+             , LINKED_URL    = #{linkedUrl,jdbcType=VARCHAR}
+             , PGM_DESC      = #{pgmDesc,jdbcType=VARCHAR}
+             , IO_TYPE       = #{ioType,jdbcType=VARCHAR}
+             , PLATFORM_TYPE = #{platformType,jdbcType=VARCHAR}
+             , PARAMETER1    = #{parameter1,jdbcType=VARCHAR}
+             , PARAMETER2    = #{parameter2,jdbcType=VARCHAR}
+             , PARAMETER3    = #{parameter3,jdbcType=VARCHAR}
+             , TREE_LEVEL    = #{treeLevel,jdbcType=NUMERIC}
+             , TREE_LINE     = NVL(#{treeLine,jdbcType=VARCHAR}, 'N')
+         WHERE SYS_ID = #{sysId}
+           AND PGM_NO = #{pgmNo}
+    </update>
+
+    <delete id="deletePgmMst">
+        DELETE FROM KFP.FW_PGM_MST
+         WHERE SYS_ID = #{sysId}
+           AND PGM_NO = #{pgmNo}
+    </delete>
+
+    <delete id="deleteRolePgm">
+        DELETE FROM KFP.FW_ROLE_PGM
+         WHERE SYS_ID = #{sysId}
+           AND PGM_NO = #{pgmNo}
+    </delete>
+
+    <delete id="deleteUserFavor">
+        DELETE FROM KFP.FW_USER_FAVOR
+         WHERE SYS_ID = #{sysId}
+           AND PGM_NO = #{pgmNo}
+    </delete>
+
+    <delete id="deletePgmHelp">
+        DELETE FROM KFP.FW_PGM_HELP
+         WHERE SYS_ID = #{sysId}
+           AND PGM_NO = #{pgmNo}
+    </delete>
+
+    <select id="countRolePgmDefault" resultType="int">
+        SELECT COUNT(1)
+          FROM KFP.FW_ROLE_PGM
+         WHERE SYS_ID  = #{sysId}
+           AND ROLE_NO = '00001'
+           AND PGM_NO  = #{pgmNo}
+    </select>
+
+    <insert id="insertRolePgmDefault">
+        INSERT INTO KFP.FW_ROLE_PGM (
+               SYS_ID, ROLE_NO, PGM_NO, VALID_DT_YN, COMM_BTN_AUTH_YN,
+               RETRIEVE_AUTH_YN, INPUT_AUTH_YN, EXT1_AUTH_YN, DELETE_AUTH_YN, UPDATE_AUTH_YN,
+               PRINT_AUTH_YN, EXECUTE_AUTH_YN, CANCEL_AUTH_YN, EXCEL_AUTH_YN, INDIV_BTN_AUTH_YN,
+               REG_DT, REG_ID
+        ) VALUES (
+               #{sysId}, '00001', #{pgmNo}, 'N', 'N',
+               'N', 'N', 'N', 'N', 'N',
+               'N', 'N', 'N', 'N', 'N',
+               #{regDt}, #{regId}
+        )
+    </insert>
+
+    <update id="updateFullPgmHierarchy">
+        UPDATE KFP.FW_PGM_MST t1
+           SET MAXLVL   = CASE WHEN t1.PGM_KIND_CODE = 'M'
+                               THEN SPF_FW_FULLROLLMENU_1SUB(t1.SYS_ID, t1.PGM_NO)
+                               ELSE 0
+                          END
+             , FULLPGM  = SPF_FW_FULLROLLMENU_2SUB(t1.SYS_ID, t1.PGM_NO, 'KOR')
+             , FULLPGM1 = CASE WHEN t1.PGM_KIND_CODE = 'P'
+                                    AND INSTR(SPF_FW_FULLROLLMENU_2SUB(t1.SYS_ID, t1.PGM_NO, 'KOR'), 'tab', 1, 1) > 0
+                               THEN SUBSTR(SPF_FW_FULLROLLMENU_2SUB(t1.SYS_ID, t1.PGM_NO, 'KOR'),
+                                           1,
+                                           INSTR(SPF_FW_FULLROLLMENU_2SUB(t1.SYS_ID, t1.PGM_NO, 'KOR'), 'tab', 1, 1) - 1)
+                               ELSE NULL
+                          END
+             , FULLPGM2 = CASE WHEN t1.PGM_KIND_CODE = 'P'
+                                    AND INSTR(SPF_FW_FULLROLLMENU_2SUB(t1.SYS_ID, t1.PGM_NO, 'KOR'), 'tab', 1, 1) > 0
+                               THEN SUBSTR(SPF_FW_FULLROLLMENU_2SUB(t1.SYS_ID, t1.PGM_NO, 'KOR'),
+                                           INSTR(SPF_FW_FULLROLLMENU_2SUB(t1.SYS_ID, t1.PGM_NO, 'KOR'), 'tab', 1, 1) + 3)
+                               ELSE NULL
+                          END
+         WHERE t1.SYS_ID = #{sysId}
+           AND t1.PGM_NO = #{pgmNo}
+    </update>
+
+    <update id="updateSortOrder">
+        UPDATE KFP.FW_PGM_MST
+           SET SORT_ORDER = #{sortOrder}
+         WHERE SYS_ID = #{sysId}
+           AND PGM_NO = #{pgmNo}
+    </update>
+
+</mapper>

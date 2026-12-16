@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single pgmall-container layout-mobile-stack-container"
+     th:fragment="pgmMstAllView"
+     data-pgm-id="W_PGM_MST_ALL">
+    <style>
+        .pgmall-container .pgmall-grid { height: 100%; }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 메인 그리드 영역 (d_pgm_mst_all) -->
+    <section class="grid-section" aria-label="등록 프로그램 현황">
+        <div class="grid-table-wrapper">
+            <div class="pgmall-grid tabulator-aams-grid"></div>
+        </div>
+    </section>
+
+    <script th:inline="none">
+    (function() {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.pgmallInitialized === 'true') return;
+        pane.dataset.pgmallInitialized = 'true';
+        pane.ebNewFalse = true;
+        pane.ebCopyFalse = true;
+        pane.ebDeleteFalse = true;
+
+        const gridEl = pane.querySelector('.pgmall-grid');
+        let grid = null;
+        let folderOptions = {};
+
+        const IO_TYPE_OPTIONS = {
+            '': '',
+            '01': '01 조회',
+            '02': '02 등록',
+            '03': '03 실행',
+            '04': '04 설정',
+            '05': '05 출력',
+            '10': '10 전송',
+            '11': '11 차트',
+            '12': '12 엑셀',
+            '13': '13 FundNet'
+        };
+
+        const ICON_OPTIONS = {
+            '': '',
+            '..\\img\\mainframe\\mdi4subicon\\ico_add_hover.jpg': '등록',
+            '..\\img\\mainframe\\mdi4subicon\\ico_search_hover.jpg': '조회',
+            '..\\img\\mainframe\\mdi4subicon\\ico_print_hover.jpg': '출력',
+            '..\\img\\mainframe\\mdi4subicon\\ico_print_rd_hover.jpg': 'OLE출력',
+            '..\\img\\mainframe\\mdi4subicon\\ico_excel_hover.jpg': '엑셀',
+            '..\\img\\mainframe\\mdi4subicon\\ico_exec_hover.jpg': '실행',
+            '..\\img\\mainframe\\mdi4subicon\\ico_chart_hover.jpg': '차트',
+            '..\\img\\mainframe\\mdi4subicon\\ico_setting_hover.jpg': '설정',
+            '..\\img\\mainframe\\mdi4subicon\\ico_ftp_hover.jpg': '전송',
+            '..\\img\\mainframe\\mdi4subicon\\ico_fundnet_hover.jpg': 'FundNet'
+        };
+
+        const IO_ICON_MAP = {
+            '01': '..\\img\\mainframe\\mdi4subicon\\ico_search_hover.jpg',
+            '02': '..\\img\\mainframe\\mdi4subicon\\ico_add_hover.jpg',
+            '03': '..\\img\\mainframe\\mdi4subicon\\ico_exec_hover.jpg',
+            '04': '..\\img\\mainframe\\mdi4subicon\\ico_setting_hover.jpg',
+            '05': '..\\img\\mainframe\\mdi4subicon\\ico_print_rd_hover.jpg',
+            '10': '..\\img\\mainframe\\mdi4subicon\\ico_ftp_hover.jpg',
+            '11': '..\\img\\mainframe\\mdi4subicon\\ico_chart_hover.jpg',
+            '12': '..\\img\\mainframe\\mdi4subicon\\ico_excel_hover.jpg',
+            '13': '..\\img\\mainframe\\mdi4subicon\\ico_fundnet_hover.jpg'
+        };
+
+        function makeSparseFormatter(field, labelMap) {
+            return function(cell) {
+                const val = cell.getValue() || '';
+                if (!val) return '';
+                const row = cell.getRow();
+                const prev = row ? row.getPrevRow() : null;
+                if (prev && (prev.getData()[field] || '') === val) {
+                    return '';
+                }
+                if (labelMap && labelMap[val]) return labelMap[val];
+                return val;
+            };
+        }
+
+        function initGrid() {
+            if (grid) {
+                try { grid.destroy(); } catch (e) {}
+            }
+            grid = new Tabulator(gridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                selectable: 1,
+                placeholder: '조회된 프로그램이 없습니다.',
+                columnDefaults: {
+                    headerSort: false,
+                    resizable: true
+                },
+                columns: [
+                    {
+                        title: 'No.',
+                        formatter: 'rownum',
+                        width: 48,
+                        hozAlign: 'center',
+                        headerHozAlign: 'center',
+                        frozen: true
+                    },
+                    {
+                        title: '프로그램명',
+                        field: 'pgmId',
+                        width: 190,
+                        hozAlign: 'left',
+                        headerHozAlign: 'center',
+                        formatter: makeSparseFormatter('pgmId', null)
+                    },
+                    {
+                        title: '프로그램 메뉴명',
+                        field: 'pgmNm',
+                        width: 240,
+                        hozAlign: 'left',
+                        headerHozAlign: 'center',
+                        editor: 'input',
+                        formatter: makeSparseFormatter('pgmNm', null)
+                    },
+                    {
+                        title: 'Parent Pgm',
+                        field: 'parentPgm',
+                        width: 260,
+                        hozAlign: 'left',
+                        headerHozAlign: 'center',
+                        editor: 'list',
+                        editorParams: { values: folderOptions, clearable: false },
+                        formatter: function(cell) {
+                            const val = cell.getValue() || '';
+                            if (!val) return '';
+                            const row = cell.getRow();
+                            const prev = row ? row.getPrevRow() : null;
+                            if (prev && (prev.getData().parentPgm || '') === val) return '';
+                            return folderOptions[val] || val;
+                        }
+                    },
+                    {
+                        title: '화면번호',
+                        field: 'pgmGo',
+                        width: 85,
+                        hozAlign: 'center',
+                        headerHozAlign: 'center'
+                    },
+                    {
+                        title: 'Io Type',
+                        field: 'ioType',
+                        width: 105,
+                        hozAlign: 'center',
+                        headerHozAlign: 'center',
+                        editor: 'list',
+                        editorParams: { values: IO_TYPE_OPTIONS },
+                        formatter: makeSparseFormatter('ioType', IO_TYPE_OPTIONS)
+                    },
+                    {
+                        title: '아이콘',
+                        field: 'pgmIcon',
+                        width: 110,
+                        hozAlign: 'center',
+                        headerHozAlign: 'center',
+                        editor: 'list',
+                        editorParams: { values: ICON_OPTIONS },
+                        formatter: function(cell) {
+                            const val = cell.getValue() || '';
+                            return ICON_OPTIONS[val] || val;
+                        }
+                    },
+                    {
+                        title: 'PGM No.',
+                        field: 'pgmNo',
+                        width: 85,
+                        hozAlign: 'center',
+                        headerHozAlign: 'center'
+                    },
+                    {
+                        title: 'Parameter 1',
+                        field: 'parameter1',
+                        width: 110,
+                        hozAlign: 'center',
+                        headerHozAlign: 'center'
+                    }
+                ]
+            });
+
+            grid.on('cellClick', function(e, cell) {
+                if (typeof window.aamsCellEdit === 'function') {
+                    window.aamsCellEdit(e, cell);
+                }
+            });
+
+            grid.on('cellDblClick', function(e, cell) {
+                const f = cell.getField();
+                if (f === 'pgmGo' || f === 'pgmId') {
+                    const data = cell.getRow().getData();
+                    if (data && data.pgmId && typeof window.openMenuTab === 'function') {
+                        window.openMenuTab(data.pgmId, data.pgmNm || data.pgmId, data.pgmNo);
+                    }
+                }
+            });
+
+            grid.on('cellEdited', function(cell) {
+                const row = cell.getRow();
+                const f = cell.getField();
+                const val = cell.getValue();
+                const patch = {
+                    isUpdated: true,
+                    rowStatus: 'U'
+                };
+                if (f === 'parentPgm') {
+                    patch.sortOrder = 99;
+                } else if (f === 'ioType' && IO_ICON_MAP[val]) {
+                    patch.pgmIcon = IO_ICON_MAP[val];
+                }
+                row.update(patch);
+            });
+        }
+
+        async function loadFoldersAndList() {
+            try {
+                const [folderRes, listRes] = await Promise.all([
+                    fetch('/api/common/dddw?dddwId=parent_pgm&seq=1'),
+                    fetch('/api/systemmanagement/pgm-mst-all/list')
+                ]);
+                if (folderRes.ok) {
+                    const folders = await folderRes.json();
+                    folderOptions = {};
+                    (folders || []).forEach(function(item) {
+                        if (item.code) folderOptions[item.code] = item.name || item.code;
+                    });
+                }
+                if (!grid) {
+                    initGrid();
+                } else {
+                    grid.updateColumnDefinition('parentPgm', { editorParams: { values: folderOptions, clearable: false } });
+                }
+
+                if (!listRes.ok) throw new Error('조회 실패 (' + listRes.status + ')');
+                const data = await listRes.json();
+                await grid.setData(data || []);
+            } catch (err) {
+                showToast(err.message || '조회 중 오류가 발생했습니다.', 'error', 5000);
+            }
+        }
+
+        async function handleSave() {
+            if (!grid) return;
+            const payload = [];
+            grid.getRows().forEach(function(r) {
+                const d = r.getData();
+                if (d.isUpdated || d.rowStatus === 'U') {
+                    payload.push(d);
+                }
+            });
+            if (payload.length === 0) {
+                showToast('변경된 내용이 없습니다.', 'info', 5000);
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/pgm-mst-all/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    throw new Error((json && json.message) || '저장에 실패했습니다.');
+                }
+                showToast(json.message || '저장되었습니다.', 'success', 5000);
+                await loadFoldersAndList();
+            } catch (err) {
+                showToast(err.message || '저장 중 오류가 발생했습니다.', 'error', 5000);
+            }
+        }
+
+        pane.onSearch = loadFoldersAndList;
+        pane.onRefresh = loadFoldersAndList;
+        pane.onSave = handleSave;
+        pane.onExcel = function() {
+            if (!grid) return;
+            grid.download('xlsx', 'pgm_mst_all.xlsx', { sheetName: 'PgmMstAll' });
+        };
+
+        loadFoldersAndList();
+    })();
+    </script>
+</div>
+</html>

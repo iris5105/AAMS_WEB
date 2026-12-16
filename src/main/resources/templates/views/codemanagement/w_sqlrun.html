@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split sqlrun-container layout-mobile-stack-container"
+     th:fragment="sqlrunView"
+     data-pgm-id="W_SQLRUN"
+     th:attr="data-work-date=${workDate}">
+    <style>
+        .sqlrun-container .sqlrun-list-grid,
+        .sqlrun-container .sqlrun-result-grid {
+            height: 100%;
+        }
+        .sqlrun-container .sqlrun-editor-wrap {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+        .sqlrun-container .sqlrun-editor {
+            width: 100%;
+            height: 100%;
+            flex: 1 1 0;
+            min-height: 120px;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 8px 10px;
+            font-family: 'D2Coding', Consolas, monospace;
+            font-size: 13px;
+            line-height: 1.5;
+            color: #0f172a;
+            background: #ffffff;
+            resize: none;
+            outline: none;
+            tab-size: 4;
+        }
+        .sqlrun-container .sqlrun-editor:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.15);
+        }
+        .sqlrun-container .sqlrun-editor:disabled {
+            background: #f8fafc;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+        .sqlrun-container .pane-header-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .sqlrun-container .sqlrun-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 99990;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .sqlrun-container .sqlrun-modal-overlay.open {
+            display: flex;
+        }
+        .sqlrun-container .sqlrun-modal {
+            width: min(720px, 100%);
+            background: #ffffff;
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .sqlrun-container .sqlrun-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #b91c1c;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .sqlrun-container .sqlrun-modal-close {
+            background: none;
+            border: none;
+            color: #fee2e2;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .sqlrun-container .sqlrun-modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+        }
+        .sqlrun-container .sqlrun-modal-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .sqlrun-container .sqlrun-modal-field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+        }
+        .sqlrun-container .sqlrun-modal-field textarea {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 8px;
+            font-family: 'D2Coding', Consolas, monospace;
+            font-size: 12px;
+            line-height: 1.45;
+            background: #f8fafc;
+            color: #1e293b;
+            resize: vertical;
+        }
+        .sqlrun-container .sqlrun-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 상하 분할 메인 영역 (상: SQL 목록 + SQL 편집기 / 하: 실행 결과) -->
+    <div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_SQLRUN_MAIN" data-default-ratio="52:48">
+        <!-- 상단 영역 -->
+        <div class="split-pane pane-top">
+            <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_SQLRUN_TOP" data-default-ratio="58:42">
+                <!-- 좌측: SQL 목록 (d_sqlrun) -->
+                <div class="split-pane pane-left master-section">
+                    <div class="pane-header">
+                        <span><i class="fa-solid fa-database"></i> SQL 목록</span>
+                        <span class="pane-count sqlrun-list-count">0건</span>
+                    </div>
+                    <div class="pane-body">
+                        <div class="sqlrun-list-grid tabulator-aams-grid"></div>
+                    </div>
+                </div>
+
+                <!-- 우측: SQL 편집기 (mle_sql) -->
+                <div class="split-pane pane-right detail-section">
+                    <div class="pane-header">
+                        <span><i class="fa-solid fa-code"></i> SQL 편집기</span>
+                        <div class="pane-header-actions">
+                            <button type="button" class="t-btn btn-action btn-sql-run">
+                                <i class="fa-solid fa-play"></i> SQL실행
+                            </button>
+                            <button type="button" class="t-btn btn-action btn-sql-format">
+                                <i class="fa-solid fa-align-left"></i> SQL정리
+                            </button>
+                        </div>
+                    </div>
+                    <div class="pane-body">
+                        <div class="sqlrun-editor-wrap">
+                            <textarea class="sqlrun-editor" spellcheck="false"
+                                      placeholder="실행할 SQL문을 입력하세요. (:corp_gr, :workdate, :yyyymmdd 치환 지원)"></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 하단: 실행 결과 (dw_result) -->
+        <div class="split-pane pane-bottom">
+            <div class="pane-header">
+                <span><i class="fa-solid fa-table"></i> 실행 결과</span>
+                <div class="pane-header-actions">
+                    <span class="pane-count sqlrun-result-count">0건</span>
+                    <button type="button" class="t-btn btn-action btn-result-excel">
+                        <i class="fa-solid fa-file-excel"></i> 엑셀
+                    </button>
+                </div>
+            </div>
+            <div class="pane-body">
+                <div class="sqlrun-result-grid tabulator-aams-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SQL 실행 오류 모달 -->
+    <div class="sqlrun-modal-overlay" role="dialog" aria-modal="true" aria-label="SQL 실행 오류">
+        <div class="sqlrun-modal">
+            <div class="sqlrun-modal-header">
+                <span><i class="fa-solid fa-triangle-exclamation"></i> SQL 실행 오류</span>
+                <button type="button" class="sqlrun-modal-close" aria-label="닫기">&times;</button>
+            </div>
+            <div class="sqlrun-modal-body">
+                <div class="sqlrun-modal-field">
+                    <label>오류 내용</label>
+                    <textarea class="sqlrun-modal-error" rows="4" readonly></textarea>
+                </div>
+                <div class="sqlrun-modal-field">
+                    <label>실행한 쿼리문</label>
+                    <textarea class="sqlrun-modal-sql" rows="10" readonly></textarea>
+                </div>
+            </div>
+            <div class="sqlrun-modal-footer">
+                <button type="button" class="t-btn btn-action btn-modal-copy"><i class="fa-regular fa-copy"></i> 쿼리 복사</button>
+                <button type="button" class="t-btn btn-primary btn-modal-ok">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function() {
+        const currentScript = document.currentScript;
+        const pane = currentScript ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container')) : null;
+        if (!pane) return;
+
+        const container = pane.querySelector('.sqlrun-container') || pane;
+        const workDate = container.getAttribute('data-work-date') || '';
+
+        const listEl = pane.querySelector('.sqlrun-list-grid');
+        const listCountEl = pane.querySelector('.sqlrun-list-count');
+        const editorEl = pane.querySelector('.sqlrun-editor');
+        const resultEl = pane.querySelector('.sqlrun-result-grid');
+        const resultCountEl = pane.querySelector('.sqlrun-result-count');
+
+        const btnRun = pane.querySelector('.btn-sql-run');
+        const btnFormat = pane.querySelector('.btn-sql-format');
+        const btnResultExcel = pane.querySelector('.btn-result-excel');
+
+        const modalOverlay = pane.querySelector('.sqlrun-modal-overlay');
+        const modalErrorEl = pane.querySelector('.sqlrun-modal-error');
+        const modalSqlEl = pane.querySelector('.sqlrun-modal-sql');
+        const btnModalClose = pane.querySelector('.sqlrun-modal-close');
+        const btnModalOk = pane.querySelector('.btn-modal-ok');
+        const btnModalCopy = pane.querySelector('.btn-modal-copy');
+
+        let listGrid = null;
+        let resultGrid = null;
+        let activeRow = null;
+        let deletedRows = [];
+        let isBindingEditor = false;
+
+        if (window.AamsSplitter && typeof window.AamsSplitter.init === 'function') {
+            window.AamsSplitter.init(pane);
+        }
+
+        function setCountText(el, count) {
+            if (el) el.textContent = (count || 0) + '건';
+        }
+
+        function showErrorModal(errorMsg, executedSql) {
+            if (!modalOverlay) {
+                showToast(errorMsg || 'SQL 실행 오류', 'error', 'SQL 실행');
+                return;
+            }
+            if (modalErrorEl) modalErrorEl.value = errorMsg || 'SQL 실행 오류가 발생했습니다.';
+            if (modalSqlEl) modalSqlEl.value = executedSql || '';
+            modalOverlay.classList.add('open');
+        }
+
+        function closeErrorModal() {
+            if (modalOverlay) modalOverlay.classList.remove('open');
+        }
+
+        if (btnModalClose) btnModalClose.addEventListener('click', closeErrorModal);
+        if (btnModalOk) btnModalOk.addEventListener('click', closeErrorModal);
+        if (modalOverlay) {
+            modalOverlay.addEventListener('click', function(e) {
+                if (e.target === modalOverlay) closeErrorModal();
+            });
+        }
+        if (btnModalCopy) {
+            btnModalCopy.addEventListener('click', function() {
+                const text = modalSqlEl ? modalSqlEl.value : '';
+                if (!text) return;
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(function() {
+                        showToast('쿼리문이 복사되었습니다.', 'success', 'SQL 복사');
+                    });
+                }
+            });
+        }
+
+        function bindEditorFromRow(row) {
+            activeRow = row || null;
+            isBindingEditor = true;
+            try {
+                if (!row) {
+                    editorEl.value = '';
+                    editorEl.disabled = true;
+                } else {
+                    const data = row.getData();
+                    editorEl.disabled = false;
+                    editorEl.value = data.runSql || '';
+                }
+            } finally {
+                isBindingEditor = false;
+            }
+        }
+
+        if (editorEl) {
+            editorEl.addEventListener('input', function() {
+                if (isBindingEditor || !activeRow) return;
+                const data = activeRow.getData();
+                activeRow.update({
+                    runSql: editorEl.value,
+                    isUpdated: !data.isNew ? true : data.isUpdated,
+                    rowStatus: data.isNew ? 'C' : 'U'
+                });
+            });
+
+            editorEl.addEventListener('keydown', function(e) {
+                if (e.key === 'Tab') {
+                    e.preventDefault();
+                    const start = editorEl.selectionStart;
+                    const end = editorEl.selectionEnd;
+                    editorEl.value = editorEl.value.substring(0, start) + '    ' + editorEl.value.substring(end);
+                    editorEl.selectionStart = editorEl.selectionEnd = start + 4;
+                    editorEl.dispatchEvent(new Event('input'));
+                }
+            });
+        }
+
+        function sparseDdlFormatter(cell) {
+            const val = cell.getValue() || '';
+            if (!val) return '';
+            const row = cell.getRow();
+            const prevRow = row ? row.getPrevRow() : null;
+            if (prevRow) {
+                const prevVal = prevRow.getData().ddlSyntax || '';
+                if (prevVal === val) return '';
+            }
+            return val;
+        }
+
+        listGrid = new Tabulator(listEl, {
+            layout: 'fitDataFill',
+            height: '100%',
+            selectable: 1,
+            placeholder: '조회된 SQL 목록이 없습니다.',
+            index: 'sqlKey',
+            columnDefaults: {
+                headerSort: false,
+                resizable: true
+            },
+            columns: [
+                {
+                    title: 'No.',
+                    formatter: 'rownum',
+                    width: 48,
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    frozen: true
+                },
+                {
+                    title: '실행명령',
+                    field: 'ddlSyntax',
+                    width: 95,
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    formatter: sparseDdlFormatter,
+                    editor: 'input'
+                },
+                {
+                    title: '실행 할 SQL 문',
+                    field: 'sqlTitle',
+                    width: 340,
+                    hozAlign: 'left',
+                    headerHozAlign: 'center',
+                    editor: 'input'
+                },
+                {
+                    title: '타이틀용테이블',
+                    field: 'titleTable',
+                    width: 140,
+                    hozAlign: 'left',
+                    headerHozAlign: 'center',
+                    editor: 'input',
+                    cellDblClick: async function(e, cell) {
+                        const row = cell.getRow();
+                        const data = row.getData();
+                        const tableName = (data.titleTable || '').trim();
+                        if (!tableName) return;
+                        try {
+                            const res = await fetch('/api/codemanagement/sqlrun/pk-columns?tableName=' + encodeURIComponent(tableName));
+                            if (!res.ok) return;
+                            const json = await res.json();
+                            if (json && json.keyColumn !== undefined) {
+                                row.update({
+                                    keyColumn: json.keyColumn || '',
+                                    isUpdated: !data.isNew ? true : data.isUpdated,
+                                    rowStatus: data.isNew ? 'C' : 'U'
+                                });
+                                showToast('PK 컬럼 조회 완료', 'success', '타이틀용테이블');
+                            }
+                        } catch (err) {
+                            console.error(err);
+                        }
+                    }
+                },
+                {
+                    title: 'DBLINK용 KEY column',
+                    field: 'keyColumn',
+                    width: 180,
+                    hozAlign: 'left',
+                    headerHozAlign: 'center',
+                    editor: 'input'
+                }
+            ]
+        });
+
+        listGrid.on('rowClick', function(e, row) {
+            listGrid.deselectRow();
+            row.select();
+            bindEditorFromRow(row);
+        });
+
+        listGrid.on('cellClick', function(e, cell) {
+            if (typeof window.aamsCellEdit === 'function') {
+                window.aamsCellEdit(e, cell);
+            }
+        });
+
+        listGrid.on('cellEdited', function(cell) {
+            const row = cell.getRow();
+            const data = row.getData();
+            row.update({
+                isUpdated: !data.isNew ? true : data.isUpdated,
+                rowStatus: data.isNew ? 'C' : 'U'
+            });
+        });
+
+        function initEmptyResultGrid() {
+            if (resultGrid) {
+                try { resultGrid.destroy(); } catch (e) {}
+                resultGrid = null;
+            }
+            resultGrid = new Tabulator(resultEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                placeholder: 'SQL을 실행하면 결과가 표시됩니다.',
+                data: [],
+                columns: []
+            });
+            setCountText(resultCountEl, 0);
+        }
+
+        function renderResultGrid(columns, rows) {
+            if (resultGrid) {
+                try { resultGrid.destroy(); } catch (e) {}
+                resultGrid = null;
+            }
+            const tabCols = [
+                {
+                    title: 'No.',
+                    formatter: 'rownum',
+                    width: 48,
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    frozen: true
+                }
+            ];
+            (columns || []).forEach(function(col) {
+                const def = {
+                    title: col.title || col.field,
+                    field: col.field,
+                    hozAlign: col.hozAlign || 'left',
+                    headerHozAlign: 'center',
+                    headerSort: true,
+                    minWidth: 80
+                };
+                if (col.numeric) {
+                    def.formatter = function(cell) {
+                        const v = cell.getValue();
+                        if (v === null || v === undefined || v === '') return '';
+                        const n = Number(v);
+                        return Number.isNaN(n) ? v : n.toLocaleString('ko-KR');
+                    };
+                }
+                tabCols.push(def);
+            });
+
+            resultGrid = new Tabulator(resultEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                placeholder: '조회된 결과가 없습니다.',
+                columnDefaults: {
+                    resizable: true
+                },
+                columns: tabCols,
+                data: rows || []
+            });
+            setCountText(resultCountEl, (rows || []).length);
+        }
+
+        initEmptyResultGrid();
+
+        async function loadList() {
+            deletedRows = [];
+            try {
+                const res = await fetch('/api/codemanagement/sqlrun/list');
+                if (!res.ok) throw new Error('목록 조회 실패 (' + res.status + ')');
+                const data = await res.json();
+                await listGrid.setData(data || []);
+                setCountText(listCountEl, (data || []).length);
+
+                const rows = listGrid.getRows();
+                if (rows.length > 0) {
+                    listGrid.deselectRow();
+                    rows[0].select();
+                    bindEditorFromRow(rows[0]);
+                } else {
+                    bindEditorFromRow(null);
+                }
+            } catch (err) {
+                showToast(err.message || '목록 조회 중 오류가 발생했습니다.', 'error', '조회');
+            }
+        }
+
+        async function handleInput() {
+            try {
+                const res = await fetch('/api/codemanagement/sqlrun/new-key');
+                if (!res.ok) throw new Error('키 발급 실패');
+                const json = await res.json();
+                const newRowData = {
+                    sqlKey: json.sqlKey || String(Date.now()),
+                    ddlSyntax: '',
+                    sqlTitle: '',
+                    titleTable: '',
+                    keyColumn: '',
+                    runSql: '',
+                    isNew: true,
+                    isUpdated: false,
+                    isDeleted: false,
+                    rowStatus: 'C'
+                };
+                const addedRow = await listGrid.addRow(newRowData, true);
+                listGrid.deselectRow();
+                addedRow.select();
+                bindEditorFromRow(addedRow);
+                setCountText(listCountEl, listGrid.getRows().length);
+                editorEl.focus();
+            } catch (err) {
+                showToast(err.message || '행 추가 실패', 'error', '입력');
+            }
+        }
+
+        async function handleCopy() {
+            const selected = listGrid.getSelectedRows();
+            const target = selected.length > 0 ? selected[0] : activeRow;
+            if (!target) {
+                showToast('복사할 행을 선택하세요.', 'warning', '복사');
+                return;
+            }
+            try {
+                const res = await fetch('/api/codemanagement/sqlrun/new-key');
+                if (!res.ok) throw new Error('키 발급 실패');
+                const json = await res.json();
+                const src = target.getData();
+                const copied = {
+                    sqlKey: json.sqlKey || String(Date.now()),
+                    ddlSyntax: src.ddlSyntax || '',
+                    sqlTitle: (src.sqlTitle || '') + ' (복사)',
+                    titleTable: src.titleTable || '',
+                    keyColumn: src.keyColumn || '',
+                    runSql: src.runSql || '',
+                    isNew: true,
+                    isUpdated: false,
+                    isDeleted: false,
+                    rowStatus: 'C'
+                };
+                const addedRow = await listGrid.addRow(copied, false, target);
+                listGrid.deselectRow();
+                addedRow.select();
+                bindEditorFromRow(addedRow);
+                setCountText(listCountEl, listGrid.getRows().length);
+            } catch (err) {
+                showToast(err.message || '행 복사 실패', 'error', '복사');
+            }
+        }
+
+        function handleDelete() {
+            const selected = listGrid.getSelectedRows();
+            const target = selected.length > 0 ? selected[0] : activeRow;
+            if (!target) {
+                showToast('삭제할 행을 선택하세요.', 'warning', '삭제');
+                return;
+            }
+            const data = target.getData();
+            if (!data.isNew && data.sqlKey) {
+                deletedRows.push({
+                    sqlKey: data.sqlKey,
+                    isDeleted: true,
+                    rowStatus: 'D'
+                });
+            }
+            target.delete();
+            const remaining = listGrid.getRows();
+            setCountText(listCountEl, remaining.length);
+            if (remaining.length > 0) {
+                remaining[0].select();
+                bindEditorFromRow(remaining[0]);
+            } else {
+                bindEditorFromRow(null);
+            }
+        }
+
+        async function handleSave() {
+            const payload = [];
+            deletedRows.forEach(function(d) { payload.push(d); });
+            listGrid.getRows().forEach(function(r) {
+                const d = r.getData();
+                if (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U') {
+                    payload.push(d);
+                }
+            });
+
+            if (payload.length === 0) {
+                showToast('변경된 내용이 없습니다.', 'info', '저장');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/codemanagement/sqlrun/save', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    throw new Error((json && json.message) || '저장에 실패했습니다.');
+                }
+                showToast(json.message || '저장되었습니다.', 'success', '저장');
+                await loadList();
+            } catch (err) {
+                showToast(err.message || '저장 중 오류가 발생했습니다.', 'error', '저장');
+            }
+        }
+
+        async function handleExecuteSql() {
+            const sqlText = (editorEl.value || '').trim();
+            if (!sqlText) {
+                showToast('실행할 SQL문을 입력하세요.', 'warning', 'SQL실행');
+                return;
+            }
+
+            const rowData = activeRow ? activeRow.getData() : {};
+            const corpGr = (typeof window.resolveCorpGr === 'function') ? window.resolveCorpGr(pane) : '';
+
+            if (btnRun) btnRun.disabled = true;
+            try {
+                const res = await fetch('/api/codemanagement/sqlrun/execute', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        sql: sqlText,
+                        titleTable: rowData.titleTable || '',
+                        ddlSyntax: rowData.ddlSyntax || '',
+                        corpGr: corpGr || '',
+                        workDate: workDate
+                    })
+                });
+                const json = await res.json();
+                if (!res.ok || !json.success) {
+                    showErrorModal(json.errorMessage || json.message || 'SQL 실행 오류', json.executedSql || sqlText);
+                    return;
+                }
+
+                if (activeRow && json.detectedSyntax && !rowData.ddlSyntax) {
+                    activeRow.update({
+                        ddlSyntax: json.detectedSyntax,
+                        isUpdated: !rowData.isNew ? true : rowData.isUpdated,
+                        rowStatus: rowData.isNew ? 'C' : 'U'
+                    });
+                }
+
+                if (json.mode === 'SELECT') {
+                    renderResultGrid(json.columns || [], json.rows || []);
+                    if (json.truncated) {
+                        showToast('결과가 많아 최대 2,000건만 표시됩니다.', 'warning', 'SQL실행');
+                    } else {
+                        showToast('조회 완료 (' + (json.rowCount || 0) + '건)', 'success', 'SQL실행');
+                    }
+                } else {
+                    showToast(json.message || 'SQL 실행 완료', 'success', 'SQL실행');
+                }
+            } catch (err) {
+                showErrorModal(err.message || 'SQL 실행 중 오류가 발생했습니다.', sqlText);
+            } finally {
+                if (btnRun) btnRun.disabled = false;
+            }
+        }
+
+        function formatSqlText(raw) {
+            if (!raw) return '';
+
+            // 1. 문자열 리터럴('...'), 식별자("..."), 주석(--..., /*...*/) 보호
+            const placeholders = [];
+            const src = raw.replace(/\r\n/g, '\n');
+            let masked = '';
+            let i = 0;
+            while (i < src.length) {
+                const ch = src[i];
+                const next = src[i + 1];
+
+                // 한 줄 주석 (--)
+                if (ch === '-' && next === '-') {
+                    let end = src.indexOf('\n', i);
+                    if (end === -1) end = src.length;
+                    const token = src.slice(i, end);
+                    const idx = placeholders.length;
+                    placeholders.push(token);
+                    masked += ' __PH_' + idx + '__\n';
+                    i = end + 1;
+                    continue;
+                }
+                // 블록 주석 (/* ... */)
+                if (ch === '/' && next === '*') {
+                    let end = src.indexOf('*/', i + 2);
+                    end = (end === -1) ? src.length : end + 2;
+                    const token = src.slice(i, end);
+                    const idx = placeholders.length;
+                    placeholders.push(token);
+                    masked += ' __PH_' + idx + '__ ';
+                    i = end;
+                    continue;
+                }
+                // 문자열 리터럴 ('...') 또는 식별자 ("...")
+                if (ch === "'" || ch === '"') {
+                    const quote = ch;
+                    let j = i + 1;
+                    while (j < src.length) {
+                        if (src[j] === quote) {
+                            if (src[j + 1] === quote) {
+                                j += 2;
+                                continue;
+                            }
+                            j++;
+                            break;
+                        }
+                        j++;
+                    }
+                    const token = src.slice(i, j);
+                    const idx = placeholders.length;
+                    placeholders.push(token);
+                    masked += '__PH_' + idx + '__';
+                    i = j;
+                    continue;
+                }
+                masked += ch;
+                i++;
+            }
+
+            // 2. 붙여 쓴 SQL 구문 띄어쓰기 자동 보정
+            // 2-1. '*' 앞뒤 공백 보정 (단, '.*'의 점 뒤는 유지, 주석/문자열은 이미 마스킹됨)
+            let norm = masked.replace(/\s+/g, ' ').trim();
+            norm = norm.replace(/([^\s.(])\*/g, '$1 *');
+            norm = norm.replace(/\*([^\s),;])/g, '* $1');
+
+            // 2-2. 복합 키워드 띄어쓰기 보정 (GROUPBY, ORDERBY, LEFTJOIN 등)
+            norm = norm.replace(/\b(GROUP|ORDER)\s*(BY)\b/gi, '$1 $2');
+            norm = norm.replace(/\b(LEFT|RIGHT|INNER|CROSS|FULL)\s*(OUTER\s*)?(JOIN)\b/gi, function(_, d, o, j) {
+                return d + ' ' + (o ? 'OUTER ' : '') + j;
+            });
+            norm = norm.replace(/\b(INSERT)\s*(INTO)\b/gi, '$1 $2');
+            norm = norm.replace(/\b(DELETE)\s*(FROM)\b/gi, '$1 $2');
+            norm = norm.replace(/\b(UNION)\s*(ALL)\b/gi, '$1 $2');
+
+            // 2-3. 공백 없이 붙은 주요 SQL 절 키워드 앞/뒤 분리 (예: SELECT*FROMFW_PGM_MST -> SELECT * FROM FW_PGM_MST)
+            // 단, FROM_YMD, UPDATED, DELETED 같은 식별자/영단어 훼손 방지를 위해 '_' 및 일반 접미사 제외
+            norm = norm.replace(/(^|[\s*(),;=<>!+\-/])(SELECT|FROM|WHERE|HAVING|VALUES|UPDATE|DELETE|INSERT|ORDER\s+BY|GROUP\s+BY)(?!(?:_|ED\b|ING\b|ION\b|S\b))(?=[A-Za-z0-9*(])/gi, '$1$2 ');
+            norm = norm.replace(/([a-z0-9)])(FROM|WHERE|ORDER\s+BY|GROUP\s+BY|HAVING|VALUES|UNION(?:\s+ALL)?)(?![_a-z])/gi, '$1 $2');
+
+            // 2-4. 다시 공백 정규화
+            norm = norm.replace(/\s+/g, ' ').trim();
+
+            // 3. 괄호 깊이 및 주요 절/콤마/AND/OR 기준 줄바꿈
+            const majorClauses = [
+                'LEFT OUTER JOIN', 'RIGHT OUTER JOIN', 'FULL OUTER JOIN',
+                'INNER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'CROSS JOIN', 'JOIN',
+                'GROUP BY', 'ORDER BY', 'UNION ALL', 'INSERT INTO', 'DELETE FROM',
+                'MERGE INTO', 'WHEN MATCHED THEN', 'WHEN NOT MATCHED THEN',
+                'SELECT', 'FROM', 'WHERE', 'HAVING', 'UNION', 'MINUS', 'INTERSECT',
+                'VALUES', 'UPDATE', 'SET', 'USING', 'ON', 'DECLARE', 'BEGIN', 'END'
+            ];
+
+            // 키워드 앞뒤 공백 정리 후 토큰 단위 포매팅
+            norm = norm.replace(/\s*,\s*/g, ' , ');
+            norm = norm.replace(/\s*;\s*/g, ' ;\n');
+
+            // 2~3단어 복합 키워드는 임시 결합하여 단일 토큰처럼 처리
+            const multiWords = [
+                'LEFT OUTER JOIN', 'RIGHT OUTER JOIN', 'FULL OUTER JOIN',
+                'INNER JOIN', 'LEFT JOIN', 'RIGHT JOIN', 'CROSS JOIN',
+                'GROUP BY', 'ORDER BY', 'UNION ALL', 'INSERT INTO',
+                'DELETE FROM', 'MERGE INTO', 'WHEN MATCHED THEN', 'WHEN NOT MATCHED THEN'
+            ];
+            multiWords.forEach(function(mw) {
+                const re = new RegExp('\\b' + mw.replace(/ /g, '\\s+') + '\\b', 'gi');
+                norm = norm.replace(re, mw.replace(/ /g, '_@_'));
+            });
+
+            const tokens = norm.split(/\s+/).filter(Boolean);
+            const majorSet = new Set(majorClauses.map(function(k) { return k.replace(/ /g, '_@_'); }));
+
+            let out = '';
+            let parenDepth = 0;
+            let currentClause = '';
+
+            for (let t = 0; t < tokens.length; t++) {
+                let tok = tokens[t];
+                const upper = tok.toUpperCase();
+                const restoredKeyword = upper.replace(/_@_/g, ' ');
+
+                // 괄호 깊이 계산을 위해 토큰 내 괄호 확인
+                const openCount = (tok.match(/\(/g) || []).length;
+                const closeCount = (tok.match(/\)/g) || []).length;
+
+                if (majorSet.has(upper)) {
+                    currentClause = restoredKeyword;
+                    const indent = '  '.repeat(Math.max(0, parenDepth));
+                    if (out.length > 0 && !out.endsWith('\n')) {
+                        out += '\n';
+                    }
+                    out += indent + restoredKeyword;
+                } else if (upper === 'AND' || upper === 'OR') {
+                    const indent = '  '.repeat(Math.max(0, parenDepth)) + '   ';
+                    if (out.length > 0 && !out.endsWith('\n')) {
+                        out += '\n';
+                    }
+                    out += indent + upper;
+                } else if (tok === ',') {
+                    if (parenDepth === 0 && currentClause !== 'INSERT INTO' && currentClause !== 'VALUES') {
+                        out += '\n     ,';
+                    } else {
+                        out += ',';
+                    }
+                } else if (tok === ';') {
+                    out += ';\n';
+                    currentClause = '';
+                } else {
+                    if (out.length === 0 || out.endsWith('\n')) {
+                        out += '  '.repeat(Math.max(0, parenDepth)) + tok;
+                    } else {
+                        out += ' ' + tok;
+                    }
+                }
+
+                parenDepth = Math.max(0, parenDepth + openCount - closeCount);
+            }
+
+            // 4. 플레이스홀더 복원 및 여분 공백 정리
+            out = out.replace(/__PH_(\d+)__/g, function(_, idx) {
+                return placeholders[Number(idx)] || '';
+            });
+            out = out.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+            return out;
+        }
+
+        if (btnRun) btnRun.addEventListener('click', handleExecuteSql);
+        if (btnFormat) {
+            btnFormat.addEventListener('click', function() {
+                const cur = editorEl.value || '';
+                if (!cur.trim()) return;
+                editorEl.value = formatSqlText(cur);
+                editorEl.dispatchEvent(new Event('input'));
+                showToast('SQL 구문을 정리했습니다.', 'info', 'SQL정리');
+            });
+        }
+        if (btnResultExcel) {
+            btnResultExcel.addEventListener('click', function() {
+                if (!resultGrid || resultGrid.getData().length === 0) {
+                    showToast('다운로드할 실행 결과가 없습니다.', 'warning', '엑셀');
+                    return;
+                }
+                resultGrid.download('xlsx', 'sqlrun_result.xlsx', { sheetName: 'SQLResult' });
+            });
+        }
+
+        pane.onSearch = loadList;
+        pane.onRefresh = function() {
+            initEmptyResultGrid();
+            loadList();
+        };
+        pane.onInput = handleInput;
+        pane.onCopy = handleCopy;
+        pane.onDelete = handleDelete;
+        pane.onSave = handleSave;
+        pane.onExcel = function() {
+            if (!listGrid) return;
+            listGrid.download('xlsx', 'sqlrun_list.xlsx', { sheetName: 'SQLList' });
+        };
+
+        loadList();
+    })();
+    </script>
+</div>
+</html>

@@ -259,6 +259,18 @@ public class DddwService {
             }
         }
 
+        // SQL_WHERE 끝에 ORDER BY 절이 포함된 경우 분리 (addWhere 결합 및 중복 ORDER BY 방지)
+        String extractedOrderBy = "";
+        if (!sqlWhere.isEmpty()) {
+            java.util.regex.Matcher orderMatcher = java.util.regex.Pattern
+                    .compile("(?i)\\s+ORDER\\s+BY\\s+([^)]+)$")
+                    .matcher(sqlWhere);
+            if (orderMatcher.find()) {
+                extractedOrderBy = orderMatcher.group(1).trim();
+                sqlWhere = sqlWhere.substring(0, orderMatcher.start()).trim();
+            }
+        }
+
         StringBuilder sqlBuilder = new StringBuilder();
         sqlBuilder.append("SELECT ").append(sqlColumns).append(" FROM ").append(sqlTables);
 
@@ -273,7 +285,10 @@ public class DddwService {
             sqlBuilder.append(" WHERE ").append(extraWhere);
         }
 
-        String finalOrderBy = !extraOrderBy.isEmpty() ? extraOrderBy : sqlOrderBy;
+        String finalOrderBy = !extraOrderBy.isEmpty()
+                ? extraOrderBy
+                : (!sqlOrderBy.isEmpty() ? sqlOrderBy : extractedOrderBy);
+        finalOrderBy = finalOrderBy.replaceFirst("(?i)^ORDER\\s+BY\\s+", "").trim();
         if (!finalOrderBy.isEmpty()) {
             sqlBuilder.append(" ORDER BY ").append(finalOrderBy);
         } else {

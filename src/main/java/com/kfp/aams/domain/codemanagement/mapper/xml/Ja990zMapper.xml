@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.Ja990zMapper">
+
+    <select id="selectList" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990zDto">
+        SELECT t1.PROC_SEQ AS procSeq
+             , t1.PGM_ID   AS pgmId
+             , t1.PGM_ID   AS origPgmId
+             , t1.PGM_NM   AS pgmNm
+          FROM KFP.SZX0PS t1
+         ORDER BY t1.PROC_SEQ ASC, t1.PGM_ID ASC
+    </select>
+
+    <insert id="insertSzx0ps" parameterType="com.kfp.aams.domain.codemanagement.dto.Ja990zDto">
+        INSERT INTO KFP.SZX0PS (
+               PROC_SEQ
+             , PGM_ID
+             , PGM_NM
+        ) VALUES (
+               #{procSeq,jdbcType=NUMERIC}
+             , #{pgmId}
+             , #{pgmNm,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateSzx0ps" parameterType="com.kfp.aams.domain.codemanagement.dto.Ja990zDto">
+        UPDATE KFP.SZX0PS
+           SET PROC_SEQ = #{procSeq,jdbcType=NUMERIC}
+             , PGM_ID   = #{pgmId}
+             , PGM_NM   = #{pgmNm,jdbcType=VARCHAR}
+         WHERE PGM_ID   = #{origPgmId}
+    </update>
+
+    <delete id="deleteSzx0ps">
+        DELETE FROM KFP.SZX0PS
+         WHERE PGM_ID = #{pgmId}
+    </delete>
+
+</mapper>

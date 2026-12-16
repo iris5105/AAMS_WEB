@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.SqlrunMapper">
+
+    <select id="selectList" resultType="com.kfp.aams.domain.codemanagement.dto.SqlrunDto">
+        SELECT t1.SQL_KEY     AS sqlKey
+             , t1.SQL_TITLE   AS sqlTitle
+             , t1.RUN_SQL     AS runSql
+             , t1.DDL_SYNTAX  AS ddlSyntax
+             , t1.TITLE_TABLE AS titleTable
+             , t1.KEY_COLUMN  AS keyColumn
+          FROM KFP.SQLRUN t1
+         ORDER BY t1.DDL_SYNTAX ASC, t1.SQL_TITLE ASC
+    </select>
+
+    <insert id="insertSqlrun" parameterType="com.kfp.aams.domain.codemanagement.dto.SqlrunDto">
+        INSERT INTO KFP.SQLRUN (
+               SQL_KEY
+             , SQL_TITLE
+             , RUN_SQL
+             , DDL_SYNTAX
+             , TITLE_TABLE
+             , KEY_COLUMN
+        ) VALUES (
+               #{sqlKey}
+             , #{sqlTitle,jdbcType=VARCHAR}
+             , #{runSql,jdbcType=CLOB}
+             , #{ddlSyntax,jdbcType=VARCHAR}
+             , #{titleTable,jdbcType=VARCHAR}
+             , #{keyColumn,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateSqlrun" parameterType="com.kfp.aams.domain.codemanagement.dto.SqlrunDto">
+        UPDATE KFP.SQLRUN
+           SET SQL_TITLE   = #{sqlTitle,jdbcType=VARCHAR}
+             , RUN_SQL     = #{runSql,jdbcType=CLOB}
+             , DDL_SYNTAX  = #{ddlSyntax,jdbcType=VARCHAR}
+             , TITLE_TABLE = #{titleTable,jdbcType=VARCHAR}
+             , KEY_COLUMN  = #{keyColumn,jdbcType=VARCHAR}
+         WHERE SQL_KEY     = #{sqlKey}
+    </update>
+
+    <delete id="deleteSqlrun">
+        DELETE FROM KFP.SQLRUN
+         WHERE SQL_KEY = #{sqlKey}
+    </delete>
+
+    <select id="selectNewSqlKey" resultType="string">
+        SELECT TO_CHAR(SYSTIMESTAMP, 'YYYYMMDDHH24MISSFF5') FROM DUAL
+    </select>
+
+    <select id="selectPkColumns" resultType="string">
+        SELECT LOWER(LISTAGG(id.column_name, '@') WITHIN GROUP (ORDER BY id.column_position))
+          FROM user_indexes t1
+          JOIN user_ind_columns id
+            ON id.index_name = t1.index_name
+           AND id.table_name = t1.table_name
+         WHERE t1.table_name = UPPER(#{tableName})
+           AND t1.index_name = UPPER(#{tableName}) || '_PK'
+    </select>
+
+    <select id="selectTableColComments" resultType="map">
+        SELECT UPPER(t1.column_name) AS "columnName"
+             , t2.comments           AS "comments"
+          FROM user_tab_columns t1
+          LEFT JOIN user_col_comments t2
+            ON t2.table_name  = t1.table_name
+           AND t2.column_name = t1.column_name
+         WHERE t1.table_name = UPPER(#{tableName})
+         ORDER BY t1.column_id
+    </select>
+
+</mapper>

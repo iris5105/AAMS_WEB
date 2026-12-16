@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.PgmMstAllMapper">
+
+    <select id="selectList" resultType="com.kfp.aams.domain.systemmanagement.dto.PgmMstAllDto">
+        SELECT t1.SYS_ID        AS sysId
+             , t1.PGM_NO        AS pgmNo
+             , t1.PGM_ID        AS pgmId
+             , t1.PGM_GO        AS pgmGo
+             , t1.PGM_NM        AS pgmNm
+             , t1.PGM_ICON      AS pgmIcon
+             , t1.PARENT_PGM    AS parentPgm
+             , t1.PGM_DESC      AS pgmDesc
+             , t1.IO_TYPE       AS ioType
+             , t1.PLATFORM_TYPE AS platformType
+             , t1.TREE_LEVEL    AS treeLevel
+             , t1.PARAMETER1    AS parameter1
+             , t1.SORT_ORDER    AS sortOrder
+          FROM KFP.FW_PGM_MST t1
+         WHERE t1.PGM_KIND_CODE = 'P'
+         ORDER BY t1.PGM_ID ASC
+                , t1.PARENT_PGM ASC
+                , t1.SORT_ORDER ASC
+                , t1.PGM_GO ASC
+    </select>
+
+    <select id="selectParentFolders" resultType="map">
+        SELECT t1.PGM_NO AS "cd"
+             , NVL(t1.FULLPGM, t1.PGM_NM) || ' (' || t1.PGM_NO || ')' AS "dscr"
+          FROM KFP.FW_PGM_MST t1
+         WHERE t1.PGM_KIND_CODE = 'M'
+         ORDER BY NVL(t1.FULLPGM, t1.PGM_NM) ASC, t1.PGM_NO ASC
+    </select>
+
+    <update id="updatePgmRow" parameterType="com.kfp.aams.domain.systemmanagement.dto.PgmMstAllDto">
+        UPDATE KFP.FW_PGM_MST
+           SET PGM_NM     = #{pgmNm,jdbcType=VARCHAR}
+             , PGM_ICON   = #{pgmIcon,jdbcType=VARCHAR}
+             , PARENT_PGM = #{parentPgm,jdbcType=VARCHAR}
+             , IO_TYPE    = #{ioType,jdbcType=VARCHAR}
+             , SORT_ORDER = #{sortOrder,jdbcType=NUMERIC}
+         WHERE SYS_ID     = #{sysId}
+           AND PGM_NO     = #{pgmNo}
+    </update>
+
+</mapper>
