@@ -15,7 +15,7 @@
 
 ---
 
-## 📋 1. 대메뉴 > 소분류 계층별 화면 목록 (총 253개 프로그램)
+## 📋 1. 대메뉴 > 소분류 계층별 화면 목록 (총 311개 프로그램)
 
 ### 📁 사무관리 > US Portfolio Model > USPM (25개)
 
@@ -84,6 +84,84 @@
 | `00909` | **중간배당 및 확정등록** | `W_JA021C` | `subscriptionrights` | `templates/views/subscriptionrights/w_ja021c.html` | `pb_recource/JA021/w_ja021c.srw` |
 | `00941` | **발행기관별 보유현황(권리조회)** | `W_JA020F` | `subscriptionrights` | `templates/views/subscriptionrights/w_ja020f.html` | `pb_recource/JA020/w_ja020f.srw` |
 | `01056` | **(자문사별)예상배당 확정등록** | `W_JA021B` | `subscriptionrights` | `templates/views/subscriptionrights/w_ja021b.html` | `pb_recource/JA021/w_ja021b.srw` |
+
+### 📁 사무관리 > 내부통제 > 내부통제생성 (19개)
+
+| 화면번호 | 화면이름 | 화면 파일명 (PGM_ID) | 웹 도메인 | 웹 뷰 경로 | 파워빌더 소스 (.srw) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `00203` | **1 동의서 내용등록** | `W_IBS22A1` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22a1.html` | `pb_recource/SYIBS22/w_ibs22a1.srw` |
+| `00204` | **2 준법서약서 내용등록** | `W_IBS22A2` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22a2.html` | `pb_recource/SYIBS22/w_ibs22a2.srw` |
+| `00205` | **3 자가진단 내용등록** | `W_IBS22A3` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22a3.html` | `pb_recource/SYIBS22/w_ibs22a3.srw` |
+| `00206` | **1 동의서 조회** | `W_IBS22A1_APPROVAL2` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22a1_approval2.html` | `pb_recource/SYIBS22/w_ibs22a1_approval2.srw` |
+| `00207` | **1 동의서 생성** | `W_IBS22B1` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22b1.html` | `pb_recource/SYIBS22/w_ibs22b1.srw` |
+| `00208` | **1 동의서 승인** | `W_IBS22A1_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22a1_approval.html` | `pb_recource/SYIBS22/w_ibs22a1_approval.srw` |
+| `00209` | **2 준법서약서 생성** | `W_IBS22B2` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22b2.html` | `pb_recource/SYIBS22/w_ibs22b2.srw` |
+| `00210` | **2 준법서약서 승인** | `W_IBS22A2_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22a2_approval.html` | `pb_recource/SYIBS22/w_ibs22a2_approval.srw` |
+| `00211` | **3 자가진단보고서 생성** | `W_IBS22B3` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22b3.html` | `pb_recource/SYIBS22/w_ibs22b3.srw` |
+| `00212` | **3 자가진단 승인** | `W_IBS22A3_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22a3_approval.html` | `pb_recource/SYIBS22/w_ibs22a3_approval.srw` |
+| `00213` | **증명서 등록일정 생성** | `W_IBS22H` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22h.html` | `pb_recource/SYIBS22/w_ibs22h.srw` |
+| `00214` | **준법서약서 서명** | `W_IBS22D` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22d.html` | `pb_recource/SYIBS22/w_ibs22d.srw` |
+| `00215` | **잔고(거래내역) 증명서 등록** | `W_IBS22I` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22i.html` | `pb_recource/SYIBS22/w_ibs22i.srw` |
+| `00216` | **내부통제 승인** | `W_IBS22G_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22g_approval.html` | `pb_recource/SYIBS22/w_ibs22g_approval.srw` |
+| `00217` | **내부통제 점검** | `W_IBS22G` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22g.html` | `pb_recource/SYIBS22/w_ibs22g.srw` |
+| `00218` | **자가진단** | `W_IBS22E` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22e.html` | `pb_recource/SYIBS22/w_ibs22e.srw` |
+| `00219` | **동의서 서명** | `W_IBS22C` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22c.html` | `pb_recource/SYIBS22/w_ibs22c.srw` |
+| `00220` | **내부통제 점검리스트** | `W_IBS22F` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22f.html` | `pb_recource/SYIBS22/w_ibs22f.srw` |
+| `00221` | **잔고(거래내역) 증명서 등록** | `W_IBS22I_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs22i_approval.html` | `pb_recource/SYIBS22/w_ibs22i_approval.srw` |
+
+### 📁 사무관리 > 내부통제 > 임직원 (12개)
+
+| 화면번호 | 화면이름 | 화면 파일명 (PGM_ID) | 웹 도메인 | 웹 뷰 경로 | 파워빌더 소스 (.srw) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `00233` | **금융거래정보의 요구 및 제공 기록관리부** | `W_IBS20C` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20c.html` | `pb_recource/SYIBS20/w_ibs20c.srw` |
+| `00234` | **금융투자상품 매매 및 사전승인 신고** | `W_IBS20F` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20f.html` | `pb_recource/SYIBS20/w_ibs20f.srw` |
+| `00235` | **재산상 이익 제공/수령 승인신청** | `W_IBS20B` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20b.html` | `pb_recource/SYIBS20/w_ibs20b.srw` |
+| `00236` | **수익자 정보제공 요청서 관리** | `W_IBS20D` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20d.html` | `pb_recource/SYIBS20/w_ibs20d.srw` |
+| `00237` | **신청내역 화면별 건수** | `W_IBS23F` | `internalcontrol` | `templates/views/internalcontrol/w_ibs23f.html` | `pb_recource/SYIBS23/w_ibs23f.srw` |
+| `00238` | **신청내역 화면별 건수** | `W_IBS23F_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs23f_approval.html` | `pb_recource/SYIBS23/w_ibs23f_approval.srw` |
+| `00239` | **내부통제 자가확인** | `W_IBS23B` | `internalcontrol` | `templates/views/internalcontrol/w_ibs23b.html` | `pb_recource/SYIBS23/w_ibs23b.srw` |
+| `00240` | **내부통제 조회 (부문장)** | `W_IBS23E` | `internalcontrol` | `templates/views/internalcontrol/w_ibs23e.html` | `pb_recource/SYIBS23/w_ibs23e.srw` |
+| `00241` | **내부통제 자가진단보고서 생성** | `W_IBS23C` | `internalcontrol` | `templates/views/internalcontrol/w_ibs23c.html` | `pb_recource/SYIBS23/w_ibs23c.srw` |
+| `00242` | **내부통제확인** | `W_IBS23A` | `internalcontrol` | `templates/views/internalcontrol/w_ibs23a.html` | `pb_recource/SYIBS23/w_ibs23a.srw` |
+| `00243` | **내부통제 승인** | `W_IBS23D` | `internalcontrol` | `templates/views/internalcontrol/w_ibs23d.html` | `pb_recource/SYIBS23/w_ibs23d.srw` |
+| `00244` | **수익자 정보제공 요청서 관리 (리포트)** | `W_IBS20E` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20e.html` | `pb_recource/SYIBS20/w_ibs20e.srw` |
+
+### 📁 사무관리 > 내부통제 > 임직원매매 (11개)
+
+| 화면번호 | 화면이름 | 화면 파일명 (PGM_ID) | 웹 도메인 | 웹 뷰 경로 | 파워빌더 소스 (.srw) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `00222` | **금융투자상품 계좌 및 보유내역 신고서 (임직원개인매매사전신고)** | `W_IBS21B` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21b.html` | `pb_recource/SYIBS21/w_ibs21b.srw` |
+| `00223` | **금융투자상품 매매 및 사전승인 내역 (임직원개인매매사전신고) 리포트출력** | `W_IBS21N` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21n.html` | `pb_recource/SYIBS21/w_ibs21n.srw` |
+| `00224` | **임직원 매매등록** | `W_IBS21F` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21f.html` | `pb_recource/SYIBS21/w_ibs21f.srw` |
+| `00225` | **임직원 입출금등록** | `W_IBS21F2` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21f2.html` | `pb_recource/SYIBS21/w_ibs21f2.srw` |
+| `00226` | **임직원 매매용 종목관리** | `W_IBS21M` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21m.html` | `pb_recource/SYIBS21/w_ibs21m.srw` |
+| `00227` | **임직원 일별기준 잔고 조회 (직원별)** | `W_IBS21D` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21d.html` | `pb_recource/SYIBS21/w_ibs21d.srw` |
+| `00228` | **금융투자상품 매매 및 사전승인 내역출력** | `W_IBS21K` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21k.html` | `pb_recource/SYIBS21/w_ibs21k.srw` |
+| `00229` | **임직원 월말기준 잔고 출력** | `W_IBS21E` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21e.html` | `pb_recource/SYIBS21/w_ibs21e.srw` |
+| `00230` | **임직원 입출금내역 조회 (연간,누적)** | `W_IBS21A` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21a.html` | `pb_recource/SYIBS21/w_ibs21a.srw` |
+| `00231` | **임직원 사전등록 및 매매체결 집계 레포트출력** | `W_IBS21H` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21h.html` | `pb_recource/SYIBS21/w_ibs21h.srw` |
+| `00232` | **임직원 매매회전율 (분기보고자)** | `W_IBS21G` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21g.html` | `pb_recource/SYIBS21/w_ibs21g.srw` |
+
+### 📁 사무관리 > 내부통제 > 준법감시인승인 (16개)
+
+| 화면번호 | 화면이름 | 화면 파일명 (PGM_ID) | 웹 도메인 | 웹 뷰 경로 | 파워빌더 소스 (.srw) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `00245` | **임직원 거래내역 조회** | `W_IBS21F_APPROVAL2` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21f_approval2.html` | `pb_recource/SYIBS21/w_ibs21f_approval2.srw` |
+| `00246` | **금융투자상품 계좌 및 보유내역 신고 승인** | `W_IBS21B_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21b_approval.html` | `pb_recource/SYIBS21/w_ibs21b_approval.srw` |
+| `00247` | **임직원 입출금내역 조회 (연간,누적) 준법감시인** | `W_IBS21A_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21a_approval.html` | `pb_recource/SYIBS21/w_ibs21a_approval.srw` |
+| `00248` | **임직원 매매회전율 (분기보고자) 준법감시인** | `W_IBS21G_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21g_approval.html` | `pb_recource/SYIBS21/w_ibs21g_approval.srw` |
+| `00249` | **금융투자상품 매매 및 사전승인 내역출력 (준법감시인)** | `W_IBS21K_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21k_approval.html` | `pb_recource/SYIBS21/w_ibs21k_approval.srw` |
+| `00250` | **임직원 월말기준 잔고 조회 (준법감시인)** | `W_IBS21D_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21d_approval.html` | `pb_recource/SYIBS21/w_ibs21d_approval.srw` |
+| `00251` | **임직원 매매 신고 승인** | `W_IBS21F_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21f_approval.html` | `pb_recource/SYIBS21/w_ibs21f_approval.srw` |
+| `00252` | **임직원 사전등록 및 매매체결 집계 리포트 (준법감시인)** | `W_IBS21H_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21h_approval.html` | `pb_recource/SYIBS21/w_ibs21h_approval.srw` |
+| `00253` | **금융투자상품 계좌 및 보유내역 신고서 (임직원개인매매사전신고) 준법감시인** | `W_IBS21C_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21c_approval.html` | `pb_recource/SYIBS21/w_ibs21c_approval.srw` |
+| `00254` | **재산상 이익 제공/수령 승인** | `W_IBS20B_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20b_approval.html` | `pb_recource/SYIBS20/w_ibs20b_approval.srw` |
+| `00255` | **수익자 정보제공 요청서 관리** | `W_IBS20D_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20d_approval.html` | `pb_recource/SYIBS20/w_ibs20d_approval.srw` |
+| `00256` | **임직원 입출금내역 조회 (준법감시인)** | `W_IBS20G_APPROVAL` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20g_approval.html` | `pb_recource/SYIBS20/w_ibs20g_approval.srw` |
+| `00257` | **준법감시인 사전/단독 승인 내역** | `W_IBS20A` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20a.html` | `pb_recource/SYIBS20/w_ibs20a.srw` |
+| `00258` | **재산상 이익 제공/수령 승인 (컴플라이언스점검)** | `W_IBS20B_COMP` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20b_comp.html` | `pb_recource/SYIBS20/w_ibs20b_comp.srw` |
+| `00259` | **임직원 입출금내역 조회 (연간,누적)** | `W_IBS20G` | `internalcontrol` | `templates/views/internalcontrol/w_ibs20g.html` | `pb_recource/SYIBS20/w_ibs20g.srw` |
+| `00260` | **임직원 매매회전율 평가기준금액 등록** | `W_IBS21J` | `internalcontrol` | `templates/views/internalcontrol/w_ibs21j.html` | `pb_recource/SYIBS21/w_ibs21j.srw` |
 
 ### 📁 사무관리 > 보고서 > 보고서 (4개)
 
@@ -539,6 +617,64 @@
 | `00193` | `W_JA032P` | **기준정보 옵션종목 일별현항** | 사무관리 > US Portfolio Model > USPM | `usportfoliomodel` | `pb_recource/JA032/w_ja032p.srw` |
 | `00195` | `W_JA032F_KRX` | **KRX 주식종목정보** | 사무관리 > US Portfolio Model > 주식/지수/통화 정보관리 | `usportfoliomodel` | `pb_recource/JA032/w_ja032f_krx.srw` |
 | `00196` | `W_JA032E_CALL` | **USPM 운용지시 CALL배분작업** | 사무관리 > US Portfolio Model > USPM | `usportfoliomodel` | `pb_recource/JA032/w_ja032e_call.srw` |
+| `00203` | `W_IBS22A1` | **1 동의서 내용등록** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22a1.srw` |
+| `00204` | `W_IBS22A2` | **2 준법서약서 내용등록** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22a2.srw` |
+| `00205` | `W_IBS22A3` | **3 자가진단 내용등록** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22a3.srw` |
+| `00206` | `W_IBS22A1_APPROVAL2` | **1 동의서 조회** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22a1_approval2.srw` |
+| `00207` | `W_IBS22B1` | **1 동의서 생성** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22b1.srw` |
+| `00208` | `W_IBS22A1_APPROVAL` | **1 동의서 승인** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22a1_approval.srw` |
+| `00209` | `W_IBS22B2` | **2 준법서약서 생성** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22b2.srw` |
+| `00210` | `W_IBS22A2_APPROVAL` | **2 준법서약서 승인** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22a2_approval.srw` |
+| `00211` | `W_IBS22B3` | **3 자가진단보고서 생성** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22b3.srw` |
+| `00212` | `W_IBS22A3_APPROVAL` | **3 자가진단 승인** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22a3_approval.srw` |
+| `00213` | `W_IBS22H` | **증명서 등록일정 생성** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22h.srw` |
+| `00214` | `W_IBS22D` | **준법서약서 서명** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22d.srw` |
+| `00215` | `W_IBS22I` | **잔고(거래내역) 증명서 등록** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22i.srw` |
+| `00216` | `W_IBS22G_APPROVAL` | **내부통제 승인** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22g_approval.srw` |
+| `00217` | `W_IBS22G` | **내부통제 점검** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22g.srw` |
+| `00218` | `W_IBS22E` | **자가진단** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22e.srw` |
+| `00219` | `W_IBS22C` | **동의서 서명** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22c.srw` |
+| `00220` | `W_IBS22F` | **내부통제 점검리스트** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22f.srw` |
+| `00221` | `W_IBS22I_APPROVAL` | **잔고(거래내역) 증명서 등록** | 사무관리 > 내부통제 > 내부통제생성 | `internalcontrol` | `pb_recource/SYIBS22/w_ibs22i_approval.srw` |
+| `00222` | `W_IBS21B` | **금융투자상품 계좌 및 보유내역 신고서 (임직원개인매매사전신고)** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21b.srw` |
+| `00223` | `W_IBS21N` | **금융투자상품 매매 및 사전승인 내역 (임직원개인매매사전신고) 리포트출력** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21n.srw` |
+| `00224` | `W_IBS21F` | **임직원 매매등록** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21f.srw` |
+| `00225` | `W_IBS21F2` | **임직원 입출금등록** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21f2.srw` |
+| `00226` | `W_IBS21M` | **임직원 매매용 종목관리** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21m.srw` |
+| `00227` | `W_IBS21D` | **임직원 일별기준 잔고 조회 (직원별)** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21d.srw` |
+| `00228` | `W_IBS21K` | **금융투자상품 매매 및 사전승인 내역출력** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21k.srw` |
+| `00229` | `W_IBS21E` | **임직원 월말기준 잔고 출력** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21e.srw` |
+| `00230` | `W_IBS21A` | **임직원 입출금내역 조회 (연간,누적)** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21a.srw` |
+| `00231` | `W_IBS21H` | **임직원 사전등록 및 매매체결 집계 레포트출력** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21h.srw` |
+| `00232` | `W_IBS21G` | **임직원 매매회전율 (분기보고자)** | 사무관리 > 내부통제 > 임직원매매 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21g.srw` |
+| `00233` | `W_IBS20C` | **금융거래정보의 요구 및 제공 기록관리부** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20c.srw` |
+| `00234` | `W_IBS20F` | **금융투자상품 매매 및 사전승인 신고** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20f.srw` |
+| `00235` | `W_IBS20B` | **재산상 이익 제공/수령 승인신청** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20b.srw` |
+| `00236` | `W_IBS20D` | **수익자 정보제공 요청서 관리** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20d.srw` |
+| `00237` | `W_IBS23F` | **신청내역 화면별 건수** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS23/w_ibs23f.srw` |
+| `00238` | `W_IBS23F_APPROVAL` | **신청내역 화면별 건수** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS23/w_ibs23f_approval.srw` |
+| `00239` | `W_IBS23B` | **내부통제 자가확인** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS23/w_ibs23b.srw` |
+| `00240` | `W_IBS23E` | **내부통제 조회 (부문장)** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS23/w_ibs23e.srw` |
+| `00241` | `W_IBS23C` | **내부통제 자가진단보고서 생성** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS23/w_ibs23c.srw` |
+| `00242` | `W_IBS23A` | **내부통제확인** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS23/w_ibs23a.srw` |
+| `00243` | `W_IBS23D` | **내부통제 승인** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS23/w_ibs23d.srw` |
+| `00244` | `W_IBS20E` | **수익자 정보제공 요청서 관리 (리포트)** | 사무관리 > 내부통제 > 임직원 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20e.srw` |
+| `00245` | `W_IBS21F_APPROVAL2` | **임직원 거래내역 조회** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21f_approval2.srw` |
+| `00246` | `W_IBS21B_APPROVAL` | **금융투자상품 계좌 및 보유내역 신고 승인** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21b_approval.srw` |
+| `00247` | `W_IBS21A_APPROVAL` | **임직원 입출금내역 조회 (연간,누적) 준법감시인** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21a_approval.srw` |
+| `00248` | `W_IBS21G_APPROVAL` | **임직원 매매회전율 (분기보고자) 준법감시인** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21g_approval.srw` |
+| `00249` | `W_IBS21K_APPROVAL` | **금융투자상품 매매 및 사전승인 내역출력 (준법감시인)** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21k_approval.srw` |
+| `00250` | `W_IBS21D_APPROVAL` | **임직원 월말기준 잔고 조회 (준법감시인)** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21d_approval.srw` |
+| `00251` | `W_IBS21F_APPROVAL` | **임직원 매매 신고 승인** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21f_approval.srw` |
+| `00252` | `W_IBS21H_APPROVAL` | **임직원 사전등록 및 매매체결 집계 리포트 (준법감시인)** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21h_approval.srw` |
+| `00253` | `W_IBS21C_APPROVAL` | **금융투자상품 계좌 및 보유내역 신고서 (임직원개인매매사전신고) 준법감시인** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21c_approval.srw` |
+| `00254` | `W_IBS20B_APPROVAL` | **재산상 이익 제공/수령 승인** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20b_approval.srw` |
+| `00255` | `W_IBS20D_APPROVAL` | **수익자 정보제공 요청서 관리** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20d_approval.srw` |
+| `00256` | `W_IBS20G_APPROVAL` | **임직원 입출금내역 조회 (준법감시인)** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20g_approval.srw` |
+| `00257` | `W_IBS20A` | **준법감시인 사전/단독 승인 내역** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20a.srw` |
+| `00258` | `W_IBS20B_COMP` | **재산상 이익 제공/수령 승인 (컴플라이언스점검)** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20b_comp.srw` |
+| `00259` | `W_IBS20G` | **임직원 입출금내역 조회 (연간,누적)** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS20/w_ibs20g.srw` |
+| `00260` | `W_IBS21J` | **임직원 매매회전율 평가기준금액 등록** | 사무관리 > 내부통제 > 준법감시인승인 | `internalcontrol` | `pb_recource/SYIBS21/w_ibs21j.srw` |
 | `00286` | `W_JA010J` | **공모청약 수요예측 참여표(회사)** | 사무관리 > 자문일일 > 일일작업 | `dailyadvisory` | `pb_recource/JA010/w_ja010j.srw` |
 | `00287` | `W_JA010N` | **주가지수 입력** | 사무관리 > 자문일일 > 일일작업 | `dailyadvisory` | `pb_recource/JA010/w_ja010n.srw` |
 | `00289` | `W_LANGCM_01` | **항목등록(테이블)** | 사무관리 > 프레임관리 > 다국어 | `framemanagement` | `pb_recource/bzlang4c/w_langcm_01.srw` |
