@@ -94,17 +94,37 @@ public class Wdcs01mService {
             return "조회(SELECT) 이외의 구문은 허용되지 않습니다.";
         }
 
-        // PowerBuilder 바인드 변수(p_corp_gr, :var)를 리터럴로 치환해 구문 파싱 검증
+        // PowerBuilder 바인드 변수(':var', p_corp_gr, :var)를 리터럴로 치환해 구문 파싱 검증
         String normalized = trimmed
+            .replaceAll("':[a-zA-Z0-9_]+'", "'0'")
             .replaceAll("(?i)\\bp_corp_gr\\b", "'0'")
             .replaceAll(":[a-zA-Z0-9_]+", "'0'");
 
         try (Connection conn = dataSource.getConnection();
-             PreparedStatement ps = conn.prepareStatement("SELECT * FROM (" + normalized + ") WHERE 1 = 0")) {
+             PreparedStatement ps = conn.prepareStatement(normalized)) {
             ps.getMetaData();
             return null;
         } catch (Exception e) {
-            return e.getMessage() != null ? e.getMessage() : "SQL 구문 오류";
+            return extractRootErrorMessage(e);
         }
+    }
+
+    private String extractRootErrorMessage(Throwable ex) {
+        Throwable cur = ex;
+        Throwable deepest = ex;
+        while (cur != null) {
+            if (cur instanceof java.lang.reflect.InvocationTargetException ite && ite.getTargetException() != null) {
+                cur = ite.getTargetException();
+            } else if (cur instanceof java.lang.reflect.UndeclaredThrowableException ute && ute.getUndeclaredThrowable() != null) {
+                cur = ute.getUndeclaredThrowable();
+            } else if (cur.getCause() != null && cur.getCause() != cur) {
+                cur = cur.getCause();
+            } else {
+                break;
+            }
+            deepest = cur;
+        }
+        String msg = deepest.getMessage();
+        return (msg != null && !msg.isBlank()) ? msg.trim() : deepest.toString();
     }
 }

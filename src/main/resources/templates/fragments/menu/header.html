@@ -33,6 +33,19 @@
                 <i class="fa-solid fa-circle-user user-icon"></i>
                 <span class="user-name" th:text="${userNm != null ? userNm + ' 님' : ' 님'}"></span>
             </div>
+            <div class="aams-bell-wrap">
+                <button type="button" id="aamsErrorBellBtn" class="aams-bell-btn" onclick="toggleErrorToastHistory(event)" title="오류/실패 알림 이력">
+                    <i class="fa-regular fa-bell"></i>
+                    <span id="aamsErrorBellBadge" class="aams-bell-badge" style="display: none;">0</span>
+                </button>
+                <div id="aamsErrorBellDropdown" class="aams-bell-dropdown" style="display: none;">
+                    <div class="aams-bell-header">
+                        <span><i class="fa-solid fa-triangle-exclamation"></i> 오류/실패 이력 (최신순)</span>
+                        <button type="button" class="aams-bell-clear-btn" onclick="clearErrorToastHistory()">전체 삭제</button>
+                    </div>
+                    <div id="aamsErrorBellList" class="aams-bell-list"></div>
+                </div>
+            </div>
             <div class="user-access-time">
                 <span class="access-label">최근 접속</span>
                 <span class="access-date" th:text="${lastConnect != null ? lastConnect : today}"></span>

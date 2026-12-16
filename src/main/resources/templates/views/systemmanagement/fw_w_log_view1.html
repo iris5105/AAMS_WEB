@@ -268,7 +268,7 @@
                 </div>
                 <div class="filter-item">
                     <label>처리상태</label>
-                    <select class="filter-select web-err-status-filter" style="width: 115px;">
+                    <select class="filter-select web-err-status-filter" style="width: 50px;">
                         <option value="%">전체</option>
                         <option value="NEW">미확인</option>
                         <option value="ING">확인중</option>
@@ -281,9 +281,6 @@
                     <input type="text" class="filter-input web-err-keyword" style="width: 240px;"
                            placeholder="오류코드(ERR-...), 화면ID, 사용자, URI" autocomplete="off" />
                 </div>
-            </div>
-            <div class="filter-right">
-                <span class="pane-count web-err-count">0건</span>
             </div>
         </div>
 
@@ -306,7 +303,7 @@
                         <i class="fa-regular fa-copy"></i> 코드복사
                     </button>
                 </div>
-                <div class="pane-body">
+                <div class="pane-body" style="padding: 4px;">
                     <div class="web-err-detail-wrap">
                         <div class="fw-error-meta-row">
                             <div class="fw-error-meta-item">
@@ -315,7 +312,7 @@
                             </div>
                             <div class="fw-error-meta-item">
                                 <label>처리상태</label>
-                                <select class="filter-select web-err-detail-status" style="width: 100px;" disabled>
+                                <select class="filter-select web-err-detail-status" style="width: 95px; min-width: 95px; max-width: 95px; flex: 0 0 95px;" disabled>
                                     <option value="NEW">미확인</option>
                                     <option value="ING">확인중</option>
                                     <option value="DONE">조치완료</option>
@@ -328,13 +325,25 @@
                             </div>
                         </div>
                         <div class="fw-error-meta-row">
-                            <div class="fw-error-meta-item" style="width: 100%;">
+                            <div class="fw-error-meta-item" style="width: 100%; flex-direction: column; align-items: stretch; gap: 4px;">
                                 <label>조치메모</label>
-                                <input type="text" class="fw-error-meta-input web-err-detail-memo" style="flex: 1;" placeholder="개발자 조치 내용을 입력하세요." disabled />
+                                <textarea class="fw-error-meta-input web-err-detail-memo" style="width: 100%; height: 64px; resize: vertical; background: #ffffff; font-family: inherit; line-height: 1.45; text-align: left;" placeholder="개발자 조치 내용을 입력하세요." disabled></textarea>
                             </div>
                         </div>
-                        <textarea class="web-err-detail-params" style="height: 76px; flex-shrink: 0;" readonly placeholder="요청 파라미터"></textarea>
-                        <textarea class="web-err-detail-report" style="flex: 1 1 0; min-height: 0;" readonly placeholder="좌측 목록에서 오류 행을 선택하면 상세 리포트가 표시됩니다."></textarea>
+                        <div class="fw-error-meta-row">
+                            <div class="fw-error-meta-item" style="width: 100%; flex-direction: column; align-items: stretch; gap: 4px;">
+                                <label>요청파라미터</label>
+                                <input type="text" class="fw-error-meta-input web-err-detail-params" style="width: 100%; text-align: left;" readonly placeholder="요청 파라미터" />
+                            </div>
+                        </div>
+                        <textarea class="web-err-detail-report" style="flex: 1 1 0; min-height: 120px;" readonly placeholder="좌측 목록에서 오류 행을 선택하면 상세 리포트가 표시됩니다."></textarea>
+                        <div class="web-err-hist-section" style="display: flex; flex-direction: column; height: 170px; flex-shrink: 0; border-top: 1px solid #cbd5e1; padding-top: 6px; gap: 4px;">
+                            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; font-weight: 600; color: #334155;">
+                                <span><i class="fa-solid fa-clock-rotate-left"></i> 처리 이력</span>
+                                <span class="web-err-hist-count" style="font-size: 11px; color: #64748b;">0건</span>
+                            </div>
+                            <div class="web-err-hist-grid tabulator-aams-grid" style="flex: 1 1 0; min-height: 0;"></div>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -386,6 +395,7 @@
 
         let activeTab = 'pb-log';
         let webErrGrid = null;
+        let webErrHistGrid = null;
         let webErrLoadedOnce = false;
         let webErrReqSeq = 0;
         let webErrDetailSeq = 0;
@@ -408,6 +418,7 @@
         const webErrMemoInput = q('.web-err-detail-memo');
         const webErrParamsArea = q('.web-err-detail-params');
         const webErrReportArea = q('.web-err-detail-report');
+        const webErrHistCountEl = q('.web-err-hist-count');
         const webErrCopyBtn = q('.web-err-copy-btn');
 
         function formatDateStr(val) {
@@ -718,6 +729,10 @@
                             }
                         }
                     },
+                    {
+                        title: '회사명', field: 'corpNm', width: 130, hozAlign: 'left',
+                        formatter: cell => cell.getValue() || cell.getRow().getData().corpGr || ''
+                    },
                     { title: '화면ID', field: 'screenId', width: 145, hozAlign: 'left' },
                     { title: '사용자', field: 'userId', width: 90, hozAlign: 'center' },
                     { title: '사용자명', field: 'userNm', width: 85, hozAlign: 'center' },
@@ -740,6 +755,32 @@
             });
 
             webErrGrid.on('rowClick', (e, row) => selectWebErrRow(row));
+
+            const histEl = q('.web-err-hist-grid');
+            if (histEl && !webErrHistGrid) {
+                webErrHistGrid = new Tabulator(histEl, {
+                    layout: 'fitDataFill',
+                    height: '100%',
+                    placeholder: '처리 이력이 없습니다.',
+                    columns: [
+                        { title: 'No.', field: 'histNo', formatter: 'rownum', width: 45, hozAlign: 'center', headerSort: false },
+                        { title: '처리일시', field: 'procDt', width: 145, hozAlign: 'center' },
+                        {
+                            title: '상태', field: 'procStatus', width: 85, hozAlign: 'center',
+                            formatter: cell => {
+                                const v = String(cell.getValue() || 'NEW').toUpperCase();
+                                const label = WEB_ERR_STATUS_LABELS[v] || v;
+                                return '<span class="web-err-status-badge web-err-status-' + v + '">' + label + '</span>';
+                            }
+                        },
+                        {
+                            title: '처리자', field: 'procUserNm', width: 90, hozAlign: 'center',
+                            formatter: cell => cell.getValue() || cell.getRow().getData().procUserId || '-'
+                        },
+                        { title: '조치메모', field: 'procMemo', width: 220, hozAlign: 'left' }
+                    ]
+                });
+            }
         }
 
         function clearWebErrDetail() {
@@ -750,6 +791,8 @@
             if (webErrMemoInput) { webErrMemoInput.value = ''; webErrMemoInput.disabled = true; }
             if (webErrParamsArea) webErrParamsArea.value = '';
             if (webErrReportArea) webErrReportArea.value = '';
+            if (webErrHistGrid) webErrHistGrid.clearData();
+            if (webErrHistCountEl) webErrHistCountEl.textContent = '0건';
         }
 
         async function selectWebErrRow(row) {
@@ -757,21 +800,30 @@
             const d = row.getData() || {};
             if (webErrTraceInput) webErrTraceInput.value = d.traceId || '';
             if (webErrStatusSelect) { webErrStatusSelect.value = d.procStatus || 'NEW'; webErrStatusSelect.disabled = false; }
-            const procName = d.procUserNm || d.procUserId || currentUserNm || '';
-            if (webErrProcInput) webErrProcInput.value = procName ? (procName + (d.procDt ? ' (' + d.procDt + ')' : '')) : '';
+            const procName = d.procUserNm || d.procUserId || '';
+            const procDateOnly = d.procDt ? String(d.procDt).slice(0, 10) : '';
+            if (webErrProcInput) webErrProcInput.value = procName ? (procName + (procDateOnly ? ' (' + procDateOnly + ')' : '')) : '';
             if (webErrMemoInput) { webErrMemoInput.value = d.procMemo || ''; webErrMemoInput.disabled = false; }
             if (!d.traceId) return;
 
             const seq = ++webErrDetailSeq;
             try {
-                const res = await fetch('/api/systemmanagement/fw-log-view1/web-errors/detail?traceId=' + encodeURIComponent(d.traceId), {
-                    credentials: 'same-origin'
-                });
-                if (!res.ok || res.status === 204) return;
-                const detail = await res.json();
+                const [detailRes, histRes] = await Promise.all([
+                    fetch('/api/systemmanagement/fw-log-view1/web-errors/detail?traceId=' + encodeURIComponent(d.traceId), { credentials: 'same-origin' }),
+                    fetch('/api/systemmanagement/fw-log-view1/web-errors/history?traceId=' + encodeURIComponent(d.traceId), { credentials: 'same-origin' })
+                ]);
                 if (seq !== webErrDetailSeq || selectedWebErrRow !== row) return;
-                if (webErrParamsArea) webErrParamsArea.value = detail.requestParams || '';
-                if (webErrReportArea) webErrReportArea.value = detail.detailReport || '';
+                if (detailRes.ok && detailRes.status !== 204) {
+                    const detail = await detailRes.json();
+                    if (webErrParamsArea) webErrParamsArea.value = detail.requestParams || '';
+                    if (webErrReportArea) webErrReportArea.value = detail.detailReport || '';
+                }
+                if (histRes.ok && webErrHistGrid) {
+                    const histList = await histRes.json();
+                    const list = Array.isArray(histList) ? histList : [];
+                    webErrHistGrid.setData(list);
+                    if (webErrHistCountEl) webErrHistCountEl.textContent = list.length + '건';
+                }
             } catch (err) {
                 console.error(err);
             }
@@ -880,6 +932,9 @@
                 initSplitter();
                 if (webErrGrid && typeof webErrGrid.redraw === 'function') {
                     setTimeout(() => webErrGrid.redraw(true), 0);
+                }
+                if (webErrHistGrid && typeof webErrHistGrid.redraw === 'function') {
+                    setTimeout(() => webErrHistGrid.redraw(true), 0);
                 }
                 webErrLoadedOnce = true;
                 loadWebErrList();

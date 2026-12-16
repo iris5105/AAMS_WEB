@@ -55,12 +55,17 @@
              , USER_NM                                            AS userNm
              , CLIENT_IP                                          AS clientIp
              , CORP_GR                                            AS corpGr
+             , (SELECT MAX(c.COMPANY_NAME) FROM SZX0AA c WHERE c.CORP_GR = FW_WEB_ERR_LOG.CORP_GR) AS corpNm
              , ERROR_CLASS                                        AS errorClass
              , ERROR_SERVICE                                      AS errorService
              , ERROR_MESSAGE                                      AS errorMessage
              , PROC_STATUS                                        AS procStatus
              , PROC_USER_ID                                       AS procUserId
-             , (SELECT MAX(u.USER_NM) FROM FW_USER_MST u WHERE u.USER_ID = FW_WEB_ERR_LOG.PROC_USER_ID) AS procUserNm
+             , (SELECT MAX(u.USER_NM)
+                  FROM FW_USER_MST u
+                 WHERE u.CORP_GR = '2200'
+                   AND u.LAST_CONNECT IS NOT NULL
+                   AND u.USER_ID = FW_WEB_ERR_LOG.PROC_USER_ID) AS procUserNm
              , TO_CHAR(PROC_DT, 'YYYY-MM-DD HH24:MI:SS')          AS procDt
              , PROC_MEMO                                          AS procMemo
           FROM KFP.FW_WEB_ERR_LOG
@@ -95,6 +100,7 @@
         <result column="userNm" property="userNm"/>
         <result column="clientIp" property="clientIp"/>
         <result column="corpGr" property="corpGr"/>
+        <result column="corpNm" property="corpNm"/>
         <result column="errorClass" property="errorClass"/>
         <result column="errorService" property="errorService"/>
         <result column="errorMessage" property="errorMessage"/>
@@ -119,6 +125,7 @@
              , USER_NM                                            AS userNm
              , CLIENT_IP                                          AS clientIp
              , CORP_GR                                            AS corpGr
+             , (SELECT MAX(c.COMPANY_NAME) FROM SZX0AA c WHERE c.CORP_GR = FW_WEB_ERR_LOG.CORP_GR) AS corpNm
              , ERROR_CLASS                                        AS errorClass
              , ERROR_SERVICE                                      AS errorService
              , ERROR_MESSAGE                                      AS errorMessage
@@ -126,7 +133,11 @@
              , DETAIL_REPORT                                      AS detailReport
              , PROC_STATUS                                        AS procStatus
              , PROC_USER_ID                                       AS procUserId
-             , (SELECT MAX(u.USER_NM) FROM FW_USER_MST u WHERE u.USER_ID = FW_WEB_ERR_LOG.PROC_USER_ID) AS procUserNm
+             , (SELECT MAX(u.USER_NM)
+                  FROM FW_USER_MST u
+                 WHERE u.CORP_GR = '2200'
+                   AND u.LAST_CONNECT IS NOT NULL
+                   AND u.USER_ID = FW_WEB_ERR_LOG.PROC_USER_ID) AS procUserNm
              , TO_CHAR(PROC_DT, 'YYYY-MM-DD HH24:MI:SS')          AS procDt
              , PROC_MEMO                                          AS procMemo
           FROM KFP.FW_WEB_ERR_LOG
@@ -141,5 +152,46 @@
              , PROC_MEMO    = #{procMemo, jdbcType=VARCHAR}
          WHERE TRACE_ID     = #{traceId}
     </update>
+
+    <select id="selectAdminUserNm" resultType="string">
+        SELECT MAX(USER_NM)
+          FROM FW_USER_MST
+         WHERE CORP_GR = '2200'
+           AND LAST_CONNECT IS NOT NULL
+           AND USER_ID = #{userId}
+    </select>
+
+    <insert id="insertErrorHist">
+        INSERT INTO KFP.FW_WEB_ERR_HIST (
+            TRACE_ID,
+            PROC_STATUS,
+            PROC_USER_ID,
+            PROC_DT,
+            PROC_MEMO
+        ) VALUES (
+            #{traceId},
+            #{procStatus},
+            #{procUserId, jdbcType=VARCHAR},
+            SYSDATE,
+            #{procMemo, jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <select id="selectErrorHistory" resultType="com.kfp.aams.domain.systemmanagement.dto.FwWebErrHistDto">
+        SELECT HIST_ID                                       AS histId
+             , TRACE_ID                                      AS traceId
+             , PROC_STATUS                                   AS procStatus
+             , PROC_USER_ID                                  AS procUserId
+             , (SELECT MAX(u.USER_NM)
+                  FROM FW_USER_MST u
+                 WHERE u.CORP_GR = '2200'
+                   AND u.LAST_CONNECT IS NOT NULL
+                   AND u.USER_ID = FW_WEB_ERR_HIST.PROC_USER_ID) AS procUserNm
+             , TO_CHAR(PROC_DT, 'YYYY-MM-DD HH24:MI:SS')     AS procDt
+             , PROC_MEMO                                     AS procMemo
+          FROM KFP.FW_WEB_ERR_HIST
+         WHERE TRACE_ID = #{traceId}
+         ORDER BY PROC_DT DESC, HIST_ID DESC
+    </select>
 
 </mapper>

@@ -64,14 +64,14 @@ public class WdddwctlManageController {
         if (principal == null || principal.getUserId() == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
-        String err = service.validateDddwSql(
-            body != null ? body.get("sqlColumns") : null,
-            body != null ? body.get("sqlTables") : null,
-            body != null ? body.get("sqlWhere") : null
-        );
+        String sqlColumns = body != null ? body.get("sqlColumns") : null;
+        String sqlTables = body != null ? body.get("sqlTables") : null;
+        String sqlWhere = body != null ? body.get("sqlWhere") : null;
+        String builtSql = service.buildDddwSql(sqlColumns, sqlTables, sqlWhere);
+        String err = service.validateDddwSql(sqlColumns, sqlTables, sqlWhere);
         if (err == null) {
-            return Map.of("valid", true, "message", "유효한 SELECT SQL입니다.");
+            return Map.of("valid", true, "message", "유효한 SELECT SQL입니다.", "sql", builtSql);
         }
-        return Map.of("valid", false, "message", err);
+        return Map.of("valid", false, "message", err, "sql", builtSql);
     }
 }

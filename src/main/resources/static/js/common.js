@@ -1084,8 +1084,251 @@ window.formatPercent = formatPercent;
  * @param {string} [type='info'] - 'info' | 'success' | 'warning' | 'error'
  * @param {number} [duration=3000] - Duration in milliseconds
  */
+const AAMS_ERROR_TOAST_KEY = 'aams_toast_error_logs';
+const AAMS_ERROR_TOAST_UNREAD_KEY = 'aams_toast_error_unread';
+const AAMS_ERROR_TOAST_LIMIT = 100;
+
+(function initAamsActionTracker() {
+    if (window._aamsActionTrackerInitialized) return;
+    window._aamsActionTrackerInitialized = true;
+
+    document.addEventListener('click', function (e) {
+        const btn = e.target && e.target.closest ? e.target.closest('button, .t-btn') : null;
+        if (!btn) return;
+        if (btn.id === 'aamsErrorBellBtn' || btn.closest('#aamsErrorBellDropdown')) return;
+        const textEl = btn.querySelector('.btn-text');
+        const label = (textEl ? textEl.textContent : btn.textContent || btn.getAttribute('title') || btn.getAttribute('aria-label') || '').trim();
+        if (label) {
+            window._aamsLastAction = { name: label.slice(0, 40), at: Date.now() };
+        }
+    }, true);
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target && e.target.closest && e.target.closest('.filter-bar')) {
+            window._aamsLastAction = { name: '조회', at: Date.now() };
+        }
+    }, true);
+
+    document.addEventListener('click', function (e) {
+        const dropdown = document.getElementById('aamsErrorBellDropdown');
+        const btn = document.getElementById('aamsErrorBellBtn');
+        if (!dropdown || dropdown.style.display === 'none') return;
+        if (dropdown.contains(e.target) || (btn && btn.contains(e.target))) return;
+        dropdown.style.display = 'none';
+    });
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', updateErrorBellBadge);
+    } else {
+        setTimeout(updateErrorBellBadge, 0);
+    }
+})();
+
+function getErrorToastLogs() {
+    try {
+        const raw = window.sessionStorage.getItem(AAMS_ERROR_TOAST_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed : [];
+    } catch (e) {
+        return [];
+    }
+}
+
+function saveErrorToastLogs(logs) {
+    try {
+        window.sessionStorage.setItem(AAMS_ERROR_TOAST_KEY, JSON.stringify(logs));
+    } catch (e) {
+        // sessionStorage quota/access errors are ignored
+    }
+}
+
+function getUnreadErrorCount() {
+    try {
+        const raw = window.sessionStorage.getItem(AAMS_ERROR_TOAST_UNREAD_KEY);
+        const n = parseInt(raw || '0', 10);
+        return Number.isFinite(n) && n > 0 ? n : 0;
+    } catch (e) {
+        return 0;
+    }
+}
+
+function setUnreadErrorCount(count) {
+    try {
+        window.sessionStorage.setItem(AAMS_ERROR_TOAST_UNREAD_KEY, String(Math.max(0, Number(count) || 0)));
+    } catch (e) {
+        // ignore
+    }
+}
+
+function resolveCurrentPgmGo() {
+    try {
+        const activePane = document.querySelector('.tab-pane.active') || document.querySelector('.view-container');
+        const tabKey = activePane ? (activePane.getAttribute('data-tab-key') || activePane.getAttribute('data-pgm-no') || '') : '';
+        const tm = window.AamsTabManager || window.tabManager;
+        let activeTab = null;
+
+        if (tm && Array.isArray(tm.openTabs)) {
+            if (tabKey) {
+                activeTab = tm.openTabs.find(t => t.tabKey === tabKey || t.pgmNo === tabKey) || null;
+            }
+            if (!activeTab && tm.activeTabKey) {
+                activeTab = tm.openTabs.find(t => t.tabKey === tm.activeTabKey) || null;
+            }
+        } else if (tm && typeof tm.getActiveTab === 'function') {
+            activeTab = tm.getActiveTab();
+        }
+
+        if (activeTab) {
+            if (typeof extractPgmGoFromTab === 'function') {
+                const extracted = extractPgmGoFromTab(activeTab);
+                if (extracted) return String(extracted).trim();
+            }
+            if (activeTab.pgmGo) return String(activeTab.pgmGo).trim();
+            if (activeTab.url) {
+                const um = String(activeTab.url).match(/[?&]pgmGo=(\d+)/i);
+                if (um) return um[1];
+            }
+            if (activeTab.title) {
+                const tmMatch = String(activeTab.title).match(/^\s*(\d{1,4})\b/);
+                if (tmMatch) return tmMatch[1];
+            }
+            if (activeTab.tabKey && /^\d{1,4}$/.test(String(activeTab.tabKey).trim())) {
+                return String(activeTab.tabKey).trim();
+            }
+        }
+
+        const activeTabEl = document.querySelector('.tab-bar .tab-item.active, .mdi-tab.active');
+        if (activeTabEl) {
+            const titleMatch = String(activeTabEl.textContent || '').match(/^\s*(\d{1,4})\b/);
+            if (titleMatch) return titleMatch[1];
+        }
+
+        if (activePane) {
+            return activePane.getAttribute('data-pgm-go')
+                || activePane.getAttribute('data-pgm-no')
+                || activePane.getAttribute('data-pgm-id')
+                || '공통';
+        }
+    } catch (e) {
+        // ignore
+    }
+    return '공통';
+}
+
+function resolveCurrentActionName() {
+    const last = window._aamsLastAction;
+    if (last && last.name && (Date.now() - last.at) <= 15000) {
+        return last.name;
+    }
+    return '시스템 알림';
+}
+
+function recordErrorToastLog(message, type) {
+    if (type !== 'error' && type !== 'warning') return;
+    const now = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    const timeStr = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate())
+        + ' ' + pad(now.getHours()) + ':' + pad(now.getMinutes()) + ':' + pad(now.getSeconds());
+
+    const entry = {
+        pgmGo: resolveCurrentPgmGo(),
+        action: resolveCurrentActionName(),
+        reason: String(message),
+        type: type,
+        time: timeStr
+    };
+
+    const logs = getErrorToastLogs();
+    logs.unshift(entry);
+    if (logs.length > AAMS_ERROR_TOAST_LIMIT) {
+        logs.length = AAMS_ERROR_TOAST_LIMIT;
+    }
+    saveErrorToastLogs(logs);
+    setUnreadErrorCount(getUnreadErrorCount() + 1);
+    updateErrorBellBadge();
+}
+
+function updateErrorBellBadge() {
+    const badge = document.getElementById('aamsErrorBellBadge');
+    if (!badge) return;
+    const count = getUnreadErrorCount();
+    if (count > 0) {
+        badge.textContent = count > 99 ? '99+' : String(count);
+        badge.style.display = 'inline-block';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+function renderErrorToastHistory() {
+    const listEl = document.getElementById('aamsErrorBellList');
+    if (!listEl) return;
+    const logs = getErrorToastLogs();
+    if (logs.length === 0) {
+        listEl.innerHTML = '<div class="aams-bell-empty">현재 세션에 기록된 오류/실패 알림이 없습니다.</div>';
+        return;
+    }
+    const rowsHtml = logs.map(item => `
+        <tr>
+            <td class="aams-bell-pgm">${escapeHtml(item.pgmGo || '-')}</td>
+            <td class="aams-bell-action">${escapeHtml(item.action || '-')}</td>
+            <td class="aams-bell-reason">
+                <div>${escapeHtml(item.reason || '')}</div>
+                <div class="aams-bell-time">${escapeHtml(item.time || '')}</div>
+            </td>
+        </tr>
+    `).join('');
+
+    listEl.innerHTML = `
+        <table class="aams-bell-table">
+            <thead>
+                <tr>
+                    <th style="width: 68px;">pgmGo</th>
+                    <th style="width: 96px;">작동한 기능</th>
+                    <th>실패 원인</th>
+                </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+        </table>
+    `;
+}
+
+function toggleErrorToastHistory(event) {
+    if (event) event.stopPropagation();
+    const dropdown = document.getElementById('aamsErrorBellDropdown');
+    const btn = document.getElementById('aamsErrorBellBtn');
+    if (!dropdown) return;
+    const isOpen = dropdown.style.display !== 'none';
+    if (isOpen) {
+        dropdown.style.display = 'none';
+    } else {
+        if (dropdown.parentNode !== document.body) {
+            document.body.appendChild(dropdown);
+        }
+        if (btn && typeof btn.getBoundingClientRect === 'function') {
+            const rect = btn.getBoundingClientRect();
+            dropdown.style.top = Math.round(rect.bottom + 6) + 'px';
+            dropdown.style.right = '12px';
+        }
+        renderErrorToastHistory();
+        dropdown.style.display = 'flex';
+        setUnreadErrorCount(0);
+        updateErrorBellBadge();
+    }
+}
+window.toggleErrorToastHistory = toggleErrorToastHistory;
+
+function clearErrorToastHistory() {
+    saveErrorToastLogs([]);
+    setUnreadErrorCount(0);
+    updateErrorBellBadge();
+    renderErrorToastHistory();
+}
+window.clearErrorToastHistory = clearErrorToastHistory;
+
 function showToast(message, type = 'info', duration = 3000) {
     if (!message) return;
+    recordErrorToastLog(message, type);
 
     let container = document.getElementById('aamsToastContainer');
     if (!container) {

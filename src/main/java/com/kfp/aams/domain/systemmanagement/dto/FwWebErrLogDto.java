@@ -15,6 +15,7 @@ public class FwWebErrLogDto {
     private String userNm;
     private String clientIp;
     private String corpGr;
+    private String corpNm;
     private String errorClass;
     private String errorService;
     private String errorMessage;

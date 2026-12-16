@@ -1,6 +1,7 @@
 package com.kfp.aams.domain.systemmanagement.service;
 
 import com.kfp.aams.config.ErrorLogHelper.ErrorReport;
+import com.kfp.aams.domain.systemmanagement.dto.FwWebErrHistDto;
 import com.kfp.aams.domain.systemmanagement.dto.FwWebErrLogDto;
 import com.kfp.aams.domain.systemmanagement.mapper.FwWebErrLogMapper;
 import java.util.List;
@@ -40,6 +41,7 @@ public class FwWebErrLogService {
             dto.setRequestParams(report.requestParams());
             dto.setDetailReport(report.detailReport());
             mapper.insertErrorLog(dto);
+            recordHistorySafely(dto.getTraceId(), "NEW", null, "오류 자동 접수");
         } catch (Exception e) {
             log.warn("Failed to persist web error log [{}]: {}", report.traceId(), e.getMessage());
         }
@@ -65,6 +67,19 @@ public class FwWebErrLogService {
         return mapper.selectErrorDetail(traceId.trim());
     }
 
+    @Transactional(readOnly = true)
+    public String getAdminUserNm(String userId) {
+        if (userId == null || userId.isBlank()) return "";
+        String userNm = mapper.selectAdminUserNm(userId.trim());
+        return userNm != null ? userNm : "";
+    }
+
+    @Transactional(readOnly = true)
+    public List<FwWebErrHistDto> getErrorHistory(String traceId) {
+        if (traceId == null || traceId.isBlank()) return List.of();
+        return mapper.selectErrorHistory(traceId.trim());
+    }
+
     @Transactional
     public int saveProcStatus(String procUserId, List<FwWebErrLogDto> rows) {
         if (rows == null || rows.isEmpty()) return 0;
@@ -75,14 +90,34 @@ public class FwWebErrLogService {
             if (!VALID_STATUSES.contains(status)) {
                 throw new IllegalArgumentException("유효하지 않은 처리상태입니다: " + status);
             }
-            count += mapper.updateProcStatus(
-                row.getTraceId().trim(),
-                status,
-                truncate(procUserId, 50),
-                truncate(row.getProcMemo(), 2000)
-            );
+            String traceId = row.getTraceId().trim();
+            String safeUserId = truncate(procUserId, 50);
+            String safeMemo = truncate(row.getProcMemo(), 2000);
+            int updated = mapper.updateProcStatus(traceId, status, safeUserId, safeMemo);
+            if (updated > 0) {
+                FwWebErrHistDto hist = new FwWebErrHistDto();
+                hist.setTraceId(traceId);
+                hist.setProcStatus(status);
+                hist.setProcUserId(safeUserId);
+                hist.setProcMemo(safeMemo);
+                mapper.insertErrorHist(hist);
+            }
+            count += updated;
         }
         return count;
+    }
+
+    private void recordHistorySafely(String traceId, String status, String userId, String memo) {
+        try {
+            FwWebErrHistDto hist = new FwWebErrHistDto();
+            hist.setTraceId(traceId);
+            hist.setProcStatus(status);
+            hist.setProcUserId(truncate(userId, 50));
+            hist.setProcMemo(truncate(memo, 2000));
+            mapper.insertErrorHist(hist);
+        } catch (Exception e) {
+            log.debug("Failed to persist web error history [{}]: {}", traceId, e.getMessage());
+        }
     }
 
     private String normalizeYmd(String val) {

@@ -4,6 +4,7 @@ import com.kfp.aams.common.dto.DddwDto;
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.domain.systemmanagement.dto.FwErrorLogDto;
 import com.kfp.aams.domain.systemmanagement.dto.FwLogView1Dto;
+import com.kfp.aams.domain.systemmanagement.dto.FwWebErrHistDto;
 import com.kfp.aams.domain.systemmanagement.dto.FwWebErrLogDto;
 import com.kfp.aams.domain.systemmanagement.service.FwLogView1Service;
 import com.kfp.aams.domain.systemmanagement.service.FwWebErrLogService;
@@ -81,9 +82,7 @@ public class FwLogView1Controller {
         model.addAttribute("ymd", workDate);
         model.addAttribute("fYmd", fYmd);
         model.addAttribute("tYmd", workDate);
-        model.addAttribute("currentUserNm", principal.getUserNm() != null && !principal.getUserNm().isBlank()
-                ? principal.getUserNm()
-                : principal.getUserId());
+        model.addAttribute("currentUserNm", fwWebErrLogService.getAdminUserNm(principal.getUserId()));
 
         return "views/systemmanagement/fw_w_log_view1";
     }
@@ -159,6 +158,14 @@ public class FwLogView1Controller {
             return ResponseEntity.noContent().build();
         }
         return ResponseEntity.ok(dto);
+    }
+
+    @GetMapping("/api/systemmanagement/fw-log-view1/web-errors/history")
+    @ResponseBody
+    public List<FwWebErrHistDto> getWebErrorHistory(@AuthenticationPrincipal UserPrincipal principal,
+                                                    @RequestParam("traceId") String traceId) {
+        validatePrincipal(principal);
+        return fwWebErrLogService.getErrorHistory(traceId);
     }
 
     @PostMapping("/api/systemmanagement/fw-log-view1/web-errors/save")

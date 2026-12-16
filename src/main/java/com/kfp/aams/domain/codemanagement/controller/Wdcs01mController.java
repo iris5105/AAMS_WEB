@@ -64,10 +64,11 @@ public class Wdcs01mController {
         if (principal == null || principal.getUserId() == null) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
-        String err = service.validateSelectSql(body != null ? body.get("sql") : null);
+        String sql = body != null ? body.get("sql") : "";
+        String err = service.validateSelectSql(sql);
         if (err == null) {
-            return Map.of("valid", true, "message", "유효한 SELECT SQL입니다.");
+            return Map.of("valid", true, "message", "유효한 SELECT SQL입니다.", "sql", sql != null ? sql : "");
         }
-        return Map.of("valid", false, "message", err);
+        return Map.of("valid", false, "message", err, "sql", sql != null ? sql : "");
     }
 }

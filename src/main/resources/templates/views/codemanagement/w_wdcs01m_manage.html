@@ -69,6 +69,83 @@
             justify-content: flex-end;
             gap: 4px;
         }
+        .wdcs01m-container .wdcs01m-modal-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.45);
+            z-index: 99990;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .wdcs01m-container .wdcs01m-modal-overlay.open {
+            display: flex;
+        }
+        .wdcs01m-container .wdcs01m-modal {
+            width: min(680px, 100%);
+            background: #ffffff;
+            border: 1px solid #94a3b8;
+            border-radius: 6px;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.28);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .wdcs01m-container .wdcs01m-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px 14px;
+            background: #b91c1c;
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 700;
+        }
+        .wdcs01m-container .wdcs01m-modal-close {
+            background: none;
+            border: none;
+            color: #fee2e2;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        .wdcs01m-container .wdcs01m-modal-body {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+        }
+        .wdcs01m-container .wdcs01m-modal-field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .wdcs01m-container .wdcs01m-modal-field label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+        }
+        .wdcs01m-container .wdcs01m-modal-field textarea {
+            width: 100%;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 8px;
+            font-family: Consolas, 'D2Coding', monospace;
+            font-size: 12px;
+            line-height: 1.45;
+            background: #f8fafc;
+            color: #1e293b;
+            resize: vertical;
+        }
+        .wdcs01m-container .wdcs01m-modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 6px;
+            padding: 10px 14px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
     </style>
 
     <!-- 1. 상단 공통 툴바 -->
@@ -143,6 +220,30 @@
         </div>
     </div>
 
+    <!-- 3. SQL 검증 오류 모달 -->
+    <div class="wdcs01m-modal-overlay" role="dialog" aria-modal="true" aria-label="SQL 검증 오류">
+        <div class="wdcs01m-modal">
+            <div class="wdcs01m-modal-header">
+                <span><i class="fa-solid fa-triangle-exclamation"></i> SQL 검증 오류</span>
+                <button type="button" class="wdcs01m-modal-close" title="닫기"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="wdcs01m-modal-body">
+                <div class="wdcs01m-modal-field">
+                    <label>오류 내용</label>
+                    <textarea class="wdcs01m-err-msg" style="height: 90px; color: #b91c1c;" readonly></textarea>
+                </div>
+                <div class="wdcs01m-modal-field">
+                    <label>생성된 쿼리문</label>
+                    <textarea class="wdcs01m-err-sql" style="height: 170px;" readonly></textarea>
+                </div>
+            </div>
+            <div class="wdcs01m-modal-footer">
+                <button type="button" class="t-btn wdcs01m-modal-copy"><i class="fa-regular fa-copy"></i> 쿼리 복사</button>
+                <button type="button" class="t-btn btn-action wdcs01m-modal-ok">확인</button>
+            </div>
+        </div>
+    </div>
+
     <script th:inline="none">
     (function () {
         const script = document.currentScript;
@@ -166,6 +267,41 @@
             columnSize: q('.wdcs-col-size')
         };
         const sqlBtns = [q('.btn-validate-code'), q('.btn-copy-code'), q('.btn-validate-edit'), q('.btn-copy-edit')];
+        const sqlModal = q('.wdcs01m-modal-overlay');
+        const sqlErrMsgEl = q('.wdcs01m-err-msg');
+        const sqlErrSqlEl = q('.wdcs01m-err-sql');
+
+        function openSqlErrorModal(message, sqlText) {
+            if (!sqlModal) {
+                notify(message || 'SQL 구문 오류', 'error');
+                return;
+            }
+            if (sqlErrMsgEl) sqlErrMsgEl.value = message || '';
+            if (sqlErrSqlEl) sqlErrSqlEl.value = sqlText || '';
+            sqlModal.classList.add('open');
+        }
+
+        function closeSqlErrorModal() {
+            if (sqlModal) sqlModal.classList.remove('open');
+        }
+
+        if (sqlModal) {
+            q('.wdcs01m-modal-close').addEventListener('click', closeSqlErrorModal);
+            q('.wdcs01m-modal-ok').addEventListener('click', closeSqlErrorModal);
+            sqlModal.addEventListener('click', e => {
+                if (e.target === sqlModal) closeSqlErrorModal();
+            });
+            q('.wdcs01m-modal-copy').addEventListener('click', async () => {
+                const sqlText = sqlErrSqlEl ? sqlErrSqlEl.value : '';
+                if (!sqlText) return;
+                try {
+                    await navigator.clipboard.writeText(sqlText.replace(/\r?\n/g, '\r\n'));
+                    notify('쿼리문을 복사했습니다.', 'success');
+                } catch (err) {
+                    notify('클립보드 복사에 실패했습니다.', 'error');
+                }
+            });
+        }
 
         let reqSeq = 0;
         let selectedRow = null;
@@ -240,7 +376,11 @@
                     body: JSON.stringify({ sql })
                 });
                 const body = await res.json().catch(() => ({}));
-                notify(body.message || '검증 완료', body.valid ? 'success' : 'error');
+                if (body.valid) {
+                    notify(body.message || '유효한 SELECT SQL입니다.', 'success');
+                } else {
+                    openSqlErrorModal(body.message || 'SQL 검증에 실패했습니다.', body.sql || sql);
+                }
             } catch (err) {
                 console.error(err);
                 notify('SQL 검증 중 오류가 발생했습니다.', 'error');

@@ -1,5 +1,6 @@
 package com.kfp.aams.domain.systemmanagement.mapper;
 
+import com.kfp.aams.domain.systemmanagement.dto.FwWebErrHistDto;
 import com.kfp.aams.domain.systemmanagement.dto.FwWebErrLogDto;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
@@ -20,4 +21,10 @@ public interface FwWebErrLogMapper {
                          @Param("procStatus") String procStatus,
                          @Param("procUserId") String procUserId,
                          @Param("procMemo") String procMemo);
+
+    String selectAdminUserNm(@Param("userId") String userId);
+
+    int insertErrorHist(FwWebErrHistDto dto);
+
+    List<FwWebErrHistDto> selectErrorHistory(@Param("traceId") String traceId);
 }

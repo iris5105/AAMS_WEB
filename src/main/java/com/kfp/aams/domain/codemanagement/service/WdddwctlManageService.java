@@ -65,16 +65,23 @@ public class WdddwctlManageService {
         return count;
     }
 
+    public String buildDddwSql(String sqlColumns, String sqlTables, String sqlWhere) {
+        String cols = sqlColumns != null ? sqlColumns.trim() : "";
+        String tables = sqlTables != null ? sqlTables.trim() : "";
+        String where = sqlWhere != null ? sqlWhere.trim() : "";
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT ").append(cols)
+           .append("\nFROM ").append(tables);
+        if (!where.isEmpty()) {
+            sql.append("\nWHERE ").append(where);
+        }
+        return sql.toString();
+    }
+
     public String validateDddwSql(String sqlColumns, String sqlTables, String sqlWhere) {
         if (sqlColumns == null || sqlColumns.isBlank() || sqlTables == null || sqlTables.isBlank()) {
             return "Select Columns와 Tables를 입력하세요.";
         }
-        StringBuilder sql = new StringBuilder();
-        sql.append("SELECT ").append(sqlColumns.trim())
-           .append(" FROM ").append(sqlTables.trim());
-        if (sqlWhere != null && !sqlWhere.isBlank()) {
-            sql.append(" WHERE ").append(sqlWhere.trim());
-        }
-        return wdcs01mService.validateSelectSql(sql.toString());
+        return wdcs01mService.validateSelectSql(buildDddwSql(sqlColumns, sqlTables, sqlWhere));
     }
 }
