@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwBtnAssignMapper">
+
+    <select id="selectBtnAssignPgmList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwBtnAssignPgmDto">
+        SELECT s01.TREE_LEVEL                                          AS treeLevel
+             , s01.PGM_ID                                              AS pgmId
+             , NVL(s01.PGM_GO, '....')                                 AS pgmGo
+             , s01.PGM_NM                                              AS pgmNm
+             , s01.PGM_KIND_CODE                                       AS pgmKindCode
+             , s01.SORT_ORDER                                          AS sortOrder
+             , s01.PARENT_PGM                                          AS parentPgm
+             , (CASE WHEN s01.PGM_KIND_CODE = 'M'
+                     THEN (SELECT COUNT(1)
+                             FROM KFP.FW_PGM_MST s02
+                            WHERE s02.SYS_ID = s01.SYS_ID
+                              AND s02.PARENT_PGM = s01.PGM_NO
+                              AND s02.PGM_USE_YN = 'Y')
+                     ELSE 0
+                 END)                                                  AS childCnt
+             , s03.SYS_ID                                              AS sysId
+             , s03.ROLE_NO                                             AS roleNo
+             , s03.PGM_NO                                              AS pgmNo
+             , s03.VALID_DT_YN                                         AS validDtYn
+             , s03.VALID_DT_FROM                                       AS validDtFrom
+             , s03.VALID_DT_TO                                         AS validDtTo
+             , NVL(s03.COMM_BTN_AUTH_YN, 'N')                          AS commBtnAuthYn
+             , NVL(s03.CANCEL_AUTH_YN, 'N')                            AS cancelAuthYn
+             , NVL(s03.RETRIEVE_AUTH_YN, 'N')                          AS retrieveAuthYn
+             , NVL(s03.INPUT_AUTH_YN, 'N')                             AS inputAuthYn
+             , NVL(s03.EXT1_AUTH_YN, 'N')                              AS ext1AuthYn
+             , NVL(s03.DELETE_AUTH_YN, 'N')                            AS deleteAuthYn
+             , NVL(s03.UPDATE_AUTH_YN, 'N')                            AS updateAuthYn
+             , NVL(s03.PRINT_AUTH_YN, 'N')                             AS printAuthYn
+             , NVL(s03.EXCEL_AUTH_YN, 'N')                             AS excelAuthYn
+             , NVL(s03.EXECUTE_AUTH_YN, 'N')                           AS executeAuthYn
+             , s03.INDIV_BTN_AUTH_YN                                   AS indivBtnAuthYn
+          FROM KFP.FW_PGM_MST s01
+             , (
+                SELECT 0 AS SORT_ORDER, a.PGM_NO
+                  FROM KFP.FW_PGM_MST a
+                 WHERE a.SYS_ID = #{sysId} AND a.PARENT_PGM = 'ROOT'
+                UNION ALL
+                SELECT a.SORT_ORDER * 1000000000000 AS SORT_ORDER, a.PGM_NO
+                  FROM KFP.FW_PGM_MST a
+                 WHERE a.SYS_ID = #{sysId} AND a.TREE_LEVEL = 2
+                UNION ALL
+                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 AS SORT_ORDER, b.PGM_NO
+                  FROM KFP.FW_PGM_MST a, KFP.FW_PGM_MST b
+                 WHERE b.SYS_ID = #{sysId} AND b.TREE_LEVEL = 3
+                   AND a.SYS_ID = b.SYS_ID AND a.PGM_NO = b.PARENT_PGM
+                UNION ALL
+                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 + c.SORT_ORDER * 1000000 AS SORT_ORDER, c.PGM_NO
+                  FROM KFP.FW_PGM_MST a, KFP.FW_PGM_MST b, KFP.FW_PGM_MST c
+                 WHERE c.SYS_ID = #{sysId} AND c.TREE_LEVEL = 4
+                   AND b.SYS_ID = c.SYS_ID AND b.PGM_NO = c.PARENT_PGM
+                   AND a.SYS_ID = b.SYS_ID AND a.PGM_NO = b.PARENT_PGM
+                UNION ALL
+                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 + c.SORT_ORDER * 1000000 + d.SORT_ORDER * 1000 AS SORT_ORDER, d.PGM_NO
+                  FROM KFP.FW_PGM_MST a, KFP.FW_PGM_MST b, KFP.FW_PGM_MST c, KFP.FW_PGM_MST d
+                 WHERE d.SYS_ID = #{sysId} AND d.TREE_LEVEL = 5
+                   AND c.SYS_ID = d.SYS_ID AND c.PGM_NO = d.PARENT_PGM
+                   AND b.SYS_ID = c.SYS_ID AND b.PGM_NO = c.PARENT_PGM
+                   AND a.SYS_ID = b.SYS_ID AND a.PGM_NO = b.PARENT_PGM
+                UNION ALL
+                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 + c.SORT_ORDER * 1000000 + d.SORT_ORDER * 1000 + e.SORT_ORDER AS SORT_ORDER, e.PGM_NO
+                  FROM KFP.FW_PGM_MST a, KFP.FW_PGM_MST b, KFP.FW_PGM_MST c, KFP.FW_PGM_MST d, KFP.FW_PGM_MST e
+                 WHERE e.SYS_ID = #{sysId} AND e.TREE_LEVEL = 6
+                   AND d.SYS_ID = e.SYS_ID AND d.PGM_NO = e.PARENT_PGM
+                   AND c.SYS_ID = d.SYS_ID AND c.PGM_NO = d.PARENT_PGM
+                   AND b.SYS_ID = c.SYS_ID AND b.PGM_NO = c.PARENT_PGM
+                   AND a.SYS_ID = b.SYS_ID AND a.PGM_NO = b.PARENT_PGM
+               ) s02
+             , KFP.FW_ROLE_PGM s03
+         WHERE s01.PGM_NO     = s02.PGM_NO
+           AND s01.SYS_ID     = #{sysId}
+           AND s01.PGM_USE_YN = 'Y'
+           AND s03.SYS_ID     = s01.SYS_ID
+           AND s03.ROLE_NO    = #{roleNo}
+           AND s03.PGM_NO     = s01.PGM_NO
+         ORDER BY s02.SORT_ORDER
+    </select>
+
+    <update id="updateRolePgmBtnAuth" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwBtnAssignPgmDto">
+        UPDATE KFP.FW_ROLE_PGM
+           SET COMM_BTN_AUTH_YN = NVL(#{commBtnAuthYn,jdbcType=VARCHAR}, 'N')
+             , CANCEL_AUTH_YN   = NVL(#{cancelAuthYn,jdbcType=VARCHAR}, 'N')
+             , RETRIEVE_AUTH_YN = NVL(#{retrieveAuthYn,jdbcType=VARCHAR}, 'N')
+             , INPUT_AUTH_YN    = NVL(#{inputAuthYn,jdbcType=VARCHAR}, 'N')
+             , EXT1_AUTH_YN     = NVL(#{ext1AuthYn,jdbcType=VARCHAR}, 'N')
+             , DELETE_AUTH_YN   = NVL(#{deleteAuthYn,jdbcType=VARCHAR}, 'N')
+             , UPDATE_AUTH_YN   = NVL(#{updateAuthYn,jdbcType=VARCHAR}, 'N')
+             , PRINT_AUTH_YN    = NVL(#{printAuthYn,jdbcType=VARCHAR}, 'N')
+             , EXCEL_AUTH_YN    = NVL(#{excelAuthYn,jdbcType=VARCHAR}, 'N')
+         WHERE SYS_ID           = #{sysId}
+           AND ROLE_NO          = #{roleNo}
+           AND PGM_NO           = #{pgmNo}
+    </update>
+
+</mapper>

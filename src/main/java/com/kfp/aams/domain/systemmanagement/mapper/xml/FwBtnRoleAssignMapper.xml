@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwBtnRoleAssignMapper">
+
+    <select id="selectFullMenuTree" resultType="com.kfp.aams.domain.systemmanagement.dto.FwBtnRoleAssignMenuDto">
+        SELECT LEVEL                                                   AS levelNo
+             , s01.SYS_ID                                              AS sysId
+             , s01.PGM_NO                                              AS pgmNo
+             , s01.PGM_ID                                              AS pgmId
+             , NVL(s01.PGM_GO, '....')                                 AS pgmGo
+             , s01.PGM_NM                                              AS pgmNm
+             , s01.PGM_KIND_CODE                                       AS pgmKindCode
+             , s01.PGM_ICON                                            AS pgmIcon
+             , s01.SORT_ORDER                                          AS sortOrder
+             , s01.PARENT_PGM                                          AS parentPgm
+             , (CASE WHEN s01.PGM_KIND_CODE = 'M'
+                     THEN (SELECT COUNT(1)
+                             FROM KFP.FW_PGM_MST s02
+                            WHERE s02.SYS_ID = s01.SYS_ID
+                              AND s02.PARENT_PGM = s01.PGM_NO
+                              AND s02.PGM_USE_YN = 'Y')
+                     ELSE 0
+                 END)                                                  AS childCnt
+          FROM KFP.FW_PGM_MST s01
+         START WITH s01.SYS_ID = #{sysId}
+                AND s01.PARENT_PGM = 'ROOT'
+                AND s01.PGM_USE_YN = 'Y'
+        CONNECT BY PRIOR s01.PGM_NO = s01.PARENT_PGM
+               AND s01.SYS_ID = #{sysId}
+               AND s01.PGM_USE_YN = 'Y'
+         ORDER SIBLINGS BY NVL(s01.SORT_ORDER, 0)
+    </select>
+
+    <select id="selectRoleBtnAuthByPgm" resultType="com.kfp.aams.domain.systemmanagement.dto.FwBtnRoleAssignRoleDto">
+        SELECT la.SYS_ID                                               AS sysId
+             , la.ROLE_NO                                              AS roleNo
+             , la.PGM_NO                                               AS pgmNo
+             , lb.ROLE_NM                                              AS roleNm
+             , lb.ROLE_DESC                                            AS roleDesc
+             , la.VALID_DT_YN                                          AS validDtYn
+             , la.VALID_DT_FROM                                        AS validDtFrom
+             , la.VALID_DT_TO                                          AS validDtTo
+             , NVL(la.COMM_BTN_AUTH_YN, 'N')                           AS commBtnAuthYn
+             , NVL(la.CANCEL_AUTH_YN, 'N')                             AS cancelAuthYn
+             , NVL(la.RETRIEVE_AUTH_YN, 'N')                           AS retrieveAuthYn
+             , NVL(la.INPUT_AUTH_YN, 'N')                              AS inputAuthYn
+             , NVL(la.EXT1_AUTH_YN, 'N')                               AS ext1AuthYn
+             , NVL(la.DELETE_AUTH_YN, 'N')                             AS deleteAuthYn
+             , NVL(la.UPDATE_AUTH_YN, 'N')                             AS updateAuthYn
+             , NVL(la.PRINT_AUTH_YN, 'N')                              AS printAuthYn
+             , NVL(la.EXCEL_AUTH_YN, 'N')                              AS excelAuthYn
+             , NVL(la.EXECUTE_AUTH_YN, 'N')                            AS executeAuthYn
+             , la.INDIV_BTN_AUTH_YN                                    AS indivBtnAuthYn
+          FROM KFP.FW_ROLE_PGM la
+             , KFP.FW_ROLE_MST lb
+         WHERE la.SYS_ID  = #{sysId}
+           AND la.PGM_NO  = #{pgmNo}
+           AND lb.SYS_ID  = la.SYS_ID
+           AND lb.ROLE_NO = la.ROLE_NO
+         ORDER BY lb.ROLE_NO ASC
+    </select>
+
+    <update id="updateRolePgmBtnAuth" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwBtnRoleAssignRoleDto">
+        UPDATE KFP.FW_ROLE_PGM
+           SET COMM_BTN_AUTH_YN = NVL(#{commBtnAuthYn,jdbcType=VARCHAR}, 'N')
+             , CANCEL_AUTH_YN   = NVL(#{cancelAuthYn,jdbcType=VARCHAR}, 'N')
+             , RETRIEVE_AUTH_YN = NVL(#{retrieveAuthYn,jdbcType=VARCHAR}, 'N')
+             , INPUT_AUTH_YN    = NVL(#{inputAuthYn,jdbcType=VARCHAR}, 'N')
+             , EXT1_AUTH_YN     = NVL(#{ext1AuthYn,jdbcType=VARCHAR}, 'N')
+             , DELETE_AUTH_YN   = NVL(#{deleteAuthYn,jdbcType=VARCHAR}, 'N')
+             , UPDATE_AUTH_YN   = NVL(#{updateAuthYn,jdbcType=VARCHAR}, 'N')
+             , PRINT_AUTH_YN    = NVL(#{printAuthYn,jdbcType=VARCHAR}, 'N')
+             , EXCEL_AUTH_YN    = NVL(#{excelAuthYn,jdbcType=VARCHAR}, 'N')
+         WHERE SYS_ID           = #{sysId}
+           AND ROLE_NO          = #{roleNo}
+           AND PGM_NO           = #{pgmNo}
+    </update>
+
+</mapper>

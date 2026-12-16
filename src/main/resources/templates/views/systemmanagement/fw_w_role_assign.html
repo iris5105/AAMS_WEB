@@ -9,28 +9,6 @@
         .roleassign-container .role-pgm-tree-grid {
             height: 100%;
         }
-        .roleassign-container .btn-sub-action {
-            padding: 2px 8px;
-            font-size: 11px;
-            border: 1px solid #cbd5e1;
-            border-radius: 3px;
-            background: #ffffff;
-            color: #334155;
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-        }
-        .roleassign-container .btn-sub-action:hover {
-            background: #f1f5f9;
-        }
-        .roleassign-container .btn-sub-action.danger {
-            border-color: #fca5a5;
-            color: #dc2626;
-        }
-        .roleassign-container .btn-sub-action.danger:hover {
-            background: #fef2f2;
-        }
         .roleassign-container .tree-hdr-opts {
             display: flex;
             align-items: center;
@@ -65,15 +43,7 @@
                 <div class="split-pane pane-top master-section">
                     <div class="pane-header">
                         <span><i class="fa-solid fa-user-shield"></i> 권한 리스트</span>
-                        <div style="display: flex; align-items: center; gap: 6px;">
-                            <span class="pane-count" id="role-mst-count">0건</span>
-                            <button type="button" class="btn-sub-action js-btn-add-role">
-                                <i class="fa-solid fa-plus"></i> 입력
-                            </button>
-                            <button type="button" class="btn-sub-action danger js-btn-del-role">
-                                <i class="fa-solid fa-minus"></i> 삭제
-                            </button>
-                        </div>
+                        <span class="pane-count" id="role-mst-count">0건</span>
                     </div>
                     <div class="pane-body">
                         <div class="role-mst-grid tabulator-aams-grid"></div>
@@ -86,12 +56,7 @@
                         <span><i class="fa-solid fa-users"></i> 권한 멤버 <small class="js-selected-role-label" style="font-weight: 400; color: #64748b; margin-left: 4px;"></small></span>
                         <div style="display: flex; align-items: center; gap: 6px;">
                             <span class="pane-count" id="role-memb-count">0건</span>
-                            <button type="button" class="btn-sub-action js-btn-add-memb">
-                                <i class="fa-solid fa-plus"></i> 입력
-                            </button>
-                            <button type="button" class="btn-sub-action danger js-btn-del-memb">
-                                <i class="fa-solid fa-minus"></i> 삭제
-                            </button>
+                            <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='.role-memb-grid', fileName='권한멤버', buttons='0001010000')}"></div>
                         </div>
                     </div>
                     <div class="pane-body">
@@ -782,6 +747,7 @@
         }, false).then(newRow => {
             roleMstTable.deselectRow();
             newRow.select();
+            newRow.scrollTo();
             selectedRoleNo = nextRoleNo;
             selectedRoleRow = newRow;
             if (selectedRoleLabelEl) selectedRoleLabelEl.textContent = '[' + nextRoleNo + '] (신규)';
@@ -862,6 +828,7 @@
         }, false).then(newRow => {
             roleMembTable.deselectRow();
             newRow.select();
+            newRow.scrollTo();
             updateCounts();
         });
     }
@@ -930,16 +897,6 @@
     }
 
     // 이벤트 바인딩
-    const btnAddRole = pane.querySelector('.js-btn-add-role');
-    const btnDelRole = pane.querySelector('.js-btn-del-role');
-    const btnAddMemb = pane.querySelector('.js-btn-add-memb');
-    const btnDelMemb = pane.querySelector('.js-btn-del-memb');
-
-    if (btnAddRole) btnAddRole.addEventListener('click', addRoleRow);
-    if (btnDelRole) btnDelRole.addEventListener('click', deleteSelectedRole);
-    if (btnAddMemb) btnAddMemb.addEventListener('click', addMembRow);
-    if (btnDelMemb) btnDelMemb.addEventListener('click', deleteSelectedMemb);
-
     if (cbxExpand) {
         cbxExpand.addEventListener('change', applyTreeExpandState);
     }
@@ -984,9 +941,9 @@
     }
     modalCloseBtns.forEach(btn => btn.addEventListener('click', closeCodeModal));
 
-    // 상단 공통 툴바 계약 바인딩
+    // 상단 공통 툴바 계약 바인딩 (마스터 그리드)
     pane.onSearch = () => loadRoleList(selectedRoleNo);
-    pane.onRefresh = () => {
+    pane.onClear = pane.onRefresh = () => {
         deletedRoleMstRows = [];
         deletedRoleMembRows = [];
         selectedRoleNo = null;
@@ -1001,6 +958,10 @@
             roleMstTable.download('xlsx', '권한별_멤버_및_프로그램.xlsx', { sheetName: '권한목록' });
         }
     };
+
+    // 권한 멤버 Detail 공통 버튼 계약 바인딩 (fragments/grid/detail_nav)
+    pane.onDetailInput = addMembRow;
+    pane.onDetailDelete = deleteSelectedMemb;
 
     // 스플리터 & 초기화
     if (typeof AamsSplitter !== 'undefined' && AamsSplitter.init) {

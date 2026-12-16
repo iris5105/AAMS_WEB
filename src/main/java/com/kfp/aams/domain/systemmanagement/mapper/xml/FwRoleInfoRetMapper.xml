@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwRoleInfoRetMapper">
+
+    <select id="selectUserList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwRoleInfoRetUserDto">
+        SELECT la.DEPT_NM AS deptNm
+             , la.USER_ID AS userId
+             , la.USER_NM AS userNm
+             , la.CORP_GR AS corpGr
+          FROM KFP.FW_USER_MST la
+         WHERE la.SYS_ID = #{sysId}
+           AND UPPER(la.USER_ID) LIKE UPPER(#{userId})
+           AND UPPER(NVL(la.USER_NM, ' ')) LIKE UPPER(#{userNm})
+         ORDER BY la.DEPT_NM ASC, la.USER_ID ASC
+    </select>
+
+    <select id="selectUserRoles" resultType="com.kfp.aams.domain.systemmanagement.dto.FwRoleInfoRetRoleDto">
+        SELECT a.SYS_ID    AS sysId
+             , a.ROLE_NO   AS roleNo
+             , a.ROLE_NM   AS roleNm
+             , a.ROLE_DESC AS roleDesc
+             , CASE b.IO_TYPE_NUM
+                    WHEN 3 THEN '모든 프로그램 타입 사용'
+                    WHEN 2 THEN '입력 프로그램만 사용'
+                    WHEN 1 THEN '조회/출력 프로그램만 사용'
+                    ELSE ''
+               END         AS ioType
+          FROM KFP.FW_ROLE_MST a
+             , (
+                SELECT ROLE_NO
+                     , MAX(CASE IO_TYPE WHEN 'A' THEN 3 WHEN 'M' THEN 2 ELSE 1 END) AS IO_TYPE_NUM
+                  FROM KFP.FW_ROLE_MEMB
+                 WHERE SYS_ID = #{sysId}
+                   AND (CASE NVL(VALID_DT_YN, 'N')
+                             WHEN 'Y' THEN (CASE WHEN #{today} BETWEEN VALID_DT_FROM AND VALID_DT_TO THEN 'true' ELSE 'false' END)
+                             ELSE 'true'
+                         END) = 'true'
+                   AND (
+                        (MEMB_CODE1 = #{corpGr} AND (MEMB_CODE2 IS NULL OR MEMB_CODE2 = #{userId}))
+                        OR MEMB_CODE1 = #{userId}
+                   )
+                 GROUP BY ROLE_NO
+               ) b
+         WHERE a.SYS_ID  = #{sysId}
+           AND a.ROLE_NO = b.ROLE_NO
+         ORDER BY a.ROLE_NO ASC
+    </select>
+
+    <select id="selectUserMenuTree" resultType="com.kfp.aams.domain.systemmanagement.dto.FwBtnRoleAssignMenuDto">
+        SELECT LEVEL                                                   AS levelNo
+             , s01.SYS_ID                                              AS sysId
+             , s01.PGM_NO                                              AS pgmNo
+             , s01.PGM_ID                                              AS pgmId
+             , NVL(s01.PGM_GO, '....')                                 AS pgmGo
+             , s01.PGM_NM                                              AS pgmNm
+             , s01.PGM_KIND_CODE                                       AS pgmKindCode
+             , s01.PGM_ICON                                            AS pgmIcon
+             , s01.SORT_ORDER                                          AS sortOrder
+             , s01.PARENT_PGM                                          AS parentPgm
+             , 0                                                       AS childCnt
+          FROM KFP.FW_PGM_MST s01
+         START WITH s01.SYS_ID = #{sysId}
+                AND s01.PARENT_PGM = 'ROOT'
+                AND s01.PGM_USE_YN = 'Y'
+                AND s01.MENU_USE_YN = 'Y'
+        CONNECT BY PRIOR s01.PGM_NO = s01.PARENT_PGM
+               AND s01.SYS_ID = #{sysId}
+               AND s01.PGM_USE_YN = 'Y'
+               AND s01.MENU_USE_YN = 'Y'
+               AND s01.PGM_NO IN (
+                   SELECT b.PGM_NO
+                     FROM KFP.FW_ROLE_MEMB a
+                        , KFP.FW_ROLE_PGM b
+                    WHERE a.SYS_ID = #{sysId}
+                      AND (CASE NVL(a.VALID_DT_YN, 'N')
+                                WHEN 'Y' THEN (CASE WHEN #{today} BETWEEN a.VALID_DT_FROM AND a.VALID_DT_TO THEN 'true' ELSE 'false' END)
+                                ELSE 'true'
+                            END) = 'true'
+                      AND (
+                           (a.MEMB_CODE1 = #{corpGr} AND (a.MEMB_CODE2 IS NULL OR a.MEMB_CODE2 = #{userId}))
+                           OR a.MEMB_CODE1 = #{userId}
+                      )
+                      AND a.SYS_ID  = b.SYS_ID
+                      AND a.ROLE_NO = b.ROLE_NO
+               )
+         ORDER SIBLINGS BY NVL(s01.SORT_ORDER, 0)
+    </select>
+
+    <select id="selectRolesByPgm" resultType="com.kfp.aams.domain.systemmanagement.dto.FwRoleInfoRetRoleDto">
+        SELECT b.SYS_ID    AS sysId
+             , b.ROLE_NO   AS roleNo
+             , b.ROLE_NM   AS roleNm
+             , b.ROLE_DESC AS roleDesc
+          FROM KFP.FW_ROLE_PGM a
+             , KFP.FW_ROLE_MST b
+         WHERE a.SYS_ID  = #{sysId}
+           AND a.PGM_NO  = #{pgmNo}
+           AND b.SYS_ID  = a.SYS_ID
+           AND b.ROLE_NO = a.ROLE_NO
+         ORDER BY b.ROLE_NO ASC
+    </select>
+
+    <select id="countPersonalRoleMemb" resultType="int">
+        SELECT COUNT(1)
+          FROM KFP.FW_ROLE_MEMB
+         WHERE SYS_ID     = #{sysId}
+           AND ROLE_NO    = #{roleNo}
+           AND MEMB_CODE1 = #{userId}
+    </select>
+
+    <insert id="insertPersonalRoleMemb">
+        INSERT INTO KFP.FW_ROLE_MEMB (
+               SYS_ID
+             , ROLE_NO
+             , MEMB_SEQ
+             , MEMB_CODE1
+             , MEMB_NAME1
+             , VALID_DT_YN
+             , REG_DT
+             , REG_ID
+        ) VALUES (
+               #{sysId}
+             , #{roleNo}
+             , #{membSeq}
+             , #{userId}
+             , #{userNm,jdbcType=VARCHAR}
+             , 'N'
+             , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+             , #{regId,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <delete id="deletePersonalRoleMemb">
+        DELETE FROM KFP.FW_ROLE_MEMB
+         WHERE SYS_ID     = #{sysId}
+           AND ROLE_NO    = #{roleNo}
+           AND MEMB_CODE1 = #{userId}
+    </delete>
+
+</mapper>

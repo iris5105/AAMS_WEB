@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split btnassign-container layout-mobile-stack-container"
+     th:fragment="fwBtnAssignView"
+     data-pgm-id="FW_W_BTN_ASSIGN">
+    <style>
+        .btnassign-container .btn-role-mst-grid,
+        .btnassign-container .btn-role-memb-grid,
+        .btnassign-container .btn-pgm-tree-grid {
+            height: 100%;
+        }
+        .btnassign-container .tree-hdr-opts {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #334155;
+        }
+        .btnassign-container .tree-hdr-opts label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            cursor: pointer;
+            margin: 0;
+        }
+        .btnassign-container .comm-auth-badge {
+            display: inline-block;
+            padding: 1px 7px;
+            border-radius: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            user-select: none;
+        }
+        .btnassign-container .comm-auth-badge.is-y {
+            background: #dbeafe;
+            color: #1d4ed8;
+            border: 1px solid #93c5fd;
+        }
+        .btnassign-container .comm-auth-badge.is-n {
+            background: #f1f5f9;
+            color: #64748b;
+            border: 1px solid #cbd5e1;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 좌우/상하 분할 메인 영역 -->
+    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="FW_W_BTN_ASSIGN_MAIN" data-default-ratio="38:62">
+
+        <!-- 좌측: 권한 리스트(상) + 권한 멤버(하) -->
+        <div class="split-pane pane-left master-section">
+            <div class="layout-split-v split-body" data-split-key="FW_W_BTN_ASSIGN_LEFT" data-default-ratio="54:46">
+
+                <!-- 좌상: 권한 리스트 (dw_rolemst / fw_d_btn_assign_1) -->
+                <div class="split-pane pane-top master-section">
+                    <div class="pane-header">
+                        <span><i class="fa-solid fa-user-shield"></i> 권한 리스트</span>
+                        <span class="pane-count js-role-mst-count">0건</span>
+                    </div>
+                    <div class="pane-body">
+                        <div class="btn-role-mst-grid tabulator-aams-grid"></div>
+                    </div>
+                </div>
+
+                <!-- 좌하: 권한 멤버 (dw_role_memb / fw_d_btn_assign_3) -->
+                <div class="split-pane pane-bottom detail-section">
+                    <div class="pane-header">
+                        <span><i class="fa-solid fa-users"></i> 권한 멤버 <small class="js-selected-role-label" style="font-weight: 400; color: #64748b; margin-left: 4px;"></small></span>
+                        <span class="pane-count js-role-memb-count">0건</span>
+                    </div>
+                    <div class="pane-body">
+                        <div class="btn-role-memb-grid tabulator-aams-grid"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 우측: 공통 버튼 권한 (dw_rolepgm / fw_d_btn_assign_2) -->
+        <div class="split-pane pane-right detail-section">
+            <div class="pane-header">
+                <span><i class="fa-solid fa-sliders"></i> 공통 버튼 권한</span>
+                <div class="tree-hdr-opts">
+                    <label>
+                        <input type="checkbox" class="js-cbx-expand" checked style="cursor: pointer;">
+                        <span>열린 메뉴</span>
+                    </label>
+                    <span class="pane-count js-btn-pgm-count">0건</span>
+                </div>
+            </div>
+            <div class="pane-body">
+                <div class="btn-pgm-tree-grid tabulator-aams-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+(function() {
+    const currentScript = document.currentScript;
+    const pane = currentScript ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container')) : null;
+    if (!pane || pane.dataset.btnassignInitialized === 'true') return;
+    pane.dataset.btnassignInitialized = 'true';
+
+    const API_BASE = '/api/systemmanagement/fw-btn-assign';
+
+    const roleMstGridEl = pane.querySelector('.btn-role-mst-grid');
+    const roleMembGridEl = pane.querySelector('.btn-role-memb-grid');
+    const btnPgmTreeEl = pane.querySelector('.btn-pgm-tree-grid');
+
+    const mstCountEl = pane.querySelector('.js-role-mst-count');
+    const membCountEl = pane.querySelector('.js-role-memb-count');
+    const pgmCountEl = pane.querySelector('.js-btn-pgm-count');
+    const selectedRoleLabelEl = pane.querySelector('.js-selected-role-label');
+    const cbxExpand = pane.querySelector('.js-cbx-expand');
+
+    let roleMstTable = null;
+    let roleMembTable = null;
+    let btnPgmTreeTable = null;
+
+    let pgmLv2Map = {};
+    let selectedRoleNo = null;
+    let selectedRoleRow = null;
+    let dirtyPgmByNo = {};
+    let totalPgmCount = 0;
+
+    function buildAuthHeaders(extra) {
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, extra || {});
+        if (typeof getCsrfToken === 'function') {
+            const csrf = getCsrfToken();
+            if (csrf) headers['X-XSRF-TOKEN'] = csrf;
+        }
+        return headers;
+    }
+
+    function escapeHtml(val) {
+        return String(val == null ? '' : val)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    function updateCounts() {
+        if (mstCountEl && roleMstTable) {
+            mstCountEl.textContent = roleMstTable.getData().length + '건';
+        }
+        if (membCountEl && roleMembTable) {
+            membCountEl.textContent = roleMembTable.getData().length + '건';
+        }
+        if (pgmCountEl) {
+            pgmCountEl.textContent = totalPgmCount + '건';
+        }
+    }
+
+    function hasUnsavedChanges() {
+        return Object.keys(dirtyPgmByNo).length > 0;
+    }
+
+    async function loadInitMeta() {
+        const res = await fetch(API_BASE + '/init', { headers: buildAuthHeaders() });
+        if (!res.ok) throw new Error('초기 메타정보 조회 실패');
+        const meta = await res.json();
+
+        pgmLv2Map = {};
+        (meta.pgmLv2Options || []).forEach(opt => {
+            const code = String(opt.code || '').trim();
+            const name = String(opt.name || code).trim();
+            pgmLv2Map[code] = name;
+        });
+    }
+
+    function initRoleMstGrid() {
+        roleMstTable = new Tabulator(roleMstGridEl, {
+            layout: 'fitDataFill',
+            height: '100%',
+            selectableRows: 1,
+            placeholder: '조회된 권한이 없습니다.',
+            columns: [
+                {
+                    title: 'No.',
+                    formatter: 'rownum',
+                    hozAlign: 'center',
+                    width: 46,
+                    headerSort: false
+                },
+                {
+                    title: '권한 No.',
+                    field: 'roleNo',
+                    width: 80,
+                    hozAlign: 'center'
+                },
+                {
+                    title: '권한 명칭',
+                    field: 'roleNm',
+                    width: 155
+                },
+                {
+                    title: '업무범위',
+                    field: 'pgmLv2',
+                    width: 115,
+                    formatter: function(cell) {
+                        const v = cell.getValue();
+                        return pgmLv2Map[v] || v || '';
+                    }
+                },
+                {
+                    title: '권한 상세설명',
+                    field: 'roleDesc',
+                    minWidth: 160,
+                    widthGrow: 1
+                }
+            ]
+        });
+
+        roleMstTable.on('rowClick', async function(e, row) {
+            const data = row.getData();
+            if (!data || !data.roleNo || data.roleNo === selectedRoleNo) {
+                return;
+            }
+            if (hasUnsavedChanges()) {
+                const ok = confirm('변경된 내용이 있습니다. 저장하지 않고 다른 권한을 조회하시겠습니까?');
+                if (!ok) {
+                    if (selectedRoleRow) {
+                        roleMstTable.deselectRow();
+                        selectedRoleRow.select();
+                    }
+                    return;
+                }
+            }
+            roleMstTable.deselectRow();
+            row.select();
+            await selectRole(row);
+        });
+    }
+
+    function initRoleMembGrid() {
+        roleMembTable = new Tabulator(roleMembGridEl, {
+            layout: 'fitDataFill',
+            height: '100%',
+            selectableRows: 1,
+            placeholder: '선택된 권한의 멤버가 없습니다.',
+            columns: [
+                {
+                    title: 'SEQ',
+                    field: 'membSeq',
+                    width: 60,
+                    hozAlign: 'center'
+                },
+                {
+                    title: '운용사 권한',
+                    field: 'membName1',
+                    minWidth: 180,
+                    widthGrow: 1,
+                    formatter: function(cell) {
+                        return cell.getValue() || 'All';
+                    }
+                },
+                {
+                    title: '개인별 권한',
+                    field: 'membName2',
+                    minWidth: 140,
+                    widthGrow: 1,
+                    hozAlign: 'center',
+                    formatter: function(cell) {
+                        return cell.getValue() || 'All';
+                    }
+                }
+            ]
+        });
+    }
+
+    function buildTreeData(flatList) {
+        const nodeMap = {};
+        const roots = [];
+        totalPgmCount = Array.isArray(flatList) ? flatList.length : 0;
+
+        (flatList || []).forEach(item => {
+            const node = Object.assign({}, item, { _children: [] });
+            nodeMap[node.pgmNo] = node;
+        });
+
+        (flatList || []).forEach(item => {
+            const node = nodeMap[item.pgmNo];
+            if (item.parentPgm && item.parentPgm !== 'ROOT' && nodeMap[item.parentPgm]) {
+                nodeMap[item.parentPgm]._children.push(node);
+            } else {
+                roots.push(node);
+            }
+        });
+
+        Object.values(nodeMap).forEach(n => {
+            if (n._children && n._children.length === 0) {
+                delete n._children;
+            }
+        });
+
+        return roots;
+    }
+
+    function markPgmDirty(data) {
+        if (!data || !data.pgmNo || data.pgmKindCode === 'M') return;
+        data.isUpdated = true;
+        data.rowStatus = 'U';
+        dirtyPgmByNo[data.pgmNo] = data;
+    }
+
+    function syncRowDomCheckboxes(rowEl, rowData) {
+        if (!rowEl || !rowData) return;
+        const fields = [
+            'cancelAuthYn', 'retrieveAuthYn', 'inputAuthYn', 'ext1AuthYn',
+            'deleteAuthYn', 'updateAuthYn', 'printAuthYn', 'excelAuthYn'
+        ];
+        fields.forEach(f => {
+            const inp = rowEl.querySelector('input.js-btn-chk[data-field="' + f + '"]');
+            if (inp) inp.checked = rowData[f] === 'Y';
+        });
+        const badge = rowEl.querySelector('.comm-auth-badge');
+        if (badge) {
+            const isY = rowData.commBtnAuthYn === 'Y';
+            badge.classList.toggle('is-y', isY);
+            badge.classList.toggle('is-n', !isY);
+            badge.textContent = isY ? '적용' : '미적용';
+        }
+    }
+
+    function makeAuthCheckboxCol(title, field, width) {
+        return {
+            title: title,
+            field: field,
+            width: width || 56,
+            hozAlign: 'center',
+            headerSort: false,
+            formatter: function(cell) {
+                const d = cell.getRow().getData();
+                if (d.pgmKindCode === 'M') return '';
+                const checked = d[field] === 'Y' ? 'checked' : '';
+                return '<input type="checkbox" class="js-btn-chk" data-field="' + field + '" ' + checked + ' style="cursor:pointer;">';
+            },
+            cellClick: function(e, cell) {
+                const row = cell.getRow();
+                const d = row.getData();
+                if (d.pgmKindCode === 'M') return;
+
+                const target = e.target;
+                const nextVal = (target && target.classList && target.classList.contains('js-btn-chk'))
+                    ? (target.checked ? 'Y' : 'N')
+                    : (d[field] === 'Y' ? 'N' : 'Y');
+
+                d[field] = nextVal;
+
+                // PB fw_w_btn_assign.dw_rolepgm.itemchanged 동일:
+                // 저장(update_auth_yn) 변경 시 새로고침/입력/복사/삭제 권한 동기화
+                if (field === 'updateAuthYn') {
+                    d.cancelAuthYn = nextVal;
+                    d.inputAuthYn = nextVal;
+                    d.ext1AuthYn = nextVal;
+                    d.deleteAuthYn = nextVal;
+                }
+
+                // 공통버튼 권한 변경 시 comm_btn_auth_yn = 'Y' 자동 설정 (of_set_com_btn_auth_yn)
+                d.commBtnAuthYn = 'Y';
+
+                markPgmDirty(d);
+                syncRowDomCheckboxes(row.getElement(), d);
+            }
+        };
+    }
+
+    function initBtnPgmTreeGrid() {
+        btnPgmTreeTable = new Tabulator(btnPgmTreeEl, {
+            layout: 'fitDataFill',
+            height: '100%',
+            dataTree: true,
+            dataTreeStartExpanded: true,
+            dataTreeChildField: '_children',
+            dataTreeElementColumn: 'pgmNm',
+            placeholder: '권한을 선택하면 공통 버튼 권한 목록이 표시됩니다.',
+            columns: [
+                {
+                    title: 'No.',
+                    formatter: 'rownum',
+                    hozAlign: 'center',
+                    width: 46,
+                    headerSort: false
+                },
+                {
+                    title: '메뉴 명칭',
+                    field: 'pgmNm',
+                    minWidth: 220,
+                    widthGrow: 1,
+                    headerSort: false,
+                    formatter: function(cell) {
+                        const d = cell.getRow().getData();
+                        const isFolder = d.pgmKindCode === 'M' || (d._children && d._children.length > 0);
+                        const icon = isFolder
+                            ? '<i class="fa-regular fa-folder-open" style="color:#f59e0b; margin-right:6px;"></i>'
+                            : '<i class="fa-regular fa-file-lines" style="color:#3b82f6; margin-right:6px;"></i>';
+                        const goPrefix = d.pgmGo && d.pgmGo !== '....' ? '[' + escapeHtml(d.pgmGo) + '] ' : '';
+                        const colorStyle = isFolder ? 'color:#1d4ed8; font-weight:600;' : 'color:#1e293b;';
+                        return icon + '<span style="' + colorStyle + '">' + goPrefix + escapeHtml(d.pgmNm || '') + '</span>';
+                    }
+                },
+                {
+                    title: '프로그램 ID',
+                    field: 'pgmId',
+                    width: 155,
+                    headerSort: false
+                },
+                makeAuthCheckboxCol('새로고침', 'cancelAuthYn', 64),
+                makeAuthCheckboxCol('조회', 'retrieveAuthYn', 52),
+                makeAuthCheckboxCol('입력', 'inputAuthYn', 52),
+                makeAuthCheckboxCol('복사', 'ext1AuthYn', 52),
+                makeAuthCheckboxCol('삭제', 'deleteAuthYn', 52),
+                makeAuthCheckboxCol('저장', 'updateAuthYn', 52),
+                makeAuthCheckboxCol('인쇄', 'printAuthYn', 52),
+                makeAuthCheckboxCol('엑셀', 'excelAuthYn', 52),
+                {
+                    title: '공통버튼',
+                    field: 'commBtnAuthYn',
+                    width: 72,
+                    hozAlign: 'center',
+                    headerSort: false,
+                    formatter: function(cell) {
+                        const d = cell.getRow().getData();
+                        if (d.pgmKindCode === 'M') return '';
+                        const isY = d.commBtnAuthYn === 'Y';
+                        return '<span class="comm-auth-badge ' + (isY ? 'is-y' : 'is-n') + '">' + (isY ? '적용' : '미적용') + '</span>';
+                    },
+                    cellClick: function(e, cell) {
+                        const row = cell.getRow();
+                        const d = row.getData();
+                        if (d.pgmKindCode === 'M') return;
+                        d.commBtnAuthYn = d.commBtnAuthYn === 'Y' ? 'N' : 'Y';
+                        markPgmDirty(d);
+                        syncRowDomCheckboxes(row.getElement(), d);
+                    }
+                }
+            ]
+        });
+    }
+
+    function applyTreeExpandState() {
+        if (!btnPgmTreeTable) return;
+        const expandAll = !!(cbxExpand && cbxExpand.checked);
+        const toggleRows = (rows) => {
+            (rows || []).forEach(row => {
+                if (expandAll) {
+                    row.treeExpand();
+                } else {
+                    row.treeCollapse();
+                }
+                const children = row.getTreeChildren ? row.getTreeChildren() : [];
+                if (children && children.length > 0) {
+                    toggleRows(children);
+                }
+            });
+        };
+        toggleRows(btnPgmTreeTable.getRows());
+    }
+
+    async function selectRole(row) {
+        const data = row.getData();
+        selectedRoleNo = data.roleNo;
+        selectedRoleRow = row;
+        dirtyPgmByNo = {};
+
+        if (selectedRoleLabelEl) {
+            selectedRoleLabelEl.textContent = data.roleNo ? ('[' + data.roleNo + '] ' + (data.roleNm || '')) : '';
+        }
+
+        try {
+            const res = await fetch(API_BASE + '/detail?roleNo=' + encodeURIComponent(selectedRoleNo), {
+                headers: buildAuthHeaders()
+            });
+            if (!res.ok) throw new Error('권한 상세 조회 실패');
+            const detail = await res.json();
+
+            await roleMembTable.setData(detail.membList || []);
+            const treeData = buildTreeData(detail.pgmList || []);
+            await btnPgmTreeTable.setData(treeData);
+            applyTreeExpandState();
+            updateCounts();
+        } catch (err) {
+            console.error(err);
+            if (typeof showToast === 'function') showToast(err.message || '권한 상세 조회 오류', 'error');
+        }
+    }
+
+    async function loadRoleList(keepRoleNo) {
+        try {
+            const res = await fetch(API_BASE + '/roles', { headers: buildAuthHeaders() });
+            if (!res.ok) throw new Error('권한 목록 조회 실패');
+            const list = await res.json();
+
+            dirtyPgmByNo = {};
+            selectedRoleNo = null;
+            selectedRoleRow = null;
+            totalPgmCount = 0;
+
+            await roleMstTable.setData(list || []);
+            updateCounts();
+
+            const rows = roleMstTable.getRows();
+            if (rows.length > 0) {
+                let targetRow = rows[0];
+                if (keepRoleNo) {
+                    const matched = rows.find(r => r.getData().roleNo === keepRoleNo);
+                    if (matched) targetRow = matched;
+                }
+                targetRow.select();
+                await selectRole(targetRow);
+            } else {
+                roleMembTable.setData([]);
+                btnPgmTreeTable.setData([]);
+                if (selectedRoleLabelEl) selectedRoleLabelEl.textContent = '';
+                updateCounts();
+            }
+        } catch (err) {
+            console.error(err);
+            if (typeof showToast === 'function') showToast(err.message || '권한 목록 조회 오류', 'error');
+        }
+    }
+
+    async function saveAll() {
+        const changedRows = Object.values(dirtyPgmByNo).map(d => ({
+            sysId: d.sysId,
+            roleNo: d.roleNo || selectedRoleNo,
+            pgmNo: d.pgmNo,
+            pgmKindCode: d.pgmKindCode,
+            commBtnAuthYn: d.commBtnAuthYn || 'N',
+            cancelAuthYn: d.cancelAuthYn || 'N',
+            retrieveAuthYn: d.retrieveAuthYn || 'N',
+            inputAuthYn: d.inputAuthYn || 'N',
+            ext1AuthYn: d.ext1AuthYn || 'N',
+            deleteAuthYn: d.deleteAuthYn || 'N',
+            updateAuthYn: d.updateAuthYn || 'N',
+            printAuthYn: d.printAuthYn || 'N',
+            excelAuthYn: d.excelAuthYn || 'N'
+        }));
+
+        if (changedRows.length === 0) {
+            if (typeof showToast === 'function') showToast('변경된 내용이 없습니다.', 'info');
+            return;
+        }
+
+        try {
+            const res = await fetch(API_BASE + '/save', {
+                method: 'POST',
+                headers: buildAuthHeaders(),
+                body: JSON.stringify({
+                    roleNo: selectedRoleNo,
+                    pgmList: changedRows
+                })
+            });
+            if (!res.ok) {
+                const errBody = await res.json().catch(() => ({}));
+                throw new Error(errBody.message || '저장에 실패했습니다.');
+            }
+            if (typeof showToast === 'function') showToast('저장되었습니다.', 'success');
+            await loadRoleList(selectedRoleNo);
+        } catch (err) {
+            console.error(err);
+            if (typeof showToast === 'function') showToast(err.message || '저장 중 오류가 발생했습니다.', 'error');
+        }
+    }
+
+    if (cbxExpand) {
+        cbxExpand.addEventListener('change', applyTreeExpandState);
+    }
+
+    // 상단 공통 툴바 계약 바인딩
+    pane.onSearch = () => loadRoleList(selectedRoleNo);
+    pane.onClear = pane.onRefresh = () => {
+        dirtyPgmByNo = {};
+        selectedRoleNo = null;
+        selectedRoleRow = null;
+        totalPgmCount = 0;
+        if (roleMstTable) roleMstTable.clearData();
+        if (roleMembTable) roleMembTable.clearData();
+        if (btnPgmTreeTable) btnPgmTreeTable.clearData();
+        if (selectedRoleLabelEl) selectedRoleLabelEl.textContent = '';
+        updateCounts();
+        loadRoleList();
+    };
+    pane.onSave = saveAll;
+    pane.onExcel = () => {
+        if (btnPgmTreeTable) {
+            const suffix = selectedRoleNo ? '_' + selectedRoleNo : '';
+            btnPgmTreeTable.download('xlsx', '공통버튼권한' + suffix + '.xlsx', { sheetName: '공통버튼권한' });
+        }
+    };
+
+    if (typeof AamsSplitter !== 'undefined' && AamsSplitter.init) {
+        AamsSplitter.init(pane);
+    }
+
+    (async function bootstrap() {
+        try {
+            await loadInitMeta();
+            initRoleMstGrid();
+            initRoleMembGrid();
+            initBtnPgmTreeGrid();
+            await loadRoleList();
+        } catch (err) {
+            console.error(err);
+            if (typeof showToast === 'function') showToast(err.message || '화면 초기화 오류', 'error');
+        }
+    })();
+})();
+    </script>
+</div>
+</html>
