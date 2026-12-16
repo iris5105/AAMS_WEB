@@ -5,6 +5,7 @@ import com.kfp.aams.home.dto.*;
 import com.kfp.aams.home.mapper.HomeMapper;
 import com.kfp.aams.home.mapper.querydsl.HomeQueryDslRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -12,6 +13,7 @@ import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -73,8 +75,7 @@ public class HomeService {
                 return list;
             }
         } catch (Exception e) {
-            org.slf4j.LoggerFactory.getLogger(HomeService.class).warn("Failed to fetch SZX0AA company list from DB: {}",
-                    e.getMessage());
+            log.warn("Failed to fetch SZX0AA company list from DB: {}", e.getMessage());
         }
 
         // Fallback default companies when DB query fails or table is empty

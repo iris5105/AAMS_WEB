@@ -5,6 +5,7 @@ import com.kfp.aams.domain.subscriptionrights.dto.Ja021fDetailDto;
 import com.kfp.aams.domain.subscriptionrights.service.Ja021fService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,16 +18,11 @@ import java.util.List;
 import java.util.Map;
 
 @Controller
+@RequiredArgsConstructor
 public class Ja021fController {
     private final WorkDateService workDates;
     private final MenuService menus;
     private final Ja021fService service;
-
-    public Ja021fController(WorkDateService workDates, MenuService menus, Ja021fService service) {
-        this.workDates = workDates;
-        this.menus = menus;
-        this.service = service;
-    }
 
     @GetMapping({"/views/w_ja021f", "/views/subscriptionrights/w_ja021f"})
     public String view(@AuthenticationPrincipal UserPrincipal principal,

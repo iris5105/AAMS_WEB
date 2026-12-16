@@ -5,8 +5,6 @@ import com.kfp.aams.domain.usportfoliomodel.dto.ApiParamsDto;
 import com.kfp.aams.domain.usportfoliomodel.service.ApiParamsService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;

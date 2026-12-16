@@ -5,6 +5,7 @@ import com.kfp.aams.domain.usportfoliomodel.dto.Ja035bDto;
 import com.kfp.aams.domain.usportfoliomodel.service.Ja035bService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,17 +23,12 @@ import java.util.Map;
  */
 @Slf4j
 @Controller
+@RequiredArgsConstructor
 public class Ja035bController {
 
     private final Ja035bService ja035bService;
     private final MenuService menuService;
     private final WorkDateService workDateService;
-
-    public Ja035bController(Ja035bService ja035bService, MenuService menuService, WorkDateService workDateService) {
-        this.ja035bService = ja035bService;
-        this.menuService = menuService;
-        this.workDateService = workDateService;
-    }
 
     @GetMapping({"/views/w_ja035b1", "/views/foreignassetmanagement/w_ja035b1", "/views/usportfoliomodel/w_ja035b1"})
     public String viewJa035b1(@AuthenticationPrincipal Object principalObj,

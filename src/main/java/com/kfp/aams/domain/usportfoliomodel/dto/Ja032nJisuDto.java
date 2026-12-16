@@ -6,7 +6,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 
 /**
  * 포트별 옵션수익실현현황 - 우측 상단 지수 및 펀드 수익률 요약 DTO (d_ja032n3.srd)

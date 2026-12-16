@@ -4,8 +4,6 @@ import com.kfp.aams.common.service.RdReportService;
 import com.kfp.aams.domain.dailyadvisory.dto.GuganDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Uzm0hyDto;
 import com.kfp.aams.domain.dailyadvisory.mapper.Uzm0hyMapper;
-import lombok.Builder;
-import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -18,20 +16,13 @@ import java.util.List;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class Ja020k1Service {
 
     private final Uzm0hyMapper uzm0hyMapper;
     private final RdReportService rdReportService;
     private final com.kfp.aams.common.service.WorkDateService workDateService;
-
-    public Ja020k1Service(Uzm0hyMapper uzm0hyMapper,
-                          RdReportService rdReportService,
-                          com.kfp.aams.common.service.WorkDateService workDateService) {
-        this.uzm0hyMapper = uzm0hyMapper;
-        this.rdReportService = rdReportService;
-        this.workDateService = workDateService;
-    }
 
     /**
      * 회사그룹별 기준일자 조회

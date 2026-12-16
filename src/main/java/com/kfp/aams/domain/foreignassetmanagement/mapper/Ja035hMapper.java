@@ -6,7 +6,6 @@ import org.apache.ibatis.annotations.Param;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 
 /**
  * W_JA035H 외화 NOTE이자수령 Mapper (d_ja035h)

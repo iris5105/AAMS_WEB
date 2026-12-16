@@ -13,14 +13,11 @@ import java.util.Set;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class MenuService {
 
     private final MenuMapper menuMapper;
-
-    public MenuService(MenuMapper menuMapper) {
-        this.menuMapper = menuMapper;
-    }
 
     /**
      * Header top menu list

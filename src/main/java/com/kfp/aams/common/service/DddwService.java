@@ -4,6 +4,7 @@ import com.kfp.aams.common.dto.DddwDto;
 import com.kfp.aams.common.dto.WdddwctlDto;
 import com.kfp.aams.common.mapper.DddwMapper;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -16,6 +17,7 @@ import java.util.List;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class DddwService {
 
@@ -37,11 +39,6 @@ public class DddwService {
     private final DddwMapper dddwMapper;
     private final JdbcTemplate jdbcTemplate;
     private final java.util.Map<String, CachedDddwEntry> dddwCache = new java.util.concurrent.ConcurrentHashMap<>();
-
-    public DddwService(DddwMapper dddwMapper, JdbcTemplate jdbcTemplate) {
-        this.dddwMapper = dddwMapper;
-        this.jdbcTemplate = jdbcTemplate;
-    }
 
     /**
      * DDDW 메모리 캐시 초기화

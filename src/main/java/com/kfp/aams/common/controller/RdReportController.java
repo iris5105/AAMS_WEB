@@ -2,7 +2,6 @@ package com.kfp.aams.common.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kfp.aams.common.service.RdReportService;
-import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpHeaders;
@@ -24,15 +23,11 @@ import java.util.*;
 @Slf4j
 @RestController
 @RequestMapping("/api/common/rd")
+@RequiredArgsConstructor
 public class RdReportController {
 
     private final RdReportService rdReportService;
     private final ObjectMapper objectMapper;
-
-    public RdReportController(RdReportService rdReportService, ObjectMapper objectMapper) {
-        this.rdReportService = rdReportService;
-        this.objectMapper = objectMapper;
-    }
 
     // 예약어 키 목록 (RD 파라미터가 아닌 컨트롤러 제어용 파라미터)
     private static final Set<String> RESERVED_KEYS = new HashSet<>(Arrays.asList(

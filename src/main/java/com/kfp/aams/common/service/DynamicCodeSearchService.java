@@ -15,6 +15,7 @@ import java.util.*;
 
 @Slf4j
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class DynamicCodeSearchService {
 
@@ -42,11 +43,6 @@ public class DynamicCodeSearchService {
         boolean isExpired() {
             return System.currentTimeMillis() - timestamp > CACHE_TTL_MS;
         }
-    }
-
-    public DynamicCodeSearchService(DynamicCodeSearchMapper dynamicCodeSearchMapper, JdbcTemplate jdbcTemplate) {
-        this.dynamicCodeSearchMapper = dynamicCodeSearchMapper;
-        this.jdbcTemplate = jdbcTemplate;
     }
 
     /**

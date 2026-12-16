@@ -3,8 +3,8 @@ package com.kfp.aams.domain.usportfoliomodel.controller;
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -18,18 +18,13 @@ import java.time.LocalDate;
  * Controller for W_JA036H (외화증권 매매내역)
  * 단독 리포트 뷰어 (rd_ja036h.mrd) 화면
  */
+@Slf4j
 @Controller
+@RequiredArgsConstructor
 public class Ja036hController {
-
-    private static final Logger log = LoggerFactory.getLogger(Ja036hController.class);
 
     private final MenuService menuService;
     private final WorkDateService workDateService;
-
-    public Ja036hController(MenuService menuService, WorkDateService workDateService) {
-        this.menuService = menuService;
-        this.workDateService = workDateService;
-    }
 
     /**
      * 뷰 렌더링

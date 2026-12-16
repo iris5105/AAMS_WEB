@@ -1,13 +1,11 @@
 package com.kfp.aams.domain.assetmanagement.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 
 /**
  * 원리금 상환 명세표 DTO (d_ja030k1 & d_ja030k1_2402 매핑)

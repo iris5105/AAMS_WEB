@@ -6,6 +6,7 @@ import com.kfp.aams.domain.usportfoliomodel.dto.Ja032jMasterDto;
 import com.kfp.aams.domain.usportfoliomodel.service.Ja032jService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,18 +24,12 @@ import java.util.Map;
  */
 @Slf4j
 @Controller
+@RequiredArgsConstructor
 public class Ja032jController {
 
     private final Ja032jService ja032jService;
     private final MenuService menuService;
     private final WorkDateService workDateService;
-
-    // 명시적 생성자 주입 (Zero-Lombok-ECJ-Conflict 원칙, 규정 01-4)
-    public Ja032jController(Ja032jService ja032jService, MenuService menuService, WorkDateService workDateService) {
-        this.ja032jService = ja032jService;
-        this.menuService = menuService;
-        this.workDateService = workDateService;
-    }
 
     /**
      * 화면 뷰 렌더링

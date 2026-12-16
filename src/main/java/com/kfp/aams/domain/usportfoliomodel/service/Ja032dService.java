@@ -5,8 +5,8 @@ import com.kfp.aams.domain.usportfoliomodel.dto.Ja032dDetailDto;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja032dMasterDto;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja032dStatusDto;
 import com.kfp.aams.domain.usportfoliomodel.mapper.Ja032dMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,20 +16,14 @@ import java.util.*;
 /**
  * W_JA032D (API 자료요청 현황) 서비스
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class Ja032dService {
 
-    private static final Logger log = LoggerFactory.getLogger(Ja032dService.class);
-
     private final Ja032dMapper ja032dMapper;
     private final JdbcTemplate jdbcTemplate;
-
-    // 명시적 생성자 주입 (Zero-Lombok-ECJ-Conflict 원칙, 규정 01-4)
-    public Ja032dService(Ja032dMapper ja032dMapper, JdbcTemplate jdbcTemplate) {
-        this.ja032dMapper = ja032dMapper;
-        this.jdbcTemplate = jdbcTemplate;
-    }
 
     /**
      * 1. API 요청 현황 마스터 목록 조회 (d_ja032d1)

@@ -4,8 +4,8 @@ import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja032mDetailDto;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja032mFundDto;
 import com.kfp.aams.domain.usportfoliomodel.mapper.Ja032mMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -15,19 +15,13 @@ import java.util.List;
 /**
  * 종목별 위험값 (W_JA032M) 서비스
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class Ja032mService {
-
-    private static final Logger log = LoggerFactory.getLogger(Ja032mService.class);
 
     private final Ja032mMapper ja032mMapper;
     private final WorkDateService workDateService;
-
-    // 명시적 생성자 주입 (Zero-Lombok-ECJ-Conflict 원칙, 규정 01-4)
-    public Ja032mService(Ja032mMapper ja032mMapper, WorkDateService workDateService) {
-        this.ja032mMapper = ja032mMapper;
-        this.workDateService = workDateService;
-    }
 
     /**
      * DB 기준 영업일자 조회 (WorkDateService 필수 연동)

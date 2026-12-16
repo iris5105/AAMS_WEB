@@ -5,7 +5,6 @@ import com.kfp.aams.domain.foreignassetmanagement.dto.Ja035dDto;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 /**

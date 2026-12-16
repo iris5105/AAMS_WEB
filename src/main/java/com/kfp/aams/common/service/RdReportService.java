@@ -4,8 +4,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.kfp.aams.security.UserPrincipal;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
-import lombok.Builder;
-import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.ClassPathResource;
@@ -41,17 +39,13 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 public class RdReportService {
 
     private final ObjectMapper objectMapper;
     private final org.springframework.jdbc.core.JdbcTemplate jdbcTemplate;
     private static final Map<String, Path> TEMPLATE_CACHE = new ConcurrentHashMap<>();
     private static volatile URLClassLoader rdClassLoader = null;
-
-    public RdReportService(ObjectMapper objectMapper, org.springframework.jdbc.core.JdbcTemplate jdbcTemplate) {
-        this.objectMapper = objectMapper;
-        this.jdbcTemplate = jdbcTemplate;
-    }
 
     public static class ExportResult {
         private final byte[] data;

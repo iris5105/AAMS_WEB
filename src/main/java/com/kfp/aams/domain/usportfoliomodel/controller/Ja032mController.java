@@ -6,8 +6,8 @@ import com.kfp.aams.domain.usportfoliomodel.dto.Ja032mFundDto;
 import com.kfp.aams.domain.usportfoliomodel.service.Ja032mService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -23,21 +23,14 @@ import java.util.List;
 /**
  * 종목별 위험값 (W_JA032M) 컨트롤러
  */
+@Slf4j
 @Controller
+@RequiredArgsConstructor
 public class Ja032mController {
-
-    private static final Logger log = LoggerFactory.getLogger(Ja032mController.class);
 
     private final Ja032mService ja032mService;
     private final MenuService menuService;
     private final WorkDateService workDateService;
-
-    // 명시적 생성자 주입 (Zero-Lombok-ECJ-Conflict 원칙, 규정 01-4)
-    public Ja032mController(Ja032mService ja032mService, MenuService menuService, WorkDateService workDateService) {
-        this.ja032mService = ja032mService;
-        this.menuService = menuService;
-        this.workDateService = workDateService;
-    }
 
     /**
      * 화면 뷰 렌더링

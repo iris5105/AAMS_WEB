@@ -1,6 +1,5 @@
 package com.kfp.aams.domain.dailyadvisory.mapper;
 
-import com.kfp.aams.domain.dailyadvisory.dto.Ja010bDetailDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010bIoDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010bMasterDto;
 import org.apache.ibatis.annotations.Mapper;

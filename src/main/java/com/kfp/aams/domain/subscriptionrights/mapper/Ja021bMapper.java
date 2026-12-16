@@ -7,7 +7,6 @@ import com.kfp.aams.domain.subscriptionrights.dto.Ja021bMasterDto;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
-import java.math.BigDecimal;
 import java.util.List;
 
 @Mapper

@@ -3,8 +3,8 @@ package com.kfp.aams.domain.usportfoliomodel.service;
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja050aFundDto;
 import com.kfp.aams.domain.usportfoliomodel.mapper.Ja050aMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,19 +14,14 @@ import java.util.List;
 /**
  * 손익현황(원장) / 가격대장 (W_JA050A) 서비스
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class Ja050aService {
 
-    private static final Logger log = LoggerFactory.getLogger(Ja050aService.class);
-
     private final Ja050aMapper ja050aMapper;
     private final WorkDateService workDateService;
-
-    public Ja050aService(Ja050aMapper ja050aMapper, WorkDateService workDateService) {
-        this.ja050aMapper = ja050aMapper;
-        this.workDateService = workDateService;
-    }
 
     /**
      * w_ja050a 고객(펀드) 목록 조회 (d_ja050a1.srd)

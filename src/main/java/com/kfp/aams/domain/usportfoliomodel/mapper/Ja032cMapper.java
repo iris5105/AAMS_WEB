@@ -11,7 +11,6 @@ import org.apache.ibatis.annotations.Param;
 
 import java.math.BigDecimal;
 import java.util.List;
-import java.util.Map;
 
 /**
  * USPM 포트폴리오 모델 변동성분석 (W_JA032C) MyBatis 매퍼 인터페이스

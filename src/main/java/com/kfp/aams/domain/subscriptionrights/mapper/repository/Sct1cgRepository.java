@@ -7,7 +7,6 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 
 import java.time.LocalDate;
-import java.math.BigDecimal;
 import java.util.List;
 
 public interface Sct1cgRepository extends JpaRepository<Sct1cg, Sct1cgId> {

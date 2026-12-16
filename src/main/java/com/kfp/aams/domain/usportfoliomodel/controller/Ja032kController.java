@@ -5,8 +5,8 @@ import com.kfp.aams.domain.usportfoliomodel.dto.Ja032kFundDto;
 import com.kfp.aams.domain.usportfoliomodel.service.Ja032kService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -23,20 +23,14 @@ import java.util.Map;
 /**
  * Controller for W_JA032K (자산현황)
  */
+@Slf4j
 @Controller
+@RequiredArgsConstructor
 public class Ja032kController {
-
-    private static final Logger log = LoggerFactory.getLogger(Ja032kController.class);
 
     private final Ja032kService ja032kService;
     private final MenuService menuService;
     private final WorkDateService workDateService;
-
-    public Ja032kController(Ja032kService ja032kService, MenuService menuService, WorkDateService workDateService) {
-        this.ja032kService = ja032kService;
-        this.menuService = menuService;
-        this.workDateService = workDateService;
-    }
 
     /**
      * 뷰 렌더링

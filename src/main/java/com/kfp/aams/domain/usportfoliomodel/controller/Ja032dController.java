@@ -8,8 +8,8 @@ import com.kfp.aams.domain.usportfoliomodel.dto.Ja032dStatusDto;
 import com.kfp.aams.domain.usportfoliomodel.service.Ja032dService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -24,21 +24,14 @@ import java.util.Map;
 /**
  * API 자료요청 현황 (W_JA032D) 컨트롤러
  */
+@Slf4j
 @Controller
+@RequiredArgsConstructor
 public class Ja032dController {
-
-    private static final Logger log = LoggerFactory.getLogger(Ja032dController.class);
 
     private final Ja032dService ja032dService;
     private final MenuService menuService;
     private final WorkDateService workDateService;
-
-    // 명시적 생성자 주입 (Zero-Lombok-ECJ-Conflict 원칙, 규정 01-4)
-    public Ja032dController(Ja032dService ja032dService, MenuService menuService, WorkDateService workDateService) {
-        this.ja032dService = ja032dService;
-        this.menuService = menuService;
-        this.workDateService = workDateService;
-    }
 
     /**
      * 화면 뷰 렌더링

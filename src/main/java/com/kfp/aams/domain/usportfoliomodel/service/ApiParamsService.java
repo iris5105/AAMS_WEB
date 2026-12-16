@@ -7,8 +7,6 @@ import com.kfp.aams.domain.usportfoliomodel.mapper.ApiParamsMapper;
 import com.kfp.aams.domain.usportfoliomodel.repository.ApiParamsRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

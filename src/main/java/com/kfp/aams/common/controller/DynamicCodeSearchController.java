@@ -14,13 +14,10 @@ import java.util.Map;
 @Slf4j
 @RestController
 @RequestMapping("/api/common/code-search")
+@RequiredArgsConstructor
 public class DynamicCodeSearchController {
 
     private final DynamicCodeSearchService dynamicCodeSearchService;
-
-    public DynamicCodeSearchController(DynamicCodeSearchService dynamicCodeSearchService) {
-        this.dynamicCodeSearchService = dynamicCodeSearchService;
-    }
 
     /**
      * 메타데이터 설정 조회 (모달 창 타이틀, 컬럼 헤더 등)

@@ -3,8 +3,8 @@ package com.kfp.aams.domain.usportfoliomodel.service;
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja050cFundDto;
 import com.kfp.aams.domain.usportfoliomodel.mapper.Ja050cMapper;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,18 +14,13 @@ import java.util.List;
 /**
  * 손익 상세현황(분개장) (W_JA050C) 서비스
  */
+@Slf4j
 @Service
+@RequiredArgsConstructor
 public class Ja050cService {
-
-    private static final Logger log = LoggerFactory.getLogger(Ja050cService.class);
 
     private final Ja050cMapper ja050cMapper;
     private final WorkDateService workDateService;
-
-    public Ja050cService(Ja050cMapper ja050cMapper, WorkDateService workDateService) {
-        this.ja050cMapper = ja050cMapper;
-        this.workDateService = workDateService;
-    }
 
     /**
      * DB 기준 영업일자 조회

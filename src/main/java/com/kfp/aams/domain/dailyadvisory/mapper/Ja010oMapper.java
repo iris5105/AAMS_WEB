@@ -5,7 +5,6 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * MyBatis Mapper for w_ja010o (d_ja010o1.srd / SJM0JM + SJM0JM_COLL + SJM0JJ)

@@ -7,6 +7,7 @@ import com.kfp.aams.home.service.HomeService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.security.crypto.CryptoProperties;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -16,20 +17,13 @@ import java.util.List;
 import java.util.Map;
 
 @Controller
+@RequiredArgsConstructor
 public class HomeController {
 
     private final HomeService homeService;
     private final MenuService menuService;
     private final WorkDateService workDateService;
     private final CryptoProperties cryptoProperties;
-
-    public HomeController(HomeService homeService, MenuService menuService, WorkDateService workDateService,
-                          CryptoProperties cryptoProperties) {
-        this.homeService = homeService;
-        this.menuService = menuService;
-        this.workDateService = workDateService;
-        this.cryptoProperties = cryptoProperties;
-    }
 
     @GetMapping("/")
     public String homePage(@AuthenticationPrincipal UserPrincipal principal,

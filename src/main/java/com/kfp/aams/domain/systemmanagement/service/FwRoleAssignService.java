@@ -2,7 +2,6 @@ package com.kfp.aams.domain.systemmanagement.service;
 
 import com.kfp.aams.domain.systemmanagement.dto.FwRoleMembDto;
 import com.kfp.aams.domain.systemmanagement.dto.FwRoleMstDto;
-import com.kfp.aams.domain.systemmanagement.dto.FwRolePgmTreeDto;
 import com.kfp.aams.domain.systemmanagement.dto.FwRoleSettingDto;
 import com.kfp.aams.domain.systemmanagement.mapper.FwRoleAssignMapper;
 import com.kfp.aams.domain.systemmanagement.mapper.FwRoleSettingMapper;

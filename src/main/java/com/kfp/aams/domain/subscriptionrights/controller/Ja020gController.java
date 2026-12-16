@@ -3,6 +3,7 @@ package com.kfp.aams.domain.subscriptionrights.controller;
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,15 +14,11 @@ import org.springframework.web.bind.annotation.RequestParam;
 import java.time.LocalDate;
 
 @Controller
+@RequiredArgsConstructor
 public class Ja020gController {
 
     private final WorkDateService workDateService;
     private final MenuService menuService;
-
-    public Ja020gController(WorkDateService workDateService, MenuService menuService) {
-        this.workDateService = workDateService;
-        this.menuService = menuService;
-    }
 
     @GetMapping({"/views/w_ja020g", "/views/subscriptionrights/w_ja020g"})
     public String viewJa020g(

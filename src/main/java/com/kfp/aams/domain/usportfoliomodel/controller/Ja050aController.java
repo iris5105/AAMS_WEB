@@ -5,8 +5,8 @@ import com.kfp.aams.domain.usportfoliomodel.dto.Ja050aFundDto;
 import com.kfp.aams.domain.usportfoliomodel.service.Ja050aService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -22,20 +22,14 @@ import java.util.List;
 /**
  * Controller for W_JA050A (손익현황(원장) / 가격대장)
  */
+@Slf4j
 @Controller
+@RequiredArgsConstructor
 public class Ja050aController {
-
-    private static final Logger log = LoggerFactory.getLogger(Ja050aController.class);
 
     private final Ja050aService ja050aService;
     private final MenuService menuService;
     private final WorkDateService workDateService;
-
-    public Ja050aController(Ja050aService ja050aService, MenuService menuService, WorkDateService workDateService) {
-        this.ja050aService = ja050aService;
-        this.menuService = menuService;
-        this.workDateService = workDateService;
-    }
 
     /**
      * 뷰 렌더링

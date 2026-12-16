@@ -6,6 +6,7 @@ import com.kfp.aams.common.dto.RunItemDto;
 import com.kfp.aams.common.service.RunService;
 import com.kfp.aams.security.UserPrincipal;
 import jakarta.servlet.http.HttpSession;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -22,16 +23,13 @@ import java.util.Map;
 
 @Slf4j
 @Controller
+@RequiredArgsConstructor
 public class RunController {
 
     private static final ZoneId KOREA_ZONE_ID = ZoneId.of("Asia/Seoul");
     private static final DateTimeFormatter YMD_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final RunService runService;
-
-    public RunController(RunService runService) {
-        this.runService = runService;
-    }
 
     @GetMapping({
         "/views/w_run",

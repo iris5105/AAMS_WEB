@@ -20,6 +20,7 @@ import java.util.List;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class Ja010hService {
 
@@ -28,18 +29,6 @@ public class Ja010hService {
     private final com.kfp.aams.common.service.WorkDateService workDateService;
     private final Szm0iaRepository szm0iaRepository;
     private final Szx0aaRepository szx0aaRepository;
-
-    public Ja010hService(Ja010hMapper ja010hMapper,
-                          RdReportService rdReportService,
-                          com.kfp.aams.common.service.WorkDateService workDateService,
-                          Szm0iaRepository szm0iaRepository,
-                          Szx0aaRepository szx0aaRepository) {
-        this.ja010hMapper = ja010hMapper;
-        this.rdReportService = rdReportService;
-        this.workDateService = workDateService;
-        this.szm0iaRepository = szm0iaRepository;
-        this.szx0aaRepository = szx0aaRepository;
-    }
 
     /**
      * 펀드 목록 조회 (d_szm0ia.srd)
