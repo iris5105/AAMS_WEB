@@ -1,0 +1,90 @@
+﻿release 12.6;
+datawindow(units=0 timer_interval=0 color=67108864 brushmode=0 transparency=0 gradient.angle=0 gradient.color=8421504 gradient.focus=0 gradient.repetition.count=0 gradient.repetition.length=100 gradient.repetition.mode=0 gradient.scale=100 gradient.spread=100 gradient.transparency=0 picture.blur=0 picture.clip.bottom=0 picture.clip.left=0 picture.clip.right=0 picture.clip.top=0 picture.mode=0 picture.scale.x=100 picture.scale.y=100 picture.transparency=0 processing=1 HTMLDW=no print.printername="" print.documentname="" print.orientation = 0 print.margin.left = 110 print.margin.right = 110 print.margin.top = 96 print.margin.bottom = 96 print.paper.source = 0 print.paper.size = 0 print.canusedefaultprinter=yes print.prompt=no print.buttons=no print.preview.buttons=no print.cliptext=no print.overrideprintjob=no print.collate=yes print.background=no print.preview.background=no print.preview.outline=yes hidegrayline=no showbackcoloronxp=no picture.file="" grid.lines=0 )
+header(height=104 color="553648127" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
+summary(height=0 color="536870912" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
+footer(height=0 color="536870912" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
+detail(height=104 color="553648127" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" height.autosize=yes )
+table(column=(type=char(8) update=yes updatewhereclause=yes key=yes name=corp_gr dbname="self_check.corp_gr" dbalias="t1.corp_gr" )
+ column=(type=char(200) updatewhereclause=yes name=hangmok dbname="self_check_book.hangmok" dbalias="t2.hangmok" )
+ column=(type=char(2000) updatewhereclause=yes name=check_naye dbname="self_check_book.check_naye" dbalias="t2.check_naye" )
+ column=(type=char(4) updatewhereclause=yes name=ho_next dbname="self_check_book.ho_next" dbalias="t2.ho_next" )
+ column=(type=char(10) updatewhereclause=yes key=yes name=sb_cd dbname="self_check.sb_cd" dbalias="t1.sb_cd" )
+ column=(type=char(7) updatewhereclause=yes key=yes name=check_ym dbname="self_check.check_ym" dbalias="t1.check_ym" )
+ column=(type=char(6) updatewhereclause=yes key=yes name=start_ym dbname="self_check.start_ym" dbalias="t1.start_ym" )
+ column=(type=char(1) updatewhereclause=yes key=yes name=ho dbname="self_check.ho" dbalias="t1.ho" )
+ column=(type=char(4) updatewhereclause=yes key=yes name=ho_seq dbname="self_check.ho_seq" dbalias="t1.ho_seq" )
+ column=(type=char(120) updatewhereclause=yes name=bs_nm dbname="self_check.bs_nm" dbalias="t1.bs_nm" )
+ column=(type=char(120) updatewhereclause=yes name=jc_nm dbname="self_check.jc_nm" dbalias="t1.jc_nm" )
+ column=(type=char(120) updatewhereclause=yes name=tel_no dbname="self_check.tel_no" dbalias="t1.tel_no" )
+ column=(type=char(120) updatewhereclause=yes name=e_mail dbname="self_check.e_mail" dbalias="t1.e_mail" )
+ column=(type=char(120) updatewhereclause=yes name=sns_id dbname="self_check.sns_id" dbalias="t1.sns_id" )
+ column=(type=char(1) update=yes updatewhereclause=yes name=answer dbname="self_check.answer" dbalias="t1.answer" )
+ column=(type=datetime update=yes updatewhereclause=yes name=answer_dt dbname="self_check.answer_dt" dbalias="t1.answer_dt" )
+ column=(type=datetime updatewhereclause=yes name=conf_ymd dbname="self_check.conf_ymd" dbalias="t1.conf_ymd" )
+ column=(type=char(10) updatewhereclause=yes name=conf_sb_cd dbname="self_check.conf_sb_cd" dbalias="t1.conf_sb_cd" )
+ column=(type=char(800) updatewhereclause=yes name=conf_etc dbname="self_check.conf_etc" dbalias="t1.conf_etc" )
+ column=(type=number update=yes updatewhereclause=yes name=hangmok_color dbname="hangmok_color" )
+ column=(type=char(1) updatewhereclause=yes name=chk1 dbname="chk1" values="	1/	0" )
+ column=(type=char(1) updatewhereclause=yes name=chk2 dbname="chk2" values="	1/	0" )
+ retrieve="SELECT t1.corp_gr
+     , t2.hangmok
+     , t2.check_naye
+     , t2.ho_next
+     , t1.sb_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.ho
+     , t1.ho_seq
+     , t1.bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+     , CASE WHEN NVL(TO_CHAR(t1.answer_dt),'NULL')='NULL' THEN 13565952
+                                                          ELSE t1.hangmok_color
+       END    AS hangmok_color
+     , CASE WHEN answer='Y' THEN '1'
+                            ELSE '0'
+       END    AS chk1
+     , CASE WHEN answer='N' THEN '1'
+                            ELSE '0'
+       END    AS chk2
+FROM   self_check t1
+     , self_check_book t2
+WHERE  t1.corp_gr  = :corp_gr
+  AND  t1.sb_cd    = :sb_cd
+  AND  t1.check_ym = :check_ym
+  AND  t1.ho       = '3'
+  AND  t1.ho_seq   != '9999'
+  AND  t2.corp_gr  = t1.corp_gr
+  AND  t2.start_ym = t1.start_ym
+  AND  t2.ho       = t1.ho
+  AND  t2.ho_seq   = t1.ho_seq
+ORDER BY t2.ho_seq ASC" update="self_check" updatewhere=0 updatekeyinplace=yes arguments=(("corp_gr", string),("sb_cd", string),("check_ym", string))  sort="ho_seq A " )
+text(band=header alignment="2" text="Y" border="0" color="19737901" x="5522" y="12" height="84" width="219" html.valueishtml="0"  name=chk1_t1 visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="0" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="0" background.gradient.focus="0" background.gradient.scale="0" background.gradient.spread="0" tooltip.backcolor="0" tooltip.delay.initial="0" tooltip.delay.visible="0" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="0" tooltip.transparency="0" transparency="0" )
+text(band=header alignment="2" text="N" border="0" color="19737901" x="5751" y="12" height="84" width="219" html.valueishtml="0"  name=chk2_t1 visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="0" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="0" background.gradient.focus="0" background.gradient.scale="0" background.gradient.spread="0" tooltip.backcolor="0" tooltip.delay.initial="0" tooltip.delay.visible="0" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="0" tooltip.transparency="0" transparency="0" )
+text(band=header alignment="2" text="항  목" border="0" color="19737901" x="160" y="12" height="84" width="1216" html.valueishtml="0"  name=self_check_book_hangmok_t visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+text(band=header alignment="2" text="내      용" border="0" color="19737901" x="1385" y="12" height="84" width="4128" html.valueishtml="0"  name=self_check_book_check_naye_t visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+text(band=header alignment="2" text="No." border="0" color="33554432" x="5" y="12" height="84" width="142" html.valueishtml="0"  name=fseq_all visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="2" font.pitch="2" font.charset="0" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+column(band=detail id=2 alignment="0" tabsequence=32766 border="0" color="19737901~t hangmok_color " x="160" y="12" height="84" width="1216" format="[general]" html.valueishtml="0"  name=hangmok visible="1" height.autosize=yes edit.limit=50 edit.case=any edit.focusrectangle=no edit.autoselect=yes edit.autohscroll=yes  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+column(band=detail id=3 alignment="0" tabsequence=32766 border="0" color="19737901~t hangmok_color " x="1385" y="12" height="84" width="4128" format="[general]" html.valueishtml="0"  name=check_naye visible="1" height.autosize=yes edit.limit=32000 edit.case=any edit.focusrectangle=no edit.autoselect=yes edit.autohscroll=yes  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+column(band=detail id=21 alignment="2" tabsequence=10 border="0" color="19737901~t hangmok_color " x="5522" y="12" height="84" width="219" format="[general]" html.valueishtml="0"  name=chk1 visible="1" checkbox.text="" checkbox.on="1" checkbox.off="0" checkbox.scale=yes checkbox.threed=no  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+column(band=detail id=22 alignment="2" tabsequence=20 border="0" color="19737901~t hangmok_color " x="5751" y="12" height="84" width="219" format="[general]" html.valueishtml="0"  name=chk2 visible="1" checkbox.text="" checkbox.on="1" checkbox.off="0" checkbox.scale=yes checkbox.threed=no  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+compute(band=detail alignment="2" expression="getrow ()"border="0" color="33554432" x="5" y="12" height="84" width="142" format="[GENERAL]" html.valueishtml="0"  name=fseq visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="2" font.pitch="2" font.charset="0" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+
+sparse(names="hangmok")htmltable(border="1" )
+htmlgen(clientevents="1" clientvalidation="1" clientcomputedfields="1" clientformatting="0" clientscriptable="0" generatejavascript="1" encodeselflinkargs="1" netscapelayers="0" pagingmethod=0 generatedddwframes="1" )
+xhtmlgen() cssgen(sessionspecific="0" )
+xmlgen(inline="0" )
+xsltgen()
+jsgen()
+export.xml(headgroups="1" includewhitespace="0" metadatatype=0 savemetadata=0 )
+import.xml()
+export.pdf(method=0 distill.custompostscript="0" xslfop.print="0" )
+export.xhtml()
+ 

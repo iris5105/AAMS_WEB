@@ -307,20 +307,20 @@ CHOOSE CASE arg_dataobject
       RETURN
 END CHOOSE
 
-// 선택된 조건 개수만큼 조건명 폭을 한 번 계산합니다.
+// 선택된 조건 개수만큼 조건명 폭을 한 번 계산
 FOR ll_i = 1 TO ll_groups
    la_title_width [ll_i]  = MAX (256, LenA(la_title[ll_i]) * 32)
 NEXT
 la_title_width [1]  = MAX (350, la_title_width[1])
 
-// Validate controls and cache widths before changing the DataWindow.
+// 데이터 윈도우를 변경하기 전에 컨트롤과 캐시 폭을 먼저 확인
 ll_count  = UpperBound (la_name)
 FOR ll_j = 1 TO ll_count
    ls_name   = la_name [ll_j]
    ls_value  = dw.DESCRIBE (ls_name + '.Width')
    la_exists [ll_j]  = IsNumber (ls_value)
    IF NOT la_exists[ll_j] Then
-      // Some period DataWindows have only the combined calendar button.
+      // 일부 기간 데이터 윈도우에는 통합 달력 버튼만 있습니다.
       IF ls_name<>'p_dd_fymd' And ls_name<>'p_disabled_dd_fymd' Then
          MESSAGEBOX ('조회조건 배치', arg_dataobject + ': ' + ls_name + ' 객체/Width 확인 필요')
          RETURN
@@ -362,7 +362,7 @@ la_attr [4]  = '.Visible'
 FOR ll_i = 1 TO ll_groups
    ll_width  = la_title_width [ll_i]
    ll_delta  = ll_width - 256
-   // A blank additional title keeps its input, 23 PB units after the previous group.
+   // 빈 추가 제목은 이전 그룹 뒤에 23개의 PB 단위를 유지하며 입력을 보존
    IF la_title[ll_i] = "" THEN ll_delta = ll_right + 23 - la_input[ll_i] - ll_shift
 
    ll_add          = 0
@@ -396,7 +396,7 @@ FOR ll_i = 1 TO ll_groups
          IF la_active[ll_i] AND la_title[ll_i] <> "" THEN la_value[4] = '1'
       ELSE
          ll_group_right  = MAX (ll_group_right, ll_x + ll_width)
-         // Temporarily gate Visible without losing its existing p_visible expression.
+         // 기존의 p_visible 표현을 유지하면서 일시적으로 Visible을 비활성화
          ls_visible  = la_visible [ll_j]
          ll_pos      = POS (ls_visible, '~t')
          IF ll_pos>0 Then
@@ -417,10 +417,10 @@ FOR ll_i = 1 TO ll_groups
       ll_x  = PixelsToUnits (UnitsToPixels(ll_x, XUnitsToPixels!), XPixelsToUnits!)
       la_value [1]  = string (ll_x)
       FOR ll_k = 1 TO 4
-         // Empty title text must also clear the old caption.
+         // 빈 제목 텍스트도 기존 캡션을 삭제
          IF la_value[ll_k]<>"" OR (ll_k=3 And ll_role=-1) Then
             IF ll_k <= 2 Then
-               // X/Width는 숫자이므로 문자별 이스케이프 검사를 생략합니다.
+               // X/Width는 숫자이므로 문자별 이스케이프 검사를 생략
                ls_text  = la_value [ll_k]
             ELSE
                ls_text  = ""

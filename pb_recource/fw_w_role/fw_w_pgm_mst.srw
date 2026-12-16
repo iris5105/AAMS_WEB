@@ -33,7 +33,8 @@ end type
 global fw_w_pgm_mst fw_w_pgm_mst
 
 type variables
-ads_jTier			ids_fullmenu
+ads_jTier	ids_fullmenu
+
 fw_m_pgm_mst	im_pgm_mst
 treeviewitem	itvi_item, itvi_parent
 treeviewitem	itvi_Source
@@ -390,40 +391,42 @@ event wue_retrieve;call super::wue_retrieve;of_set_pgm_fullmenu()
 end event
 
 event wue_input;// 항목추가
-STRING	ls_parent_pgm, ls_parent_name
-
-dw_pgm.reset()
+dw_pgm.reset( )
 dw_pgm.insertrow (0)
 
 IF isvalid(itvi_parent) Then
-   Choose CASE itvi_item.PictureIndex
-      CASE 5, 6
+   CHOOSE CASE itvi_item.PictureIndex
+      CASE 1 TO 6
          //
-      CASE Else
-         Messagebox('Notice', '메뉴 구성에서만 진행이 가능합니다.')
+      CASE ELSE
+         MESSAGEBOX ('Notice', '메뉴 구성에서만 진행이 가능합니다.')
          RETURN -1
-   End Choose
+   END CHOOSE
 
-   ls_parent_pgm = string(itvi_parent.data)
-   ls_parent_name = itvi_parent.label
-
-   IF fw_f_nvls(ls_parent_pgm, '')=''  Then
-      Messagebox('Notice', '먼저 상위 폴더를 선택하세요')
+   IF f_null (itvi_parent.data) Then
+      MESSAGEBOX ('Notice', '먼저 상위 폴더를 선택하세요')
       RETURN -1
    End IF
 
-	dw_pgm.setitem(1, 'parent_pgm', ls_parent_pgm)
-	dw_pgm.setitem(1, 'parent_pgm_nm', ls_parent_name)
-	dw_pgm.setitem(1, 'sort_order', '99')
-	dw_pgm.setitem(1, 'pgm_kind_code', 'M')
-	dw_pgm.setitem(1, 'pgm_use_yn', 'Y')
-	dw_pgm.setitem(1, 'menu_use_yn', 'Y')
-	dw_pgm.setitem(1, 'tree_line', 'N')
-	dw_pgm.setitem(1, 'sys_id', gnv_vari.is_sys_id)
-	dw_pgm.setitem(1, 'tree_level', string (itvi_item.level))
-   dw_pgm.setitemstatus(1, 0, primary!, notmodIfied!)
+   dw_pgm.object.sys_id     [1]  = gnv_vari.is_sys_id
+   dw_pgm.object.sort_order [1]  = 99
+   IF itvi_item.PictureIndex=5 OR itvi_item.PictureIndex=6 Then
+      dw_pgm.object.pgm_kind_code [1]  = 'P'
+      dw_pgm.object.parent_pgm    [1]  = itvi_item.data
+      dw_pgm.object.parent_pgm_nm [1]  = itvi_item.label
+		dw_pgm.object.tree_level    [1]     = 4
+   Else
+      dw_pgm.object.pgm_kind_code [1]  = 'M'
+      dw_pgm.object.parent_pgm    [1]  = itvi_parent.data
+      dw_pgm.object.parent_pgm_nm [1]  = itvi_parent.label
+		dw_pgm.object.tree_level    [1]  = itvi_parent.LEVEL + 1
+   End IF
+   dw_pgm.object.pgm_use_yn  [1]  = 'Y'
+   dw_pgm.object.menu_use_yn [1]  = 'Y'
+   dw_pgm.object.tree_line   [1]  = 'N'
 
-   dw_pgm.setfocus()
+   dw_pgm.setitemstatus (1, 0, PRIMARY!, notmodIfied!)
+   dw_pgm.setfocus( )
 End IF
 
 RETURN 1
@@ -526,71 +529,62 @@ end type
 
 event itemexpanding;treeviewitem ltvi_item
 
-STRING	ls_pgm_no
+LONG  ll_rowcnt, ll_child, i
 
-LONG	ll_rowcnt, ll_child, i
+STRING   ls_pgm_no
 
-this.getitem(handle, ltvi_item)
-IF ltvi_item.Children   Then
-   DO WHILE  DeleteItem (FindItem (ChildTreeItem!, handle))>0
+this.getitem (handle, ltvi_item)
+IF ltvi_item.Children Then
+   DO WHILE DeleteItem (FindItem (ChildTreeItem!, handle)) > 0
    LOOP
 End IF
 
-ls_pgm_no = ltvi_item.data
-ll_rowcnt = ids_fullmenu.retrieve (gnv_vari.is_lang_type, gnv_vari.is_sys_id, ls_pgm_no)
+ls_pgm_no  = ltvi_item.data
+ll_rowcnt  = ids_fullmenu.retrieve (gnv_vari.is_lang_type, gnv_vari.is_sys_id, ls_pgm_no)
 
-for i = 1 to ll_rowcnt
-   ltvi_item.data = ids_fullmenu.getitemstring(i, 'pgm_no')
-   ltvi_item.label = ids_fullmenu.getitemstring(i, 'pgm_nm')
+for i = 1 TO ll_rowcnt
+   ltvi_item.data   = ids_fullmenu.GETITEMSTRING (i, 'pgm_no')
+   ltvi_item.label  = ids_fullmenu.GETITEMSTRING (i, 'pgm_nm')
 
-   choose CASE ids_fullmenu.getitemstring(i, 'pgm_kind_code')
+   choose CASE ids_fullmenu.GETITEMSTRING (i, 'pgm_kind_code')
       CASE 'M'
-			choose case ids_fullmenu.getitemnumber(i, 'tree_level')
-				case 1
-					ltvi_item.PictureIndex = 1
-					ltvi_item.SelectedPictureIndex = 2
-				case 2
-					ltvi_item.PictureIndex = 3
-					ltvi_item.SelectedPictureIndex = 4
-				case 3
-					ltvi_item.PictureIndex = 5
-					ltvi_item.SelectedPictureIndex = 6
-			end choose
-					
-//         ltvi_item.label += ' (' + ids_fullmenu.getitemstring(i, 'pgm_no') + ')'
-//         IF ltvi_item.data='00000'  Then
-//            ltvi_item.PictureIndex = 1
-//            ltvi_item.SelectedPictureIndex = 2
-//         Else
-//            ltvi_item.PictureIndex = 3
-//            ltvi_item.SelectedPictureIndex = 4
-//         End IF
+         choose CASE ids_fullmenu.GETITEMNUMBER (i, 'tree_level')
+            CASE 1
+               ltvi_item.PictureIndex          = 1
+               ltvi_item.SelectedPictureIndex  = 2
+            CASE 2
+               ltvi_item.PictureIndex          = 3
+               ltvi_item.SelectedPictureIndex  = 4
+            CASE 3
+               ltvi_item.PictureIndex          = 5
+               ltvi_item.SelectedPictureIndex  = 6
+         end choose
       CASE 'P'
-         ltvi_item.label = f_nvl (ids_fullmenu.getitemstring(i, 'pgm_go'),'....') + ' ' + ltvi_item.label + ' | ' + ids_fullmenu.getitemstring(i, 'pgm_id')
-         IF ids_fullmenu.getitemstring(i, 'pgm_use_yn')='N' Then
-            ltvi_item.PictureIndex = 7
-            ltvi_item.SelectedPictureIndex = 7
-         ElseIF ids_fullmenu.getitemstring(i, 'menu_use_yn')='N'  Then
-            ltvi_item.PictureIndex = 7
-            ltvi_item.SelectedPictureIndex = 7
+         ltvi_item.label  = f_nvl (ids_fullmenu.GETITEMSTRING(i, 'pgm_go'),'....') + ' ' + ltvi_item.label + ' | ' + ids_fullmenu.GETITEMSTRING (i, 'pgm_id')
+         IF ids_fullmenu.GETITEMSTRING(i, 'pgm_use_yn')='N' Then
+            ltvi_item.PictureIndex          = 7
+            ltvi_item.SelectedPictureIndex  = 7
+         ElseIF ids_fullmenu.GETITEMSTRING(i, 'menu_use_yn')='N' Then
+            ltvi_item.PictureIndex          = 7
+            ltvi_item.SelectedPictureIndex  = 7
          else
-            ltvi_item.PictureIndex = 7
-            ltvi_item.SelectedPictureIndex = 8
+            ltvi_item.PictureIndex          = 7
+            ltvi_item.SelectedPictureIndex  = 8
          End IF
-         ltvi_item.bold = (ids_fullmenu.getitemstring(i, 'tree_line')='Y')
+         ltvi_item.bold  = (ids_fullmenu.GETITEMSTRING(i, 'tree_line')='Y')
    end choose
 
-   IF ids_fullmenu.getitemnumber(i, 'child_cnt')>0 Then
-      ltvi_item.Children = TRUE
+   IF ids_fullmenu.GETITEMNUMBER(i, 'child_cnt')>0 Then
+      ltvi_item.Children  = TRUE
    else
-      ltvi_item.Children = FALSE
+      ltvi_item.Children  = FALSE
    End IF
 
-   ltvi_item.HasFocus = FALSE
-   ltvi_item.selected = FALSE
+   ltvi_item.HasFocus  = FALSE
+   ltvi_item.selected  = FALSE
 
-   ll_child = this.InsertItemLast(handle, ltvi_item)
-next
+   ll_child  = this.InsertItemLast (handle, ltvi_item)
+NEXT
 end event
 
 event rightclicked;treeviewitem ltvi_item
@@ -658,176 +652,171 @@ this.getitem(il_DragSource, itvi_Source)
 il_DragParent = FindItem(ParentTreeItem!, handle)
 end event
 
-event dragdrop;call super::dragdrop;LONG	ll_newitem, ll_nextitem, ll, ll_child, ll_sort_order
+event dragdrop;call super::dragdrop;LONG  ll_newitem, ll_nextitem, ll, ll_child, ll_sort_order
 
-STRING	ls_pgm_no, ls_new_no, ls_parent_pgm
+STRING   ls_pgm_no, ls_new_no, ls_parent_pgm
 
 TreeViewItem ltvi_Source, ltvi_Target, ltvi_Parent, ltvi_NewItem, ltvi_next, ltvi_child
 
-IF this.getitem(il_DragSource, ltvi_Source)=-1  Then RETURN
-IF this.getitem(il_DropTarget, ltvi_Target)=-1  Then RETURN
+IF this.getitem(il_DragSource, ltvi_Source)=-1 THEN RETURN
+IF this.getitem(il_DropTarget, ltvi_Target)=-1 THEN RETURN
 
 // 메뉴 변경 사용자 확인
-IF this.getitem(il_DragParent, ltvi_Parent)=-1  Then
-   ltvi_Parent.Label = 'ROOT'
-End IF
+IF this.getitem(il_DragParent, ltvi_Parent)=-1  THEN ltvi_Parent.Label = 'ROOT'
 
 IF ltvi_Source.PictureIndex=5 Then
-   ll = messagebox('메뉴 변경', ltvi_Parent.Label + '의 [' + ltvi_Source.Label + '] 메뉴를 ' + ltvi_Target.Label + ' 하위로 이동(NO=복사)하시겠습니까?', Question!, YesNoCancel!, 3)
-   IF ll=3  Then
-      SetDropHighlight(0)
-      il_DropTarget = 0
+   ll  = MESSAGEBOX ('메뉴 변경', ltvi_Parent.Label + '의 [' + ltvi_Source.Label + '] 메뉴를 ' + ltvi_Target.Label + ' 하위로 이동(NO=복사)하시겠습니까?', Question!, YesNoCancel!, 3)
+   IF ll=3 Then
+      SetDropHighlight (0)
+      il_DropTarget  = 0
       RETURN
    End IF
 Else
-   ll = messagebox('메뉴 변경', ltvi_Parent.Label + '의 [' + ltvi_Source.Label + '] 메뉴를 ' + ltvi_Target.Label + ' 하위로 이동하시겠습니까?', Question!, YesNo!, 2)
-   IF ll=2  Then
-      SetDropHighlight(0)
-      il_DropTarget = 0
+   ll  = MESSAGEBOX ('메뉴 변경', ltvi_Parent.Label + '의 [' + ltvi_Source.Label + '] 메뉴를 ' + ltvi_Target.Label + ' 하위로 이동하시겠습니까?', Question!, YesNo!, 2)
+   IF ll=2 Then
+      SetDropHighlight (0)
+      il_DropTarget  = 0
       RETURN
    End IF
 End IF
 
 // 타겟메뉴 펼침
-IF ltvi_Target.expanded=FALSE Then
-   this.expanditem(il_DropTarget)
-End IF
+IF ltvi_Target.expanded=FALSE THEN this.expanditem(il_DropTarget)
 
-IF ll=1  Then
+IF ll=1 Then
    // 신규 메뉴 생성
-   SetNull(ltvi_Source.ItemHandle)
-   ll_newitem = this.InsertItemFirst(il_DropTarget, ltvi_source)
-   this.getitem(ll_newitem, ltvi_newitem)
+   SETNULL (ltvi_Source.ItemHandle)
+   ll_newitem  = this.InsertItemFirst (il_DropTarget, ltvi_source)
+   this.getitem (ll_newitem, ltvi_newitem)
 
    // 하위 메뉴 이동
-   this.of_movechildren(il_DragSource, ll_NewItem)
+   this.of_movechildren (il_DragSource, ll_NewItem)
 
    // 기존 메뉴 삭제
-   this.deleteitem(il_DragSource)
+   this.deleteitem (il_DragSource)
 
    // 하이라이트 취소
-   this.SetDropHighlight(0)
+   this.SetDropHighlight (0)
 
    // pf_pgm_mst 테이블 parent_pgm 수정
-   ls_pgm_no = string(ltvi_Source.data)
-   ls_parent_pgm = string(ltvi_Target.data)
+   ls_pgm_no      = string (ltvi_Source.data)
+   ls_parent_pgm  = string (ltvi_Target.data)
 
-   UPDATE  fw_pgm_mst
-      SET  parent_pgm = :ls_parent_pgm
-         , tree_level = :ltvi_Target.level + 1
-         , sort_order = 99
-   WHERE   sys_id = :gnv_vari.is_sys_id
-     AND   pgm_no = :ls_pgm_no;
+   UPDATE FW_PGM_MST
+      SET parent_pgm = :ls_parent_pgm
+        , tree_level = :ltvi_Target.level + 1
+        , sort_order = 99
+    WHERE sys_id = :gnv_vari.is_sys_id
+      AND pgm_no = :ls_pgm_no;
 
    // 하위 아이템 treelevel 수정
-   IF ltvi_newitem.level<>ltvi_source.level  Then
-      IF ltvi_newitem.pictureindex>2   Then
-         this.expandall(ll_newitem)
+   IF ltvi_newitem.LEVEL<>ltvi_source.LEVEL Then
+      IF ltvi_newitem.pictureindex>2 Then
+         this.expandall (ll_newitem)
 
-         ll_nextitem = this.finditem(nextvisibletreeitem!, ll_newitem)
+         ll_nextitem  = this.finditem (nextvisibletreeitem!, ll_newitem)
          DO WHILE ll_nextitem > 0
-            this.getitem(ll_nextitem, ltvi_next)
-            IF ltvi_next.level<=ltvi_newitem.level Then EXIT
+            this.getitem (ll_nextitem, ltvi_next)
+            IF ltvi_next.LEVEL<=ltvi_newitem.LEVEL THEN EXIT
 
-            ls_pgm_no = string(ltvi_next.data)
+            ls_pgm_no  = string (ltvi_next.data)
 
-            UPDATE  fw_pgm_mst
-               SET  tree_level = :ltvi_next.level
-            WHERE   sys_id = :gnv_vari.is_sys_id
-              AND   pgm_no = :ls_pgm_no;
+            UPDATE FW_PGM_MST
+               SET tree_level = :ltvi_next.level
+             WHERE sys_id = :gnv_vari.is_sys_id
+               AND pgm_no = :ls_pgm_no;
 
-            ll_nextitem = this.finditem(nextvisibletreeitem!, ll_nextitem)
+            ll_nextitem  = this.finditem (nextvisibletreeitem!, ll_nextitem)
          loop
       End IF
    End IF
 
    // 옮겨진 메뉴 선택
-   this.SelectItem(ll_NewItem)
+   this.SelectItem (ll_NewItem)
 Else
    // 신규 메뉴 생성
-   SetNull(ltvi_Source.ItemHandle)
-   ll_newitem = this.InsertItemLast(il_DropTarget, ltvi_source)
-   this.getitem(ll_newitem, ltvi_newitem)
+   SETNULL (ltvi_Source.ItemHandle)
+   ll_newitem  = this.InsertItemLast (il_DropTarget, ltvi_source)
+   this.getitem (ll_newitem, ltvi_newitem)
 
    // 하이라이트 취소
-   this.SetDropHighlight(0)
+   this.SetDropHighlight (0)
 
    // pf_pgm_mst 테이블 parent_pgm 수정
-   ls_pgm_no = string(ltvi_Source.data)
-   ls_parent_pgm = string(ltvi_Target.data)
+   ls_pgm_no      = string (ltvi_Source.data)
+   ls_parent_pgm  = string (ltvi_Target.data)
 
-   SELECT  f_pgm_no
-     INTO  :ls_new_no
-   FROM    dual;
+   SELECT f_pgm_no INTO :ls_new_no FROM DUAL t1;
 
-   ls_new_no = SQLCA.getitemstring (1)
+   ls_new_no  = SQLCA.GETITEMSTRING (1)
 
-   INSERT INTO  fw_pgm_mst (
-                  sys_id                           /* _1: */
-                , pgm_no                           /* _2: */
-                , pgm_id                           /* _3: */
-                , pgm_nm                           /* _4: */
-                , pgm_enm                          /* _5: */
-                , pgm_lnm                          /* _6: */
-                , pgm_kind_code                    /* _7: */
-                , pgm_icon                         /* _8: */
-                , sort_order                       /* _9: */
-                , parent_pgm                       /* _10: */
-                , menu_use_yn                      /* _11: */
-                , pgm_use_yn                       /* _12: */
-                , url_link_yn                      /* _13: */
-                , linked_url                       /* _14: */
-                , pgm_desc                         /* _15: */
-                , io_type                          /* _16: */
-                , platform_type                    /* _17: */
-                , tree_level                       /* _18: */
-                , parameter1                       /* _19: */
-                , parameter2                       /* _20: */
-                , parameter3                       /* _21: */
-                , reg_id                           /* _22: */
-                , reg_dt )                         /* _23: */
-    select sys_id                                   /* _1: */
-         , :ls_new_no                               /* _2: */
-         , pgm_id                                   /* _3: */
-         , pgm_nm                                   /* _4: */
-         , pgm_enm                                  /* _5: */
-         , pgm_lnm                                  /* _6: */
-         , pgm_kind_code                            /* _7: */
-         , pgm_icon                                 /* _8: */
-         , 99                                       /* _9: */
-         , :ls_parent_pgm                           /* _10: */
-         , menu_use_yn                              /* _11: */
-         , pgm_use_yn                               /* _12: */
-         , url_link_yn                              /* _13: */
-         , linked_url                               /* _14: */
-         , pgm_desc                                 /* _15: */
-         , io_type                                  /* _16: */
-         , platform_type                            /* _17: */
-         , :ltvi_Target.level + 1                   /* _18: */
-         , parameter1                               /* _19: */
-         , parameter2                               /* _20: */
-         , parameter3                               /* _21: */
-         , :gnv_vari.is_user_nm                     /* _22: */
-         , TO_CHAR (now(),'yyyymmddhh24miss')     /* _23: */
-      from fw_pgm_mst t1
-    where  sys_id = :gnv_vari.is_sys_id
-      and  pgm_no = :ls_pgm_no;
+   INSERT INTO FW_PGM_MST
+         ( sys_id
+         , pgm_no
+         , pgm_id
+         , pgm_nm
+         , pgm_enm
+         , pgm_lnm
+         , pgm_kind_code
+         , pgm_icon
+         , sort_order
+         , parent_pgm
+         , menu_use_yn
+         , pgm_use_yn
+         , url_link_yn
+         , linked_url
+         , pgm_desc
+         , io_type
+         , platform_type
+         , tree_level
+         , parameter1
+         , parameter2
+         , parameter3
+         , reg_id
+         , reg_dt
+         )
+   SELECT sys_id
+        , :ls_new_no
+        , pgm_id
+        , pgm_nm
+        , pgm_enm
+        , pgm_lnm
+        , pgm_kind_code
+        , pgm_icon
+        , 99
+        , :ls_parent_pgm
+        , menu_use_yn
+        , pgm_use_yn
+        , url_link_yn
+        , linked_url
+        , pgm_desc
+        , io_type
+        , platform_type
+        , :ltvi_Target.level + 1
+        , parameter1
+        , parameter2
+        , parameter3
+        , :gnv_vari.is_user_nm
+        , TO_CHAR (now( ),'yyyymmddhh24miss')
+     FROM FW_PGM_MST t1
+    WHERE sys_id  = :gnv_vari.is_sys_id
+      AND pgm_no = :ls_pgm_no;
 
-   ltvi_newitem.data = ls_new_no
-   ltvi_newitem.label = ltvi_Source.label
-   ltvi_newitem.PictureIndex = 5
-   ltvi_newitem.SelectedPictureIndex = 6
-   ltvi_newitem.Children = FALSE
-   ltvi_newitem.HasFocus = FALSE
-   ltvi_newitem.selected = FALSE
+   ltvi_newitem.data                  = ls_new_no
+   ltvi_newitem.label                 = ltvi_Source.label
+   ltvi_newitem.PictureIndex          = 5
+   ltvi_newitem.SelectedPictureIndex  = 6
+   ltvi_newitem.Children              = FALSE
+   ltvi_newitem.HasFocus              = FALSE
+   ltvi_newitem.selected              = FALSE
 
-   tv_fullmenu.setitem(ll_newitem, ltvi_newitem)
+   tv_fullmenu.setitem (ll_newitem, ltvi_newitem)
 
-   messagebox ('복사완료', ltvi_Target.Label + ' 하위로 복사 완료 했습니다.')
-   this.SelectItem(ll_NewItem)
+   MESSAGEBOX ('복사완료', ltvi_Target.Label + ' 하위로 복사 완료 했습니다.')
+   this.SelectItem (ll_NewItem)
 End IF
 
-commitJ ()
+commitJ ( )
 end event
 
 event dragwithin;call super::dragwithin;long ll_Parent

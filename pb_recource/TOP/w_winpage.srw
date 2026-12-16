@@ -394,15 +394,8 @@ end event
 event constructor;IF	f_null (dataobject) THEN RETURN
 
 MODIFY ('datawindow.selected.mouse=no datawindow.grid.columnmove=no')
-//CHOOSE CASE dataobject
-//	CASE 'dc_2ymd_dddw','dc_xx_ymd','dc_ymd','dc_ymd_dddw','dc_ymd_dddw2','dc_ymd_dddw3','dc_ymd_dddw3_xx','dc_ymd_dddw_xx'
-//		f_dw_cond1 (THIS, dataobject, TITLE, ii_dddw_position, ii_dddw_width, ii_dddw_width2, ii_dddw_width3, ii_rcd_width)
-//	CASE 'dc_ftymd','dc_ftymd_dddw','dc_ftymd_dddw2','dc_ftymd_dddw3','dc_ftymd_dddw_xx','dc_xx_ftymd'
-//		f_dw_cond2 (THIS, dataobject, TITLE, ii_dddw_position, ii_dddw_width, ii_dddw_width2, ii_dddw_width3, ii_rcd_width)
-//	CASE 'dc_dddw_ym','dc_ftmm','dc_ftmm_dddw2','dc_ym_dddw3','dc_yyyy','dc_yyyy_dddw2'
-//		f_dw_cond3 (THIS, dataobject, TITLE, ii_dddw_position, ii_dddw_width, ii_dddw_width2, ii_dddw_width3, ii_rcd_width)
-//END CHOOSE
-		f_dw_cond (THIS, dataobject, TITLE, ii_dddw_position, ii_dddw_width, ii_dddw_width2, ii_dddw_width3, ii_rcd_width)
+f_dw_cond (THIS, dataobject, TITLE, ii_dddw_position, ii_dddw_width, ii_dddw_width2, ii_dddw_width3, ii_rcd_width)
+
 call super::constructor
 end event
 

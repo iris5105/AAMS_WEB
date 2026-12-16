@@ -52,7 +52,6 @@ DEC		Null_dc
 INT		Null_i
 WINDOW	null_w
 end variables
-
 global type aams from application
 string appname = "aams"
 end type

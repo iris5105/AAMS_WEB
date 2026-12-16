@@ -1,0 +1,133 @@
+﻿release 12.6;
+datawindow(units=0 timer_interval=0 color=67108864 brushmode=0 transparency=0 gradient.angle=0 gradient.color=8421504 gradient.focus=0 gradient.repetition.count=0 gradient.repetition.length=100 gradient.repetition.mode=0 gradient.scale=100 gradient.spread=100 gradient.transparency=0 picture.blur=0 picture.clip.bottom=0 picture.clip.left=0 picture.clip.right=0 picture.clip.top=0 picture.mode=0 picture.scale.x=100 picture.scale.y=100 picture.transparency=0 processing=1 HTMLDW=no print.printername="" print.documentname="" print.orientation = 0 print.margin.left = 110 print.margin.right = 110 print.margin.top = 96 print.margin.bottom = 96 print.paper.source = 0 print.paper.size = 0 print.canusedefaultprinter=yes print.prompt=no print.buttons=no print.preview.buttons=no print.cliptext=no print.overrideprintjob=no print.collate=yes print.background=no print.preview.background=no print.preview.outline=yes hidegrayline=no showbackcoloronxp=no picture.file="" grid.lines=0 )
+header(height=104 color="553648127" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
+summary(height=0 color="536870912" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
+footer(height=0 color="536870912" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
+detail(height=104 color="553648127" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
+table(column=(type=datetime update=yes updatewhereclause=yes name=check_ymd dbname="check_ymd" )
+ column=(type=number update=yes updatewhereclause=yes name=check_no dbname="check_no" )
+ column=(type=char(1) update=yes updatewhereclause=yes name=check_none dbname="check_none" values="대상없음	1/대상없음	0" )
+ column=(type=char(5) update=yes updatewhereclause=yes name=check_buseo dbname="check_buseo" )
+ column=(type=char(1) update=yes updatewhereclause=yes name=check_ok dbname="check_ok" values="완료	1/완료	0" )
+ column=(type=char(1) update=yes updatewhereclause=yes name=check_conf dbname="check_conf" values="미비	1/미비	0" )
+ column=(type=char(1) update=yes updatewhereclause=yes name=check_pass dbname="check_pass" values="점검대상아님	0/점검대상아님	1" )
+ column=(type=datetime update=yes updatewhereclause=yes name=check_dt dbname="check_dt" )
+ column=(type=char(10) update=yes updatewhereclause=yes name=sb_cd dbname="check_sb_cd" )
+ column=(type=char(60) updatewhereclause=yes name=sb_nm dbname="sb_nm" )
+ column=(type=char(4000) update=yes updatewhereclause=yes name=check_answer dbname="check_answer" )
+ column=(type=char(10) update=yes updatewhereclause=yes name=conf_sb_cd dbname="conf_sb_cd" )
+ column=(type=char(4000) update=yes updatewhereclause=yes name=conf_answer dbname="conf_answer" )
+ column=(type=char(200) update=yes updatewhereclause=yes name=check_file1 dbname="check_file1" )
+ column=(type=char(200) update=yes updatewhereclause=yes name=check_file2 dbname="check_file2" )
+ column=(type=char(200) update=yes updatewhereclause=yes name=check_file3 dbname="check_file3" )
+ column=(type=char(200) update=yes updatewhereclause=yes name=check_file4 dbname="check_file4" )
+ column=(type=char(200) update=yes updatewhereclause=yes name=check_file5 dbname="check_file5" )
+ column=(type=char(4) updatewhereclause=yes name=inner_gr dbname="inner_gr" )
+ column=(type=char(4000) updatewhereclause=yes name=check_detail dbname="check_detail" )
+ column=(type=char(2) updatewhereclause=yes name=check_jugi dbname="check_jugi" )
+ column=(type=number updatewhereclause=yes name=inner_no dbname="inner_no" )
+ column=(type=char(12) updatewhereclause=yes name=file_type dbname="file_type" )
+ column=(type=char(1) updatewhereclause=yes name=file_no dbname="file_no" )
+ retrieve="SELECT tt. *
+FROM   ( select t1.check_ymd
+              , t1.check_no
+              , t1.check_none
+              , t1.check_buseo
+              , t1.check_ok
+              , t1.check_conf
+              , t1.check_pass
+              , t1.check_dt
+              , t1.check_sb_cd
+              , t3.sb_nm
+              , t1.check_answer
+              , t1.conf_sb_cd
+              , t1.conf_answer
+              , t1.check_file1
+              , t1.check_file2
+              , t1.check_file3
+              , t1.check_file4
+              , t1.check_file5
+              , t2.inner_gr
+              , t2.check_detail
+              , t2.check_jugi
+              , t2.inner_no
+              , CASE WHEN t2.inner_gr='9901' THEN '잔고내역'
+                     WHEN t2.inner_gr='9902' THEN '거래내역' ELSE '기타내역' END    AS file_type
+              , CASE WHEN t2.inner_gr='9901' THEN '1'
+                     WHEN t2.inner_gr='9902' THEN '2' ELSE '3' END                  AS file_no
+           from inner_check t1
+              , inner_check_book t2
+              , prm0sa t3
+          where t1.corp_gr         = :corp_gr
+            and t1.check_ymd       = TO_DATE(:ym,'yyyymm')
+            and t1.check_buseo     LIKE :sb_cd
+            and t2.corp_gr         = t1.corp_gr
+            and t2.check_no        = t1.check_no
+            and t2.inner_gr        IN ('9901','9902')
+            and t3.corp_gr         = t1.corp_gr
+            and t3.sb_cd           = t1.check_sb_cd
+            and t3.self_check_jugi LIKE :check_jugi
+         UNION ALL
+         select t1.check_ymd                                                        /* _1: */
+              , t1.check_no                                                         /* _2: */
+              , t1.check_none                                                       /* _3: */
+              , t1.check_buseo                                                      /* _4: */
+              , t1.check_ok                                                         /* _5: */
+              , t1.check_conf                                                       /* _6: */
+              , t1.check_pass                                                       /* _7: */
+              , t1.check_dt                                                         /* _8: */
+              , t1.check_sb_cd                                                      /* _9: */
+              , t3.sb_nm                                                            /* _10: */
+              , t1.check_answer                                                     /* _11: */
+              , t1.conf_sb_cd                                                       /* _12: */
+              , t1.conf_answer                                                      /* _13: */
+              , t1.check_file1                                                      /* _14: */
+              , t1.check_file2                                                      /* _15: */
+              , t1.check_file3                                                      /* _16: */
+              , t1.check_file4                                                      /* _17: */
+              , t1.check_file5                                                      /* _18: */
+              , t2.inner_gr                                                         /* _19: */
+              , t2.check_detail                                                     /* _20: */
+              , t2.check_jugi                                                       /* _21: */
+              , t2.inner_no                                                         /* _22: */
+              , CASE WHEN t2.inner_gr='9901' THEN '잔고내역'
+                     WHEN t2.inner_gr='9902' THEN '거래내역' ELSE '기타내역' END    /* _23: */
+              , CASE WHEN t2.inner_gr='9901' THEN '1'
+                     WHEN t2.inner_gr='9902' THEN '2' ELSE '3' END                  /* _24: */
+           from inner_check t1
+              , inner_check_book t2
+              , prm0sa t3
+          where t1.corp_gr         = :corp_gr
+            and t1.check_ymd       = TO_DATE(:ym,'yyyymm')
+            and t1.check_buseo     LIKE :sb_cd
+            and (NVL(t1.check_file1,'N') != 'N' OR NVL(t1.check_file2,'N') != 'N' OR NVL(t1.check_file3,'N') != 'N')
+            and t2.corp_gr         = t1.corp_gr
+            and t2.check_no        = t1.check_no
+            and t2.inner_gr        IN ('9903')
+            and t3.corp_gr         = t1.corp_gr
+            and t3.sb_cd           = t1.check_sb_cd
+            and t3.self_check_jugi LIKE :check_jugi ) tt" arguments=(("corp_gr", string),("ym", string),("check_jugi", string),("sb_cd", string))  sort="sb_nm A inner_gr A inner_no A " )
+text(band=header alignment="2" text="점검파일구분" border="0" color="19737901" x="521" y="12" height="84" width="453" html.valueishtml="0"  name=t_2 visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+text(band=header alignment="2" text="첨부파일 #1" border="0" color="19737901" x="983" y="12" height="84" width="933" html.valueishtml="0"  name=t_3 visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+text(band=header alignment="2" text="첨부파일 #2" border="0" color="19737901" x="1925" y="12" height="84" width="887" html.valueishtml="0"  name=t_4 visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+text(band=header alignment="2" text="첨부파일 #3" border="0" color="19737901" x="2821" y="12" height="84" width="859" html.valueishtml="0"  name=t_5 visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+text(band=header alignment="2" text="No." border="0" color="19737901" x="9" y="12" height="84" width="142" html.valueishtml="0"  name=fseq_all visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="2" font.pitch="2" font.charset="0" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+text(band=header alignment="2" text="파일등록자" border="0" color="19737901" x="160" y="12" height="84" width="352" html.valueishtml="0"  name=sb_nm_t visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="0" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="0" background.gradient.focus="0" background.gradient.scale="0" background.gradient.spread="0" tooltip.backcolor="0" tooltip.delay.initial="0" tooltip.delay.visible="0" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="0" tooltip.transparency="0" transparency="0" )
+column(band=detail id=14 alignment="0" tabsequence=32766 border="0" color="19737901" x="983" y="12" height="84" width="933" format="[general]" html.valueishtml="0"  name=check_file1 visible="1" edit.limit=50 edit.case=any edit.autoselect=yes edit.autohscroll=yes edit.useellipsis=yes  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="1" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+column(band=detail id=15 alignment="0" tabsequence=32766 border="0" color="19737901" x="1925" y="12" height="84" width="887" format="[general]" html.valueishtml="0"  name=check_file2 visible="1" edit.limit=50 edit.case=any edit.autoselect=yes edit.autohscroll=yes edit.useellipsis=yes  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="1" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+column(band=detail id=16 alignment="0" tabsequence=32766 border="0" color="19737901" x="2821" y="12" height="84" width="859" format="[general]" html.valueishtml="0"  name=check_file3 visible="1" edit.limit=50 edit.case=any edit.autoselect=yes edit.autohscroll=yes edit.useellipsis=yes  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="1" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+column(band=detail id=23 alignment="2" tabsequence=32766 border="0" color="19737901" x="521" y="12" height="84" width="453" format="[general]" html.valueishtml="0"  name=file_type visible="1" edit.limit=0 edit.case=any edit.focusrectangle=no edit.autoselect=no  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+compute(band=detail alignment="2" expression="getrow ()"border="0" color="19737901" x="9" y="12" height="84" width="142" format="[GENERAL]" html.valueishtml="0"  name=fseq visible="1"  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="2" font.pitch="2" font.charset="0" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+column(band=detail id=10 alignment="2" tabsequence=32766 border="0" color="19737901" x="160" y="12" height="84" width="352" format="[general]" html.valueishtml="0"  name=sb_nm visible="1" edit.limit=0 edit.case=any edit.focusrectangle=no edit.autoselect=no  font.face="맑은 고딕" font.height="-10" font.weight="400"  font.family="3" font.pitch="2" font.charset="129" background.mode="1" background.color="536870912" background.transparency="0" background.gradient.color="8421504" background.gradient.transparency="0" background.gradient.angle="0" background.brushmode="0" background.gradient.repetition.mode="0" background.gradient.repetition.count="0" background.gradient.repetition.length="100" background.gradient.focus="0" background.gradient.scale="100" background.gradient.spread="100" tooltip.backcolor="134217752" tooltip.delay.initial="0" tooltip.delay.visible="32000" tooltip.enabled="0" tooltip.hasclosebutton="0" tooltip.icon="0" tooltip.isbubble="0" tooltip.maxwidth="0" tooltip.textcolor="134217751" tooltip.transparency="0" transparency="0" )
+
+sparse(names="sb_nm")htmltable(border="1" )
+htmlgen(clientevents="1" clientvalidation="1" clientcomputedfields="1" clientformatting="0" clientscriptable="0" generatejavascript="1" encodeselflinkargs="1" netscapelayers="0" pagingmethod=0 generatedddwframes="1" )
+xhtmlgen() cssgen(sessionspecific="0" )
+xmlgen(inline="0" )
+xsltgen()
+jsgen()
+export.xml(headgroups="1" includewhitespace="0" metadatatype=0 savemetadata=0 )
+import.xml()
+export.pdf(method=0 distill.custompostscript="0" xslfop.print="0" )
+export.xhtml()
+ 
