@@ -9,11 +9,14 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.io.PrintWriter;
+import java.io.StringWriter;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -28,6 +31,29 @@ public class ErrorLogHelper {
             .disable(SerializationFeature.FAIL_ON_EMPTY_BEANS);
 
     private static final DateTimeFormatter DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS");
+    private static final DateTimeFormatter TRACE_DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyyMMdd");
+
+    public record ErrorReport(
+            String traceId,
+            String screenId,
+            String requestMethod,
+            String requestUri,
+            String userId,
+            String userNm,
+            String clientIp,
+            String corpGr,
+            String errorClass,
+            String errorService,
+            String errorMessage,
+            String requestParams,
+            String detailReport
+    ) {}
+
+    public static String generateTraceId() {
+        String datePart = LocalDateTime.now().format(TRACE_DATE_FORMATTER);
+        int rand = ThreadLocalRandom.current().nextInt(0, 0x1000000);
+        return String.format("ERR-%s-%06X", datePart, rand);
+    }
 
     private static final Set<String> SENSITIVE_KEYS = Set.of(
             "password", "passwd", "pwd", "secret", "token", "accesstoken", "refreshtoken",
@@ -49,18 +75,48 @@ public class ErrorLogHelper {
      * 오류 상세 정보 블록 로그 출력
      */
     public static void logDetailedError(HttpServletRequest request, Throwable ex) {
-        try {
-            String now = LocalDateTime.now().format(DATE_FORMATTER);
-            String screenInfo = extractScreenInfo(request);
-            String userInfo = extractUserInfo(request);
-            String errorLocation = extractErrorLocation(ex);
-            String parametersInfo = extractParametersInfo(request);
-            String myBatisInfo = extractMyBatisInfo(ex);
+        logAndBuildReport(request, ex);
+    }
 
-            StringBuilder sb = new StringBuilder();
+    /**
+     * 오류 상세 정보 블록 로그 출력 및 DB 저장용 리포트 객체 생성
+     */
+    public static ErrorReport logAndBuildReport(HttpServletRequest request, Throwable ex) {
+        String traceId = generateTraceId();
+        String now = LocalDateTime.now().format(DATE_FORMATTER);
+        String screenInfo = extractScreenInfo(request);
+        String userInfo = extractUserInfo(request);
+        String errorLocation = extractErrorLocation(ex);
+        String parametersInfo = extractParametersInfo(request);
+        String myBatisInfo = extractMyBatisInfo(ex);
+
+        String userId = "ANONYMOUS";
+        String userNm = "";
+        String corpGr = "";
+        try {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (auth != null && auth.isAuthenticated() && !"anonymousUser".equals(auth.getPrincipal())) {
+                Object principal = auth.getPrincipal();
+                if (principal instanceof UserPrincipal up) {
+                    userId = up.getUserId() != null ? up.getUserId() : "ANONYMOUS";
+                    userNm = up.getUserNm() != null ? up.getUserNm() : "";
+                    corpGr = up.getCorpGr() != null ? up.getCorpGr() : "";
+                } else if (principal instanceof UserDetails ud) {
+                    userId = ud.getUsername();
+                } else if (auth.getName() != null && !auth.getName().isBlank()) {
+                    userId = auth.getName();
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        String clientIp = extractClientIp(request);
+
+        StringBuilder sb = new StringBuilder();
+        try {
             sb.append("\n============================== [AAMS ERROR REPORT] ==============================\n");
+            sb.append(String.format(" * 오류 추적 ID  : %s%n", traceId));
             sb.append(String.format(" * 발생 일시     : %s%n", now));
-            sb.append(String.format(" * 요청 URI      : [%s] %s%n", request.getMethod(), request.getRequestURI()));
+            sb.append(String.format(" * 요청 URI      : [%s] %s%n", request != null ? request.getMethod() : "", request != null ? request.getRequestURI() : ""));
             sb.append(String.format(" * 화면 번호(ID) : %s%n", screenInfo));
             sb.append(String.format(" * 요청 사용자   : %s%n", userInfo));
             sb.append(String.format(" * 오류 서비스   : %s%n", errorLocation));
@@ -87,6 +143,26 @@ public class ErrorLogHelper {
             // 로깅 도중 부가 예외가 발생하더라도 최소한의 원본 예외는 반드시 출력
             log.error("Failed to format detailed error report. Original exception: {}", ex.getMessage(), ex);
         }
+
+        StringWriter sw = new StringWriter();
+        ex.printStackTrace(new PrintWriter(sw));
+        String fullReport = sb + "\n" + sw;
+
+        return new ErrorReport(
+                traceId,
+                screenInfo,
+                request != null ? request.getMethod() : "",
+                request != null ? request.getRequestURI() : "",
+                userId,
+                userNm,
+                clientIp,
+                corpGr,
+                ex.getClass().getName(),
+                errorLocation,
+                ex.getMessage(),
+                parametersInfo,
+                fullReport
+        );
     }
 
     /**
@@ -95,19 +171,25 @@ public class ErrorLogHelper {
     public static String extractScreenInfo(HttpServletRequest request) {
         if (request == null) return "알 수 없음";
 
-        // 1-1. 커스텀 요청 헤더 확인
+        // 1-1. 커스텀 요청 헤더 확인 (pgmGo 우선, 없으면 pgmNo)
+        String pgmGoHeader = request.getHeader("X-Pgm-Go");
         String pgmNoHeader = request.getHeader("X-Pgm-No");
         String pgmIdHeader = request.getHeader("X-Pgm-Id");
         String screenIdHeader = request.getHeader("X-Screen-Id");
 
-        String pgmNo = (pgmNoHeader != null && !pgmNoHeader.isBlank()) ? pgmNoHeader.trim() : null;
+        String pgmNo = (pgmGoHeader != null && !pgmGoHeader.isBlank()) ? pgmGoHeader.trim() :
+                       ((pgmNoHeader != null && !pgmNoHeader.isBlank()) ? pgmNoHeader.trim() : null);
         String pgmId = (pgmIdHeader != null && !pgmIdHeader.isBlank()) ? pgmIdHeader.trim() :
                        ((screenIdHeader != null && !screenIdHeader.isBlank()) ? screenIdHeader.trim() : null);
 
-        // 1-2. 요청 파라미터 확인 (pgmNo, screenId 등)
+        // 1-2. 요청 파라미터 확인 (pgmGo, pgmNo, screenId 등)
         if (pgmNo == null) {
-            String p = request.getParameter("pgmNo");
-            if (p != null && !p.isBlank()) pgmNo = p.trim();
+            String g = request.getParameter("pgmGo");
+            if (g != null && !g.isBlank()) pgmNo = g.trim();
+            else {
+                String p = request.getParameter("pgmNo");
+                if (p != null && !p.isBlank()) pgmNo = p.trim();
+            }
         }
         if (pgmId == null) {
             String s = request.getParameter("screenId");

@@ -96,17 +96,60 @@ public class MemoService {
                 }
                 count += mapper.insertMemo(row);
                 if (row.getText() != null && !row.getText().isEmpty()) {
-                    mapper.updateMemoText(row.getDt(), row.getCreUser(), row.getText().getBytes(StandardCharsets.UTF_8));
+                    mapper.updateMemoText(row.getDt(), row.getCreUser(), encodePowerBuilderRtfBlob(row.getText()));
                 }
             } else if (isUpdated) {
                 count += mapper.updateMemoMeta(row);
                 if (Boolean.TRUE.equals(row.getTextModified())) {
-                    byte[] bytes = row.getText() != null ? row.getText().getBytes(StandardCharsets.UTF_8) : new byte[0];
+                    byte[] bytes = encodePowerBuilderRtfBlob(row.getText());
                     mapper.updateMemoText(row.getDt(), row.getCreUser(), bytes);
                 }
             }
         }
         return count;
+    }
+
+    private byte[] encodePowerBuilderRtfBlob(String plainText) {
+        if (plainText == null || plainText.isEmpty()) {
+            return new byte[0];
+        }
+        String normalized = plainText.replace("\r\n", "\n").replace("\r", "\n");
+        StringBuilder rtf = new StringBuilder(normalized.length() * 2 + 128);
+        rtf.append("{\\rtf1\\ansi\\ansicpg949\\uc1\\deff0")
+           .append("{\\fonttbl{\\f0\\fmodern\\fcharset129 \\'b1\\'bc\\'b8\\'b2;}}")
+           .append("\\pard\\f0\\fs18 ");
+
+        int currentUc = 1;
+        for (int i = 0; i < normalized.length(); i++) {
+            char ch = normalized.charAt(i);
+            if (ch == '\n') {
+                rtf.append("\\par\r\n");
+            } else if (ch == '\t') {
+                rtf.append("\\tab ");
+            } else if (ch == '\\' || ch == '{' || ch == '}') {
+                rtf.append('\\').append(ch);
+            } else if (ch >= 0x20 && ch <= 0x7E) {
+                rtf.append(ch);
+            } else {
+                byte[] ms949Bytes = String.valueOf(ch).getBytes(MS949);
+                if (ms949Bytes.length == 2) {
+                    if (currentUc != 2) {
+                        rtf.append("\\uc2");
+                        currentUc = 2;
+                    }
+                    rtf.append("\\u").append((short) ch)
+                       .append(String.format("\\'%02x\\'%02x", ms949Bytes[0] & 0xFF, ms949Bytes[1] & 0xFF));
+                } else {
+                    if (currentUc != 1) {
+                        rtf.append("\\uc1");
+                        currentUc = 1;
+                    }
+                    rtf.append("\\u").append((short) ch).append('?');
+                }
+            }
+        }
+        rtf.append('}');
+        return rtf.toString().getBytes(StandardCharsets.UTF_16LE);
     }
 
     private String extractRtfText(String rtf) {

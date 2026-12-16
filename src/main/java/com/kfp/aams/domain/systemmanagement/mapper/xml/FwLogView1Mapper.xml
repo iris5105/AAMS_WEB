@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwLogView1Mapper">
+
+    <!-- fw_d_log_view1_1.srd 원본 쿼리 (Oracle 19c 호환: SYSDATE 적용) -->
+    <select id="selectLogList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwLogView1Dto">
+        SELECT a.log_seq             AS log_seq
+             , a.site_id             AS site_id
+             , a.user_id             AS user_id
+             , a.user_nm             AS user_nm
+             , a.pc_ip               AS pc_ip
+             , a.dept_nm             AS dept_nm
+             , CASE WHEN a.use_cd = 'sy1001001' THEN 'Y' ELSE 'N' END AS start_yn
+             , a.use_cd              AS use_cd
+             , a.use_cdnm            AS use_cdnm
+             , a.pgm_no              AS pgm_no
+             , a.pgm_id              AS pgm_id
+             , a.pgm_nm              AS pgm_nm
+             , a.err_yn              AS err_yn
+             , a.pgm_type            AS pgm_type
+             , a.issue_date          AS issue_date
+             , a.issue_time          AS issue_time
+             , a.issue_datetime      AS issue_datetime
+             , a.next_issue_datetime AS next_issue_datetime
+             , CASE
+                   WHEN (a.next_issue_datetime = '99991231595959' AND a.use_cd = 'sy1001002')
+                     OR a.issue_datetime &lt; TO_CHAR(SYSDATE - (120 / (24 * 60)), 'YYYYMMDDHH24MISS')
+                   THEN a.issue_datetime
+                   ELSE a.next_issue_datetime
+               END                   AS end_issue_datetime
+             , a.user_findtext       AS user_findtext
+          FROM (
+                SELECT a.log_seq        AS log_seq
+                     , a.site_id        AS site_id
+                     , a.user_id        AS user_id
+                     , a.user_nm        AS user_nm
+                     , a.pc_ip          AS pc_ip
+                     , CASE WHEN a.client_nm IS NULL THEN a.dept_nm ELSE a.client_nm END AS dept_nm
+                     , a.client_nm      AS client_nm
+                     , a.pgm_no         AS pgm_no
+                     , a.pgm_id         AS pgm_id
+                     , CASE
+                           WHEN a.use_cd = 'sy1001001' THEN 'sys begin'
+                           WHEN a.use_cd = 'sy1001002' THEN 'sys end'
+                           ELSE a.pgm_nm
+                       END              AS pgm_nm
+                     , a.err_yn         AS err_yn
+                     , a.pgm_type       AS pgm_type
+                     , a.use_cd         AS use_cd
+                     , b.cd_nm          AS use_cdnm
+                     , a.issue_date     AS issue_date
+                     , a.issue_time     AS issue_time
+                     , a.issue_datetime AS issue_datetime
+                     , LEAD(a.issue_datetime, 1, '99991231595959') OVER (
+                           PARTITION BY a.user_id
+                           ORDER BY a.issue_datetime
+                       )                AS next_issue_datetime
+                     , '%' || a.user_id || '%' || a.user_nm || '%' || a.pc_ip || '%' || a.pgm_nm || '%' || a.pgm_id || '%' AS user_findtext
+                  FROM fw_pgm_log a
+                  JOIN fw_tbcd b
+                    ON a.sys_id = b.sys_id
+                   AND a.use_cd = b.cd
+                 WHERE a.site_id LIKE '%' || NVL(#{siteId, jdbcType=VARCHAR}, '%') || '%'
+                   AND a.issue_date BETWEEN #{frDt} AND #{toDt}
+                   AND a.use_cd LIKE #{useCd}
+                   AND a.err_yn LIKE #{errYn}
+                   AND a.sys_id = #{sysId}
+                   AND b.up_cd = 'sy1001000'
+                 ORDER BY a.user_id
+                     , a.issue_datetime
+                     , b.sort_seq2
+               ) a
+         WHERE a.user_findtext LIKE #{userFindtext}
+    </select>
+
+    <!-- Event (use_cd) DDDW 목록 조회 (fw_tbcd, up_cd = 'sy1001000') -->
+    <select id="selectEventCodeList" resultType="com.kfp.aams.common.dto.DddwDto">
+        SELECT cd    AS code
+             , cd_nm AS name
+          FROM fw_tbcd
+         WHERE sys_id = #{sysId}
+           AND up_cd = 'sy1001000'
+         ORDER BY sort_seq2
+             , cd
+    </select>
+
+    <!-- fw_d_error_log.srd 원본 쿼리 -->
+    <select id="selectErrorLog" resultType="com.kfp.aams.domain.systemmanagement.dto.FwErrorLogDto">
+        SELECT log_seq        AS log_seq
+             , err_image_byte AS err_image_byte
+             , err_text       AS err_text
+          FROM fw_err_log
+         WHERE log_seq = #{logSeq}
+    </select>
+
+    <!-- 에러 첨부 이미지 BLOB 조회 (of_attachedfileopen 대응) -->
+    <select id="selectErrorImage" resultType="java.util.Map">
+        SELECT log_seq        AS logSeq
+             , err_image_byte AS errImageByte
+             , err_image      AS errImage
+          FROM fw_err_log
+         WHERE log_seq = #{logSeq}
+    </select>
+
+</mapper>

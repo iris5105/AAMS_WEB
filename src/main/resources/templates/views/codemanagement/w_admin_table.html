@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split admin-table-container layout-mobile-stack-container"
+     th:fragment="adminTableView"
+     data-pgm-id="W_ADMIN_TABLE"
+     th:attr="data-default-owner=${defaultOwner}">
+    <style>
+        .admin-table-container .admin-table-list-grid,
+        .admin-table-container .admin-table-detail-grid { height: 100%; }
+        .admin-table-container .admin-table-matched-row { color: #2563eb; font-weight: 500; }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 검색 필터 영역 (d_admin_table_c) -->
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label class="filter-label">Owner:</label>
+            <select class="filter-select admin-table-owner" disabled>
+                <option value="AAMS">AAMS</option>
+                <option value="AFMS">AFMS</option>
+                <option value="KSD">KSD</option>
+                <option value="IAMS">IAMS</option>
+                <option value="KFP" selected>KFP</option>
+            </select>
+        </div>
+        <div class="filter-group">
+            <label class="filter-label">Table Name:</label>
+            <input type="text" class="filter-input admin-table-name" value="%" style="width: 150px; text-transform: uppercase;" placeholder="테이블명">
+        </div>
+        <div class="filter-group">
+            <label class="filter-label">Column Name:</label>
+            <input type="text" class="filter-input admin-table-col" value="" style="width: 150px; text-transform: uppercase;" placeholder="컬럼명">
+        </div>
+        <div class="filter-group">
+            <label class="filter-label">Comments:</label>
+            <input type="text" class="filter-input admin-table-cmt" value="" style="width: 160px;" placeholder="컬럼 설명">
+        </div>
+        <div class="filter-actions">
+            <button type="button" class="t-btn btn-action btn-admin-select" title="SELECT / UPDATE / SQL*Loader 구문 복사">
+                <i class="fa-solid fa-code"></i> <span class="btn-text">SELECT</span>
+            </button>
+            <button type="button" class="t-btn btn-action btn-admin-rd" title="RD View 미리보기">
+                <i class="fa-solid fa-file-lines"></i> <span class="btn-text">RD View</span>
+            </button>
+            <button type="button" class="t-btn btn-action btn-admin-java" title="JAVA Column 코드 복사">
+                <i class="fa-brands fa-java"></i> <span class="btn-text">JAVA Column</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. 상하 분할 메인 영역 (상: 테이블 목록 / 하: 컬럼 상세 목록) -->
+    <div class="layout-split-v split-body" data-split-key="W_ADMIN_TABLE_MAIN" data-default-ratio="50:50">
+        <div class="split-pane pane-top master-section">
+            <div class="pane-header">
+                <span><i class="fa-solid fa-table"></i> 테이블 목록</span>
+                <span class="pane-count admin-table-count">0건</span>
+            </div>
+            <div class="pane-body"><div class="admin-table-list-grid tabulator-aams-grid"></div></div>
+        </div>
+        <div class="split-gutter-v" title="드래그하여 상하 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+        <div class="split-pane pane-bottom detail-section">
+            <div class="pane-header">
+                <span><i class="fa-solid fa-columns"></i> 컬럼 상세</span>
+                <span class="pane-count admin-col-count">0건</span>
+            </div>
+            <div class="pane-body"><div class="admin-table-detail-grid tabulator-aams-grid"></div></div>
+        </div>
+    </div>
+
+    <!-- 4. RD 리포트 모달 (RD View / 인쇄 공용) -->
+    <div th:replace="~{fragments/report/report_viewer :: reportMobileModal(modalId='adminTableReportModal', modalTitle='TABLE LAYOUT 출력')}"></div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.adminTableInitialized === 'true') return;
+        pane.dataset.adminTableInitialized = 'true';
+        pane.ebNewFalse = true;
+        pane.ebCopyFalse = true;
+        pane.ebDeleteFalse = true;
+        pane.ebSaveFalse = true;
+
+        const q = s => pane.querySelector(s);
+        const root = q('.admin-table-container') || pane;
+        const ownerSelect = q('.admin-table-owner');
+        const tableInput = q('.admin-table-name');
+        const colInput = q('.admin-table-col');
+        const cmtInput = q('.admin-table-cmt');
+        const tableCountEl = q('.admin-table-count');
+        const colCountEl = q('.admin-col-count');
+        const notify = (msg, kind) => typeof showToast === 'function' ? showToast(msg, kind || 'info') : alert(msg);
+
+        const defaultOwner = 'KFP';
+        if (ownerSelect) {
+            ownerSelect.value = defaultOwner;
+        }
+
+        let listReqSeq = 0, detailReqSeq = 0;
+        let currentTableName = '';
+
+        async function copyToClipboard(text, successMsg) {
+            try {
+                if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                    await navigator.clipboard.writeText(text);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+                notify(successMsg, 'success');
+            } catch (err) {
+                console.error(err);
+                notify('클립보드 복사에 실패했습니다.', 'error');
+            }
+        }
+
+        const engine = window.AamsReport;
+        const viewerA4 = engine && typeof engine.bindViewer === 'function'
+            ? engine.bindViewer(pane, {
+                reportFile: 'rd_admin_table_a4.mrd',
+                modalId: 'adminTableReportModal',
+                defaultStatus: '선택된 테이블 없음',
+                buildParams: data => ({ table_in: data.tableIn }),
+                getTitle: () => 'TABLE LAYOUT 출력',
+                getStatus: data => data.statusText || '',
+                getDownloadName: () => 'TABLE_LAYOUT'
+            })
+            : null;
+        const viewerRd = engine && typeof engine.bindViewer === 'function'
+            ? engine.bindViewer(pane, {
+                reportFile: 'rd_admin_table.mrd',
+                modalId: 'adminTableReportModal',
+                defaultStatus: '선택된 테이블 없음',
+                buildParams: data => ({ table_in: data.tableIn }),
+                getTitle: () => 'TABLE LAYOUT (RD View)',
+                getStatus: data => data.statusText || '',
+                getDownloadName: () => 'TABLE_LAYOUT_RD'
+            })
+            : null;
+
+        function buildTableInParam() {
+            const selected = listGrid.getSelectedData() || [];
+            const names = selected.length > 0
+                ? selected.map(r => r.tableName).filter(Boolean)
+                : (currentTableName ? [currentTableName] : []);
+            if (names.length === 0) return '';
+            return names.map(n => "'" + n + "'").join(',');
+        }
+
+        function openReport(useRdView) {
+            const tableIn = buildTableInParam();
+            if (!tableIn) {
+                notify('출력할 테이블을 선택하세요.', 'warning');
+                return;
+            }
+            const targetViewer = useRdView ? viewerRd : viewerA4;
+            if (!targetViewer) {
+                notify('리포트 뷰어를 초기화할 수 없습니다.', 'error');
+                return;
+            }
+            targetViewer.open({ tableIn, statusText: tableIn }, { openModal: true });
+        }
+
+        const listGrid = new Tabulator(q('.admin-table-list-grid'), {
+            layout: 'fitDataFill',
+            height: '100%',
+            selectableRows: true,
+            placeholder: '조회된 테이블이 없습니다.',
+            columns: [
+                { title: 'No.', field: 'fseq', formatter: 'rownum', width: 52, hozAlign: 'center', headerSort: false, frozen: true },
+                { title: 'Table Name', field: 'tableName', width: 155, hozAlign: 'left', headerSort: true },
+                { title: 'Comments', field: 'comments', width: 350, hozAlign: 'left' },
+                { title: 'Tblsp Name', field: 'tablespaceName', width: 105, hozAlign: 'center' },
+                { title: 'Init', field: 'initialExtent', width: 70, hozAlign: 'right' },
+                {
+                    title: 'Block', field: 'blocks', width: 80, hozAlign: 'right',
+                    formatter: cell => cell.getValue() != null ? Number(cell.getValue()).toLocaleString() : ''
+                },
+                {
+                    title: 'Num Rows', field: 'numRows', width: 140, hozAlign: 'right',
+                    formatter: cell => cell.getValue() != null ? Number(cell.getValue()).toLocaleString() : ''
+                },
+                {
+                    title: 'Row Len', field: 'avgRowLen', width: 140, hozAlign: 'right',
+                    formatter: cell => cell.getValue() != null ? Number(cell.getValue()).toLocaleString() : ''
+                },
+                { title: 'Last Analyzed', field: 'lastAnalyzed', width: 125, hozAlign: 'center' },
+                { title: 'Buffer Pool', field: 'bufferPool', width: 90, hozAlign: 'center' },
+                { title: 'Partitioned', field: 'partitioned', width: 100, hozAlign: 'center' }
+            ]
+        });
+
+        const detailGrid = new Tabulator(q('.admin-table-detail-grid'), {
+            layout: 'fitDataFill',
+            height: '100%',
+            placeholder: '테이블을 선택하면 컬럼 상세가 표시됩니다.',
+            rowFormatter: row => {
+                const d = row.getData();
+                const colFilter = (colInput.value || '').trim().toUpperCase();
+                const cmtFilter = (cmtInput.value || '').trim();
+                const matched = (colFilter && (d.columnName || '').toUpperCase().includes(colFilter))
+                    || (cmtFilter && (d.comments || '').includes(cmtFilter));
+                row.getElement().classList.toggle('admin-table-matched-row', Boolean(matched));
+            },
+            columns: [
+                { title: 'No.', field: 'fseq', formatter: 'rownum', width: 52, hozAlign: 'center', headerSort: false, frozen: true },
+                { title: 'Name', field: 'columnName', width: 155, hozAlign: 'left' },
+                { title: 'Type', field: 'dataType', width: 95, hozAlign: 'center' },
+                { title: 'Length', field: 'length', width: 75, hozAlign: 'center' },
+                { title: 'Null', field: 'nullable', width: 85, hozAlign: 'center' },
+                {
+                    title: 'Comments', field: 'comments', width: 280, hozAlign: 'left',
+                    headerDblClick: () => {
+                        if (!currentTableName) return;
+                        const owner = (ownerSelect.value || defaultOwner || 'AAMS').trim();
+                        const rows = detailGrid.getData() || [];
+                        const lines = rows.map(r => {
+                            const normalized = String(r.comments || '').replace(/\r\n|\r|\n/g, '\r\n');
+                            return "comment on column " + owner + "." + currentTableName + "." + r.columnName + " is '" + normalized + "'";
+                        });
+                        if (lines.length > 0) {
+                            copyToClipboard(lines.join('\r\n'), '컬럼 Comment DDL을 클립보드에 복사했습니다.');
+                        }
+                    }
+                }
+            ]
+        });
+
+        async function loadColumns(tableName) {
+            currentTableName = tableName || '';
+            if (!currentTableName) {
+                detailGrid.clearData();
+                if (colCountEl) colCountEl.textContent = '0건';
+                return;
+            }
+            const seq = ++detailReqSeq;
+            try {
+                const res = await fetch('/api/codemanagement/admin-table/columns?tableName=' + encodeURIComponent(currentTableName), {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('컬럼 조회 실패');
+                const rows = await res.json();
+                if (seq !== detailReqSeq) return;
+                detailGrid.setData(Array.isArray(rows) ? rows : []);
+                if (colCountEl) colCountEl.textContent = (Array.isArray(rows) ? rows.length : 0) + '건';
+            } catch (err) {
+                console.error(err);
+                notify('컬럼 상세 조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function loadTables() {
+            const seq = ++listReqSeq;
+            const params = new URLSearchParams({
+                tableName: (tableInput.value || '%').trim(),
+                columnName: (colInput.value || '').trim(),
+                columnComments: (cmtInput.value || '').trim()
+            });
+            try {
+                const res = await fetch('/api/codemanagement/admin-table/tables?' + params.toString(), {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('테이블 조회 실패');
+                const rows = await res.json();
+                if (seq !== listReqSeq) return;
+                const list = Array.isArray(rows) ? rows : [];
+                await listGrid.setData(list);
+                if (tableCountEl) tableCountEl.textContent = list.length + '건';
+                if (list.length > 0) {
+                    const firstRow = listGrid.getRows()[0];
+                    if (firstRow) {
+                        listGrid.deselectRow();
+                        firstRow.select();
+                        await loadColumns(firstRow.getData().tableName);
+                    }
+                } else {
+                    await loadColumns('');
+                }
+            } catch (err) {
+                console.error(err);
+                notify('테이블 목록 조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        listGrid.on('rowClick', (e, row) => {
+            const data = row.getData();
+            if (data && data.tableName && data.tableName !== currentTableName) {
+                loadColumns(data.tableName);
+            }
+        });
+
+        tableInput.addEventListener('change', () => {
+            colInput.value = '';
+            cmtInput.value = '';
+        });
+
+        [tableInput, colInput, cmtInput].forEach(el => {
+            el.addEventListener('keydown', e => {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    pane.onSearch();
+                }
+            });
+        });
+
+        q('.btn-admin-select').addEventListener('click', async () => {
+            if (!currentTableName) {
+                notify('테이블을 먼저 선택하세요.', 'warning');
+                return;
+            }
+            const cols = detailGrid.getData() || [];
+            if (cols.length === 0) {
+                notify('컬럼 정보가 없습니다.', 'warning');
+                return;
+            }
+            let pkCols = [];
+            try {
+                const res = await fetch('/api/codemanagement/admin-table/pk-columns?tableName=' + encodeURIComponent(currentTableName), {
+                    credentials: 'same-origin'
+                });
+                if (res.ok) pkCols = await res.json();
+            } catch (err) {
+                console.error(err);
+            }
+
+            let lsSelect = '   SELECT  ROWIDTOCHAR (rowid)\r\n';
+            const lsFrom = '   FROM    ' + currentTableName + ' t1\r\n   WHERE   t1.corp_gr = :gaa.corp_gr\r\n     AND   t1.ymd     = :ldt\r\n   ORDER BY  1;';
+            let lsStr = 'STRING  ls_rowid';
+            let lsDec = 'DEC     ldc_seq';
+            let lsDate = 'DateTime  ldt';
+            let lsFetch = '   FETCH c1 INTO :ls_rowid';
+            const lsUpdate = 'UPDATE ' + currentTableName;
+            let lsSet = '   SET ';
+            let lsWhere = 'WHERE  ';
+            let lsLoader = "LOAD DATA\r\nINFILE  '" + currentTableName.toLowerCase() + ".txt'\r\nLOGFILE '" + currentTableName.toLowerCase() + ".log'\r\nBADFILE '" + currentTableName.toLowerCase() + ".bad'\r\nTRUNCATE\r\nINTO TABLE " + currentTableName + "\r\nFIELDS TERMINATED BY '|'\r\nTRAILING NULLCOLS\r\n( ";
+            let lsEngHeader = '';
+            let lsKorHeader = '';
+            let lsComment = '';
+
+            cols.forEach((c, idx) => {
+                const colName = c.columnName || '';
+                const colLower = colName.toLowerCase();
+                const comment = c.comments || '';
+                const dataType = (c.dataType || '').toLowerCase();
+
+                lsSelect += '         , ' + colLower + '          /* ' + comment + ' */\r\n';
+                lsLoader += (idx === 0 ? colName : ',\r\n  ' + colName);
+                if (dataType === 'date') {
+                    lsDate += ', ldt_' + colLower;
+                    lsFetch += ', :ldt_' + colLower;
+                    lsLoader += " date 'yyyy.mm.dd hh24:mi:ss'";
+                } else if (dataType === 'number') {
+                    lsDec += ', ldc_' + colLower;
+                    lsFetch += ', :ldc_' + colLower;
+                } else {
+                    lsStr += ', ls_' + colLower;
+                    lsFetch += ', :ls_' + colLower;
+                }
+                lsSet += (idx === 0 ? '' : '     , ') + colLower + ' =          /* ' + comment + ' */\r\n';
+                lsEngHeader += colName + '@';
+                lsKorHeader += comment.split(/\r?\n/)[0] + '@';
+                lsComment += 'comment on column ' + currentTableName + '.' + colName + " is '" + comment + "';\r\n";
+            });
+
+            if (Array.isArray(pkCols) && pkCols.length > 0) {
+                pkCols.forEach((pk, idx) => {
+                    lsWhere += (idx === 0 ? '' : '\r\n  AND  ') + pk + ' = ';
+                });
+            }
+
+            const result = lsDate + '\r\n' + lsStr + '\r\n' + lsDec + '\r\n\r\n\r\n'
+                + 'DECLARE c1 CURSOR FOR\r\n' + lsSelect + lsFrom + '\r\n\r\nOPEN  c1;\r\n\r\nDO WHILE TRUE\r\n'
+                + lsFetch + ';\r\n   IF SQLCA.sqlcode ()<>0 THEN EXIT\r\n\r\n\r\nLOOP\r\n\r\nCLOSE c1;\r\n\r\n'
+                + lsUpdate + '\r\n' + lsSet + lsWhere + ';\r\n\r\n'
+                + lsLoader + ' )\r\n\r\n' + lsEngHeader + '\r\n\r\n' + lsKorHeader + '\r\n\r\n' + lsComment;
+
+            copyToClipboard(result, 'SQL문을 클립보드에 복사했습니다.');
+        });
+
+        q('.btn-admin-rd').addEventListener('click', () => openReport(true));
+
+        q('.btn-admin-java').addEventListener('click', () => {
+            const cols = detailGrid.getData() || [];
+            if (cols.length === 0) {
+                notify('컬럼 정보가 없습니다.', 'warning');
+                return;
+            }
+            let lsCol1 = '';
+            let lsCol2 = '';
+            cols.forEach(c => {
+                const colName = c.columnName || '';
+                const camel = colName.toLowerCase().replace(/_([a-z0-9])/g, (_, ch) => ch.toUpperCase());
+                const dataType = (c.dataType || '').toLowerCase();
+                let javaType = 'String';
+                if (dataType === 'date') javaType = 'Date';
+                else if (dataType === 'number') javaType = 'Long';
+
+                const commentSuffix = c.comments ? ' // ' + c.comments : '';
+                lsCol1 += '@Column(name="' + colName + '")\r\nprivate ' + javaType + ' ' + camel + ';' + commentSuffix + '\r\n\r\n';
+                lsCol2 += camel + '; ' + javaType + ';' + commentSuffix + '\r\n';
+            });
+            copyToClipboard(lsCol1 + '\r\n\r\n' + lsCol2, 'JAVA Column을 클립보드에 복사했습니다.');
+        });
+
+        pane.onSearch = () => loadTables();
+
+        pane.onPrint = () => openReport(false);
+
+        pane.onExcel = () => {
+            if (typeof detailGrid.download === 'function' && currentTableName) {
+                detailGrid.download('xlsx', currentTableName + '_columns.xlsx', { sheetName: currentTableName });
+            }
+        };
+
+        pane.onRefresh = () => {
+            ++listReqSeq; ++detailReqSeq;
+            tableInput.value = '%';
+            colInput.value = '';
+            cmtInput.value = '';
+            loadTables();
+        };
+
+        if (window.AamsSplitter && typeof window.AamsSplitter.init === 'function') {
+            window.AamsSplitter.init(pane);
+        }
+
+        let builtCount = 0;
+        const onBuilt = () => {
+            builtCount++;
+            if (builtCount >= 2) loadTables();
+        };
+        listGrid.on('tableBuilt', onBuilt);
+        detailGrid.on('tableBuilt', onBuilt);
+    })();
+    </script>
+</div>
+</html>

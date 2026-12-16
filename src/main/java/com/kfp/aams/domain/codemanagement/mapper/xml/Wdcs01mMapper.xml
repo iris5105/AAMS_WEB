@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.Wdcs01mMapper">
+
+    <select id="selectList" resultType="com.kfp.aams.domain.codemanagement.dto.Wdcs01mDto">
+        SELECT column_nm     AS columnNm
+             , column_seq    AS columnSeq
+             , code_select   AS codeSelect
+             , edit_select   AS editSelect
+             , header_nm     AS headerNm
+             , return_column AS returnColumn
+             , window_nm     AS windowNm
+             , cmnt          AS cmnt
+             , column_size   AS columnSize
+          FROM wdcs01m
+         ORDER BY column_nm ASC, column_seq ASC
+    </select>
+
+    <insert id="insertWdcs">
+        INSERT INTO wdcs01m (
+            COLUMN_NM, COLUMN_SEQ, CODE_SELECT, EDIT_SELECT,
+            HEADER_NM, RETURN_COLUMN, WINDOW_NM, CMNT, COLUMN_SIZE
+        ) VALUES (
+            #{columnNm},
+            #{columnSeq},
+            #{codeSelect, jdbcType=VARCHAR},
+            #{editSelect, jdbcType=VARCHAR},
+            #{headerNm, jdbcType=VARCHAR},
+            #{returnColumn, jdbcType=VARCHAR},
+            #{windowNm, jdbcType=VARCHAR},
+            #{cmnt, jdbcType=VARCHAR},
+            #{columnSize, jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateWdcs">
+        UPDATE wdcs01m
+           SET COLUMN_NM     = #{columnNm}
+             , COLUMN_SEQ    = #{columnSeq}
+             , CODE_SELECT   = #{codeSelect, jdbcType=VARCHAR}
+             , EDIT_SELECT   = #{editSelect, jdbcType=VARCHAR}
+             , HEADER_NM     = #{headerNm, jdbcType=VARCHAR}
+             , RETURN_COLUMN = #{returnColumn, jdbcType=VARCHAR}
+             , WINDOW_NM     = #{windowNm, jdbcType=VARCHAR}
+             , CMNT          = #{cmnt, jdbcType=VARCHAR}
+             , COLUMN_SIZE   = #{columnSize, jdbcType=VARCHAR}
+         WHERE COLUMN_NM     = #{origColumnNm}
+           AND COLUMN_SEQ    = #{origColumnSeq}
+    </update>
+
+    <delete id="deleteWdcs">
+        DELETE FROM wdcs01m
+         WHERE COLUMN_NM  = #{columnNm}
+           AND COLUMN_SEQ = #{columnSeq}
+    </delete>
+
+</mapper>

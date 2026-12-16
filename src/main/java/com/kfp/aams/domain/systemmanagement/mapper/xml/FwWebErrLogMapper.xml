@@ -1,0 +1,145 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwWebErrLogMapper">
+
+    <insert id="insertErrorLog">
+        INSERT INTO KFP.FW_WEB_ERR_LOG (
+            TRACE_ID,
+            OCCURRED_AT,
+            HTTP_STATUS,
+            ERROR_CODE,
+            SCREEN_ID,
+            REQUEST_METHOD,
+            REQUEST_URI,
+            USER_ID,
+            USER_NM,
+            CLIENT_IP,
+            CORP_GR,
+            ERROR_CLASS,
+            ERROR_SERVICE,
+            ERROR_MESSAGE,
+            REQUEST_PARAMS,
+            DETAIL_REPORT,
+            PROC_STATUS
+        ) VALUES (
+            #{traceId},
+            SYSDATE,
+            #{httpStatus, jdbcType=NUMERIC},
+            #{errorCode, jdbcType=VARCHAR},
+            #{screenId, jdbcType=VARCHAR},
+            #{requestMethod, jdbcType=VARCHAR},
+            #{requestUri, jdbcType=VARCHAR},
+            #{userId, jdbcType=VARCHAR},
+            #{userNm, jdbcType=VARCHAR},
+            #{clientIp, jdbcType=VARCHAR},
+            #{corpGr, jdbcType=VARCHAR},
+            #{errorClass, jdbcType=VARCHAR},
+            #{errorService, jdbcType=VARCHAR},
+            #{errorMessage, jdbcType=VARCHAR},
+            #{requestParams, jdbcType=CLOB},
+            #{detailReport, jdbcType=CLOB},
+            'NEW'
+        )
+    </insert>
+
+    <select id="selectErrorList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwWebErrLogDto">
+        SELECT TRACE_ID                                           AS traceId
+             , TO_CHAR(OCCURRED_AT, 'YYYY-MM-DD HH24:MI:SS')      AS occurredAt
+             , HTTP_STATUS                                        AS httpStatus
+             , ERROR_CODE                                         AS errorCode
+             , SCREEN_ID                                          AS screenId
+             , REQUEST_METHOD                                     AS requestMethod
+             , REQUEST_URI                                        AS requestUri
+             , USER_ID                                            AS userId
+             , USER_NM                                            AS userNm
+             , CLIENT_IP                                          AS clientIp
+             , CORP_GR                                            AS corpGr
+             , ERROR_CLASS                                        AS errorClass
+             , ERROR_SERVICE                                      AS errorService
+             , ERROR_MESSAGE                                      AS errorMessage
+             , PROC_STATUS                                        AS procStatus
+             , PROC_USER_ID                                       AS procUserId
+             , (SELECT MAX(u.USER_NM) FROM FW_USER_MST u WHERE u.USER_ID = FW_WEB_ERR_LOG.PROC_USER_ID) AS procUserNm
+             , TO_CHAR(PROC_DT, 'YYYY-MM-DD HH24:MI:SS')          AS procDt
+             , PROC_MEMO                                          AS procMemo
+          FROM KFP.FW_WEB_ERR_LOG
+         WHERE OCCURRED_AT >= TO_DATE(#{frDt}, 'YYYYMMDD')
+           AND OCCURRED_AT &lt; TO_DATE(#{toDt}, 'YYYYMMDD') + 1
+        <if test="procStatus != null and procStatus != ''">
+           AND PROC_STATUS = #{procStatus}
+        </if>
+        <if test="keyword != null and keyword != ''">
+           AND (
+                UPPER(TRACE_ID) LIKE '%' || UPPER(#{keyword}) || '%'
+             OR UPPER(NVL(SCREEN_ID, '')) LIKE '%' || UPPER(#{keyword}) || '%'
+             OR UPPER(NVL(USER_ID, '')) LIKE '%' || UPPER(#{keyword}) || '%'
+             OR UPPER(NVL(USER_NM, '')) LIKE '%' || UPPER(#{keyword}) || '%'
+             OR UPPER(NVL(REQUEST_URI, '')) LIKE '%' || UPPER(#{keyword}) || '%'
+             OR UPPER(NVL(ERROR_CODE, '')) LIKE '%' || UPPER(#{keyword}) || '%'
+             OR UPPER(NVL(ERROR_MESSAGE, '')) LIKE '%' || UPPER(#{keyword}) || '%'
+           )
+        </if>
+         ORDER BY OCCURRED_AT DESC, TRACE_ID DESC
+    </select>
+
+    <resultMap id="webErrDetailMap" type="com.kfp.aams.domain.systemmanagement.dto.FwWebErrLogDto">
+        <result column="traceId" property="traceId"/>
+        <result column="occurredAt" property="occurredAt"/>
+        <result column="httpStatus" property="httpStatus"/>
+        <result column="errorCode" property="errorCode"/>
+        <result column="screenId" property="screenId"/>
+        <result column="requestMethod" property="requestMethod"/>
+        <result column="requestUri" property="requestUri"/>
+        <result column="userId" property="userId"/>
+        <result column="userNm" property="userNm"/>
+        <result column="clientIp" property="clientIp"/>
+        <result column="corpGr" property="corpGr"/>
+        <result column="errorClass" property="errorClass"/>
+        <result column="errorService" property="errorService"/>
+        <result column="errorMessage" property="errorMessage"/>
+        <result column="requestParams" property="requestParams" jdbcType="CLOB"/>
+        <result column="detailReport" property="detailReport" jdbcType="CLOB"/>
+        <result column="procStatus" property="procStatus"/>
+        <result column="procUserId" property="procUserId"/>
+        <result column="procUserNm" property="procUserNm"/>
+        <result column="procDt" property="procDt"/>
+        <result column="procMemo" property="procMemo"/>
+    </resultMap>
+
+    <select id="selectErrorDetail" resultMap="webErrDetailMap">
+        SELECT TRACE_ID                                           AS traceId
+             , TO_CHAR(OCCURRED_AT, 'YYYY-MM-DD HH24:MI:SS')      AS occurredAt
+             , HTTP_STATUS                                        AS httpStatus
+             , ERROR_CODE                                         AS errorCode
+             , SCREEN_ID                                          AS screenId
+             , REQUEST_METHOD                                     AS requestMethod
+             , REQUEST_URI                                        AS requestUri
+             , USER_ID                                            AS userId
+             , USER_NM                                            AS userNm
+             , CLIENT_IP                                          AS clientIp
+             , CORP_GR                                            AS corpGr
+             , ERROR_CLASS                                        AS errorClass
+             , ERROR_SERVICE                                      AS errorService
+             , ERROR_MESSAGE                                      AS errorMessage
+             , REQUEST_PARAMS                                     AS requestParams
+             , DETAIL_REPORT                                      AS detailReport
+             , PROC_STATUS                                        AS procStatus
+             , PROC_USER_ID                                       AS procUserId
+             , (SELECT MAX(u.USER_NM) FROM FW_USER_MST u WHERE u.USER_ID = FW_WEB_ERR_LOG.PROC_USER_ID) AS procUserNm
+             , TO_CHAR(PROC_DT, 'YYYY-MM-DD HH24:MI:SS')          AS procDt
+             , PROC_MEMO                                          AS procMemo
+          FROM KFP.FW_WEB_ERR_LOG
+         WHERE TRACE_ID = #{traceId}
+    </select>
+
+    <update id="updateProcStatus">
+        UPDATE KFP.FW_WEB_ERR_LOG
+           SET PROC_STATUS  = #{procStatus}
+             , PROC_USER_ID = #{procUserId, jdbcType=VARCHAR}
+             , PROC_DT      = SYSDATE
+             , PROC_MEMO    = #{procMemo, jdbcType=VARCHAR}
+         WHERE TRACE_ID     = #{traceId}
+    </update>
+
+</mapper>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single admin-index-container layout-mobile-stack-container"
+     th:fragment="adminIndexView"
+     data-pgm-id="W_ADMIN_INDEX"
+     th:attr="data-default-owner=${defaultOwner}">
+    <style>
+        .admin-index-container .admin-index-grid { height: 100%; }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 검색 필터 영역 (d_admin_index_c) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item">
+                <label>Owner:</label>
+                <select class="filter-select admin-index-owner" disabled>
+                    <option value="ICAM">ICAM</option>
+                    <option value="ICAM_FA">ICAM_FA</option>
+                    <option value="ICAM_EA">ICAM_EA</option>
+                    <option value="KSD">KSD</option>
+                    <option value="KFP" selected>KFP</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label>Table Name:</label>
+                <input type="text" class="filter-input admin-index-table" value="%" style="width: 180px; text-transform: uppercase;" placeholder="테이블명">
+            </div>
+        </div>
+        <div class="filter-right">
+            <span class="pane-count admin-index-count">0건</span>
+        </div>
+    </div>
+
+    <!-- 3. 메인 그리드 영역 (d_admin_indexs_l) -->
+    <section class="grid-section" aria-label="인덱스 목록">
+        <div class="grid-table-wrapper">
+            <div class="admin-index-grid tabulator-aams-grid"></div>
+        </div>
+    </section>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.adminIndexInitialized === 'true') return;
+        pane.dataset.adminIndexInitialized = 'true';
+        pane.ebNewFalse = true;
+        pane.ebCopyFalse = true;
+        pane.ebDeleteFalse = true;
+        pane.ebSaveFalse = true;
+
+        const q = s => pane.querySelector(s);
+        const root = q('.admin-index-container') || pane;
+        const ownerSelect = q('.admin-index-owner');
+        const tableInput = q('.admin-index-table');
+        const countEl = q('.admin-index-count');
+        const notify = (msg, kind) => typeof showToast === 'function' ? showToast(msg, kind || 'info') : alert(msg);
+
+        const defaultOwner = 'KFP';
+        if (ownerSelect) {
+            ownerSelect.value = defaultOwner;
+        }
+
+        let reqSeq = 0;
+
+        function sparseFormatter(scope, valueFormatter) {
+            return cell => {
+                const val = cell.getValue();
+                if (val === null || val === undefined || val === '') return '';
+                const prevRow = cell.getRow().getPrevRow();
+                if (prevRow) {
+                    const curr = cell.getRow().getData();
+                    const prev = prevRow.getData();
+                    const sameTable = prev.tableName === curr.tableName;
+                    const sameIndex = sameTable && prev.indexName === curr.indexName;
+                    const shouldCheck = scope === 'table' ? sameTable : sameIndex;
+                    if (shouldCheck && prev[cell.getField()] === val) {
+                        return '';
+                    }
+                }
+                return valueFormatter ? valueFormatter(val) : val;
+            };
+        }
+
+        const grid = new Tabulator(q('.admin-index-grid'), {
+            layout: 'fitDataFill',
+            height: '100%',
+            placeholder: '조회된 인덱스 정보가 없습니다.',
+            columns: [
+                { title: 'No.', field: 'fseq_all', formatter: 'rownum', width: 52, hozAlign: 'center', headerSort: false, frozen: true },
+                { title: 'Table Name', field: 'tableName', width: 250, hozAlign: 'left', formatter: sparseFormatter('table') },
+                { title: 'Index Name', field: 'indexName', width: 250, hozAlign: 'left', formatter: sparseFormatter('index') },
+                { title: 'Table Space', field: 'tablespaceName', width: 115, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'Initial Extent', field: 'initialExtent', width: 95, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'Next Extent', field: 'nextExtent', width: 95, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'Uniqueness', field: 'uniqueness', width: 100, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'Pct Free', field: 'pctFree', width: 130, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'Blevel', field: 'blevel', width: 65, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'Status', field: 'status', width: 80, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'Created', field: 'created', width: 100, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'No.', field: 'columnPosition', width: 55, hozAlign: 'center' },
+                { title: 'Column Name', field: 'columnName', width: 155, hozAlign: 'left' },
+                { title: '길이', field: 'columnLength', width: 65, hozAlign: 'center' },
+                {
+                    title: 'Num Rows', field: 'numRows', width: 95, hozAlign: 'right',
+                    formatter: sparseFormatter('index', v => Number(v).toLocaleString())
+                },
+                { title: 'Last Analyzed', field: 'lastAnalyzed', width: 125, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'Partitioned', field: 'partitioned', width: 100, hozAlign: 'center', formatter: sparseFormatter('index') },
+                { title: 'Buffer Pool', field: 'bufferPool', width: 90, hozAlign: 'center', formatter: sparseFormatter('index') }
+            ]
+        });
+
+        async function loadList() {
+            const seq = ++reqSeq;
+            const tableName = (tableInput.value || '%').trim();
+            try {
+                const res = await fetch('/api/codemanagement/admin-index/list?tableName=' + encodeURIComponent(tableName), {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('인덱스 조회 실패');
+                const rows = await res.json();
+                if (seq !== reqSeq) return;
+                const list = Array.isArray(rows) ? rows : [];
+                await grid.setData(list);
+                if (countEl) countEl.textContent = list.length + '건';
+            } catch (err) {
+                console.error(err);
+                notify('인덱스 목록 조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        tableInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                pane.onSearch();
+            }
+        });
+
+        pane.onSearch = () => loadList();
+
+        pane.onExcel = () => {
+            if (typeof grid.download === 'function') {
+                grid.download('xlsx', 'INDEX_LAYOUT.xlsx', { sheetName: 'INDEX' });
+            }
+        };
+
+        pane.onRefresh = () => {
+            ++reqSeq;
+            tableInput.value = '%';
+            loadList();
+        };
+
+        grid.on('tableBuilt', loadList);
+    })();
+    </script>
+</div>
+</html>

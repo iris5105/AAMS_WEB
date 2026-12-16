@@ -1,5 +1,6 @@
 package com.kfp.aams.config;
 
+import com.kfp.aams.domain.systemmanagement.service.FwWebErrLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
@@ -48,6 +49,9 @@ public class GlobalExceptionHandler {
 
     @Autowired(required = false)
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired(required = false)
+    private FwWebErrLogService webErrLogService;
 
     /**
      * Authorization denials raised by MVC interceptors or request-body advice must remain
@@ -129,8 +133,29 @@ public class GlobalExceptionHandler {
             return null;
         }
 
-        // 화면 번호, 유저 ID, 오류 서비스/매퍼/SQL, 요청 파라미터 구조화 상세 로그 기록
-        ErrorLogHelper.logDetailedError(request, ex);
+        // 화면 번호, 유저 ID, 오류 서비스/매퍼/SQL, 요청 파라미터 구조화 상세 로그 기록 및 추적 ID 발급
+        ErrorLogHelper.ErrorReport report = ErrorLogHelper.logAndBuildReport(request, ex);
+
+        SqlErrorDetail sqlDetail = resolveSqlErrorDetail(ex);
+        boolean isSql = isSqlException(ex);
+        String errorCode = sqlDetail != null
+                ? sqlDetail.errorCode()
+                : (isSql ? "SQL_ERROR" : (ex instanceof IllegalArgumentException ? "INVALID_ARGUMENT" : "INTERNAL_ERROR"));
+        String baseMessage;
+        if (sqlDetail != null) {
+            baseMessage = sqlDetail.message();
+        } else if (ex instanceof IllegalArgumentException && ex.getMessage() != null && !ex.getMessage().isBlank()) {
+            baseMessage = ex.getMessage();
+        } else if (isSql) {
+            baseMessage = "데이터 처리 중 오류가 발생했습니다.";
+        } else {
+            baseMessage = "시스템 처리 중 오류가 발생했습니다.";
+        }
+        String userMessage = baseMessage + " (오류코드: " + report.traceId() + ")";
+
+        if (webErrLogService != null) {
+            webErrLogService.recordErrorSafely(report, HttpStatus.INTERNAL_SERVER_ERROR.value(), errorCode, userMessage);
+        }
 
         if (response.isCommitted()) {
             log.warn("Response already committed for [{}], skipping error response body.", request.getRequestURI());
@@ -150,19 +175,17 @@ public class GlobalExceptionHandler {
             body.put("success", false);
             body.put("status", 500);
             body.put("error", "Internal Server Error");
-            SqlErrorDetail sqlDetail = resolveSqlErrorDetail(ex);
+            body.put("traceId", report.traceId());
+            body.put("errorCode", errorCode);
+            body.put("message", userMessage);
             if (sqlDetail != null) {
-                body.put("message", sqlDetail.message());
-                body.put("errorCode", sqlDetail.errorCode());
                 body.put("errorTable", sqlDetail.tableName());
                 body.put("errorColumn", sqlDetail.columnName());
                 body.put("errorField", sqlDetail.fieldName());
-            } else {
-                body.put("message", ex.getMessage() != null ? ex.getMessage() : "서버 처리 중 오류가 발생했습니다.");
             }
             body.put("path", uri);
-            body.put("screen", ErrorLogHelper.extractScreenInfo(request));
-            if (isSqlException(ex)) {
+            body.put("screen", report.screenId());
+            if (isSql) {
                 body.put("errorType", "SQL");
             }
 
@@ -174,8 +197,8 @@ public class GlobalExceptionHandler {
             // HTML View Requests: Return error view cleanly
             response.setStatus(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
             ModelAndView mav = new ModelAndView();
-            SqlErrorDetail sqlDetail = resolveSqlErrorDetail(ex);
-            mav.addObject("errorMessage", sqlDetail != null ? sqlDetail.message() : ex.getMessage());
+            mav.addObject("errorMessage", userMessage);
+            mav.addObject("traceId", report.traceId());
             mav.addObject("path", uri);
             mav.setViewName("error");
             return mav;

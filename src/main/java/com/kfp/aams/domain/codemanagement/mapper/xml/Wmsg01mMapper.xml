@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.Wmsg01mMapper">
+
+    <select id="selectList" resultType="com.kfp.aams.domain.codemanagement.dto.Wmsg01mDto">
+        SELECT t1.id            AS id
+             , t1.title         AS title
+             , t1.text          AS text
+             , t1.icon          AS icon
+             , t1.button        AS button
+             , t1.default_value AS defaultValue
+          FROM wmsg01m t1
+         ORDER BY t1.button ASC, t1.id ASC
+    </select>
+
+    <insert id="insertWmsg">
+        INSERT INTO wmsg01m (
+            ID, TITLE, TEXT, ICON, BUTTON, DEFAULT_VALUE
+        ) VALUES (
+            #{id},
+            #{title, jdbcType=VARCHAR},
+            #{text, jdbcType=VARCHAR},
+            #{icon, jdbcType=NUMERIC},
+            #{button, jdbcType=NUMERIC},
+            #{defaultValue, jdbcType=NUMERIC}
+        )
+    </insert>
+
+    <update id="updateWmsg">
+        UPDATE wmsg01m
+           SET TITLE         = #{title, jdbcType=VARCHAR}
+             , TEXT          = #{text, jdbcType=VARCHAR}
+             , ICON          = #{icon, jdbcType=NUMERIC}
+             , BUTTON        = #{button, jdbcType=NUMERIC}
+             , DEFAULT_VALUE = #{defaultValue, jdbcType=NUMERIC}
+         WHERE ID            = #{id}
+    </update>
+
+    <delete id="deleteWmsg">
+        DELETE FROM wmsg01m
+         WHERE ID = #{id}
+    </delete>
+
+</mapper>

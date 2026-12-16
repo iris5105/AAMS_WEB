@@ -4777,9 +4777,13 @@ window.sanitizeGridData = function(grid, dataList, extraAllowedFields) {
                 : null;
             activePane = document.querySelector('.tab-pane.active') || window.currentPane;
 
+            var pgmGo = (activeTab && activeTab.pgmGo) || (activePane && activePane.getAttribute('data-pgm-go')) || '';
             var pgmNo = (activeTab && activeTab.pgmNo) || (activePane && activePane.getAttribute('data-pgm-no')) || window.g_currentPgmNo || '';
             var pgmId = (activeTab && activeTab.pgmId) || (activePane && activePane.getAttribute('data-pgm-id')) || '';
 
+            if (pgmGo && !headers.has('X-Pgm-Go')) {
+                headers.set('X-Pgm-Go', pgmGo);
+            }
             if (pgmNo && !headers.has('X-Pgm-No')) {
                 headers.set('X-Pgm-No', pgmNo);
             }

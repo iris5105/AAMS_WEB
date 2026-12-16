@@ -1,0 +1,459 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split wdcs01m-container layout-mobile-stack-container"
+     th:fragment="wdcs01mManageView"
+     data-pgm-id="W_WDCS01M_MANAGE">
+    <style>
+        .wdcs01m-container .wdcs01m-grid { height: 100%; }
+        .wdcs01m-container .wdcs01m-form {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            height: 100%;
+            min-height: 0;
+            overflow-y: auto;
+            padding: 4px 2px;
+        }
+        .wdcs01m-container .wdcs01m-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .wdcs01m-container .wdcs01m-row.top-align {
+            align-items: flex-start;
+        }
+        .wdcs01m-container .wdcs01m-label {
+            width: 112px;
+            flex-shrink: 0;
+            font-size: 12px;
+            font-weight: 600;
+            color: #334155;
+            text-align: right;
+        }
+        .wdcs01m-container .wdcs01m-label.pk {
+            color: #2563eb;
+        }
+        .wdcs01m-container .wdcs01m-input,
+        .wdcs01m-container .wdcs01m-textarea {
+            flex: 1 1 0;
+            min-width: 0;
+            box-sizing: border-box;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 5px 8px;
+            font-size: 12px;
+            color: #1e293b;
+            background: #ffffff;
+        }
+        .wdcs01m-container .wdcs01m-textarea {
+            font-family: Consolas, 'D2Coding', monospace;
+            line-height: 1.45;
+            resize: vertical;
+            min-height: 115px;
+        }
+        .wdcs01m-container .wdcs01m-input:disabled,
+        .wdcs01m-container .wdcs01m-textarea:disabled {
+            background: #f8fafc;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+        .wdcs01m-container .wdcs01m-sql-box {
+            flex: 1 1 0;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .wdcs01m-container .wdcs01m-sql-tools {
+            display: flex;
+            justify-content: flex-end;
+            gap: 4px;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 좌우 분할 메인 영역 (좌: d_wdcs01m_manage_list / 우: d_wdcs01m_manage_detail) -->
+    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_WDCS01M_MAIN" data-default-ratio="50:50">
+        <div class="split-pane pane-left master-section">
+            <div class="pane-header">
+                <span><i class="fa-solid fa-table-list"></i> 동적 코드검색 SQL 목록</span>
+                <span class="pane-count wdcs01m-count">0건</span>
+            </div>
+            <div class="pane-body"><div class="wdcs01m-grid tabulator-aams-grid"></div></div>
+        </div>
+
+        <div class="split-gutter-h" title="드래그하여 좌우 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+
+        <div class="split-pane pane-right detail-section">
+            <div class="pane-header">
+                <span><i class="fa-solid fa-code"></i> 상세 설정 (d_wdcs01m_manage_detail)</span>
+            </div>
+            <div class="pane-body">
+                <div class="wdcs01m-form">
+                    <div class="wdcs01m-row">
+                        <label class="wdcs01m-label">상세설명</label>
+                        <input type="text" class="wdcs01m-input wdcs-cmnt" maxlength="500" disabled />
+                    </div>
+                    <div class="wdcs01m-row">
+                        <label class="wdcs01m-label pk">컬럼명 - 순번</label>
+                        <input type="text" class="wdcs01m-input wdcs-col-nm" maxlength="40" style="text-transform: lowercase;" disabled />
+                        <span>-</span>
+                        <input type="number" class="wdcs01m-input wdcs-col-seq" style="flex: 0 0 80px; text-align: center;" disabled />
+                    </div>
+                    <div class="wdcs01m-row top-align">
+                        <label class="wdcs01m-label">코드찾기 Select문</label>
+                        <div class="wdcs01m-sql-box">
+                            <textarea class="wdcs01m-textarea wdcs-code-select" maxlength="2048" disabled></textarea>
+                            <div class="wdcs01m-sql-tools">
+                                <button type="button" class="t-btn btn-validate-code" disabled><i class="fa-solid fa-check"></i> SQL 검증</button>
+                                <button type="button" class="t-btn btn-copy-code" disabled><i class="fa-regular fa-copy"></i> 복사</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wdcs01m-row top-align">
+                        <label class="wdcs01m-label">코드명 Select문</label>
+                        <div class="wdcs01m-sql-box">
+                            <textarea class="wdcs01m-textarea wdcs-edit-select" maxlength="2048" disabled></textarea>
+                            <div class="wdcs01m-sql-tools">
+                                <button type="button" class="t-btn btn-validate-edit" disabled><i class="fa-solid fa-check"></i> SQL 검증</button>
+                                <button type="button" class="t-btn btn-copy-edit" disabled><i class="fa-regular fa-copy"></i> 복사</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="wdcs01m-row">
+                        <label class="wdcs01m-label">Header Name</label>
+                        <input type="text" class="wdcs01m-input wdcs-header-nm" maxlength="500" disabled />
+                    </div>
+                    <div class="wdcs01m-row">
+                        <label class="wdcs01m-label">Return Column</label>
+                        <input type="text" class="wdcs01m-input wdcs-return-col" maxlength="500" disabled />
+                    </div>
+                    <div class="wdcs01m-row">
+                        <label class="wdcs01m-label">Window Name / Size</label>
+                        <input type="text" class="wdcs01m-input wdcs-window-nm" maxlength="90" disabled />
+                        <input type="text" class="wdcs01m-input wdcs-col-size" maxlength="80" style="flex: 0 0 130px; text-align: center;" disabled />
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
+        if (!pane || pane.dataset.wdcs01mInitialized === 'true') return;
+        pane.dataset.wdcs01mInitialized = 'true';
+
+        const q = s => pane.querySelector(s);
+        const notify = (msg, kind) => typeof showToast === 'function' ? showToast(msg, kind || 'info') : alert(msg);
+
+        const countEl = q('.wdcs01m-count');
+        const fields = {
+            cmnt: q('.wdcs-cmnt'),
+            columnNm: q('.wdcs-col-nm'),
+            columnSeq: q('.wdcs-col-seq'),
+            codeSelect: q('.wdcs-code-select'),
+            editSelect: q('.wdcs-edit-select'),
+            headerNm: q('.wdcs-header-nm'),
+            returnColumn: q('.wdcs-return-col'),
+            windowNm: q('.wdcs-window-nm'),
+            columnSize: q('.wdcs-col-size')
+        };
+        const sqlBtns = [q('.btn-validate-code'), q('.btn-copy-code'), q('.btn-validate-edit'), q('.btn-copy-edit')];
+
+        let reqSeq = 0;
+        let selectedRow = null;
+        let deletedRows = [];
+        let saving = false;
+
+        function setFormDisabled(disabled) {
+            Object.values(fields).forEach(el => { if (el) el.disabled = disabled; });
+            sqlBtns.forEach(btn => { if (btn) btn.disabled = disabled; });
+        }
+
+        function clearForm() {
+            selectedRow = null;
+            Object.values(fields).forEach(el => { if (el) el.value = ''; });
+            setFormDisabled(true);
+        }
+
+        function bindRowToForm(row) {
+            if (!row) {
+                clearForm();
+                return;
+            }
+            selectedRow = row;
+            const d = row.getData() || {};
+            fields.cmnt.value = d.cmnt || '';
+            fields.columnNm.value = d.columnNm || '';
+            fields.columnSeq.value = d.columnSeq != null ? d.columnSeq : '';
+            fields.codeSelect.value = d.codeSelect || '';
+            fields.editSelect.value = d.editSelect || '';
+            fields.headerNm.value = d.headerNm || '';
+            fields.returnColumn.value = d.returnColumn || '';
+            fields.windowNm.value = d.windowNm || '';
+            fields.columnSize.value = d.columnSize || '';
+            setFormDisabled(false);
+        }
+
+        function syncFormField(key, transform) {
+            if (!selectedRow) return;
+            const raw = fields[key].value;
+            const val = transform ? transform(raw) : raw;
+            const patch = { [key]: val };
+            if (!selectedRow.getData().isNew) {
+                patch.isUpdated = true;
+                patch.rowStatus = 'U';
+            }
+            selectedRow.update(patch);
+        }
+
+        Object.entries(fields).forEach(([key, el]) => {
+            if (!el) return;
+            el.addEventListener('input', () => {
+                if (key === 'columnNm') {
+                    syncFormField(key, v => String(v || '').toLowerCase());
+                } else if (key === 'columnSeq') {
+                    syncFormField(key, v => v === '' ? null : Number(v));
+                } else {
+                    syncFormField(key);
+                }
+            });
+        });
+
+        async function validateSqlText(sql) {
+            if (!sql || !sql.trim()) {
+                notify('검증할 SQL문이 없습니다.', 'warning');
+                return;
+            }
+            try {
+                const res = await fetch('/api/codemanagement/wdcs01m/validate-sql', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ sql })
+                });
+                const body = await res.json().catch(() => ({}));
+                notify(body.message || '검증 완료', body.valid ? 'success' : 'error');
+            } catch (err) {
+                console.error(err);
+                notify('SQL 검증 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function copySqlText(sql) {
+            if (!sql) return;
+            try {
+                await navigator.clipboard.writeText(sql.replace(/\r?\n/g, '\r\n'));
+                notify('SQL문을 클립보드에 복사했습니다.', 'success');
+            } catch (err) {
+                notify('클립보드 복사에 실패했습니다.', 'error');
+            }
+        }
+
+        q('.btn-validate-code').addEventListener('click', () => validateSqlText(fields.codeSelect.value));
+        q('.btn-copy-code').addEventListener('click', () => copySqlText(fields.codeSelect.value));
+        q('.btn-validate-edit').addEventListener('click', () => validateSqlText(fields.editSelect.value));
+        q('.btn-copy-edit').addEventListener('click', () => copySqlText(fields.editSelect.value));
+
+        const grid = new Tabulator(q('.wdcs01m-grid'), {
+            layout: 'fitDataFill',
+            height: '100%',
+            selectableRows: true,
+            placeholder: '조회된 데이터가 없습니다.',
+            columns: [
+                { title: 'No.', field: 'fseq_all', formatter: 'rownum', width: 50, hozAlign: 'center', headerSort: false, frozen: true },
+                { title: '상세설명', field: 'cmnt', width: 170, hozAlign: 'left' },
+                { title: '컬럼ID', field: 'columnNm', width: 130, hozAlign: 'left' },
+                { title: '순번', field: 'columnSeq', width: 60, hozAlign: 'center' },
+                { title: '코드찾기 Select문', field: 'codeSelect', width: 220, hozAlign: 'left' },
+                { title: '코드명 Select문', field: 'editSelect', width: 220, hozAlign: 'left' },
+                { title: 'Window Header Name', field: 'headerNm', width: 160, hozAlign: 'left' },
+                { title: 'Return Column', field: 'returnColumn', width: 140, hozAlign: 'left' },
+                { title: 'Window Name', field: 'windowNm', width: 120, hozAlign: 'left' },
+                { title: 'Column Size', field: 'columnSize', width: 100, hozAlign: 'center' }
+            ]
+        });
+
+        grid.on('rowClick', (e, row) => bindRowToForm(row));
+
+        async function loadList() {
+            const seq = ++reqSeq;
+            try {
+                const res = await fetch('/api/codemanagement/wdcs01m/list', { credentials: 'same-origin' });
+                if (!res.ok) throw new Error('목록 조회 실패');
+                const rows = await res.json();
+                if (seq !== reqSeq) return;
+                const list = Array.isArray(rows) ? rows : [];
+                deletedRows = [];
+                clearForm();
+                await grid.setData(list);
+                if (countEl) countEl.textContent = list.length + '건';
+                if (list.length > 0) {
+                    const first = grid.getRows()[0];
+                    if (first) {
+                        grid.deselectRow();
+                        first.select();
+                        bindRowToForm(first);
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                notify('목록 조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        pane.onSearch = () => loadList();
+
+        pane.onInput = async () => {
+            const added = await grid.addRow({
+                columnNm: '',
+                columnSeq: 1,
+                codeSelect: '',
+                editSelect: '',
+                headerNm: '',
+                returnColumn: '',
+                windowNm: '',
+                cmnt: '',
+                columnSize: '10:80',
+                isNew: true,
+                isUpdated: false,
+                isDeleted: false,
+                rowStatus: 'C'
+            }, true);
+            if (added) {
+                grid.deselectRow();
+                added.select();
+                bindRowToForm(added);
+                if (fields.cmnt) fields.cmnt.focus();
+            }
+        };
+
+        pane.onCopy = async () => {
+            const selected = grid.getSelectedRows();
+            if (!selected || selected.length === 0) {
+                notify('복사할 행을 선택하세요.', 'warning');
+                return;
+            }
+            const src = selected[0].getData();
+            const added = await grid.addRow({
+                columnNm: src.columnNm || '',
+                columnSeq: (src.columnSeq != null ? Number(src.columnSeq) + 1 : 1),
+                codeSelect: src.codeSelect || '',
+                editSelect: src.editSelect || '',
+                headerNm: src.headerNm || '',
+                returnColumn: src.returnColumn || '',
+                windowNm: src.windowNm || '',
+                cmnt: src.cmnt || '',
+                columnSize: src.columnSize || '10:80',
+                isNew: true,
+                isUpdated: false,
+                isDeleted: false,
+                rowStatus: 'C'
+            }, true);
+            if (added) {
+                grid.deselectRow();
+                added.select();
+                bindRowToForm(added);
+                if (fields.columnNm) fields.columnNm.focus();
+            }
+        };
+
+        pane.onDelete = () => {
+            const selected = grid.getSelectedRows();
+            if (!selected || selected.length === 0) {
+                notify('삭제할 행을 선택하세요.', 'warning');
+                return;
+            }
+            selected.forEach(row => {
+                const d = row.getData();
+                if (!d.isNew && d.columnNm && d.columnSeq != null) {
+                    deletedRows.push({
+                        origColumnNm: d.origColumnNm || d.columnNm,
+                        origColumnSeq: d.origColumnSeq != null ? d.origColumnSeq : d.columnSeq,
+                        columnNm: d.columnNm,
+                        columnSeq: d.columnSeq,
+                        isDeleted: true,
+                        rowStatus: 'D'
+                    });
+                }
+                if (selectedRow === row) clearForm();
+                row.delete();
+            });
+        };
+
+        pane.onSave = async () => {
+            if (saving) return;
+            const rows = grid.getData();
+            const seen = new Set();
+            for (const r of rows) {
+                const nm = String(r.columnNm || '').trim().toLowerCase();
+                if (!nm || r.columnSeq === null || r.columnSeq === undefined || r.columnSeq === '') {
+                    notify('컬럼ID와 순번을 입력하세요.', 'warning');
+                    return;
+                }
+                const key = nm + '::' + r.columnSeq;
+                if (seen.has(key)) {
+                    notify('중복된 컬럼ID/순번이 있습니다: ' + nm + ' (' + r.columnSeq + ')', 'warning');
+                    return;
+                }
+                seen.add(key);
+            }
+
+            const payload = [
+                ...deletedRows,
+                ...rows.filter(r => r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U')
+            ];
+            if (payload.length === 0) {
+                notify('변경된 내용이 없습니다.', 'info');
+                return;
+            }
+
+            saving = true;
+            try {
+                const res = await fetch('/api/codemanagement/wdcs01m/save', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok || !body.success) throw new Error(body.message || '저장 실패');
+                notify(body.message || '저장되었습니다.', 'success');
+                await loadList();
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '저장 중 오류가 발생했습니다.', 'error');
+            } finally {
+                saving = false;
+            }
+        };
+
+        pane.onExcel = () => {
+            if (typeof grid.download === 'function') {
+                grid.download('xlsx', '주석버튼SQL관리.xlsx', { sheetName: 'WDCS01M' });
+            }
+        };
+
+        pane.onRefresh = () => {
+            ++reqSeq;
+            deletedRows = [];
+            clearForm();
+            loadList();
+        };
+
+        if (window.AamsSplitter && typeof window.AamsSplitter.init === 'function') {
+            window.AamsSplitter.init(pane);
+        }
+
+        grid.on('tableBuilt', loadList);
+    })();
+    </script>
+</div>
+</html>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.AdminIndexMapper">
+
+    <select id="selectIndexList" resultType="com.kfp.aams.domain.codemanagement.dto.AdminIndexDto">
+        SELECT t1.table_name                                                          AS tableName
+             , t1.index_name                                                          AS indexName
+             , t1.tablespace_name                                                     AS tablespaceName
+             , CASE WHEN SIGN(1024 - t1.initial_extent / 1024) = 1
+                    THEN TO_CHAR(ROUND(t1.initial_extent / 1024)) || 'k'
+                    ELSE TO_CHAR(ROUND(t1.initial_extent / (1024 * 1024))) || 'm'
+               END                                                                    AS initialExtent
+             , t1.uniqueness                                                          AS uniqueness
+             , t1.pct_free                                                            AS "pctFree"
+             , t1.blevel                                                              AS blevel
+             , t1.status                                                              AS status
+             , TO_CHAR(t2.created, 'YYYY.MM.DD')                                      AS created
+             , t3.column_position                                                     AS columnPosition
+             , t3.column_name                                                         AS columnName
+             , t3.column_length                                                       AS columnLength
+             , CASE WHEN SIGN(1024 - t1.next_extent / 1024) = 1
+                    THEN TO_CHAR(ROUND(t1.next_extent / 1024)) || 'k'
+                    ELSE TO_CHAR(ROUND(t1.next_extent / (1024 * 1024))) || 'm'
+               END                                                                    AS nextExtent
+             , t1.num_rows                                                            AS numRows
+             , TO_CHAR(t1.last_analyzed, 'YYYY.MM.DD HH24:MI')                        AS lastAnalyzed
+             , t1.partitioned                                                         AS partitioned
+             , t1.buffer_pool                                                         AS bufferPool
+          FROM user_indexes t1
+          JOIN user_objects t2
+            ON t2.object_name = t1.index_name
+           AND t2.object_type = 'INDEX'
+          JOIN user_ind_columns t3
+            ON t3.index_name  = t1.index_name
+           AND t3.table_name  = t1.table_name
+         WHERE t1.table_name LIKE #{tableName}
+         ORDER BY t1.table_name ASC, t1.index_name ASC, t3.column_position ASC
+    </select>
+
+</mapper>

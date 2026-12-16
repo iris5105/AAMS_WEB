@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.AdminTableMapper">
+
+    <select id="selectCurrentUser" resultType="string">
+        SELECT USER FROM DUAL
+    </select>
+
+    <select id="selectTableList" resultType="com.kfp.aams.domain.codemanagement.dto.AdminTableDto">
+        SELECT t2.table_name                                                          AS tableName
+             , t1.comments                                                            AS comments
+             , t2.tablespace_name                                                     AS tablespaceName
+             , t2.num_rows                                                            AS numRows
+             , t2.blocks                                                              AS blocks
+             , t2.avg_row_len                                                         AS avgRowLen
+             , CASE WHEN SIGN(1024 - t2.initial_extent / 1024) = 1
+                    THEN TO_CHAR(ROUND(t2.initial_extent / 1024)) || 'K'
+                    ELSE TO_CHAR(ROUND(t2.initial_extent / (1024 * 1024))) || 'M'
+               END                                                                    AS initialExtent
+             , TO_CHAR(t2.last_analyzed, 'YYYY.MM.DD HH24:MI')                        AS lastAnalyzed
+             , t2.buffer_pool                                                         AS bufferPool
+             , t2.partitioned                                                         AS partitioned
+          FROM user_tab_comments t1
+          JOIN user_tables t2
+            ON t2.table_name = t1.table_name
+         WHERE t1.table_name LIKE #{tableName}
+        <if test="columnName != null and columnName != ''">
+           AND t2.table_name IN (
+               SELECT table_name
+                 FROM user_tab_columns
+                WHERE column_name LIKE '%' || UPPER(#{columnName}) || '%'
+           )
+        </if>
+        <if test="columnComments != null and columnComments != ''">
+           AND t2.table_name IN (
+               SELECT table_name
+                 FROM user_col_comments
+                WHERE comments LIKE '%' || #{columnComments} || '%'
+           )
+        </if>
+         ORDER BY t2.table_name ASC
+    </select>
+
+    <select id="selectColumnList" resultType="com.kfp.aams.domain.codemanagement.dto.AdminTableColumnDto">
+        SELECT t1.column_id                                                           AS columnId
+             , t1.column_name                                                         AS columnName
+             , t1.data_type                                                           AS dataType
+             , t2.comments                                                            AS comments
+             , CASE WHEN t1.nullable = 'N' THEN 'Not Null' ELSE NULL END              AS nullable
+             , CASE WHEN t1.data_type IN ('BLOB', 'CLOB', 'DATE', 'LONG', 'ROWID', 'LONG RAW') THEN NULL
+                    WHEN t1.data_type = 'NUMBER'
+                    THEN TO_CHAR(t1.data_precision) || CASE WHEN NVL(t1.data_scale, 0) = 0 THEN NULL ELSE ',' || TO_CHAR(t1.data_scale) END
+                    ELSE TO_CHAR(t1.data_length)
+               END                                                                    AS length
+          FROM user_tab_columns t1
+          JOIN user_col_comments t2
+            ON t2.table_name  = t1.table_name
+           AND t2.column_name = t1.column_name
+         WHERE t1.table_name = UPPER(#{tableName})
+         ORDER BY t1.column_id ASC
+    </select>
+
+    <select id="selectPkColumns" resultType="string">
+        SELECT LOWER(t2.column_name)
+          FROM user_indexes t1
+          JOIN user_ind_columns t2
+            ON t2.index_name = t1.index_name
+         WHERE t1.table_name = UPPER(#{tableName})
+           AND t1.index_name LIKE '%_PK'
+         ORDER BY t2.column_position ASC
+    </select>
+
+    <select id="selectSampleColumnComment" resultType="string">
+        SELECT comments
+          FROM user_col_comments
+         WHERE column_name = UPPER(#{columnName})
+           AND comments IS NOT NULL
+           AND ROWNUM = 1
+    </select>
+
+    <select id="countUserTable" resultType="int">
+        SELECT COUNT(*)
+          FROM user_tables
+         WHERE table_name = UPPER(#{tableName})
+    </select>
+
+    <select id="countUserColumn" resultType="int">
+        SELECT COUNT(*)
+          FROM user_tab_columns
+         WHERE table_name  = UPPER(#{tableName})
+           AND column_name = UPPER(#{columnName})
+    </select>
+
+</mapper>

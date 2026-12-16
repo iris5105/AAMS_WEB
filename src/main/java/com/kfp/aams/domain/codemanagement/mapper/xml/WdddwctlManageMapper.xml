@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.codemanagement.mapper.WdddwctlManageMapper">
+
+    <select id="selectList" resultType="com.kfp.aams.domain.codemanagement.dto.WdddwctlManageDto">
+        SELECT t1.sql_remark  AS sqlRemark
+             , t1.dddw_id     AS dddwId
+             , t1.seq         AS seq
+             , t1.sql_columns AS sqlColumns
+             , t1.sql_tables  AS sqlTables
+             , t1.sql_where   AS sqlWhere
+          FROM wdddwctl t1
+         ORDER BY t1.dddw_id ASC, t1.seq ASC
+    </select>
+
+    <insert id="insertWdddwctl">
+        INSERT INTO wdddwctl (
+            SQL_REMARK, DDDW_ID, SEQ, SQL_COLUMNS, SQL_TABLES, SQL_WHERE
+        ) VALUES (
+            #{sqlRemark, jdbcType=VARCHAR},
+            #{dddwId},
+            #{seq},
+            #{sqlColumns, jdbcType=VARCHAR},
+            #{sqlTables, jdbcType=VARCHAR},
+            #{sqlWhere, jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateWdddwctl">
+        UPDATE wdddwctl
+           SET SQL_REMARK  = #{sqlRemark, jdbcType=VARCHAR}
+             , DDDW_ID     = #{dddwId}
+             , SEQ         = #{seq}
+             , SQL_COLUMNS = #{sqlColumns, jdbcType=VARCHAR}
+             , SQL_TABLES  = #{sqlTables, jdbcType=VARCHAR}
+             , SQL_WHERE   = #{sqlWhere, jdbcType=VARCHAR}
+         WHERE DDDW_ID     = #{origDddwId}
+           AND SEQ         = #{origSeq}
+    </update>
+
+    <delete id="deleteWdddwctl">
+        DELETE FROM wdddwctl
+         WHERE DDDW_ID = #{dddwId}
+           AND SEQ     = #{seq}
+    </delete>
+
+</mapper>
