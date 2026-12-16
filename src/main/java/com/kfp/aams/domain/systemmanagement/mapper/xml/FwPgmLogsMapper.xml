@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwPgmLogsMapper">
+
+    <!-- Tab 1: 기간별통계 (fw_d_pgm_logs_1.srd) -->
+    <select id="selectPeriodStats" resultType="com.kfp.aams.domain.systemmanagement.dto.FwPgmLogsDto">
+        SELECT t.SITE_ID AS siteId
+             , t.SYS_ID  AS sysId
+             , t.DEPT_CD AS deptCd
+             , t.DEPT_NM AS deptNm
+             , t.USER_ID AS userId
+             , t.USER_NM AS userNm
+             , COUNT(*)  AS dateSum
+          FROM (
+                SELECT a.SITE_ID AS SITE_ID
+                     , a.SYS_ID  AS SYS_ID
+                     , b.DEPT_CD AS DEPT_CD
+                     , b.DEPT_NM AS DEPT_NM
+                     , a.USER_ID AS USER_ID
+                     , b.USER_NM AS USER_NM
+                     , a.PGM_ID  AS PGM_ID
+                     , c.PGM_NM  AS PGM_NM
+                  FROM KFP.FW_PGM_LOGS a
+                     , KFP.FW_USER_MST b
+                     , KFP.FW_PGM_MST  c
+                 WHERE a.SYS_ID = (CASE WHEN b.SYS_ID = 'aaa' THEN a.SYS_ID ELSE b.SYS_ID END)
+                   AND a.USER_ID = b.USER_ID
+                   AND a.PGM_NO  = c.PGM_NO
+                   AND a.ISSUE_DATE BETWEEN #{frDt} AND #{toDt}
+                   <if test="siteId != null and siteId != ''">
+                   AND UPPER(NVL(a.SITE_ID, ' ')) LIKE '%' || UPPER(#{siteId}) || '%'
+                   </if>
+               ) t
+         GROUP BY t.SITE_ID, t.SYS_ID, t.DEPT_CD, t.DEPT_NM, t.USER_ID, t.USER_NM
+         ORDER BY t.SITE_ID ASC, t.SYS_ID ASC, t.DEPT_CD ASC, t.USER_ID ASC, t.USER_NM ASC
+    </select>
+
+    <!-- Tab 2: 일자별통계 (fw_d_pgm_logs_2.srd) -->
+    <select id="selectDailyStats" resultType="com.kfp.aams.domain.systemmanagement.dto.FwPgmLogsDto">
+        SELECT t.SITE_ID    AS siteId
+             , t.SYS_ID     AS sysId
+             , t.ISSUE_DATE AS issueDate
+             , t.DEPT_CD    AS deptCd
+             , t.DEPT_NM    AS deptNm
+             , t.USER_ID    AS userId
+             , t.USER_NM    AS userNm
+             , COUNT(*)     AS dateSum
+          FROM (
+                SELECT a.SITE_ID    AS SITE_ID
+                     , a.SYS_ID     AS SYS_ID
+                     , a.ISSUE_DATE AS ISSUE_DATE
+                     , b.DEPT_CD    AS DEPT_CD
+                     , b.DEPT_NM    AS DEPT_NM
+                     , a.USER_ID    AS USER_ID
+                     , b.USER_NM    AS USER_NM
+                     , a.PGM_ID     AS PGM_ID
+                     , c.PGM_NM     AS PGM_NM
+                  FROM KFP.FW_PGM_LOGS a
+                     , KFP.FW_USER_MST b
+                     , KFP.FW_PGM_MST  c
+                 WHERE a.SYS_ID = (CASE WHEN b.SYS_ID = 'aaa' THEN a.SYS_ID ELSE b.SYS_ID END)
+                   AND a.USER_ID = b.USER_ID
+                   AND a.PGM_NO  = c.PGM_NO
+                   AND a.ISSUE_DATE BETWEEN #{frDt} AND #{toDt}
+                   <if test="siteId != null and siteId != ''">
+                   AND UPPER(NVL(a.SITE_ID, ' ')) LIKE '%' || UPPER(#{siteId}) || '%'
+                   </if>
+               ) t
+         GROUP BY t.SITE_ID, t.SYS_ID, t.ISSUE_DATE, t.DEPT_CD, t.DEPT_NM, t.USER_ID, t.USER_NM
+         ORDER BY t.SITE_ID ASC, t.SYS_ID ASC, t.ISSUE_DATE DESC, t.DEPT_CD ASC, t.USER_ID ASC, t.USER_NM ASC
+    </select>
+
+    <!-- Tab 3: 기간별리스트 (fw_d_pgm_logs_3.srd) -->
+    <select id="selectPeriodList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwPgmLogsDto">
+        SELECT la.SITE_ID    AS siteId
+             , la.SYS_ID     AS sysId
+             , la.ISSUE_DATE AS issueDate
+             , lb.DEPT_CD    AS deptCd
+             , lb.DEPT_NM    AS deptNm
+             , la.USER_ID    AS userId
+             , lb.USER_NM    AS userNm
+             , la.PGM_ID     AS pgmId
+             , lc.PGM_NM     AS pgmNm
+             , la.ISSUE_TIME AS issueTime
+          FROM KFP.FW_PGM_LOGS la
+             , KFP.FW_USER_MST lb
+             , KFP.FW_PGM_MST  lc
+         WHERE la.SYS_ID = (CASE WHEN lb.SYS_ID = 'aaa' THEN la.SYS_ID ELSE lb.SYS_ID END)
+           AND la.ISSUE_DATE BETWEEN #{frDt} AND #{toDt}
+           <if test="siteId != null and siteId != ''">
+           AND UPPER(NVL(la.SITE_ID, ' ')) LIKE '%' || UPPER(#{siteId}) || '%'
+           </if>
+           AND lb.USER_ID = la.USER_ID
+           AND lc.SYS_ID  = la.SYS_ID
+           AND lc.PGM_NO  = la.PGM_NO
+         ORDER BY la.SITE_ID ASC
+                , la.SYS_ID ASC
+                , la.ISSUE_DATE DESC
+                , lb.DEPT_CD ASC
+                , la.USER_ID ASC
+                , la.ISSUE_TIME ASC
+    </select>
+
+</mapper>

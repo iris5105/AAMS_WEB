@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single pgmlogs-container layout-mobile-stack-container"
+     th:fragment="fwPgmLogsView"
+     data-pgm-id="FW_W_PGM_LOGS">
+    <style>
+        .pgmlogs-container .pgmlogs-tabs {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 12px 0 12px;
+            border-bottom: 1px solid #cbd5e1;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+        .pgmlogs-container .pgmlogs-tab-list {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .pgmlogs-container .pgmlogs-tab-btn {
+            padding: 6px 14px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+            background: #e2e8f0;
+            border: 1px solid #cbd5e1;
+            border-bottom: none;
+            border-radius: 5px 5px 0 0;
+            cursor: pointer;
+        }
+        .pgmlogs-container .pgmlogs-tab-btn.active {
+            background: #ffffff;
+            color: #1d4ed8;
+            border-bottom: 1px solid #ffffff;
+            margin-bottom: -1px;
+        }
+        .pgmlogs-container .pgmlogs-tab-panel {
+            display: none;
+            flex: 1 1 0;
+            min-height: 0;
+            padding: 8px;
+            box-sizing: border-box;
+        }
+        .pgmlogs-container .pgmlogs-tab-panel.active {
+            display: flex;
+            flex-direction: column;
+        }
+        .pgmlogs-container .pgmlogs-grid {
+            height: 100%;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (fw_d_pgm_logs_c0) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div th:replace="~{fragments/filter/dc_ftymd :: filter(label='기간')}"></div>
+            <div class="filter-item">
+                <label class="filter-label">site id</label>
+                <input type="text" class="filter-input js-site-id" placeholder="전체" style="width: 180px;" />
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 탭 바 -->
+    <div class="pgmlogs-tabs">
+        <div class="pgmlogs-tab-list">
+            <button type="button" class="pgmlogs-tab-btn active" data-tab="T1">기간별통계</button>
+            <button type="button" class="pgmlogs-tab-btn" data-tab="T2">일자별통계</button>
+            <button type="button" class="pgmlogs-tab-btn" data-tab="T3">기간별리스트</button>
+        </div>
+        <span class="pane-count js-active-count" style="margin-bottom: 4px;">0건</span>
+    </div>
+
+    <!-- 4. 탭 패널들 -->
+    <div class="pgmlogs-tab-panel active" data-tab-panel="T1">
+        <div class="grid-table-wrapper" style="flex: 1 1 0; min-height: 0;">
+            <div class="pgmlogs-grid js-grid-tab1 tabulator-aams-grid"></div>
+        </div>
+    </div>
+
+    <div class="pgmlogs-tab-panel" data-tab-panel="T2">
+        <div class="grid-table-wrapper" style="flex: 1 1 0; min-height: 0;">
+            <div class="pgmlogs-grid js-grid-tab2 tabulator-aams-grid"></div>
+        </div>
+    </div>
+
+    <div class="pgmlogs-tab-panel" data-tab-panel="T3">
+        <div class="grid-table-wrapper" style="flex: 1 1 0; min-height: 0;">
+            <div class="pgmlogs-grid js-grid-tab3 tabulator-aams-grid"></div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+(function() {
+    const currentScript = document.currentScript;
+    const pane = currentScript ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container')) : null;
+    if (!pane || pane.dataset.pgmlogsInitialized === 'true') return;
+    pane.dataset.pgmlogsInitialized = 'true';
+
+    const API_BASE = '/api/systemmanagement/fw-pgm-logs';
+
+    const siteIdInput = pane.querySelector('.js-site-id');
+    const tabBtns = pane.querySelectorAll('.pgmlogs-tab-btn');
+    const tabPanels = pane.querySelectorAll('.pgmlogs-tab-panel');
+    const activeCountEl = pane.querySelector('.js-active-count');
+
+    const gridEl1 = pane.querySelector('.js-grid-tab1');
+    const gridEl2 = pane.querySelector('.js-grid-tab2');
+    const gridEl3 = pane.querySelector('.js-grid-tab3');
+
+    let activeTab = 'T1';
+    let grid1 = null;
+    let grid2 = null;
+    let grid3 = null;
+
+    function buildAuthHeaders(extra) {
+        const headers = Object.assign({ 'Content-Type': 'application/json' }, extra || {});
+        if (typeof getCsrfToken === 'function') {
+            const csrf = getCsrfToken();
+            if (csrf) headers['X-XSRF-TOKEN'] = csrf;
+        }
+        return headers;
+    }
+
+    function formatYmd(val) {
+        const s = String(val || '').replace(/[^0-9]/g, '');
+        if (s.length === 8) return s.slice(0, 4) + '.' + s.slice(4, 6) + '.' + s.slice(6, 8);
+        return val || '';
+    }
+
+    function formatHms(val) {
+        const s = String(val || '').replace(/[^0-9]/g, '');
+        if (s.length === 6) return s.slice(0, 2) + ':' + s.slice(2, 4) + ':' + s.slice(4, 6);
+        return val || '';
+    }
+
+    function formatCount(val) {
+        const n = Number(val);
+        if (isNaN(n)) return val == null ? '' : String(val);
+        return n.toLocaleString('ko-KR');
+    }
+
+    function updateActiveCount() {
+        if (!activeCountEl) return;
+        let len = 0;
+        if (activeTab === 'T1' && grid1) len = grid1.getData().length;
+        else if (activeTab === 'T2' && grid2) len = grid2.getData().length;
+        else if (activeTab === 'T3' && grid3) len = grid3.getData().length;
+        activeCountEl.textContent = len + '건';
+    }
+
+    function initGrids() {
+        grid1 = new Tabulator(gridEl1, {
+            layout: 'fitDataFill',
+            height: '100%',
+            placeholder: '조회된 데이터가 없습니다.',
+            columns: [
+                { title: 'No', formatter: 'rownum', width: 56, hozAlign: 'center', headerSort: false },
+                { title: 'Site Id', field: 'siteId', width: 130, hozAlign: 'center' },
+                { title: '부서', field: 'deptNm', width: 160 },
+                { title: '사용자ID', field: 'userId', width: 120, hozAlign: 'center' },
+                { title: '사용자명', field: 'userNm', width: 130 },
+                {
+                    title: '실행 Count',
+                    field: 'dateSum',
+                    width: 120,
+                    hozAlign: 'right',
+                    formatter: function(cell) { return formatCount(cell.getValue()); }
+                }
+            ]
+        });
+
+        grid2 = new Tabulator(gridEl2, {
+            layout: 'fitDataFill',
+            height: '100%',
+            placeholder: '조회된 데이터가 없습니다.',
+            columns: [
+                { title: 'No', formatter: 'rownum', width: 56, hozAlign: 'center', headerSort: false },
+                { title: 'Site Id', field: 'siteId', width: 130, hozAlign: 'center' },
+                {
+                    title: '발생일자',
+                    field: 'issueDate',
+                    width: 120,
+                    hozAlign: 'center',
+                    formatter: function(cell) { return formatYmd(cell.getValue()); }
+                },
+                { title: '부서', field: 'deptNm', width: 150 },
+                { title: '사용자ID', field: 'userId', width: 120, hozAlign: 'center' },
+                { title: '사용자명', field: 'userNm', width: 130 },
+                {
+                    title: '실행 Count',
+                    field: 'dateSum',
+                    width: 120,
+                    hozAlign: 'right',
+                    formatter: function(cell) { return formatCount(cell.getValue()); }
+                }
+            ]
+        });
+
+        grid3 = new Tabulator(gridEl3, {
+            layout: 'fitDataFill',
+            height: '100%',
+            placeholder: '조회된 데이터가 없습니다.',
+            columns: [
+                { title: 'No', formatter: 'rownum', width: 56, hozAlign: 'center', headerSort: false },
+                { title: 'Site Id', field: 'siteId', width: 120, hozAlign: 'center' },
+                {
+                    title: '발생일',
+                    field: 'issueDate',
+                    width: 110,
+                    hozAlign: 'center',
+                    formatter: function(cell) { return formatYmd(cell.getValue()); }
+                },
+                { title: '부서', field: 'deptNm', width: 150 },
+                { title: '사용자ID', field: 'userId', width: 115, hozAlign: 'center' },
+                { title: '사용자명', field: 'userNm', width: 120 },
+                {
+                    title: '발생시간',
+                    field: 'issueTime',
+                    width: 105,
+                    hozAlign: 'center',
+                    formatter: function(cell) { return formatHms(cell.getValue()); }
+                },
+                { title: '프로그램ID', field: 'pgmId', width: 200 },
+                { title: '프로그램', field: 'pgmNm', minWidth: 220, widthGrow: 1 }
+            ]
+        });
+    }
+
+    async function searchLogs() {
+        const frDt = (typeof getFilterFYmd === 'function') ? getFilterFYmd(pane, 'YYYYMMDD') : '';
+        const toDt = (typeof getFilterTYmd === 'function') ? getFilterTYmd(pane, 'YYYYMMDD') : '';
+
+        if (!frDt || frDt.length !== 8) {
+            alert('시작일자를 확인 하십시요');
+            return;
+        }
+        if (!toDt || toDt.length !== 8) {
+            alert('종료일자를 확인 하십시요');
+            return;
+        }
+
+        const siteId = siteIdInput ? siteIdInput.value.trim() : '';
+
+        try {
+            const url = API_BASE + '/search?frDt=' + encodeURIComponent(frDt) +
+                '&toDt=' + encodeURIComponent(toDt) +
+                '&siteId=' + encodeURIComponent(siteId);
+            const res = await fetch(url, { headers: buildAuthHeaders() });
+            if (!res.ok) throw new Error('로그 조회 실패');
+            const data = await res.json();
+
+            await grid1.setData(data.tab1 || []);
+            await grid2.setData(data.tab2 || []);
+            await grid3.setData(data.tab3 || []);
+            updateActiveCount();
+        } catch (err) {
+            console.error(err);
+            if (typeof showToast === 'function') showToast(err.message || '조회 중 오류가 발생했습니다.', 'error');
+        }
+    }
+
+    // 탭 전환
+    tabBtns.forEach(btn => {
+        btn.addEventListener('click', function() {
+            const nextTab = btn.getAttribute('data-tab');
+            if (!nextTab || nextTab === activeTab) return;
+            activeTab = nextTab;
+            tabBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-tab') === activeTab));
+            tabPanels.forEach(p => p.classList.toggle('active', p.getAttribute('data-tab-panel') === activeTab));
+
+            if (activeTab === 'T1' && grid1) grid1.redraw();
+            if (activeTab === 'T2' && grid2) grid2.redraw();
+            if (activeTab === 'T3' && grid3) grid3.redraw();
+            updateActiveCount();
+        });
+    });
+
+    if (siteIdInput) {
+        siteIdInput.addEventListener('keydown', e => {
+            if (e.key === 'Enter') searchLogs();
+        });
+    }
+
+    // 상단 공통 툴바 계약 바인딩
+    pane.onSearch = searchLogs;
+    pane.onClear = pane.onRefresh = () => {
+        if (siteIdInput) siteIdInput.value = '';
+        if (grid1) grid1.clearData();
+        if (grid2) grid2.clearData();
+        if (grid3) grid3.clearData();
+        updateActiveCount();
+        searchLogs();
+    };
+    pane.onExcel = () => {
+        const ymd = (typeof getFilterTYmd === 'function') ? getFilterTYmd(pane, 'YYYYMMDD') : '';
+        if (activeTab === 'T1' && grid1) {
+            grid1.download('xlsx', '프로그램사용로그_기간별통계_' + ymd + '.xlsx', { sheetName: '기간별통계' });
+        } else if (activeTab === 'T2' && grid2) {
+            grid2.download('xlsx', '프로그램사용로그_일자별통계_' + ymd + '.xlsx', { sheetName: '일자별통계' });
+        } else if (activeTab === 'T3' && grid3) {
+            grid3.download('xlsx', '프로그램사용로그_기간별리스트_' + ymd + '.xlsx', { sheetName: '기간별리스트' });
+        }
+    };
+
+    initGrids();
+    searchLogs();
+})();
+    </script>
+</div>
+</html>

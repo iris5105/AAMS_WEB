@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split history-container layout-mobile-stack-container"
+     th:fragment="historyView"
+     data-pgm-id="W_HISTORY">
+    <style>
+        .history-container .js-history-grid {
+            height: 100%;
+        }
+        .history-container .history-editor-wrap {
+            display: flex;
+            flex-direction: column;
+            padding: 8px;
+            background: #ffffff;
+        }
+        .history-container .history-clob-editor {
+            flex: 1 1 0;
+            width: 100%;
+            height: 100%;
+            min-height: 0;
+            resize: none;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            padding: 10px 12px;
+            font-family: 'Malgun Gothic', 'Consolas', monospace;
+            font-size: 13px;
+            line-height: 1.55;
+            color: #0f172a;
+            background: #ffffff;
+            box-sizing: border-box;
+            outline: none;
+        }
+        .history-container .history-clob-editor:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+        }
+        .history-container .history-clob-editor:disabled {
+            background: #f8fafc;
+            color: #94a3b8;
+            cursor: not-allowed;
+        }
+        .history-container .history-file-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .history-container .history-file-btn {
+            padding: 2px 6px;
+            font-size: 11px;
+            border-radius: 3px;
+            border: 1px solid #cbd5e1;
+            background: #f8fafc;
+            color: #334155;
+            cursor: pointer;
+            line-height: 1.3;
+        }
+        .history-container .history-file-btn:hover {
+            background: #e2e8f0;
+        }
+        .history-container .history-file-btn.btn-download {
+            color: #1d4ed8;
+            border-color: #bfdbfe;
+            background: #eff6ff;
+        }
+        .history-container .history-file-btn.btn-delete {
+            color: #dc2626;
+            border-color: #fecaca;
+            background: #fef2f2;
+        }
+        .history-container .history-selected-meta {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 400;
+            margin-left: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            max-width: 280px;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (dw_c + 키워드 검색) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div th:replace="~{fragments/filter/dc_ymd :: filter(label='조회기준일', ymd=${initialYmd})}"></div>
+            <div class="filter-item" style="display: flex; align-items: center; gap: 6px;">
+                <label class="filter-label">검색어</label>
+                <input type="text" class="filter-input js-keyword-input" placeholder="제목 또는 내용 키워드" style="width: 220px;" autocomplete="off" />
+                <button type="button" class="t-btn t-btn-primary js-btn-keyword-search" style="padding: 4px 12px;">
+                    <i class="fa-solid fa-magnifying-glass"></i> 검색
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 좌우 분할 메인 영역 -->
+    <div class="layout-split-h split-body layout-mobile-stack"
+         data-split-key="W_HISTORY_MAIN"
+         data-default-ratio="68:32">
+        <!-- 좌측: 이력 목록 그리드 (dw_list) -->
+        <div class="split-pane pane-left master-section">
+            <div class="pane-header">
+                <span><i class="fa-solid fa-clock-rotate-left"></i> 시스템 이력 목록</span>
+                <span class="pane-count js-history-count">0건</span>
+            </div>
+            <div class="pane-body">
+                <div class="js-history-grid tabulator-aams-grid"></div>
+            </div>
+        </div>
+
+        <!-- 우측: CLOB 상세 내용 편집기 (mle_blob) -->
+        <div class="split-pane pane-right detail-section">
+            <div class="pane-header">
+                <span style="min-width: 0; display: inline-flex; align-items: center;">
+                    <i class="fa-regular fa-file-lines" style="margin-right: 6px;"></i> 상세 내용
+                    <span class="history-selected-meta js-selected-meta">행을 선택하세요</span>
+                </span>
+                <div class="history-file-actions">
+                    <button type="button" class="t-btn t-btn-sm js-btn-file-upload" title="선택 행 첨부파일 업로드">
+                        <i class="fa-solid fa-upload"></i> 파일첨부
+                    </button>
+                    <button type="button" class="t-btn t-btn-sm js-btn-file-download" title="선택 행 첨부파일 다운로드">
+                        <i class="fa-solid fa-download"></i> 다운로드
+                    </button>
+                    <button type="button" class="t-btn t-btn-sm t-btn-danger js-btn-file-delete" title="선택 행 첨부파일 삭제">
+                        <i class="fa-solid fa-trash-can"></i> 파일삭제
+                    </button>
+                </div>
+            </div>
+            <div class="pane-body history-editor-wrap">
+                <textarea class="history-clob-editor js-clob-editor"
+                          placeholder="좌측 목록에서 이력을 선택하면 상세 내용이 표시됩니다."
+                          disabled></textarea>
+            </div>
+        </div>
+    </div>
+
+    <input type="file" class="js-file-input" style="display: none;" />
+
+    <script th:inline="none">
+    (function() {
+        const currentScript = document.currentScript;
+        const pane = currentScript ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container')) : null;
+        if (!pane || pane.dataset.historyInitialized === 'true') return;
+        pane.dataset.historyInitialized = 'true';
+
+        const gridEl = pane.querySelector('.js-history-grid');
+        const countEl = pane.querySelector('.js-history-count');
+        const keywordInput = pane.querySelector('.js-keyword-input');
+        const btnKeywordSearch = pane.querySelector('.js-btn-keyword-search');
+        const clobEditor = pane.querySelector('.js-clob-editor');
+        const selectedMetaEl = pane.querySelector('.js-selected-meta');
+        const fileInput = pane.querySelector('.js-file-input');
+        const btnFileUpload = pane.querySelector('.js-btn-file-upload');
+        const btnFileDownload = pane.querySelector('.js-btn-file-download');
+        const btnFileDelete = pane.querySelector('.js-btn-file-delete');
+
+        let grid = null;
+        let sebuMap = {};
+        let selectedRow = null;
+        let uploadTargetRow = null;
+        let lastSearchKeyword = '';
+        let lastLoadedKey = null;
+        let deletedRows = [];
+
+        const initialYmdInput = pane.querySelector('.filter-dc-ymd input[name="ymd"]');
+        const initialYmdValue = initialYmdInput ? initialYmdInput.value : '';
+
+        if (window.AamsSplitter) {
+            AamsSplitter.init(pane);
+        }
+
+        function getYmdValue() {
+            const raw = (typeof getFilterYmd === 'function')
+                ? getFilterYmd(pane)
+                : (pane.querySelector('.filter-dc-ymd input[name="ymd"]')?.value || '');
+            return String(raw || '').replace(/-/g, '').trim();
+        }
+
+        function updateCount(n) {
+            if (countEl) {
+                countEl.textContent = (n || 0) + '건';
+            }
+        }
+
+        function getHeaders(json) {
+            const headers = {};
+            if (json) headers['Content-Type'] = 'application/json';
+            if (typeof getCsrfToken === 'function') {
+                const csrf = getCsrfToken();
+                if (csrf) headers['X-XSRF-TOKEN'] = csrf;
+            }
+            return headers;
+        }
+
+        function notify(msg, type) {
+            if (typeof showToast === 'function') {
+                showToast(msg, type || 'info');
+            } else {
+                alert(msg);
+            }
+        }
+
+        function syncEditorState(row) {
+            selectedRow = row || null;
+            if (!row) {
+                clobEditor.value = '';
+                clobEditor.disabled = true;
+                if (selectedMetaEl) selectedMetaEl.textContent = '행을 선택하세요';
+                return;
+            }
+            const data = row.getData();
+            clobEditor.disabled = false;
+            clobEditor.value = data.clobS || '';
+            if (selectedMetaEl) {
+                const titleText = data.title ? data.title : '(제목 없음)';
+                const fileText = data.orgFname ? (' · 첨부: ' + data.orgFname) : '';
+                selectedMetaEl.textContent = titleText + fileText;
+            }
+
+            if (lastSearchKeyword) {
+                const idx = clobEditor.value.toLowerCase().indexOf(lastSearchKeyword.toLowerCase());
+                if (idx >= 0) {
+                    setTimeout(function() {
+                        clobEditor.focus();
+                        clobEditor.setSelectionRange(idx, idx + lastSearchKeyword.length);
+                    }, 30);
+                }
+            }
+        }
+
+        async function loadSebuOptions() {
+            try {
+                const res = await fetch('/api/systemmanagement/w-history/sebu-options', { credentials: 'include' });
+                if (!res.ok) return;
+                const list = await res.json();
+                const map = {};
+                (list || []).forEach(function(item) {
+                    const code = item.code != null ? item.code : (item.cd != null ? item.cd : '');
+                    const name = item.name != null ? item.name : (item.dscr != null ? item.dscr : code);
+                    if (code !== '') {
+                        map[String(code)] = String(name);
+                    }
+                });
+                sebuMap = map;
+            } catch (e) {
+                console.error('sebu-options load error:', e);
+            }
+        }
+
+        function initGrid() {
+            grid = new Tabulator(gridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                selectableRows: 1,
+                placeholder: '조회 버튼을 클릭하여 시스템 이력을 조회하세요.',
+                index: 'bfname',
+                rowFormatter: function(row) {
+                    const d = row.getData();
+                    const el = row.getElement();
+                    el.classList.remove('row-new', 'row-updated', 'row-deleted');
+                    if (d.isDeleted) el.classList.add('row-deleted');
+                    else if (d.isNew) el.classList.add('row-new');
+                    else if (d.isUpdated || d.clobUpdated) el.classList.add('row-updated');
+                },
+                columns: [
+                    { title: 'No.', formatter: 'rownum', width: 52, hozAlign: 'center', headerSort: false, frozen: true },
+                    {
+                        title: '작업구분',
+                        field: 'sebuCd',
+                        width: 120,
+                        hozAlign: 'center',
+                        editor: 'list',
+                        editorParams: function() {
+                            return { values: sebuMap, autocomplete: false, clearable: true };
+                        },
+                        formatter: function(cell) {
+                            const val = cell.getValue();
+                            return sebuMap[val] || val || '';
+                        },
+                        cellClick: function(e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        }
+                    },
+                    {
+                        title: '작업일자',
+                        field: 'ymd',
+                        width: 105,
+                        hozAlign: 'center',
+                        editor: 'input',
+                        formatter: function(cell) {
+                            const v = String(cell.getValue() || '').replace(/-/g, '');
+                            if (v.length === 8) {
+                                return v.slice(0, 4) + '-' + v.slice(4, 6) + '-' + v.slice(6, 8);
+                            }
+                            return cell.getValue() || '';
+                        },
+                        cellClick: function(e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        }
+                    },
+                    {
+                        title: '관련근거(요청자)',
+                        field: 'client',
+                        width: 130,
+                        editor: 'input',
+                        cellClick: function(e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        }
+                    },
+                    {
+                        title: '의뢰처(기관)',
+                        field: 'basis',
+                        width: 120,
+                        editor: 'input',
+                        cellClick: function(e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        }
+                    },
+                    {
+                        title: 'TITLE',
+                        field: 'title',
+                        minWidth: 260,
+                        widthGrow: 1,
+                        editor: 'input',
+                        cellClick: function(e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        }
+                    },
+                    {
+                        title: '저장자료',
+                        field: 'orgFname',
+                        width: 170,
+                        headerSort: false,
+                        hozAlign: 'center',
+                        formatter: function(cell) {
+                            const d = cell.getRow().getData();
+                            const hasFile = !!(d.fexp || d.orgFname);
+                            if (hasFile) {
+                                const label = d.orgFname || ('첨부(' + d.fexp + ')');
+                                const escaped = label.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+                                return '<div class="history-file-actions">'
+                                    + '<button type="button" class="history-file-btn btn-download" data-action="download" title="' + escaped + ' 다운로드">'
+                                    + '<i class="fa-solid fa-file-arrow-down"></i> ' + (escaped.length > 12 ? escaped.slice(0, 12) + '..' : escaped)
+                                    + '</button>'
+                                    + '<button type="button" class="history-file-btn btn-delete" data-action="delete" title="첨부파일 삭제">'
+                                    + '<i class="fa-solid fa-xmark"></i>'
+                                    + '</button>'
+                                    + '</div>';
+                            }
+                            return '<button type="button" class="history-file-btn" data-action="upload" title="첨부파일 업로드">'
+                                + '<i class="fa-solid fa-paperclip"></i> 첨부</button>';
+                        },
+                        cellClick: function(e, cell) {
+                            const btn = e.target.closest('button[data-action]');
+                            if (!btn) return;
+                            e.stopPropagation();
+                            const row = cell.getRow();
+                            row.select();
+                            const action = btn.getAttribute('data-action');
+                            if (action === 'download') downloadFileForRow(row);
+                            else if (action === 'upload') triggerUploadForRow(row);
+                            else if (action === 'delete') deleteFileForRow(row);
+                        }
+                    }
+                ]
+            });
+
+            grid.on('rowSelected', async function(row) {
+                const data = row.getData();
+                if (!data.isNew && (data.clobS === undefined || data.clobS === null) && data.bfname) {
+                    try {
+                        const res = await fetch('/api/systemmanagement/w-history/clob?bfname=' + encodeURIComponent(data.bfname), {
+                            credentials: 'include'
+                        });
+                        if (res.ok) {
+                            const body = await res.json();
+                            data.clobS = body.clobS || '';
+                            row.update({ clobS: data.clobS });
+                        }
+                    } catch (e) {
+                        console.error('clob load error:', e);
+                    }
+                }
+                syncEditorState(row);
+            });
+
+            grid.on('cellEdited', function(cell) {
+                const row = cell.getRow();
+                const d = row.getData();
+                if (!d.isNew) {
+                    row.update({ isUpdated: true, rowStatus: 'U' });
+                }
+                if (selectedRow === row) {
+                    syncEditorState(row);
+                }
+            });
+        }
+
+        clobEditor.addEventListener('input', function() {
+            if (!selectedRow) return;
+            const d = selectedRow.getData();
+            d.clobS = clobEditor.value;
+            d.clobUpdated = true;
+            if (!d.isNew) {
+                d.isUpdated = true;
+                d.rowStatus = 'U';
+                selectedRow.reformat();
+            }
+        });
+
+        function createClientBfname() {
+            const now = new Date();
+            const pad = function(n) { return String(n).padStart(2, '0'); };
+            return '' + now.getFullYear()
+                + pad(now.getMonth() + 1)
+                + pad(now.getDate())
+                + pad(now.getHours())
+                + pad(now.getMinutes())
+                + pad(now.getSeconds())
+                + '_' + Math.floor(Math.random() * 1000);
+        }
+
+        async function loadList(force) {
+            const ymd = getYmdValue();
+            if (!force && lastLoadedKey === ('LIST:' + ymd)) {
+                return;
+            }
+            lastSearchKeyword = '';
+            deletedRows = [];
+            try {
+                const url = '/api/systemmanagement/w-history/list' + (ymd ? ('?ymd=' + encodeURIComponent(ymd)) : '');
+                const res = await fetch(url, { credentials: 'include' });
+                if (!res.ok) throw new Error('조회 실패 (' + res.status + ')');
+                const data = await res.json();
+                lastLoadedKey = 'LIST:' + ymd;
+                await grid.setData(data || []);
+                updateCount((data || []).length);
+                const rows = grid.getRows();
+                if (rows.length > 0) {
+                    rows[0].select();
+                } else {
+                    syncEditorState(null);
+                }
+            } catch (e) {
+                console.error(e);
+                notify('시스템 이력 조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function searchByKeyword() {
+            const kw = String(keywordInput.value || '').trim();
+            if (!kw) {
+                notify('검색어를 입력하세요.', 'warning');
+                keywordInput.focus();
+                return;
+            }
+            lastSearchKeyword = kw;
+            deletedRows = [];
+            lastLoadedKey = null;
+            try {
+                const res = await fetch('/api/systemmanagement/w-history/search?keyword=' + encodeURIComponent(kw), {
+                    credentials: 'include'
+                });
+                if (!res.ok) throw new Error('검색 실패 (' + res.status + ')');
+                const data = await res.json();
+                await grid.setData(data || []);
+                updateCount((data || []).length);
+                const rows = grid.getRows();
+                if (rows.length > 0) {
+                    rows[0].select();
+                } else {
+                    syncEditorState(null);
+                    notify('검색 결과가 없습니다.', 'info');
+                }
+            } catch (e) {
+                console.error(e);
+                notify('키워드 검색 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function triggerUploadForRow(row) {
+            if (!row) {
+                notify('파일을 첨부할 행을 먼저 선택하세요.', 'warning');
+                return;
+            }
+            const d = row.getData();
+            if (d.isNew) {
+                notify('신규 행은 먼저 저장한 후 파일을 첨부하세요.', 'warning');
+                return;
+            }
+            uploadTargetRow = row;
+            fileInput.value = '';
+            fileInput.click();
+        }
+
+        function downloadFileForRow(row) {
+            if (!row) {
+                notify('다운로드할 행을 먼저 선택하세요.', 'warning');
+                return;
+            }
+            const d = row.getData();
+            if (!d.bfname || (!d.fexp && !d.orgFname)) {
+                notify('첨부된 파일이 없습니다.', 'info');
+                return;
+            }
+            window.location.href = '/api/systemmanagement/w-history/file/download?bfname=' + encodeURIComponent(d.bfname);
+        }
+
+        async function deleteFileForRow(row) {
+            if (!row) {
+                notify('파일을 삭제할 행을 먼저 선택하세요.', 'warning');
+                return;
+            }
+            const d = row.getData();
+            if (!d.bfname || (!d.fexp && !d.orgFname)) {
+                notify('삭제할 첨부파일이 없습니다.', 'info');
+                return;
+            }
+            if (!confirm('선택한 행의 첨부파일(' + (d.orgFname || d.fexp) + ')을 삭제하시겠습니까?')) {
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/w-history/file?bfname=' + encodeURIComponent(d.bfname), {
+                    method: 'DELETE',
+                    credentials: 'include',
+                    headers: getHeaders(false)
+                });
+                if (!res.ok) throw new Error('파일 삭제 실패');
+                await row.update({ fexp: null, orgFname: null });
+                row.reformat();
+                if (selectedRow === row) syncEditorState(row);
+                notify('첨부파일이 삭제되었습니다.', 'success');
+            } catch (e) {
+                console.error(e);
+                notify('첨부파일 삭제 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        fileInput.addEventListener('change', async function() {
+            const file = fileInput.files && fileInput.files[0];
+            if (!file || !uploadTargetRow) return;
+            const d = uploadTargetRow.getData();
+            const formData = new FormData();
+            formData.append('file', file);
+            try {
+                const res = await fetch('/api/systemmanagement/w-history/file?bfname=' + encodeURIComponent(d.bfname), {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: getHeaders(false),
+                    body: formData
+                });
+                if (!res.ok) throw new Error('파일 업로드 실패');
+                const result = await res.json();
+                await uploadTargetRow.update({
+                    fexp: result.fexp,
+                    orgFname: result.orgFname
+                });
+                uploadTargetRow.reformat();
+                if (selectedRow === uploadTargetRow) syncEditorState(uploadTargetRow);
+                notify('파일이 업로드되었습니다.', 'success');
+            } catch (e) {
+                console.error(e);
+                notify('파일 업로드 중 오류가 발생했습니다.', 'error');
+            } finally {
+                uploadTargetRow = null;
+                fileInput.value = '';
+            }
+        });
+
+        btnKeywordSearch.addEventListener('click', searchByKeyword);
+        keywordInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchByKeyword();
+            }
+        });
+
+        btnFileUpload.addEventListener('click', function() { triggerUploadForRow(selectedRow); });
+        btnFileDownload.addEventListener('click', function() { downloadFileForRow(selectedRow); });
+        btnFileDelete.addEventListener('click', function() { deleteFileForRow(selectedRow); });
+
+        // 상단 공통 툴바 계약 (pane.on*)
+        pane.onSearch = function() {
+            loadList(true);
+        };
+
+        pane.onInput = async function() {
+            const today = new Date();
+            const pad = function(n) { return String(n).padStart(2, '0'); };
+            const todayYmd = '' + today.getFullYear() + pad(today.getMonth() + 1) + pad(today.getDate());
+            const firstSebu = Object.keys(sebuMap)[0] || '';
+            const newRowData = {
+                bfname: createClientBfname(),
+                ymd: todayYmd,
+                sebuCd: firstSebu,
+                client: '',
+                basis: '',
+                title: '',
+                fexp: '',
+                orgFname: '',
+                clobS: '',
+                isNew: true,
+                isUpdated: false,
+                isDeleted: false,
+                clobUpdated: true,
+                rowStatus: 'C'
+            };
+            const row = await grid.addRow(newRowData, true);
+            updateCount(grid.getRows().length);
+            grid.deselectRow();
+            row.select();
+        };
+
+        pane.onDelete = function() {
+            const rows = grid.getSelectedRows();
+            if (!rows || rows.length === 0) {
+                notify('삭제할 행을 선택하세요.', 'warning');
+                return;
+            }
+            const target = rows[0];
+            const d = target.getData();
+            if (d.isNew) {
+                target.delete();
+            } else {
+                deletedRows.push(Object.assign({}, d, { isDeleted: true, rowStatus: 'D' }));
+                target.delete();
+            }
+            updateCount(grid.getRows().length);
+            const remain = grid.getRows();
+            if (remain.length > 0) remain[0].select();
+            else syncEditorState(null);
+        };
+
+        pane.onSave = async function() {
+            const currentData = grid.getData();
+            const payload = [];
+            currentData.forEach(function(item) {
+                if (item.isNew || item.isUpdated || item.clobUpdated) {
+                    payload.push(Object.assign({}, item, {
+                        rowStatus: item.isNew ? 'C' : 'U'
+                    }));
+                }
+            });
+            deletedRows.forEach(function(item) {
+                payload.push(item);
+            });
+
+            if (payload.length === 0) {
+                notify('변경된 내용이 없습니다.', 'info');
+                return;
+            }
+
+            for (let i = 0; i < payload.length; i++) {
+                if (!payload[i].isDeleted && !String(payload[i].ymd || '').trim()) {
+                    notify('작업일자는 필수 입력 항목입니다.', 'warning');
+                    return;
+                }
+            }
+
+            try {
+                const res = await fetch('/api/systemmanagement/w-history/save', {
+                    method: 'POST',
+                    credentials: 'include',
+                    headers: getHeaders(true),
+                    body: JSON.stringify(payload)
+                });
+                if (!res.ok) throw new Error('저장 실패 (' + res.status + ')');
+                deletedRows = [];
+                notify('저장되었습니다.', 'success');
+                await loadList(true);
+            } catch (e) {
+                console.error(e);
+                notify('저장 중 오류가 발생했습니다.', 'error');
+            }
+        };
+
+        pane.onRefresh = function() {
+            lastLoadedKey = null;
+            selectedRow = null;
+            deletedRows = [];
+            lastSearchKeyword = '';
+            keywordInput.value = '';
+            const ymdInput = pane.querySelector('.filter-dc-ymd input[name="ymd"]');
+            if (ymdInput && initialYmdValue) {
+                ymdInput.value = initialYmdValue;
+            }
+            loadList(true);
+        };
+        pane.onClear = pane.onRefresh;
+
+        pane.onExcel = function() {
+            if (!grid) return;
+            grid.download('xlsx', '시스템이력관리.xlsx', { sheetName: '시스템이력' });
+        };
+
+        async function bootstrap() {
+            await loadSebuOptions();
+            initGrid();
+            await loadList(true);
+        }
+
+        bootstrap();
+    })();
+    </script>
+</div>
+</html>

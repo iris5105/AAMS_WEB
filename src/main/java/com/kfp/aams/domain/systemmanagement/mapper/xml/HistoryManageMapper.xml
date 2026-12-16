@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.HistoryManageMapper">
+
+    <select id="selectHistoryList" resultType="com.kfp.aams.domain.systemmanagement.dto.HistoryManageDto">
+        SELECT t1.BFNAME                         AS bfname
+             , TO_CHAR(t1.YMD, 'YYYY-MM-DD')     AS ymd
+             , t1.SEBU_CD                        AS sebuCd
+             , t1.CLIENT                         AS client
+             , t1.BASIS                          AS basis
+             , t1.TITLE                          AS title
+             , t1.FEXP                           AS fexp
+             , t1.ORG_FNAME                      AS orgFname
+          FROM KFP.HISTORY t1
+         WHERE t1.YMD &gt;= TO_DATE(#{ymd}, 'YYYYMMDD')
+         ORDER BY t1.SEBU_CD ASC, t1.YMD DESC
+    </select>
+
+    <select id="searchHistoryList" resultType="com.kfp.aams.domain.systemmanagement.dto.HistoryManageDto">
+        SELECT t1.BFNAME                         AS bfname
+             , TO_CHAR(t1.YMD, 'YYYY-MM-DD')     AS ymd
+             , t1.SEBU_CD                        AS sebuCd
+             , t1.CLIENT                         AS client
+             , t1.BASIS                          AS basis
+             , t1.TITLE                          AS title
+             , t1.FEXP                           AS fexp
+             , t1.ORG_FNAME                      AS orgFname
+          FROM KFP.HISTORY t1
+             , KFP.HISTORY_BLOB t2
+         WHERE t2.BFNAME = t1.BFNAME
+           AND (
+                UPPER(NVL(t1.TITLE, ' ')) LIKE '%' || UPPER(#{keyword}) || '%'
+                OR DBMS_LOB.INSTR(UPPER(NVL(t2.CLOB_S, TO_CLOB(' '))), UPPER(#{keyword})) &gt; 0
+           )
+         ORDER BY t1.SEBU_CD ASC, t1.YMD DESC
+    </select>
+
+    <select id="selectHistoryClob" resultType="string">
+        SELECT CLOB_S
+          FROM KFP.HISTORY_BLOB
+         WHERE BFNAME = #{bfname}
+    </select>
+
+    <select id="selectHistoryBlobFile" resultType="map">
+        SELECT t1.BFNAME    AS "bfname"
+             , t1.FEXP      AS "fexp"
+             , t1.ORG_FNAME AS "orgFname"
+             , t2.BLOB_F    AS "blobF"
+          FROM KFP.HISTORY t1
+             , KFP.HISTORY_BLOB t2
+         WHERE t1.BFNAME = #{bfname}
+           AND t2.BFNAME = t1.BFNAME
+    </select>
+
+    <select id="countHistoryBlob" resultType="int">
+        SELECT COUNT(1)
+          FROM KFP.HISTORY_BLOB
+         WHERE BFNAME = #{bfname}
+    </select>
+
+    <insert id="insertHistory" parameterType="com.kfp.aams.domain.systemmanagement.dto.HistoryManageDto">
+        INSERT INTO KFP.HISTORY (
+               BFNAME
+             , YMD
+             , SEBU_CD
+             , CLIENT
+             , BASIS
+             , TITLE
+             , FEXP
+             , ORG_FNAME
+        ) VALUES (
+               #{bfname}
+             , TO_DATE(#{ymd}, 'YYYYMMDD')
+             , #{sebuCd,jdbcType=VARCHAR}
+             , #{client,jdbcType=VARCHAR}
+             , #{basis,jdbcType=VARCHAR}
+             , #{title,jdbcType=VARCHAR}
+             , #{fexp,jdbcType=VARCHAR}
+             , #{orgFname,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateHistory" parameterType="com.kfp.aams.domain.systemmanagement.dto.HistoryManageDto">
+        UPDATE KFP.HISTORY
+           SET YMD       = TO_DATE(#{ymd}, 'YYYYMMDD')
+             , SEBU_CD   = #{sebuCd,jdbcType=VARCHAR}
+             , CLIENT    = #{client,jdbcType=VARCHAR}
+             , BASIS     = #{basis,jdbcType=VARCHAR}
+             , TITLE     = #{title,jdbcType=VARCHAR}
+             , FEXP      = #{fexp,jdbcType=VARCHAR}
+             , ORG_FNAME = #{orgFname,jdbcType=VARCHAR}
+         WHERE BFNAME    = #{bfname}
+    </update>
+
+    <delete id="deleteHistory">
+        DELETE FROM KFP.HISTORY
+         WHERE BFNAME = #{bfname}
+    </delete>
+
+    <insert id="insertHistoryClob">
+        INSERT INTO KFP.HISTORY_BLOB (
+               BFNAME
+             , CLOB_S
+        ) VALUES (
+               #{bfname}
+             , #{clobS,jdbcType=CLOB}
+        )
+    </insert>
+
+    <update id="updateHistoryClob">
+        UPDATE KFP.HISTORY_BLOB
+           SET CLOB_S = #{clobS,jdbcType=CLOB}
+         WHERE BFNAME = #{bfname}
+    </update>
+
+    <insert id="insertHistoryBlobFile">
+        INSERT INTO KFP.HISTORY_BLOB (
+               BFNAME
+             , BLOB_F
+        ) VALUES (
+               #{bfname}
+             , #{blobF,jdbcType=BLOB}
+        )
+    </insert>
+
+    <update id="updateHistoryBlobFile">
+        UPDATE KFP.HISTORY_BLOB
+           SET BLOB_F = #{blobF,jdbcType=BLOB}
+         WHERE BFNAME = #{bfname}
+    </update>
+
+    <update id="updateHistoryFileMeta">
+        UPDATE KFP.HISTORY
+           SET FEXP      = #{fexp,jdbcType=VARCHAR}
+             , ORG_FNAME = #{orgFname,jdbcType=VARCHAR}
+         WHERE BFNAME    = #{bfname}
+    </update>
+
+    <update id="clearHistoryBlobFile">
+        UPDATE KFP.HISTORY_BLOB
+           SET BLOB_F = NULL
+         WHERE BFNAME = #{bfname}
+    </update>
+
+    <delete id="deleteHistoryBlob">
+        DELETE FROM KFP.HISTORY_BLOB
+         WHERE BFNAME = #{bfname}
+    </delete>
+
+</mapper>
