@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single notice-config-container layout-mobile-stack-container"
+     th:fragment="fwNoticeConfigView"
+     data-pgm-id="FW_W_NOTICE_CONFIG">
+    <style>
+        .notice-config-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+        .notice-config-container .notice-config-card {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+        .notice-config-container .notice-config-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+        .notice-config-container .notice-config-header-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .notice-config-container .notice-config-count {
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+        }
+        .notice-config-container .notice-config-grid-wrap {
+            flex: 1 1 0;
+            min-height: 0;
+            position: relative;
+        }
+        .notice-config-container .js-notice-config-grid {
+            height: 100%;
+        }
+        .notice-config-container .board-no-auto {
+            color: #94a3b8;
+            font-style: italic;
+            font-size: 11px;
+        }
+        .notice-config-container .tabulator-row.row-new {
+            background-color: #f0fdf4 !important;
+        }
+        .notice-config-container .tabulator-row.row-updated {
+            background-color: #fefce8 !important;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 게시판(Board) 기본정보 리스트 그리드 (PB fw_d_notice_config_1) -->
+    <div class="notice-config-card">
+        <div class="notice-config-header">
+            <div class="notice-config-header-left">
+                <span><i class="fa-solid fa-bullhorn"></i> 게시판(Board) 기본정보 리스트</span>
+                <span class="notice-config-count js-board-count">0건</span>
+            </div>
+            <input type="text" class="filter-input js-quick-search" placeholder="보드 NO / 명칭 / 상세설명 검색" style="width: 230px;" autocomplete="off" />
+        </div>
+        <div class="notice-config-grid-wrap">
+            <div class="js-notice-config-grid tabulator-aams-grid"></div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function () {
+        const currentScript = document.currentScript;
+        const pane = currentScript ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container')) : null;
+        if (!pane || pane.dataset.noticeConfigInitialized === 'true') return;
+        pane.dataset.noticeConfigInitialized = 'true';
+
+        const q = function (sel) { return pane.querySelector(sel); };
+        const gridEl = q('.js-notice-config-grid');
+        const countEl = q('.js-board-count');
+        const quickSearchInput = q('.js-quick-search');
+
+        const BOARD_TYPE_LABELS = {
+            notice: '공지사항',
+            qna: '질의응답'
+        };
+        const MAKE_LOG_LABELS = {
+            Y: '읽음로그생성',
+            N: '읽음로그미생성'
+        };
+
+        let grid = null;
+
+        function notify(msg, kind) {
+            if (typeof showToast === 'function') showToast(msg, kind || 'info');
+            else alert(msg);
+        }
+
+        function getJsonHeaders() {
+            const headers = { 'Content-Type': 'application/json' };
+            if (typeof getCsrfToken === 'function') {
+                const csrf = getCsrfToken();
+                if (csrf) headers['X-XSRF-TOKEN'] = csrf;
+            }
+            return headers;
+        }
+
+        function updateCount() {
+            if (!countEl || !grid) return;
+            const activeRows = grid.getRows('active') || [];
+            countEl.textContent = activeRows.length.toLocaleString('ko-KR') + '건';
+        }
+
+        function applyQuickFilter() {
+            if (!grid) return;
+            const kw = (quickSearchInput ? quickSearchInput.value : '').trim().toLowerCase();
+            if (!kw) {
+                grid.clearFilter();
+            } else {
+                grid.setFilter(function (d) {
+                    return String(d.boardNo || '').toLowerCase().includes(kw)
+                        || String(d.boardNm || '').toLowerCase().includes(kw)
+                        || String(d.boardDesc || '').toLowerCase().includes(kw);
+                });
+            }
+            updateCount();
+        }
+
+        function initGrid() {
+            grid = new Tabulator(gridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                selectableRows: 1,
+                placeholder: '등록된 게시판 기본정보가 없습니다.',
+                rowFormatter: function (row) {
+                    const d = row.getData() || {};
+                    const el = row.getElement();
+                    el.classList.remove('row-new', 'row-updated');
+                    if (d.isNew) el.classList.add('row-new');
+                    else if (d.isUpdated) el.classList.add('row-updated');
+                },
+                columns: [
+                    { title: 'No.', formatter: 'rownum', width: 52, hozAlign: 'center', headerSort: false, frozen: true },
+                    {
+                        title: '보드 NO',
+                        field: 'boardNo',
+                        width: 105,
+                        hozAlign: 'center',
+                        formatter: function (cell) {
+                            const v = cell.getValue();
+                            if (!v) return '<span class="board-no-auto">(자동채번)</span>';
+                            return v;
+                        }
+                    },
+                    {
+                        title: '보드 명칭',
+                        field: 'boardNm',
+                        width: 240,
+                        hozAlign: 'left',
+                        editor: 'input',
+                        cellClick: function (e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        },
+                        cellEdited: function (cell) {
+                            const d = cell.getRow().getData() || {};
+                            if (!d.isNew) cell.getRow().update({ isUpdated: true, rowStatus: 'U' });
+                        }
+                    },
+                    {
+                        title: '타입',
+                        field: 'boardType',
+                        width: 125,
+                        hozAlign: 'center',
+                        editor: 'list',
+                        editorParams: { values: BOARD_TYPE_LABELS, clearable: true },
+                        formatter: function (cell) {
+                            const v = String(cell.getValue() || '').trim();
+                            return BOARD_TYPE_LABELS[v] || v;
+                        },
+                        cellClick: function (e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        },
+                        cellEdited: function (cell) {
+                            const d = cell.getRow().getData() || {};
+                            if (!d.isNew) cell.getRow().update({ isUpdated: true, rowStatus: 'U' });
+                        }
+                    },
+                    {
+                        title: '로그생성YN',
+                        field: 'makeLogYn',
+                        width: 150,
+                        hozAlign: 'center',
+                        editor: 'list',
+                        editorParams: { values: MAKE_LOG_LABELS, clearable: false },
+                        formatter: function (cell) {
+                            const v = String(cell.getValue() || '').trim().toUpperCase();
+                            return MAKE_LOG_LABELS[v] || v;
+                        },
+                        cellClick: function (e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        },
+                        cellEdited: function (cell) {
+                            const d = cell.getRow().getData() || {};
+                            if (!d.isNew) cell.getRow().update({ isUpdated: true, rowStatus: 'U' });
+                        }
+                    },
+                    {
+                        title: 'MAX업로드(MB)',
+                        field: 'maxFileSize',
+                        width: 135,
+                        hozAlign: 'center',
+                        editor: 'number',
+                        editorParams: { min: 0, step: 1 },
+                        formatter: function (cell) {
+                            const v = cell.getValue();
+                            if (v === null || v === undefined || v === '') return '';
+                            const n = Number(v);
+                            return Number.isNaN(n) ? String(v) : n.toLocaleString('ko-KR');
+                        },
+                        cellClick: function (e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        },
+                        cellEdited: function (cell) {
+                            const d = cell.getRow().getData() || {};
+                            if (!d.isNew) cell.getRow().update({ isUpdated: true, rowStatus: 'U' });
+                        }
+                    },
+                    {
+                        title: '상세설명',
+                        field: 'boardDesc',
+                        minWidth: 320,
+                        widthGrow: 1,
+                        hozAlign: 'left',
+                        editor: 'input',
+                        cellClick: function (e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        },
+                        cellEdited: function (cell) {
+                            const d = cell.getRow().getData() || {};
+                            if (!d.isNew) cell.getRow().update({ isUpdated: true, rowStatus: 'U' });
+                        }
+                    }
+                ]
+            });
+
+            grid.on('dataFiltered', updateCount);
+        }
+
+        async function loadList() {
+            try {
+                const res = await fetch('/api/systemmanagement/fw-notice-config/list', {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('게시판 기본정보 조회 실패 (' + res.status + ')');
+                const rows = await res.json();
+                const list = (Array.isArray(rows) ? rows : []).map(function (r) {
+                    return Object.assign({}, r, {
+                        isNew: false,
+                        isUpdated: false,
+                        isDeleted: false,
+                        rowStatus: ''
+                    });
+                });
+                await grid.setData(list);
+                applyQuickFilter();
+
+                const activeRows = grid.getRows('active') || [];
+                if (activeRows.length > 0) {
+                    grid.deselectRow();
+                    activeRows[0].select();
+                }
+
+                if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                    window.ButtonRole.setSearchState(pane, true);
+                }
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function handleInput() {
+            if (!grid) return;
+            const newRow = await grid.addRow({
+                sysId: 'SY',
+                boardNo: '',
+                boardNm: '',
+                boardType: 'notice',
+                makeLogYn: 'Y',
+                maxFileSize: 10,
+                boardDesc: '',
+                isNew: true,
+                isUpdated: false,
+                isDeleted: false,
+                rowStatus: 'C'
+            }, true);
+            grid.deselectRow();
+            newRow.select();
+            updateCount();
+            setTimeout(function () {
+                const cell = newRow.getCell('boardNm');
+                if (cell && typeof cell.edit === 'function') cell.edit();
+            }, 30);
+        }
+
+        // PB wue_delete 대응: 선택 행 확인 후 즉시 삭제
+        async function handleDelete() {
+            if (!grid) return;
+            const selected = grid.getSelectedRows();
+            if (!selected || selected.length === 0) {
+                notify('삭제할 행을 선택하세요.', 'warning');
+                return;
+            }
+            const target = selected[0];
+            const d = target.getData() || {};
+            if (d.isNew) {
+                target.delete();
+                updateCount();
+                return;
+            }
+            if (!confirm('선택하신 ' + (d.boardNm || '') + '[' + (d.boardNo || '') + '] 보드 기본정보를 삭제하시겠습니까?')) {
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/fw-notice-config/delete', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: getJsonHeaders(),
+                    body: JSON.stringify({
+                        sysId: d.sysId || 'SY',
+                        boardNo: d.boardNo || ''
+                    })
+                });
+                const json = await res.json().catch(function () { return {}; });
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || '삭제에 실패했습니다.');
+                }
+                notify(json.message || '삭제되었습니다.', 'success');
+                await loadList();
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '삭제 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        // PB wue_update 대응: 필수입력(boardNm) 검증 및 저장
+        async function handleSave() {
+            if (!grid) return;
+            const rows = grid.getRows() || [];
+            const payload = [];
+
+            for (let i = 0; i < rows.length; i++) {
+                const row = rows[i];
+                const d = row.getData() || {};
+                if (!d.isNew && !d.isUpdated) continue;
+
+                const boardNm = String(d.boardNm || '').trim();
+                if (!boardNm) {
+                    notify('보드 명칭을 입력하세요.', 'warning');
+                    grid.deselectRow();
+                    row.select();
+                    const cell = row.getCell('boardNm');
+                    if (cell && typeof cell.edit === 'function') {
+                        setTimeout(function () { cell.edit(); }, 30);
+                    }
+                    return;
+                }
+
+                const maxSize = (d.maxFileSize === '' || d.maxFileSize === null || d.maxFileSize === undefined)
+                    ? null
+                    : Number(d.maxFileSize);
+
+                payload.push({
+                    sysId: d.sysId || 'SY',
+                    boardNo: d.boardNo || '',
+                    boardNm: boardNm,
+                    boardType: d.boardType || '',
+                    makeLogYn: d.makeLogYn || 'N',
+                    maxFileSize: Number.isNaN(maxSize) ? null : maxSize,
+                    boardDesc: d.boardDesc || '',
+                    isNew: !!d.isNew,
+                    isUpdated: !!d.isUpdated,
+                    isDeleted: false,
+                    rowStatus: d.isNew ? 'C' : 'U'
+                });
+            }
+
+            if (payload.length === 0) {
+                notify('변경된 내용이 없습니다.', 'info');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/systemmanagement/fw-notice-config/save', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: getJsonHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json().catch(function () { return {}; });
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || '저장에 실패했습니다.');
+                }
+                notify(json.message || '저장되었습니다.', 'success');
+                await loadList();
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '저장 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        if (quickSearchInput) {
+            quickSearchInput.addEventListener('input', applyQuickFilter);
+        }
+
+        // 상단 공통 툴바 계약 바인딩
+        pane.onSearch = loadList;
+        pane.onRefresh = function () {
+            if (quickSearchInput) quickSearchInput.value = '';
+            loadList();
+        };
+        pane.onInput = handleInput;
+        pane.onDelete = handleDelete;
+        pane.onSave = handleSave;
+        pane.onExcel = function () {
+            if (grid) {
+                grid.download('xlsx', '공지사항관리_게시판목록.xlsx', { sheetName: 'FW_BOARD_MST' });
+            }
+        };
+
+        initGrid();
+        // PB fw_w_notice_config.wue_postopen: 화면 진입 시 자동 조회
+        loadList();
+    })();
+    </script>
+</div>
+</html>

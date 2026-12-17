@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split wlog02t-container layout-mobile-stack-container"
+     th:fragment="wlog02tLogListView"
+     data-pgm-id="W_WLOG02T_LOG_LIST"
+     data-skip-workdate-sync="true"
+     th:attr="data-initial-fymd=${fYmd}, data-initial-tymd=${tYmd}">
+    <style>
+        .wlog02t-container .js-master-grid,
+        .wlog02t-container .js-detail-grid {
+            height: 100%;
+        }
+        .wlog02t-container .wlog02t-gb-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 3px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            height: 28px;
+            box-sizing: border-box;
+        }
+        .wlog02t-container .wlog02t-gb-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            color: #1e293b;
+            cursor: pointer;
+            margin: 0;
+            user-select: none;
+        }
+        .wlog02t-container .wlog02t-gb-label input {
+            margin: 0;
+            cursor: pointer;
+            accent-color: #2563eb;
+        }
+        .wlog02t-container .wlog02t-badge {
+            display: inline-block;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+        .wlog02t-container .wlog02t-badge-i {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .wlog02t-container .wlog02t-badge-u {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .wlog02t-container .wlog02t-badge-d {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .wlog02t-container .wlog02t-key-chk {
+            width: 14px;
+            height: 14px;
+            accent-color: #2563eb;
+            pointer-events: none;
+            vertical-align: middle;
+        }
+        .wlog02t-container .tabulator-row.wlog02t-diff-row {
+            background-color: #fffbeb !important;
+        }
+        .wlog02t-container .wlog02t-detail-header-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .wlog02t-container .wlog02t-count {
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+        }
+        .wlog02t-container .wlog02t-selected-meta {
+            margin-left: 8px;
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (PB dw_c: d_get_database_log) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item" style="position: relative; display: flex; align-items: center; gap: 6px;">
+                <label for="filterFYmd">작업기간</label>
+                <div class="range-calendar-wrapper">
+                    <input type="text" id="filterFYmd" name="fYmd" class="filter-input range-calendar-input"
+                           th:value="${fYmd}" autocomplete="off" />
+                    <span class="range-calendar-separator">~</span>
+                    <input type="text" id="filterTYmd" name="tYmd" class="filter-input range-calendar-input"
+                           th:value="${tYmd}" autocomplete="off" />
+                    <button type="button" class="btn-range-calendar" title="기간 선택 달력"
+                            onclick="AamsCalendar.toggleRange('filterFYmd_filterTYmd', event)">
+                        <i class="fa-regular fa-calendar-days"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="filter-item">
+                <label for="filterLogUser">작업자</label>
+                <select id="filterLogUser" name="logUser" class="filter-select" style="min-width: 130px;">
+                    <option value="%">전체</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label for="filterLogTable">테이블명</label>
+                <select id="filterLogTable" name="logTable" class="filter-select" style="min-width: 220px;">
+                    <option value="%">전체</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label>작업구분</label>
+                <div class="wlog02t-gb-group">
+                    <label class="wlog02t-gb-label"><input type="checkbox" class="js-gb-i" value="I" checked /> 입력</label>
+                    <label class="wlog02t-gb-label"><input type="checkbox" class="js-gb-u" value="U" checked /> 수정</label>
+                    <label class="wlog02t-gb-label"><input type="checkbox" class="js-gb-d" value="D" checked /> 삭제</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 상하 분할 메인 영역 (PB wt_vertdetail: dw_list 테이블로그 / dw_detail 컬럼로그) -->
+    <div class="layout-split-v split-body layout-mobile-stack"
+         data-split-key="W_WLOG02T_LOG_LIST_MAIN"
+         data-default-ratio="54:46">
+        <!-- 상단: 테이블로그 (dw_list) -->
+        <div class="split-pane pane-top master-section">
+            <div class="pane-header">
+                <span><i class="fa-solid fa-database"></i> 테이블로그</span>
+                <span class="wlog02t-count js-master-count">0건</span>
+            </div>
+            <div class="pane-body">
+                <div class="js-master-grid tabulator-aams-grid"></div>
+            </div>
+        </div>
+
+        <div class="split-gutter-v" title="드래그하여 상하 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+
+        <!-- 하단: 컬럼로그 (dw_detail, PB islist4subbtnauth='0010000000' -> 엑셀 전용) -->
+        <div class="split-pane pane-bottom detail-section">
+            <div class="pane-header">
+                <span>
+                    <i class="fa-solid fa-columns"></i> 컬럼로그
+                    <span class="wlog02t-selected-meta js-detail-meta"></span>
+                </span>
+                <div class="wlog02t-detail-header-right">
+                    <span class="wlog02t-count js-detail-count">0건</span>
+                    <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='.js-detail-grid', fileName='컬럼로그', buttons='0010000000')}"></div>
+                </div>
+            </div>
+            <div class="pane-body">
+                <div class="js-detail-grid tabulator-aams-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const view = script ? script.closest('.wlog02t-container') : null;
+        const pane = view ? (view.closest('.tab-pane') || view) : null;
+        if (!pane || !view || view.dataset.wlog02tInitialized === 'true') return;
+        view.dataset.wlog02tInitialized = 'true';
+
+        // 조회 전용 화면 (PB ib_managedata = false)
+        pane.ibManageData = false;
+        pane.ebNewFalse = true;
+        pane.ebCopyFalse = true;
+        pane.ebDeleteFalse = true;
+        pane.keepSearchControlsEnabled = true;
+
+        const q = function (sel) { return pane.querySelector(sel); };
+        const fYmdInput = q('#filterFYmd');
+        const tYmdInput = q('#filterTYmd');
+        const logUserSelect = q('#filterLogUser');
+        const logTableSelect = q('#filterLogTable');
+        const chkI = q('.js-gb-i');
+        const chkU = q('.js-gb-u');
+        const chkD = q('.js-gb-d');
+        const masterGridEl = q('.js-master-grid');
+        const detailGridEl = q('.js-detail-grid');
+        const masterCountEl = q('.js-master-count');
+        const detailCountEl = q('.js-detail-count');
+        const detailMetaEl = q('.js-detail-meta');
+
+        const initialFYmd = view.dataset.initialFymd || '';
+        const initialTYmd = view.dataset.initialTymd || '';
+
+        const LOG_GB_LABELS = { I: '입력작업', U: '수정작업', D: '삭제작업' };
+
+        let masterGrid = null;
+        let detailGrid = null;
+        let corpGrMap = {};
+        let userLabelMap = {};
+        let lastLoadedMasterKey = null;
+        let masterReqSeq = 0;
+        let detailReqSeq = 0;
+
+        function notify(msg, kind) {
+            if (typeof showToast === 'function') showToast(msg, kind || 'info');
+            else alert(msg);
+        }
+
+        function formatYmdt(raw) {
+            const d = String(raw || '').replace(/[^0-9]/g, '');
+            if (d.length >= 14) {
+                return d.slice(0, 4) + '/' + d.slice(4, 6) + '/' + d.slice(6, 8)
+                    + ' ' + d.slice(8, 10) + ':' + d.slice(10, 12) + ':' + d.slice(12, 14);
+            }
+            return raw || '';
+        }
+
+        function getSelectedLogGbs() {
+            const list = [];
+            if (chkI && chkI.checked) list.push('I');
+            if (chkU && chkU.checked) list.push('U');
+            if (chkD && chkD.checked) list.push('D');
+            return list;
+        }
+
+        function getSelectedUserInfo() {
+            const code = (logUserSelect && logUserSelect.value) ? logUserSelect.value.trim() : '%';
+            if (!code || code === '%') {
+                return { id: '%', name: '%' };
+            }
+            let name = userLabelMap[code] || '';
+            if (!name && logUserSelect && logUserSelect.selectedIndex >= 0 && logUserSelect.options[logUserSelect.selectedIndex]) {
+                name = logUserSelect.options[logUserSelect.selectedIndex].textContent.trim();
+            }
+            return { id: code, name: name || code };
+        }
+
+        function makeMasterKey(d) {
+            if (!d) return '';
+            return [d.corpGr, d.logYmdt, d.logUser, d.logGb, d.tableId, d.serialNo].join('|');
+        }
+
+        function initGrids() {
+            masterGrid = new Tabulator(masterGridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                selectableRows: 1,
+                placeholder: '조회된 테이블 로그가 없습니다.',
+                columns: [
+                    { title: 'No.', formatter: 'rownum', width: 52, hozAlign: 'center', headerSort: false, frozen: true },
+                    {
+                        title: '회사코드',
+                        field: 'corpGr',
+                        width: 155,
+                        hozAlign: 'left',
+                        suppressRepeating: true,
+                        formatter: function (cell) {
+                            const v = String(cell.getValue() || '');
+                            return corpGrMap[v] || v;
+                        }
+                    },
+                    {
+                        title: '작업시간',
+                        field: 'logYmdt',
+                        width: 155,
+                        hozAlign: 'center',
+                        formatter: function (cell) {
+                            return formatYmdt(cell.getValue());
+                        }
+                    },
+                    { title: '작업자', field: 'logUser', width: 105, hozAlign: 'center' },
+                    {
+                        title: '작업구분',
+                        field: 'logGb',
+                        width: 95,
+                        hozAlign: 'center',
+                        formatter: function (cell) {
+                            const v = String(cell.getValue() || '').toUpperCase();
+                            const label = LOG_GB_LABELS[v] || v;
+                            const cls = v === 'I' ? 'wlog02t-badge-i' : (v === 'D' ? 'wlog02t-badge-d' : 'wlog02t-badge-u');
+                            return '<span class="wlog02t-badge ' + cls + '">' + label + '</span>';
+                        }
+                    },
+                    { title: '테이블', field: 'tableId', width: 190, hozAlign: 'left' },
+                    { title: '테이블명', field: 'tableNm', minWidth: 240, widthGrow: 1, hozAlign: 'left' }
+                ]
+            });
+
+            masterGrid.on('rowSelected', function (row) {
+                loadDetail(row ? row.getData() : null);
+            });
+            masterGrid.on('rowClick', function (e, row) {
+                loadDetail(row ? row.getData() : null);
+            });
+
+            detailGrid = new Tabulator(detailGridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                selectableRows: 1,
+                placeholder: '상단에서 테이블 로그를 선택하면 컬럼 변경 내역이 표시됩니다.',
+                rowFormatter: function (row) {
+                    const d = row.getData() || {};
+                    const el = row.getElement();
+                    const cur = d.data == null ? '' : String(d.data);
+                    const old = d.oldData == null ? '' : String(d.oldData);
+                    el.classList.toggle('wlog02t-diff-row', d.oldData != null && cur !== old);
+                },
+                columns: [
+                    { title: 'No.', formatter: 'rownum', width: 52, hozAlign: 'center', headerSort: false, frozen: true },
+                    { title: '컬럼명', field: 'columnId', width: 210, hozAlign: 'left' },
+                    {
+                        title: 'Key',
+                        field: 'keyYn',
+                        width: 65,
+                        hozAlign: 'center',
+                        formatter: function (cell) {
+                            const checked = String(cell.getValue() || '').toUpperCase() === 'Y' ? 'checked' : '';
+                            return '<input type="checkbox" class="wlog02t-key-chk" ' + checked + ' tabindex="-1" />';
+                        }
+                    },
+                    { title: '자료값', field: 'data', minWidth: 260, widthGrow: 1, hozAlign: 'left' },
+                    { title: '변경전 값', field: 'oldData', minWidth: 260, widthGrow: 1, hozAlign: 'left' }
+                ]
+            });
+        }
+
+        async function loadDetail(masterData) {
+            if (!masterData) {
+                lastLoadedMasterKey = null;
+                if (detailGrid) detailGrid.clearData();
+                if (detailCountEl) detailCountEl.textContent = '0건';
+                if (detailMetaEl) detailMetaEl.textContent = '';
+                return;
+            }
+
+            const key = makeMasterKey(masterData);
+            if (lastLoadedMasterKey === key) return;
+            lastLoadedMasterKey = key;
+
+            if (detailMetaEl) {
+                detailMetaEl.textContent = '[' + (masterData.tableId || '') + '] ' + formatYmdt(masterData.logYmdt);
+            }
+
+            const seq = ++detailReqSeq;
+            const params = new URLSearchParams({
+                corpGr: masterData.corpGr || '',
+                logYmdt: masterData.logYmdt || '',
+                logUser: masterData.logUser || '',
+                logGb: masterData.logGb || '',
+                tableId: masterData.tableId || '',
+                serialNo: String(masterData.serialNo != null ? masterData.serialNo : '')
+            });
+
+            try {
+                const res = await fetch('/api/systemmanagement/wlog02t/detail?' + params.toString(), {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('컬럼 로그 조회 실패 (' + res.status + ')');
+                const rows = await res.json();
+                if (seq !== detailReqSeq) return;
+                const list = Array.isArray(rows) ? rows : [];
+                await detailGrid.setData(list);
+                if (detailCountEl) detailCountEl.textContent = list.length.toLocaleString('ko-KR') + '건';
+            } catch (err) {
+                if (seq !== detailReqSeq) return;
+                console.error(err);
+                notify(err.message || '컬럼 로그 조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function loadMaster() {
+            const gbs = getSelectedLogGbs();
+            if (gbs.length === 0) {
+                notify('선택된 작업구분이 없습니다. 확인하여 주십시오!', 'warning');
+                return;
+            }
+
+            const fYmd = (typeof getFilterFYmd === 'function')
+                ? getFilterFYmd(pane, 'YYYYMMDD')
+                : String(fYmdInput ? fYmdInput.value : '').replace(/[^0-9]/g, '');
+            const tYmd = (typeof getFilterTYmd === 'function')
+                ? getFilterTYmd(pane, 'YYYYMMDD')
+                : String(tYmdInput ? tYmdInput.value : '').replace(/[^0-9]/g, '');
+
+            if (!fYmd || fYmd.length !== 8 || !tYmd || tYmd.length !== 8) {
+                notify('작업기간을 정확히 입력하세요.', 'warning');
+                return;
+            }
+            if (fYmd > tYmd) {
+                notify('시작일자가 종료일자보다 클 수 없습니다.', 'warning');
+                return;
+            }
+
+            const userInfo = getSelectedUserInfo();
+            const tableId = (logTableSelect && logTableSelect.value) ? logTableSelect.value.trim() : '%';
+
+            const seq = ++masterReqSeq;
+            const params = new URLSearchParams({
+                fYmd: fYmd,
+                tYmd: tYmd,
+                logUserId: userInfo.id,
+                logUserName: userInfo.name,
+                logGbs: gbs.join(','),
+                tableId: tableId || '%'
+            });
+
+            try {
+                const res = await fetch('/api/systemmanagement/wlog02t/master?' + params.toString(), {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('테이블 로그 조회 실패 (' + res.status + ')');
+                const rows = await res.json();
+                if (seq !== masterReqSeq) return;
+                const list = Array.isArray(rows) ? rows : [];
+
+                lastLoadedMasterKey = null;
+                await masterGrid.setData(list);
+                if (masterCountEl) masterCountEl.textContent = list.length.toLocaleString('ko-KR') + '건';
+
+                const gridRows = masterGrid.getRows();
+                if (gridRows.length > 0) {
+                    masterGrid.deselectRow();
+                    gridRows[0].select();
+                    await loadDetail(gridRows[0].getData());
+                } else {
+                    await loadDetail(null);
+                }
+
+                if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                    window.ButtonRole.setSearchState(pane, true);
+                }
+            } catch (err) {
+                if (seq !== masterReqSeq) return;
+                console.error(err);
+                notify(err.message || '테이블 로그 조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function prepareFilters() {
+            if (fYmdInput && !fYmdInput.value) fYmdInput.value = initialFYmd;
+            if (tYmdInput && !tYmdInput.value) tYmdInput.value = initialTYmd;
+
+            if (window.AamsCalendar && typeof window.AamsCalendar.initRange === 'function') {
+                window.AamsCalendar.initRange('filterFYmd', 'filterTYmd', {
+                    pane: pane,
+                    initialFYmd: fYmdInput ? fYmdInput.value : initialFYmd,
+                    initialTYmd: tYmdInput ? tYmdInput.value : initialTYmd
+                });
+            }
+
+            const tasks = [];
+            if (typeof window.initFilterDddw === 'function') {
+                tasks.push(
+                    window.initFilterDddw(pane, {
+                        selectId: 'filterLogUser',
+                        dddwId: 'user',
+                        corpGr: '',
+                        seq: 1,
+                        addData: '%,전체,',
+                        addWhere: '',
+                        defaultVal: '%',
+                        codeTitle: '사용자ID',
+                        nameTitle: '작업자'
+                    }).then(function (items) {
+                        if (Array.isArray(items)) {
+                            items.forEach(function (it) {
+                                if (it && it.code != null) userLabelMap[String(it.code).trim()] = it.name || String(it.code);
+                            });
+                        }
+                    })
+                );
+                tasks.push(
+                    window.initFilterDddw(pane, {
+                        selectId: 'filterLogTable',
+                        dddwId: 'log_table',
+                        corpGr: '',
+                        seq: 1,
+                        addData: '%,전체,',
+                        addWhere: '',
+                        defaultVal: '%',
+                        codeTitle: 'Table ID',
+                        nameTitle: '테이블명'
+                    })
+                );
+            }
+            if (typeof window.f_dddwctl === 'function') {
+                tasks.push(
+                    window.f_dddwctl('corp_gr', '', '', 1, '').then(function (items) {
+                        if (Array.isArray(items)) {
+                            items.forEach(function (it) {
+                                if (it && it.code != null) corpGrMap[String(it.code).trim()] = it.name || String(it.code);
+                            });
+                        }
+                    }).catch(function () {})
+                );
+            }
+
+            await Promise.allSettled(tasks);
+        }
+
+        // 상단 공통 툴바 계약 바인딩
+        pane.onSearch = loadMaster;
+        pane.onRetrieve = loadMaster;
+        pane.onRefresh = function () {
+            if (fYmdInput) fYmdInput.value = initialFYmd;
+            if (tYmdInput) tYmdInput.value = initialTYmd;
+            if (logUserSelect) {
+                logUserSelect.value = '%';
+                if (window.f_dddwctl && typeof window.f_dddwctl.syncDisplay === 'function') {
+                    window.f_dddwctl.syncDisplay(logUserSelect);
+                }
+            }
+            if (logTableSelect) {
+                logTableSelect.value = '%';
+                if (window.f_dddwctl && typeof window.f_dddwctl.syncDisplay === 'function') {
+                    window.f_dddwctl.syncDisplay(logTableSelect);
+                }
+            }
+            if (chkI) chkI.checked = true;
+            if (chkU) chkU.checked = true;
+            if (chkD) chkD.checked = true;
+            lastLoadedMasterKey = null;
+            loadMaster();
+        };
+        pane.onExcel = function () {
+            if (masterGrid) {
+                masterGrid.download('xlsx', '테이블LOG조회.xlsx', { sheetName: '테이블로그' });
+            }
+        };
+
+        if (window.AamsSplitter && typeof window.AamsSplitter.init === 'function') {
+            window.AamsSplitter.init(pane);
+        }
+
+        initGrids();
+        prepareFilters()
+            .then(function () { return loadMaster(); })
+            .catch(function (err) {
+                console.error('[W_WLOG02T_LOG_LIST] 초기화 오류:', err);
+                notify('조회 조건 초기화 중 오류가 발생했습니다.', 'error');
+            });
+    })();
+    </script>
+</div>
+</html>

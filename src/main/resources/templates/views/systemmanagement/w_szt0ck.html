@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single szt0ck-container layout-mobile-stack-container"
+     th:fragment="szt0ckView"
+     data-pgm-id="W_SZT0CK"
+     th:attr="data-corp-gr=${corpGr}, data-initial-ymd=${ymd}, data-user-id=${currentUserId}">
+    <style>
+        .szt0ck-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+        .szt0ck-container .szt0ck-card {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+        .szt0ck-container .szt0ck-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+        .szt0ck-container .szt0ck-header-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .szt0ck-container .szt0ck-count-badge {
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+        }
+        .szt0ck-container .szt0ck-grid-wrap {
+            flex: 1 1 0;
+            min-height: 0;
+            position: relative;
+        }
+        .szt0ck-container .js-szt0ck-grid {
+            height: 100%;
+        }
+        .szt0ck-container .szt0ck-yn-chk {
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+            accent-color: #2563eb;
+            vertical-align: middle;
+        }
+        .szt0ck-container .tabulator-row.row-updated {
+            background-color: #fefce8 !important;
+        }
+        .szt0ck-container .tabulator-row.row-deleted {
+            background-color: #fef2f2 !important;
+            text-decoration: line-through;
+            color: #991b1b !important;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (PB dw_c: dc_ymd_dddw / 영업일자@점검종류) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div th:replace="~{fragments/filter/dc_ymd_dddw :: filter(labelYmd='영업일자', labelDddw='점검종류')}"></div>
+        </div>
+    </div>
+
+    <!-- 3. 메인 SZT0CK 그리드 영역 -->
+    <div class="szt0ck-card">
+        <div class="szt0ck-card-header">
+            <div class="szt0ck-header-left">
+                <span><i class="fa-solid fa-clipboard-check"></i> SZT0CK 점검 목록</span>
+                <span class="szt0ck-count-badge js-szt0ck-count">0건</span>
+            </div>
+            <input type="text" class="filter-input js-quick-search" placeholder="점검항목 / 펀드 / 종목코드 / 사유 검색" style="width: 240px;" autocomplete="off" />
+        </div>
+        <div class="szt0ck-grid-wrap">
+            <div class="js-szt0ck-grid tabulator-aams-grid"></div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const view = script ? script.closest('.szt0ck-container') : null;
+        const pane = view ? (view.closest('.tab-pane') || view) : null;
+        if (!pane || !view || view.dataset.szt0ckInitialized === 'true') return;
+        view.dataset.szt0ckInitialized = 'true';
+
+        // PB w_szt0ck.srw: eb_copy_false = true
+        pane.ebCopyFalse = true;
+        pane.keepSearchControlsEnabled = true;
+
+        const q = function (sel) { return pane.querySelector(sel); };
+        const gridEl = q('.js-szt0ck-grid');
+        const countEl = q('.js-szt0ck-count');
+        const ymdInput = q('#filterYmd');
+        const dddwSelect = q('#filterDddw');
+        const quickSearchInput = q('.js-quick-search');
+
+        const initialYmd = view.dataset.initialYmd || '';
+        const currentUserId = view.dataset.userId || '';
+
+        let grid = null;
+        let corpGrMap = {};
+        let deletedRows = [];
+        let reqSeq = 0;
+
+        function notify(msg, kind) {
+            if (typeof showToast === 'function') showToast(msg, kind || 'info');
+            else alert(msg);
+        }
+
+        function getCorpGr() {
+            const fromAttr = (view.dataset.corpGr || '').trim();
+            if (fromAttr) return fromAttr;
+            return (typeof resolveCorpGr === 'function') ? (resolveCorpGr(pane) || '') : '';
+        }
+
+        function getJsonHeaders() {
+            const headers = { 'Content-Type': 'application/json' };
+            if (typeof getCsrfToken === 'function') {
+                const csrf = getCsrfToken();
+                if (csrf) headers['X-XSRF-TOKEN'] = csrf;
+            }
+            return headers;
+        }
+
+        function todayIso() {
+            const d = new Date();
+            const pad = function (n) { return String(n).padStart(2, '0'); };
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        }
+
+        function formatDotDate(raw) {
+            const digits = String(raw || '').replace(/[^0-9]/g, '');
+            if (digits.length === 8) {
+                return digits.slice(0, 4) + '.' + digits.slice(4, 6) + '.' + digits.slice(6, 8);
+            }
+            return raw || '';
+        }
+
+        function formatNumberCell(cell) {
+            const v = cell.getValue();
+            if (v === null || v === undefined || v === '') return '';
+            const num = Number(v);
+            if (Number.isNaN(num)) return String(v);
+            return num.toLocaleString('ko-KR');
+        }
+
+        function updateCount() {
+            if (!countEl || !grid) return;
+            const activeRows = grid.getRows('active') || [];
+            countEl.textContent = activeRows.length.toLocaleString('ko-KR') + '건';
+        }
+
+        function applyQuickFilter() {
+            if (!grid) return;
+            const kw = (quickSearchInput ? quickSearchInput.value : '').trim().toLowerCase();
+            if (!kw) {
+                grid.clearFilter();
+            } else {
+                grid.setFilter(function (d) {
+                    return String(d.checkItem || '').toLowerCase().includes(kw)
+                        || String(d.fundCd || '').toLowerCase().includes(kw)
+                        || String(d.fundNm || '').toLowerCase().includes(kw)
+                        || String(d.jmCd || '').toLowerCase().includes(kw)
+                        || String(d.checkSayu || '').toLowerCase().includes(kw)
+                        || String(d.bigo || '').toLowerCase().includes(kw);
+                });
+            }
+            updateCount();
+        }
+
+        function initGrid() {
+            grid = new Tabulator(gridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                isMasterGrid: true,
+                selectableRows: 1,
+                placeholder: '조회된 SZT0CK 점검 내역이 없습니다.',
+                rowFormatter: function (row) {
+                    const d = row.getData() || {};
+                    const el = row.getElement();
+                    el.classList.remove('row-updated', 'row-deleted');
+                    if (d.isDeleted) el.classList.add('row-deleted');
+                    else if (d.isUpdated) el.classList.add('row-updated');
+                },
+                columns: [
+                    { title: 'No.', formatter: 'rownum', width: 52, hozAlign: 'center', headerSort: false, frozen: true },
+                    { title: '점검항목', field: 'checkItem', width: 155, hozAlign: 'left' },
+                    {
+                        title: '운용사',
+                        field: 'corpGr',
+                        width: 145,
+                        hozAlign: 'left',
+                        formatter: function (cell) {
+                            const v = String(cell.getValue() || '');
+                            return corpGrMap[v] || v;
+                        }
+                    },
+                    { title: '종목코드', field: 'jmCd', width: 115, hozAlign: 'center' },
+                    {
+                        title: '점검일자',
+                        field: 'ymd',
+                        width: 98,
+                        hozAlign: 'center',
+                        formatter: function (cell) { return formatDotDate(cell.getValue()); }
+                    },
+                    { title: '펀드번호', field: 'fundCd', width: 100, hozAlign: 'center' },
+                    { title: '펀드명', field: 'fundNm', width: 210, hozAlign: 'left' },
+                    { title: '거래코드', field: 'trCd', width: 82, hozAlign: 'center' },
+                    { title: '생성일련번호', field: 'seq', width: 95, hozAlign: 'center' },
+                    {
+                        title: '점검',
+                        field: 'checkYn',
+                        width: 68,
+                        hozAlign: 'center',
+                        formatter: function (cell) {
+                            const checked = String(cell.getValue() || 'N').toUpperCase() === 'Y' ? 'checked' : '';
+                            return '<input type="checkbox" class="szt0ck-yn-chk" ' + checked + ' tabindex="-1" />';
+                        },
+                        cellClick: function (e, cell) {
+                            if (window.AamsPastDateLock && window.AamsPastDateLock.isPaneLocked(pane)) return;
+                            const row = cell.getRow();
+                            const d = row.getData() || {};
+                            if (d.isDeleted) return;
+                            const cur = String(d.checkYn || 'N').toUpperCase();
+                            const nextVal = cur === 'Y' ? 'N' : 'Y';
+
+                            // PB dw_list::itemchanged 대응
+                            const patch = {
+                                checkYn: nextVal,
+                                isUpdated: true,
+                                rowStatus: 'U'
+                            };
+                            if (nextVal === 'N') {
+                                patch.checkPgmid = currentUserId;
+                                patch.checkYmd = todayIso();
+                            } else {
+                                patch.checkPgmid = '';
+                                patch.checkYmd = '';
+                            }
+                            row.update(patch);
+                        }
+                    },
+                    { title: '점검종류', field: 'checkGb', width: 80, hozAlign: 'center' },
+                    {
+                        title: '점검결과 및 체크한 사유',
+                        field: 'checkSayu',
+                        width: 220,
+                        hozAlign: 'left',
+                        editor: 'input',
+                        cellClick: function (e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        },
+                        cellEdited: function (cell) {
+                            cell.getRow().update({ isUpdated: true, rowStatus: 'U' });
+                        }
+                    },
+                    { title: '점검대상 값1', field: 'tgKsdChr', width: 115, hozAlign: 'right' },
+                    { title: '점검대상 값2', field: 'tgKsdAek1', width: 115, hozAlign: 'right', formatter: formatNumberCell },
+                    { title: '점검대상 값3', field: 'tgKsdAek2', width: 115, hozAlign: 'right', formatter: formatNumberCell },
+                    { title: 'ICAM 값1', field: 'icamChr', width: 115, hozAlign: 'right' },
+                    { title: 'ICAM 값2', field: 'icamAek1', width: 115, hozAlign: 'right', formatter: formatNumberCell },
+                    { title: 'ICAM 값3', field: 'icamAek2', width: 115, hozAlign: 'right', formatter: formatNumberCell },
+                    {
+                        title: '점검일시',
+                        field: 'checkYmd',
+                        width: 100,
+                        hozAlign: 'center',
+                        editor: 'input',
+                        formatter: function (cell) { return formatDotDate(cell.getValue()); },
+                        cellClick: function (e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        },
+                        cellEdited: function (cell) {
+                            cell.getRow().update({ isUpdated: true, rowStatus: 'U' });
+                        }
+                    },
+                    { title: '점검프로그램ID', field: 'checkPgmid', width: 115, hozAlign: 'center' },
+                    { title: '점검항목에 대한 설명 및 차이 내용등', field: 'bigo', minWidth: 240, hozAlign: 'left' }
+                ]
+            });
+
+            grid.on('dataFiltered', updateCount);
+        }
+
+        async function loadList() {
+            const rawYmd = (typeof getFilterYmd === 'function')
+                ? getFilterYmd(pane, 'YYYYMMDD')
+                : String(ymdInput ? ymdInput.value : '').replace(/[^0-9]/g, '');
+            if (!rawYmd || rawYmd.length !== 8) {
+                notify('영업일자를 정확히 입력하세요.', 'warning');
+                return;
+            }
+            const checkGb = (dddwSelect && dddwSelect.value) ? dddwSelect.value.trim() : '%';
+
+            const seq = ++reqSeq;
+            const params = new URLSearchParams({
+                ymd: rawYmd,
+                checkGb: checkGb || '%'
+            });
+
+            try {
+                const res = await fetch('/api/systemmanagement/szt0ck/list?' + params.toString(), {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('SZT0CK 조회 실패 (' + res.status + ')');
+                const rows = await res.json();
+                if (seq !== reqSeq) return;
+                const list = (Array.isArray(rows) ? rows : []).map(function (r) {
+                    return Object.assign({}, r, {
+                        checkYn: String(r.checkYn || 'N').toUpperCase() === 'Y' ? 'Y' : 'N',
+                        isUpdated: false,
+                        isDeleted: false,
+                        rowStatus: ''
+                    });
+                });
+                deletedRows = [];
+                await grid.setData(list);
+                applyQuickFilter();
+
+                if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                    window.ButtonRole.setSearchState(pane, true);
+                }
+            } catch (err) {
+                if (seq !== reqSeq) return;
+                console.error(err);
+                notify(err.message || '조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function handleDelete() {
+            if (!grid) return;
+            const selected = grid.getSelectedRows();
+            if (!selected || selected.length === 0) {
+                notify('삭제할 행을 선택하세요.', 'warning');
+                return;
+            }
+            const target = selected[0];
+            const d = target.getData() || {};
+            deletedRows.push(Object.assign({}, d, { isDeleted: true, rowStatus: 'D' }));
+            target.delete();
+            updateCount();
+        }
+
+        // PB dw_list::updatestart 검증 및 저장
+        async function handleSave() {
+            if (!grid) return;
+            const gridRows = grid.getRows() || [];
+            const payload = [];
+
+            for (let i = 0; i < gridRows.length; i++) {
+                const row = gridRows[i];
+                const d = row.getData() || {};
+                if (!d.isUpdated || d.isDeleted) continue;
+
+                const checkYn = String(d.checkYn || 'N').toUpperCase();
+                const sayu = String(d.checkSayu || '').trim();
+                if (checkYn === 'Y' && (!sayu || sayu === '미등록')) {
+                    notify((i + 1) + '행 사유를 입력하세요.', 'warning');
+                    grid.deselectRow();
+                    row.select();
+                    const cell = row.getCell('checkSayu');
+                    if (cell && typeof cell.edit === 'function') {
+                        setTimeout(function () { cell.edit(); }, 30);
+                    }
+                    return;
+                }
+
+                payload.push(Object.assign({}, d, {
+                    checkYn: checkYn,
+                    checkSayu: sayu,
+                    isUpdated: true,
+                    rowStatus: 'U'
+                }));
+            }
+
+            deletedRows.forEach(function (d) {
+                payload.push(Object.assign({}, d, { isDeleted: true, rowStatus: 'D' }));
+            });
+
+            if (payload.length === 0) {
+                notify('변경된 내용이 없습니다.', 'info');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/systemmanagement/szt0ck/save', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: getJsonHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json().catch(function () { return {}; });
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || '저장에 실패했습니다.');
+                }
+                notify(json.message || '저장되었습니다.', 'success');
+                await loadList();
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '저장 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function prepareFilters() {
+            if (ymdInput && !ymdInput.value && initialYmd) {
+                ymdInput.value = initialYmd;
+            }
+            if (window.AamsCalendar && typeof window.AamsCalendar.init === 'function') {
+                window.AamsCalendar.init('filterYmd', {
+                    pane: pane,
+                    initialYmd: ymdInput ? ymdInput.value : initialYmd
+                });
+            }
+
+            const tasks = [];
+            if (typeof window.initFilterDddw === 'function') {
+                tasks.push(
+                    window.initFilterDddw(pane, {
+                        selectId: 'filterDddw',
+                        dddwId: 'dddw',
+                        corpGr: getCorpGr(),
+                        seq: 11,
+                        addData: '%,전체,',
+                        addWhere: '',
+                        defaultVal: '%',
+                        codeTitle: '코드',
+                        nameTitle: '점검종류'
+                    })
+                );
+            }
+            if (typeof window.f_dddwctl === 'function') {
+                tasks.push(
+                    window.f_dddwctl('corp_gr', getCorpGr(), '', 1, '').then(function (items) {
+                        if (Array.isArray(items)) {
+                            items.forEach(function (it) {
+                                if (it && it.code != null) corpGrMap[String(it.code).trim()] = it.name || String(it.code);
+                            });
+                        }
+                    }).catch(function () {})
+                );
+            }
+            await Promise.allSettled(tasks);
+        }
+
+        if (quickSearchInput) {
+            quickSearchInput.addEventListener('input', applyQuickFilter);
+        }
+
+        // 상단 공통 툴바 계약 바인딩
+        pane.onSearch = loadList;
+        pane.onRetrieve = loadList;
+        pane.onRefresh = function () {
+            if (ymdInput && initialYmd) ymdInput.value = initialYmd;
+            if (dddwSelect) {
+                dddwSelect.value = '%';
+                if (window.f_dddwctl && typeof window.f_dddwctl.syncDisplay === 'function') {
+                    window.f_dddwctl.syncDisplay(dddwSelect);
+                }
+            }
+            if (quickSearchInput) quickSearchInput.value = '';
+            loadList();
+        };
+        pane.onDelete = handleDelete;
+        pane.onSave = handleSave;
+        pane.onExcel = function () {
+            if (grid) {
+                grid.download('xlsx', 'SZT0CK_점검내역.xlsx', { sheetName: 'SZT0CK' });
+            }
+        };
+
+        initGrid();
+        // PB w_szt0ck.srw: eb_direct_retrieve = true (화면 진입 시 자동 조회)
+        prepareFilters()
+            .then(function () { return loadList(); })
+            .catch(function (err) {
+                console.error('[W_SZT0CK] 초기화 오류:', err);
+                notify('조회 조건 초기화 중 오류가 발생했습니다.', 'error');
+            });
+    })();
+    </script>
+</div>
+</html>

@@ -130,6 +130,94 @@
                 bubbles: true,
                 detail: { auth: auth, pgmNo: auth.pgmNo }
             }));
+
+            // 4. 조회 버튼 권한(retrieveAuthYn)이 없는 화면은 진입 시 자동 조회 실행
+            if (auth.commBtnAuthYn !== false && auth.retrieveAuthYn === false) {
+                this._scheduleAutoRetrieveWithoutSearchAuth(pane);
+            }
+        },
+
+        /**
+         * 조회 버튼 권한이 없는 화면 진입 시 1회 자동 조회 실행
+         * - 화면 자체 스크립트가 이미 자동 조회를 실행했거나 진행 중이면 중복 호출 방지
+         * - 비동기 초기화(DDDW 등)로 onSearch 바인딩이 지연되는 경우 최대 1.7초까지 대기 후 실행
+         */
+        _scheduleAutoRetrieveWithoutSearchAuth: function(pane) {
+            if (!pane) return;
+            const container = pane.closest ? (pane.closest('.tab-pane') || pane) : pane;
+            if (!container || container._aamsAutoRetrieveScheduled || container._aamsAutoRetrieveTriggered || container.isSearched) {
+                return;
+            }
+            container._aamsAutoRetrieveScheduled = true;
+
+            const maxAttempts = 15;
+            let attempts = 0;
+
+            function findSearchHandler(targetPane) {
+                const containers = [targetPane];
+                const vc = targetPane.querySelector ? targetPane.querySelector('.view-container') : null;
+                if (vc && vc !== targetPane) containers.push(vc);
+                const pp = targetPane.closest ? targetPane.closest('.tab-pane') : null;
+                if (pp && pp !== targetPane) containers.push(pp);
+
+                for (let i = 0; i < containers.length; i++) {
+                    const c = containers[i];
+                    if (!c) continue;
+                    if (typeof c.onSearch === 'function') return function() { return c.onSearch(); };
+                    if (typeof c.onRetrieve === 'function') return function() { return c.onRetrieve(); };
+                    if (typeof c.loadData === 'function') return function() { return c.loadData(); };
+                }
+                return null;
+            }
+
+            function hasLoadedGridData(targetPane) {
+                if (typeof window.collectTabulatorsInPane !== 'function') return false;
+                try {
+                    const tables = window.collectTabulatorsInPane(targetPane);
+                    if (!tables || typeof tables.forEach !== 'function') return false;
+                    let loaded = false;
+                    tables.forEach(function(tbl) {
+                        if (!loaded && tbl && typeof tbl.getDataCount === 'function' && tbl.getDataCount() > 0) {
+                            loaded = true;
+                        }
+                    });
+                    return loaded;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            function tryAutoRetrieve() {
+                if (!container || !container.isConnected) return;
+                if (container._aamsAutoRetrieveTriggered || container.isSearched || container._aamsInitialFetchStarted) {
+                    container._aamsAutoRetrieveTriggered = true;
+                    return;
+                }
+                if (hasLoadedGridData(container)) {
+                    container._aamsAutoRetrieveTriggered = true;
+                    ButtonRole.setSearchState(container, true);
+                    return;
+                }
+
+                const handler = findSearchHandler(container);
+                if (handler) {
+                    container._aamsAutoRetrieveTriggered = true;
+                    ButtonRole.setSearchState(container, true);
+                    try {
+                        handler();
+                    } catch (err) {
+                        console.warn('[ButtonRole] 조회 권한 없는 화면 자동 조회 중 오류:', err);
+                    }
+                    return;
+                }
+
+                attempts++;
+                if (attempts < maxAttempts) {
+                    setTimeout(tryAutoRetrieve, 100);
+                }
+            }
+
+            setTimeout(tryAutoRetrieve, 200);
         },
 
         /**
@@ -155,6 +243,9 @@
             if (!pane) return;
             const container = pane.closest ? (pane.closest('.tab-pane') || pane) : pane;
             container.isSearched = !!isSearched;
+            if (isSearched) {
+                container._aamsAutoRetrieveTriggered = true;
+            }
 
             // 1. 상단 툴바 버튼 활성화/비활성화 제어
             const btnClose = container.querySelector('.btn-close');

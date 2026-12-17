@@ -25,6 +25,11 @@ public interface WorkDateMapper {
     String selectJunyongDate(@Param("corpGr") String corpGr);
 
     /**
+     * 회사그룹별 최종 기준가계산일 조회 (SZX0AA.GIJUNGA_YMD, PB f_gijunga_ymd 대응)
+     */
+    String selectGijungaDate(@Param("corpGr") String corpGr);
+
+    /**
      * 국가코드(NATION_CD)별 휴무일 목록 조회 (SZX0HL.HOLI_YMD, YYYY-MM-DD)
      */
     List<String> selectHolidays(@Param("nationCd") String nationCd);

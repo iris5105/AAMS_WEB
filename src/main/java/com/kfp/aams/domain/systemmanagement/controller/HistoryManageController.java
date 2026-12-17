@@ -38,7 +38,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 public class HistoryManageController {
 
-    private static final DateTimeFormatter YMD_FMT = DateTimeFormatter.ofPattern("yyyyMMdd");
+    private static final DateTimeFormatter ISO_YMD_FMT = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final HistoryManageService historyManageService;
     private final MenuService menuService;
@@ -56,14 +56,8 @@ public class HistoryManageController {
         String workDate = (corpGr != null && !corpGr.isBlank())
                 ? workDateService.getWorkDateOrDefault(corpGr)
                 : "";
-        // PB w_history.wue_lastinst: 조회기준일 = 작업일자 - 12개월
-        String initialYmd = workDate;
-        if (workDate != null && workDate.length() == 8) {
-            try {
-                initialYmd = LocalDate.parse(workDate, YMD_FMT).minusMonths(12).format(YMD_FMT);
-            } catch (Exception ignored) {
-            }
-        }
+        // 조회기준일 초기값: 현재 일자 기준 1개월 이전 (YYYY-MM-DD)
+        String initialYmd = LocalDate.now().minusMonths(1).format(ISO_YMD_FMT);
 
         MenuDto menu = menuService.getMenuByPgmId("W_HISTORY");
         if (menu != null) {

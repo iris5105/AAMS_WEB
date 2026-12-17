@@ -1077,7 +1077,10 @@
             setTimeout(syncToolbarButtons, 150);
             hideErrorPanel();
             await loadEventCodes();
-            // PB fw_w_log_view1.srw: eb_direct_retrieve = false (조회 버튼 클릭 시 조회)
+            await loadLogList();
+            if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                window.ButtonRole.setSearchState(pane, true);
+            }
         }
 
         if (document.readyState === 'loading') {

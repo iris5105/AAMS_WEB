@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.Szt0ckMapper">
+
+    <select id="selectSzt0ckList" resultType="com.kfp.aams.domain.systemmanagement.dto.Szt0ckDto">
+        SELECT t1.CORP_GR                                      AS corpGr
+             , TO_CHAR(t1.YMD, 'YYYY-MM-DD')                   AS ymd
+             , t1.FUND_CD                                      AS fundCd
+             , t1.JM_CD                                        AS jmCd
+             , t1.TR_CD                                        AS trCd
+             , t1.SEQ                                          AS seq
+             , NVL(t1.CHECK_YN, 'N')                           AS checkYn
+             , t1.CHECK_GB                                     AS checkGb
+             , t1.CHECK_ITEM                                   AS checkItem
+             , t1.CHECK_SAYU                                   AS checkSayu
+             , t1.TG_KSD_CHR                                   AS tgKsdChr
+             , t1.TG_KSD_AEK1                                  AS tgKsdAek1
+             , t1.TG_KSD_AEK2                                  AS tgKsdAek2
+             , t1.ICAM_CHR                                     AS icamChr
+             , t1.ICAM_AEK1                                    AS icamAek1
+             , t1.ICAM_AEK2                                    AS icamAek2
+             , TO_CHAR(t1.CHECK_YMD, 'YYYY-MM-DD')             AS checkYmd
+             , t1.CHECK_PGMID                                  AS checkPgmid
+             , t1.BIGO                                         AS bigo
+             , t1.FONT_COLOR                                   AS fontColor
+             , F_SZX0GR('JC', t1.CHECK_GB) || ' : ' || t1.BIGO AS group1
+             , F_FUND_NM(t1.CORP_GR, t1.FUND_CD)               AS fundNm
+          FROM SZT0CK t1
+         WHERE t1.YMD = TO_DATE(#{ymd}, 'YYYYMMDD')
+           AND (#{checkGb} = '%' OR t1.CHECK_GB LIKE #{checkGb})
+         ORDER BY t1.CORP_GR ASC
+                , t1.CHECK_GB ASC
+                , t1.FUND_CD ASC
+                , t1.SEQ ASC
+    </select>
+
+    <update id="updateSzt0ck" parameterType="com.kfp.aams.domain.systemmanagement.dto.Szt0ckDto">
+        UPDATE SZT0CK
+           SET CHECK_YN    = #{checkYn,jdbcType=VARCHAR}
+             , CHECK_SAYU  = #{checkSayu,jdbcType=VARCHAR}
+             , CHECK_YMD   = CASE
+                               WHEN #{checkYmd,jdbcType=VARCHAR} IS NOT NULL
+                                AND LENGTH(TRIM(#{checkYmd,jdbcType=VARCHAR})) = 8
+                               THEN TO_DATE(#{checkYmd,jdbcType=VARCHAR}, 'YYYYMMDD')
+                               ELSE NULL
+                             END
+             , CHECK_PGMID = #{checkPgmid,jdbcType=VARCHAR}
+         WHERE CORP_GR = #{corpGr}
+           AND YMD     = TO_DATE(#{ymd}, 'YYYYMMDD')
+           AND FUND_CD = #{fundCd}
+           AND JM_CD   = #{jmCd}
+           AND TR_CD   = #{trCd}
+           AND SEQ     = #{seq}
+    </update>
+
+    <delete id="deleteSzt0ck" parameterType="com.kfp.aams.domain.systemmanagement.dto.Szt0ckDto">
+        DELETE FROM SZT0CK
+         WHERE CORP_GR = #{corpGr}
+           AND YMD     = TO_DATE(#{ymd}, 'YYYYMMDD')
+           AND FUND_CD = #{fundCd}
+           AND JM_CD   = #{jmCd}
+           AND TR_CD   = #{trCd}
+           AND SEQ     = #{seq}
+    </delete>
+
+</mapper>

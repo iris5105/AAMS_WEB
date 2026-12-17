@@ -27,6 +27,13 @@
          WHERE corp_gr = #{corpGr}
     </select>
 
+    <!-- 회사그룹별 최종 기준가계산일 조회 (PB f_gijunga_ymd 대응) -->
+    <select id="selectGijungaDate" resultType="java.lang.String">
+        SELECT TO_CHAR(NVL(gijunga_ymd, hyun_ymd), 'YYYY-MM-DD')
+          FROM SZX0AA
+         WHERE corp_gr = #{corpGr}
+    </select>
+
     <!-- 국가코드별 휴무일 조회 (SZX0HL) -->
     <select id="selectHolidays" resultType="java.lang.String">
         SELECT DISTINCT TO_CHAR(HOLI_YMD, 'YYYY-MM-DD')

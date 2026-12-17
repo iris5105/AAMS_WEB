@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.Whlp00mHelpListMapper">
+
+    <select id="selectHelpProgramList" resultType="com.kfp.aams.domain.systemmanagement.dto.Whlp00mHelpListDto">
+        WITH fw_help AS (
+            SELECT ROW_NUMBER() OVER (PARTITION BY sys_id, pgm_no ORDER BY help_seq DESC) AS rownum1
+                 , t1.sys_id
+                 , t1.pgm_no
+                 , t1.help_seq
+              FROM fw_pgm_help t1
+        )
+        SELECT t1.pgm_no   AS pgmNo
+             , t1.pgm_id   AS pgmId
+             , t1.pgm_go   AS pgmGo
+             , t1.pgm_nm   AS pgmNm
+             , t1.fullpgm2 AS fullpgm2
+             , CASE WHEN t2.pgm_no IS NULL THEN 'N' ELSE 'Y' END AS regist
+          FROM fw_pgm_mst t1
+          LEFT OUTER JOIN fw_help t2
+            ON t2.sys_id  = t1.sys_id
+           AND t2.pgm_no  = t1.pgm_no
+           AND t2.rownum1 = 1
+         WHERE t1.sys_id        = #{sysId}
+           AND t1.pgm_kind_code = 'P'
+           AND (
+                #{gb} = '%'
+                OR (#{gb} = 'Y' AND t2.pgm_no IS NOT NULL)
+                OR (#{gb} = 'N' AND t2.pgm_no IS NULL)
+           )
+         ORDER BY CASE WHEN t2.pgm_no IS NULL THEN 'N' ELSE 'Y' END DESC
+                , t1.pgm_id ASC
+    </select>
+
+    <select id="selectMaxHelpSeq" resultType="integer">
+        SELECT MAX(help_seq)
+          FROM fw_pgm_help
+         WHERE sys_id = #{sysId}
+           AND pgm_no = #{pgmNo}
+    </select>
+
+    <select id="selectHelpChunks" resultType="map">
+        SELECT help_seq     AS "helpSeq"
+             , help_content AS "helpContent"
+          FROM fw_pgm_help
+         WHERE sys_id = #{sysId}
+           AND pgm_no = #{pgmNo}
+         ORDER BY help_seq ASC
+    </select>
+
+    <select id="selectProgramPath" resultType="string">
+        SELECT fullpgm2
+          FROM fw_pgm_mst
+         WHERE sys_id = #{sysId}
+           AND pgm_no = #{pgmNo}
+    </select>
+
+    <delete id="deleteHelpSeqGreaterThanOne">
+        DELETE FROM fw_pgm_help
+         WHERE sys_id   = #{sysId}
+           AND pgm_no   = #{pgmNo}
+           AND help_seq &gt; 1
+    </delete>
+
+    <delete id="deleteAllHelp">
+        DELETE FROM fw_pgm_help
+         WHERE sys_id = #{sysId}
+           AND pgm_no = #{pgmNo}
+    </delete>
+
+    <update id="updateHelpMeta">
+        UPDATE fw_pgm_help
+           SET upd_id = #{updId,jdbcType=VARCHAR}
+             , upd_dt = TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+         WHERE sys_id   = #{sysId}
+           AND pgm_no   = #{pgmNo}
+           AND help_seq = 1
+    </update>
+
+    <insert id="insertHelpChunk">
+        INSERT INTO fw_pgm_help (
+               sys_id
+             , pgm_no
+             , help_seq
+             , help_content
+             , reg_id
+             , reg_dt
+        ) VALUES (
+               #{sysId}
+             , #{pgmNo}
+             , #{helpSeq}
+             , #{helpContent,jdbcType=BLOB}
+             , #{regId,jdbcType=VARCHAR}
+             , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+        )
+    </insert>
+
+    <update id="updateHelpContent">
+        UPDATE fw_pgm_help
+           SET help_content = #{helpContent,jdbcType=BLOB}
+         WHERE sys_id   = #{sysId}
+           AND pgm_no   = #{pgmNo}
+           AND help_seq = #{helpSeq}
+    </update>
+
+</mapper>

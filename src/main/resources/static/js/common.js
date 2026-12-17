@@ -2385,8 +2385,13 @@ window.fetchCommonWorkDate = fetchCommonWorkDate;
 window.WorkDateSyncManager = {
     syncPane: function(pane, corpGr) {
         if (!pane) return;
-        var pgmId = (pane.getAttribute('data-pgm-id') || pane.id || '').toUpperCase();
-        if (pgmId.includes('W_JA031H') || pgmId.includes('JA031H')) return;
+        var innerView = pane.querySelector ? pane.querySelector('.view-container') : null;
+        if ((pane.getAttribute && pane.getAttribute('data-skip-workdate-sync') === 'true')
+            || (innerView && innerView.getAttribute('data-skip-workdate-sync') === 'true')) {
+            return;
+        }
+        var pgmId = (pane.getAttribute('data-pgm-id') || (innerView && innerView.getAttribute('data-pgm-id')) || pane.id || '').toUpperCase();
+        if (pgmId.includes('W_JA031H') || pgmId.includes('JA031H') || pgmId.includes('W_HISTORY')) return;
         var ymdInput = pane.querySelector('#filterYmd') || pane.querySelector('input[name="ymd"]');
         var fymdInput = pane.querySelector('#filterFYmd, #filterFymd, input[name="fYmd"], input[name="fymd"]');
         var tymdInput = pane.querySelector('#filterTYmd, #filterTymd, input[name="tYmd"], input[name="tymd"]');
@@ -4763,10 +4768,9 @@ function aamsCellEdit(e, cell) {
                     if (Array.isArray(col.columns)) {
                         processColumnsPastDateLock(col.columns);
                     }
-                    if (col.editor && !col._aamsPastDateEditableWrapped) {
-                        col._aamsPastDateEditableWrapped = true;
+                    if (col.editor && !(typeof col.editable === 'function' && col.editable._aamsPastDateWrapped)) {
                         const origEditable = col.editable;
-                        col.editable = function(cell) {
+                        const wrappedEditable = function(cell) {
                             try {
                                 const tbl = cell && typeof cell.getTable === 'function' ? cell.getTable() : null;
                                 if (window.AamsPastDateLock
@@ -4783,14 +4787,15 @@ function aamsCellEdit(e, cell) {
                             }
                             return true;
                         };
+                        wrappedEditable._aamsPastDateWrapped = true;
+                        col.editable = wrappedEditable;
                     }
                     if ((col.editor || col.formatter === 'tickCross')
                         && typeof col.cellClick === 'function'
                         && col.cellClick !== aamsCellEdit
-                        && !col._aamsPastDateCellClickWrapped) {
-                        col._aamsPastDateCellClickWrapped = true;
+                        && !col.cellClick._aamsPastDateWrapped) {
                         const origCellClick = col.cellClick;
-                        col.cellClick = function(e, cell) {
+                        const wrappedCellClick = function(e, cell) {
                             try {
                                 const tbl = cell && typeof cell.getTable === 'function' ? cell.getTable() : null;
                                 if (window.AamsPastDateLock
@@ -4801,6 +4806,8 @@ function aamsCellEdit(e, cell) {
                             } catch (err) {}
                             return origCellClick.apply(this, arguments);
                         };
+                        wrappedCellClick._aamsPastDateWrapped = true;
+                        col.cellClick = wrappedCellClick;
                     }
                 });
             }
@@ -5626,6 +5633,14 @@ window.sanitizeGridData = function(grid, dataList, extraAllowedFields) {
 
         init.headers = headers;
         var reqUrl = (typeof input === 'string') ? input : (input && input.url ? input.url : '');
+        var reqMethod = ((init && init.method) || (input && input.method) || 'GET').toUpperCase();
+        if (activePane && reqMethod === 'GET' && reqUrl
+            && reqUrl.indexOf('/api/') !== -1
+            && reqUrl.indexOf('/api/common/') === -1
+            && reqUrl.indexOf('/api/auth/') === -1
+            && /\/(master|list|tree|search|retrieve|data|all|summary)(\?|\/|$)/i.test(reqUrl)) {
+            activePane._aamsInitialFetchStarted = true;
+        }
 
         return originalFetch.call(this, input, init).then(function(res) {
             if (!res || res.ok) return res;
@@ -5822,8 +5837,13 @@ window.sanitizeGridData = function(grid, dataList, extraAllowedFields) {
          */
         syncPane: function(pane, corpGr) {
             if (!pane) return;
-            var pgmId = (pane.getAttribute('data-pgm-id') || pane.id || '').toUpperCase();
-            if (pgmId.includes('W_JA031H') || pgmId.includes('JA031H')) return;
+            var innerView = pane.querySelector ? pane.querySelector('.view-container') : null;
+            if ((pane.getAttribute && pane.getAttribute('data-skip-workdate-sync') === 'true')
+                || (innerView && innerView.getAttribute('data-skip-workdate-sync') === 'true')) {
+                return;
+            }
+            var pgmId = (pane.getAttribute('data-pgm-id') || (innerView && innerView.getAttribute('data-pgm-id')) || pane.id || '').toUpperCase();
+            if (pgmId.includes('W_JA031H') || pgmId.includes('JA031H') || pgmId.includes('W_HISTORY')) return;
             var targetCorp = corpGr || this.detectCorpGr(pane);
             var targetYmd = this.getWorkDate(targetCorp);
             if (!targetYmd) return;

@@ -390,7 +390,11 @@
             grid.download('xlsx', 'fw_role_setting.xlsx', { sheetName: 'RoleCat' });
         };
 
-        // PB fw_w_role_setting.srw: eb_direct_retrieve = false (조회 버튼 클릭 시 조회)
+        Promise.resolve(loadList()).finally(function() {
+            if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                window.ButtonRole.setSearchState(pane, true);
+            }
+        });
     })();
     </script>
 </div>

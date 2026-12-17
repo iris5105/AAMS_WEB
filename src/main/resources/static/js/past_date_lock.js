@@ -28,6 +28,7 @@
     var LOCK_DAYS = 7;
     var LOCK_MESSAGE = '현재 일자 기준 7일 이전 데이터는 입력/수정/삭제할 수 없습니다.';
     var UNLOCK_MESSAGE = '기준일이 최근 7일 이내로 변경되어 편집 잠금이 해제되었습니다.';
+    var EXEMPT_PGM_IDS = ['W_HISTORY'];
 
     var TOOLBAR_MUTATION_SELECTOR = '.toolbar-buttons .btn-input, .toolbar-buttons .btn-copy, .toolbar-buttons .btn-delete, .toolbar-buttons .btn-save';
     var DETAIL_MUTATION_SELECTOR = '.grid-nav-group .btn-grid-nav.nav-add, .grid-nav-group .btn-grid-nav.nav-copy, .grid-nav-group .btn-grid-nav.nav-delete, [data-aams-mutation-btn="true"]';
@@ -212,14 +213,43 @@
     }
 
     /**
+     * 7일 이전 잠금 예외 화면 여부 확인 (data-past-date-lock="false" 또는 EXEMPT_PGM_IDS)
+     */
+    function isExemptPane(pane) {
+        var resolved = resolvePane(pane) || pane;
+        if (!resolved) return false;
+
+        var innerView = (typeof resolved.querySelector === 'function')
+            ? resolved.querySelector('.view-container')
+            : null;
+        var targets = innerView && innerView !== resolved ? [resolved, innerView] : [resolved];
+
+        for (var i = 0; i < targets.length; i++) {
+            var el = targets[i];
+            if (!el) continue;
+            var opt = (el.getAttribute ? el.getAttribute('data-past-date-lock') : null)
+                || (el.dataset ? el.dataset.pastDateLock : null);
+            if (String(opt || '').toLowerCase() === 'false') {
+                return true;
+            }
+            var pgmId = String((el.getAttribute ? el.getAttribute('data-pgm-id') : '') || (el.dataset ? el.dataset.pgmId : '') || '').trim().toUpperCase();
+            if (pgmId && EXEMPT_PGM_IDS.indexOf(pgmId) !== -1) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * 화면(pane)에 대한 7일 이전 잠금 적용 여부 평가
      */
     function evaluatePane(pane, nowDate, lockDays) {
         var resolved = resolvePane(pane) || pane;
         var cutoffIso = getCutoffIso(nowDate, lockDays);
+        var exempt = isExemptPane(resolved);
         var hasInsert = hasInsertButtonAuth(resolved);
         var dates = collectFilterDates(resolved);
-        var applicable = !!(hasInsert && dates.hasDateFilter);
+        var applicable = !!(!exempt && hasInsert && dates.hasDateFilter);
         var violatingDates = [];
 
         if (applicable) {
@@ -232,6 +262,7 @@
         }
 
         return {
+            exempt: exempt,
             applicable: applicable,
             hasInsertAuth: hasInsert,
             hasDateFilter: dates.hasDateFilter,
@@ -604,6 +635,7 @@
         isPastDate: isPastDate,
         resolvePane: resolvePane,
         hasInsertButtonAuth: hasInsertButtonAuth,
+        isExemptPane: isExemptPane,
         isYmdFilterInput: isYmdFilterInput,
         getFilterDateInputs: getFilterDateInputs,
         collectFilterDates: collectFilterDates,

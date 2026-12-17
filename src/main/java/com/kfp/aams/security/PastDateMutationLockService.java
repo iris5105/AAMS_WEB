@@ -18,6 +18,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -47,6 +48,14 @@ public class PastDateMutationLockService {
     private static final Pattern API_SCREEN_ID_PATTERN = Pattern.compile(
             "^/api/[^/]+/([^/]+)/", Pattern.CASE_INSENSITIVE);
 
+    private static final Set<String> EXEMPT_PGM_IDS = Set.of(
+            "W_HISTORY"
+    );
+
+    private static final List<String> EXEMPT_URI_PREFIXES = List.of(
+            "/api/systemmanagement/w-history/"
+    );
+
     private final ButtonAuthService buttonAuthService;
     private final MenuService menuService;
     private final Clock clock;
@@ -64,6 +73,9 @@ public class PastDateMutationLockService {
 
     public void assertMutationAllowed(UserPrincipal principal, HttpServletRequest request) {
         if (principal == null || principal.getUserId() == null || principal.getUserId().isBlank() || request == null) {
+            return;
+        }
+        if (isExemptRequest(request)) {
             return;
         }
 
@@ -199,5 +211,27 @@ public class PastDateMutationLockService {
             return menu.getPgmNo().trim();
         }
         return null;
+    }
+
+    private boolean isExemptRequest(HttpServletRequest request) {
+        String headerPgmId = request.getHeader(HEADER_PGM_ID);
+        if (headerPgmId != null && EXEMPT_PGM_IDS.contains(headerPgmId.trim().toUpperCase(Locale.ROOT))) {
+            return true;
+        }
+
+        String uri = request.getRequestURI();
+        if (uri != null) {
+            String contextPath = request.getContextPath();
+            if (contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath)) {
+                uri = uri.substring(contextPath.length());
+            }
+            String lowerUri = uri.toLowerCase(Locale.ROOT);
+            for (String prefix : EXEMPT_URI_PREFIXES) {
+                if (lowerUri.startsWith(prefix)) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }

@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.Wlog02tLogListMapper">
+
+    <select id="selectTableLogList" resultType="com.kfp.aams.domain.systemmanagement.dto.Wlog02tTableLogDto">
+        SELECT DISTINCT
+               t1.CORP_GR   AS corpGr
+             , t1.LOG_YMDT  AS logYmdt
+             , t1.LOG_USER  AS logUser
+             , t1.LOG_GB    AS logGb
+             , t1.TABLE_ID  AS tableId
+             , t1.SERIAL_NO AS serialNo
+             , lm.TABLE_NM  AS tableNm
+          FROM WLOG02T t1
+         INNER JOIN WLOG01M lm
+            ON lm.TABLE_ID = t1.TABLE_ID
+         WHERE t1.LOG_YMDT BETWEEN #{logSymdt} AND #{logEymdt}
+           AND (
+                (#{logUserName} = '%' AND #{logUserId} = '%')
+                OR (#{logUserName} != '%' AND t1.LOG_USER LIKE '%' || #{logUserName} || '%')
+                OR (#{logUserId} != '%' AND t1.LOG_USER LIKE '%' || #{logUserId} || '%')
+           )
+           AND t1.LOG_GB IN
+           <foreach collection="logGbList" item="gb" open="(" separator="," close=")">
+               #{gb}
+           </foreach>
+           AND (#{tableId} = '%' OR t1.TABLE_ID LIKE #{tableId})
+         ORDER BY t1.CORP_GR ASC
+                , t1.TABLE_ID ASC
+                , t1.LOG_YMDT DESC
+    </select>
+
+    <select id="selectColumnLogList" resultType="com.kfp.aams.domain.systemmanagement.dto.Wlog02tColumnLogDto">
+        SELECT t1.CORP_GR   AS corpGr
+             , t1.COLUMN_ID AS columnId
+             , t1.KEY_YN    AS keyYn
+             , t1.DATA      AS data
+             , t1.OLD_DATA  AS oldData
+          FROM WLOG02T t1
+         WHERE t1.CORP_GR   = #{corpGr}
+           AND t1.LOG_YMDT  = #{logYmdt}
+           AND t1.LOG_USER  = #{logUser}
+           AND t1.LOG_GB    = #{logGb}
+           AND t1.TABLE_ID  = #{tableId}
+           AND t1.SERIAL_NO = #{serialNo}
+         ORDER BY t1.KEY_YN DESC
+                , t1.COLUMN_ID ASC
+    </select>
+
+</mapper>

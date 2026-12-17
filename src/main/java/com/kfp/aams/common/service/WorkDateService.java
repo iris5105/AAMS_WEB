@@ -94,4 +94,25 @@ public class WorkDateService {
         }
         return jDate;
     }
+
+    /**
+     * 회사그룹별 최종 기준가계산일 조회 (SZX0AA.GIJUNGA_YMD, PB f_gijunga_ymd 대응)
+     */
+    public String getGijungaDate(String corpGr) {
+        if (corpGr == null || corpGr.isBlank()) {
+            return null;
+        }
+        return workDateMapper.selectGijungaDate(corpGr.trim());
+    }
+
+    /**
+     * 최종 기준가계산일 조회 시 null/blank인 경우 오늘 날짜(YYYY-MM-DD)로 대체 반환
+     */
+    public String getGijungaDateOrDefault(String corpGr) {
+        String gDate = getGijungaDate(corpGr);
+        if (gDate == null || gDate.isBlank()) {
+            return LocalDate.now().toString();
+        }
+        return gDate;
+    }
 }

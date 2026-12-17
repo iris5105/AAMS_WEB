@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single layout-mobile-stack-container history-prt-container"
+     th:fragment="historyPrtView"
+     data-pgm-id="W_HISTORY_PRT"
+     data-skip-workdate-sync="true"
+     th:attr="data-corp-gr=${corpGr}, data-initial-fymd=${fYmd}, data-initial-tymd=${tYmd}">
+
+    <style>
+        .history-prt-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+        .history-prt-container .report-container-panel {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .history-prt-container .report-container-panel > .pane-bottom {
+            flex: 1 1 0;
+            height: 100%;
+            min-height: 0;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (PB dw_c: dc_ftymd_dddw / 작업구간@작업구분) -->
+    <div th:replace="~{fragments/filter/dc_ftymd_dddw :: filter(labelFYmd='작업구간', labelDddw='작업구분', fYmd=${fYmd}, tYmd=${tYmd})}"></div>
+
+    <!-- 3. MRD 리포트 뷰어 영역 (PB ole_rd: rd_history.mrd) -->
+    <div class="report-container-panel">
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerBottomPane(reportTitle='시스템 이력관리 출력', defaultStatus='작업구간과 작업구분을 확인하세요.')}"></div>
+    </div>
+
+    <!-- 4. 모바일 전용 리포트 모달 -->
+    <div th:replace="~{fragments/report/report_viewer :: reportMobileModal(modalId='historyPrtMobileModal', modalTitle='시스템 이력관리 출력')}"></div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const view = script ? script.closest('.history-prt-container') : null;
+        const pane = view ? (view.closest('.tab-pane') || view) : null;
+        if (!pane || !view || view.dataset.historyPrtInitialized === 'true') return;
+        view.dataset.historyPrtInitialized = 'true';
+
+        // 출력 전용 화면 설정 (조회 후에도 조건 변경·재조회 허용)
+        pane.ibManageData = false;
+        pane.ebNewFalse = true;
+        pane.ebCopyFalse = true;
+        pane.ebDeleteFalse = true;
+        pane.keepSearchControlsEnabled = true;
+
+        const q = function (sel) { return pane.querySelector(sel); };
+        const notify = function (msg, kind) {
+            if (typeof showToast === 'function') showToast(msg, kind || 'info');
+            else alert(msg);
+        };
+
+        const initialFYmd = view.dataset.initialFymd || '2000.01.01';
+        const initialTYmd = view.dataset.initialTymd || '';
+        const dddwSelect = q('#filterDddw');
+        const fYmdInput = q('#filterFYmd');
+        const tYmdInput = q('#filterTYmd');
+
+        let currentReportData = null;
+
+        function getCorpGr() {
+            const fromAttr = (view.dataset.corpGr || '').trim();
+            if (fromAttr) return fromAttr;
+            if (typeof resolveCorpGr === 'function') {
+                return resolveCorpGr(pane) || '';
+            }
+            return '';
+        }
+
+        function toDotYmd(raw) {
+            const digits = String(raw || '').replace(/[^0-9]/g, '');
+            if (digits.length === 8) {
+                return digits.slice(0, 4) + '.' + digits.slice(4, 6) + '.' + digits.slice(6, 8);
+            }
+            return String(raw || '').trim().replace(/-/g, '.');
+        }
+
+        function readPeriod() {
+            const fRaw = (typeof getFilterFYmd === 'function')
+                ? getFilterFYmd(pane, 'YYYY.MM.DD')
+                : (fYmdInput ? fYmdInput.value : '');
+            const tRaw = (typeof getFilterTYmd === 'function')
+                ? getFilterTYmd(pane, 'YYYY.MM.DD')
+                : (tYmdInput ? tYmdInput.value : '');
+            return {
+                frYmd: toDotYmd(fRaw || initialFYmd),
+                toYmd: toDotYmd(tRaw || initialTYmd)
+            };
+        }
+
+        function getSelectedSebu() {
+            const code = (dddwSelect && dddwSelect.value) ? dddwSelect.value.trim() : '%';
+            let label = '전체';
+            if (dddwSelect && dddwSelect.selectedIndex >= 0 && dddwSelect.options[dddwSelect.selectedIndex]) {
+                label = dddwSelect.options[dddwSelect.selectedIndex].textContent.trim() || label;
+            }
+            return { code: code || '%', label: label };
+        }
+
+        // PB ole_rd::ue_retrieve -> uf_fileopen('rd_history.mrd', 'fr_ymd[...] to_ymd[...] sebu_cd[...]')
+        function buildReportParams(data) {
+            return {
+                fr_ymd: data.frYmd,
+                to_ymd: data.toYmd,
+                sebu_cd: data.sebuCd
+            };
+        }
+
+        const engine = window.AamsReport;
+        const viewer = (engine && typeof engine.bindViewer === 'function')
+            ? engine.bindViewer(pane, {
+                reportFile: 'rd_history.mrd',
+                modalId: 'historyPrtMobileModal',
+                defaultStatus: '작업구간과 작업구분을 확인하세요.',
+                getCorpGr: getCorpGr,
+                buildParams: buildReportParams,
+                getTitle: function () { return '시스템 이력관리 출력'; },
+                getStatus: function (data) {
+                    return '작업구간: ' + data.frYmd + ' ~ ' + data.toYmd + ' / 작업구분: ' + (data.sebuNm || '전체');
+                },
+                getDownloadName: function (data) {
+                    const invalidChars = new RegExp('[\\\\/:*?"<>|]', 'g');
+                    const f = String(data.frYmd || '').replace(/\./g, '');
+                    const t = String(data.toYmd || '').replace(/\./g, '');
+                    const safeNm = String(data.sebuNm || '전체').replace(invalidChars, '_');
+                    return '시스템이력관리_' + f + '_' + t + '_' + safeNm;
+                }
+            })
+            : null;
+
+        function hideWriteButtons() {
+            pane.querySelectorAll('.toolbar-buttons .btn-input, .toolbar-buttons .btn-copy, .toolbar-buttons .btn-delete, .toolbar-buttons .btn-save')
+                .forEach(function (btn) {
+                    btn.style.setProperty('display', 'none', 'important');
+                });
+        }
+        hideWriteButtons();
+        pane.addEventListener('buttonAuthApplied', hideWriteButtons);
+
+        function loadReport(openModalOnMobile) {
+            const period = readPeriod();
+            if (!period.frYmd || period.frYmd.replace(/\./g, '').length !== 8 ||
+                !period.toYmd || period.toYmd.replace(/\./g, '').length !== 8) {
+                notify('작업구간을 정확히 입력하세요.', 'warning');
+                return;
+            }
+            if (period.frYmd > period.toYmd) {
+                notify('시작일자가 종료일자보다 클 수 없습니다.', 'warning');
+                return;
+            }
+
+            const sebu = getSelectedSebu();
+            currentReportData = {
+                frYmd: period.frYmd,
+                toYmd: period.toYmd,
+                sebuCd: sebu.code,
+                sebuNm: sebu.label
+            };
+
+            if (viewer) {
+                if (openModalOnMobile && engine && typeof engine.isMobileView === 'function' && engine.isMobileView(pane)) {
+                    viewer.openMobile(currentReportData);
+                } else {
+                    viewer.loadPreview(currentReportData, null, true);
+                }
+            }
+            if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                window.ButtonRole.setSearchState(pane, true);
+            }
+        }
+
+        async function prepareFilters() {
+            if (fYmdInput && !fYmdInput.value) fYmdInput.value = initialFYmd;
+            if (tYmdInput && !tYmdInput.value) tYmdInput.value = initialTYmd;
+
+            if (window.AamsCalendar && typeof window.AamsCalendar.initRange === 'function') {
+                window.AamsCalendar.initRange('filterFYmd', 'filterTYmd', {
+                    pane: pane,
+                    initialFYmd: fYmdInput ? fYmdInput.value : initialFYmd,
+                    initialTYmd: tYmdInput ? tYmdInput.value : initialTYmd
+                });
+            }
+
+            if (typeof window.initFilterDddw === 'function') {
+                await window.initFilterDddw(pane, {
+                    selectId: 'filterDddw',
+                    dddwId: 'sebu_cd',
+                    corpGr: getCorpGr(),
+                    seq: 1,
+                    addData: '%,전체,',
+                    addWhere: '',
+                    defaultVal: '%',
+                    codeTitle: '코드',
+                    nameTitle: '작업구분'
+                });
+            }
+        }
+
+        // 상단 공통 툴바 계약 바인딩
+        pane.onSearch = function () { loadReport(true); };
+        pane.onRetrieve = pane.onSearch;
+        pane.onRefresh = function () {
+            if (fYmdInput) fYmdInput.value = initialFYmd;
+            if (tYmdInput) tYmdInput.value = initialTYmd;
+            if (dddwSelect) {
+                dddwSelect.value = '%';
+                if (window.f_dddwctl && typeof window.f_dddwctl.syncDisplay === 'function') {
+                    window.f_dddwctl.syncDisplay(dddwSelect);
+                }
+            }
+            currentReportData = null;
+            if (viewer) {
+                viewer.closeMobile();
+                viewer.clear();
+            }
+            loadReport(false);
+        };
+        pane.onExcel = function () {
+            if (!currentReportData) {
+                loadReport(false);
+            }
+            if (viewer) viewer.exportFormat('excel');
+        };
+        pane.onPrint = function () {
+            if (!currentReportData) {
+                notify('인쇄할 이력 보고서를 먼저 조회하세요.', 'warning');
+                return;
+            }
+            if (typeof window.printMrdReport === 'function') {
+                window.printMrdReport('rd_history.mrd', buildReportParams(currentReportData), { corpGr: getCorpGr() });
+            }
+        };
+
+        // PB w_history_prt.srw: eb_direct_retrieve = true (화면 진입 시 자동 조회)
+        prepareFilters()
+            .then(function () { loadReport(false); })
+            .catch(function (err) {
+                console.error('[W_HISTORY_PRT] 초기화 오류:', err);
+                notify('조회 조건 초기화 중 오류가 발생했습니다.', 'error');
+            });
+    })();
+    </script>
+</div>
+</html>

@@ -191,4 +191,18 @@ assert.strictEqual(PastDateLock.isPastDate('2026-12-09', NOW), true, '7일 이�
     assert.strictEqual(map.get('X-AAMS-Filter-Dates'), 'fYmd=2026-12-01,tYmd=2026-12-17');
 }
 
+// 7. W_HISTORY 및 data-past-date-lock="false" 예외 화면은 1달 전 일자여도 편집 가능 유지
+{
+    const ymdInput = createInput({ name: 'ymd', id: 'filterYmd', value: '2026-11-17', inFilterBar: true });
+    const pane = createMockPane({
+        buttonAuth: { commBtnAuthYn: true, inputAuthYn: true, updateAuthYn: true },
+        filterInputs: [ymdInput]
+    });
+    pane.dataset.pgmId = 'W_HISTORY';
+    const state = PastDateLock.evaluatePane(pane, NOW);
+    assert.strictEqual(state.exempt, true);
+    assert.strictEqual(state.applicable, false);
+    assert.strictEqual(state.locked, false, 'W_HISTORY는 7일 이전 잠금 예외여야 함');
+}
+
 console.log('ALL past_date_lock.test.cjs assertions passed!');

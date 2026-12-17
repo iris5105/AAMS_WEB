@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwNoticeConfigMapper">
+
+    <select id="selectBoardList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeConfigDto">
+        SELECT la.SYS_ID        AS sysId
+             , la.BOARD_NO      AS boardNo
+             , la.BOARD_NM      AS boardNm
+             , la.BOARD_TYPE    AS boardType
+             , la.BOARD_DESC    AS boardDesc
+             , la.MAKE_LOG_YN   AS makeLogYn
+             , la.MAX_FILE_SIZE AS maxFileSize
+             , la.REG_DT        AS regDt
+             , la.REG_ID        AS regId
+             , la.UPD_DT        AS updDt
+             , la.UPD_ID        AS updId
+          FROM FW_BOARD_MST la
+         WHERE la.SYS_ID = #{sysId}
+         ORDER BY la.BOARD_NO ASC
+    </select>
+
+    <select id="selectMaxBoardNo" resultType="string">
+        SELECT MAX(BOARD_NO)
+          FROM FW_BOARD_MST
+         WHERE SYS_ID = #{sysId}
+    </select>
+
+    <insert id="insertBoard" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeConfigDto">
+        INSERT INTO FW_BOARD_MST (
+               SYS_ID
+             , BOARD_NO
+             , BOARD_NM
+             , BOARD_TYPE
+             , BOARD_DESC
+             , MAKE_LOG_YN
+             , MAX_FILE_SIZE
+             , REG_DT
+             , REG_ID
+        ) VALUES (
+               #{sysId}
+             , #{boardNo}
+             , #{boardNm,jdbcType=VARCHAR}
+             , #{boardType,jdbcType=VARCHAR}
+             , #{boardDesc,jdbcType=VARCHAR}
+             , #{makeLogYn,jdbcType=VARCHAR}
+             , #{maxFileSize,jdbcType=NUMERIC}
+             , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+             , #{regId,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateBoard" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeConfigDto">
+        UPDATE FW_BOARD_MST
+           SET BOARD_NM      = #{boardNm,jdbcType=VARCHAR}
+             , BOARD_TYPE    = #{boardType,jdbcType=VARCHAR}
+             , BOARD_DESC    = #{boardDesc,jdbcType=VARCHAR}
+             , MAKE_LOG_YN   = #{makeLogYn,jdbcType=VARCHAR}
+             , MAX_FILE_SIZE = #{maxFileSize,jdbcType=NUMERIC}
+             , UPD_DT        = TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+             , UPD_ID        = #{updId,jdbcType=VARCHAR}
+         WHERE SYS_ID   = #{sysId}
+           AND BOARD_NO = #{boardNo}
+    </update>
+
+    <delete id="deleteBoard">
+        DELETE FROM FW_BOARD_MST
+         WHERE SYS_ID   = #{sysId}
+           AND BOARD_NO = #{boardNo}
+    </delete>
+
+</mapper>

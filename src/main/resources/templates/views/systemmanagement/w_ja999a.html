@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single layout-mobile-stack-container ja999a-container"
+     th:fragment="ja999aView"
+     data-pgm-id="W_JA999A"
+     data-skip-workdate-sync="true"
+     th:attr="data-corp-gr=${corpGr}, data-is-admin=${isAdmin}, data-initial-ymd=${ymd}">
+    <style>
+        .ja999a-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+        .ja999a-container .report-container-panel {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .ja999a-container .report-container-panel > .pane-bottom {
+            flex: 1 1 0;
+            height: 100%;
+            min-height: 0;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (PB dw_c: dc_ymd_dddw2 / 운용사@기준일자@증권사, ii_dddw_position=1) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item">
+                <label for="filterDddw">운용사</label>
+                <select id="filterDddw" name="dddw" class="filter-select" style="min-width: 170px;"></select>
+            </div>
+            <div class="filter-item" style="position: relative; display: flex; align-items: center; gap: 6px;">
+                <label for="filterYmd">기준일자</label>
+                <div class="aams-calendar-wrapper" style="position: relative; display: inline-flex; align-items: center;">
+                    <input type="text" id="filterYmd" name="ymd" class="t-input aams-calendar-input"
+                           style="width: 110px; padding: 4px 8px; font-size: 13px; text-align: center; border: 1px solid #cbd5e1; border-radius: 4px 0 0 4px; cursor: text; background: #ffffff;"
+                           th:value="${ymd != null ? ymd : ''}" autocomplete="off" />
+                    <button type="button" class="t-btn btn-calendar" title="달력 열기"
+                            style="padding: 5px 10px; border-radius: 0 4px 4px 0; border-left: none; background-color: #3b82f6; color: #ffffff; border: 1px solid #3b82f6; cursor: pointer;"
+                            onclick="AamsCalendar.toggle('filterYmd', event)">
+                        <i class="fa-regular fa-calendar-days"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="filter-item">
+                <label for="filterDddw2">증권사</label>
+                <select id="filterDddw2" name="dddw2" class="filter-select" style="min-width: 160px;">
+                    <option value="%">전체</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. MRD 리포트 뷰어 영역 (PB ole_rd: rd_ja999a.mrd) -->
+    <div class="report-container-panel">
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerBottomPane(reportTitle='원장생성 작업내역', defaultStatus='운용사와 기준일자를 확인하세요.')}"></div>
+    </div>
+
+    <!-- 4. 모바일 전용 리포트 모달 -->
+    <div th:replace="~{fragments/report/report_viewer :: reportMobileModal(modalId='ja999aMobileModal', modalTitle='원장생성 작업내역')}"></div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const view = script ? script.closest('.ja999a-container') : null;
+        const pane = view ? (view.closest('.tab-pane') || view) : null;
+        if (!pane || !view || view.dataset.ja999aInitialized === 'true') return;
+        view.dataset.ja999aInitialized = 'true';
+
+        // 출력 전용 화면 설정 (조건 변경 및 재조회 허용)
+        pane.ibManageData = false;
+        pane.ebNewFalse = true;
+        pane.ebCopyFalse = true;
+        pane.ebDeleteFalse = true;
+        pane.keepSearchControlsEnabled = true;
+
+        const q = function (sel) { return pane.querySelector(sel); };
+        const notify = function (msg, kind) {
+            if (typeof showToast === 'function') showToast(msg, kind || 'info');
+            else alert(msg);
+        };
+
+        const initialCorpGr = (view.dataset.corpGr || '').trim();
+        const isAdmin = String(view.dataset.isAdmin || '').toLowerCase() === 'true';
+        const initialYmd = (view.dataset.initialYmd || '').trim();
+
+        const corpSelect = q('#filterDddw');
+        const ymdInput = q('#filterYmd');
+        const sellCoSelect = q('#filterDddw2');
+
+        let currentReportData = null;
+
+        function getSelectedCorpGr() {
+            const val = (corpSelect && corpSelect.value) ? corpSelect.value.trim() : '';
+            if (val) return val;
+            if (initialCorpGr) return initialCorpGr;
+            return (typeof resolveCorpGr === 'function') ? (resolveCorpGr(pane) || '') : '';
+        }
+
+        function getSelectedOptionLabel(selectEl, fallback) {
+            if (selectEl && selectEl.selectedIndex >= 0 && selectEl.options[selectEl.selectedIndex]) {
+                return selectEl.options[selectEl.selectedIndex].textContent.trim() || fallback;
+            }
+            return fallback;
+        }
+
+        function getYmdDigits() {
+            const raw = (typeof getFilterYmd === 'function')
+                ? getFilterYmd(pane, 'YYYYMMDD')
+                : String(ymdInput ? ymdInput.value : '').replace(/[^0-9]/g, '');
+            return String(raw || '').replace(/[^0-9]/g, '');
+        }
+
+        function formatDotDate(digits) {
+            if (digits && digits.length === 8) {
+                return digits.slice(0, 4) + '.' + digits.slice(4, 6) + '.' + digits.slice(6, 8);
+            }
+            return digits || '';
+        }
+
+        // PB ole_rd::ue_retrieve -> uf_fileopen('rd_ja999a.mrd', 'corp_gr [...] ymd[...] mg_cd[...]')
+        function buildReportParams(data) {
+            return {
+                corp_gr: data.corpGr,
+                ymd: data.ymd,
+                mg_cd: data.mgCd
+            };
+        }
+
+        const engine = window.AamsReport;
+        const viewer = (engine && typeof engine.bindViewer === 'function')
+            ? engine.bindViewer(pane, {
+                reportFile: 'rd_ja999a.mrd',
+                modalId: 'ja999aMobileModal',
+                defaultStatus: '운용사와 기준일자를 확인하세요.',
+                getCorpGr: getSelectedCorpGr,
+                buildParams: buildReportParams,
+                getTitle: function () { return '원장생성 작업내역'; },
+                getStatus: function (data) {
+                    return '운용사: ' + (data.corpNm || data.corpGr)
+                        + ' / 기준일자: ' + formatDotDate(data.ymd)
+                        + ' / 증권사: ' + (data.mgNm || '전체');
+                },
+                getDownloadName: function (data) {
+                    const invalidChars = new RegExp('[\\\\/:*?"<>|]', 'g');
+                    const safeCorp = String(data.corpNm || data.corpGr || '').replace(invalidChars, '_');
+                    return '원장생성작업내역_' + (data.ymd || '') + (safeCorp ? '_' + safeCorp : '');
+                }
+            })
+            : null;
+
+        function hideWriteButtons() {
+            pane.querySelectorAll('.toolbar-buttons .btn-input, .toolbar-buttons .btn-copy, .toolbar-buttons .btn-delete, .toolbar-buttons .btn-save')
+                .forEach(function (btn) {
+                    btn.style.setProperty('display', 'none', 'important');
+                });
+        }
+        hideWriteButtons();
+        pane.addEventListener('buttonAuthApplied', hideWriteButtons);
+
+        function applyCorpProtect() {
+            if (!corpSelect || isAdmin) return;
+            corpSelect.disabled = true;
+            const customWrap = corpSelect.closest('.filter-item')
+                ? corpSelect.closest('.filter-item').querySelector('.dddw-select-custom')
+                : null;
+            if (customWrap) {
+                customWrap.classList.add('disabled');
+                const customBtn = customWrap.querySelector('button.dddw-select-btn');
+                if (customBtn) customBtn.disabled = true;
+            }
+        }
+
+        async function loadSellCoDddw(targetCorpGr) {
+            if (typeof window.initFilterDddw !== 'function') return;
+            await window.initFilterDddw(pane, {
+                selectId: 'filterDddw2',
+                dddwId: 'sell_co',
+                corpGr: targetCorpGr,
+                seq: 1,
+                addData: '%,전체,',
+                addWhere: '',
+                defaultVal: '%',
+                codeTitle: '코드',
+                nameTitle: '증권사'
+            });
+        }
+
+        function loadReport(openModalOnMobile) {
+            const corpGr = getSelectedCorpGr();
+            const ymd = getYmdDigits();
+            const mgCd = (sellCoSelect && sellCoSelect.value) ? sellCoSelect.value.trim() : '%';
+
+            if (!corpGr) {
+                notify('운용사를 선택하세요.', 'warning');
+                return;
+            }
+            if (ymd.length !== 8) {
+                notify('기준일자를 정확히 입력하세요.', 'warning');
+                return;
+            }
+
+            currentReportData = {
+                corpGr: corpGr,
+                corpNm: getSelectedOptionLabel(corpSelect, corpGr),
+                ymd: ymd,
+                mgCd: mgCd || '%',
+                mgNm: getSelectedOptionLabel(sellCoSelect, '전체')
+            };
+
+            if (viewer) {
+                if (openModalOnMobile && engine && typeof engine.isMobileView === 'function' && engine.isMobileView(pane)) {
+                    viewer.openMobile(currentReportData);
+                } else {
+                    viewer.loadPreview(currentReportData, null, true);
+                }
+            }
+            if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                window.ButtonRole.setSearchState(pane, true);
+            }
+        }
+
+        async function prepareFilters() {
+            if (ymdInput && !ymdInput.value && initialYmd) {
+                ymdInput.value = initialYmd;
+            }
+            if (window.AamsCalendar && typeof window.AamsCalendar.init === 'function') {
+                window.AamsCalendar.init('filterYmd', {
+                    pane: pane,
+                    initialYmd: ymdInput ? ymdInput.value : initialYmd
+                });
+            }
+
+            if (typeof window.initFilterDddw === 'function') {
+                await window.initFilterDddw(pane, {
+                    selectId: 'filterDddw',
+                    dddwId: 'corp_gr',
+                    corpGr: initialCorpGr,
+                    seq: 1,
+                    addData: '',
+                    addWhere: '',
+                    defaultVal: initialCorpGr,
+                    codeTitle: '코드',
+                    nameTitle: '운용사',
+                    onSelect: async function (newCorpGr) {
+                        if (!newCorpGr) return;
+                        try {
+                            const res = await fetch('/api/systemmanagement/ja999a/gijunga-ymd?corpGr=' + encodeURIComponent(newCorpGr), {
+                                credentials: 'same-origin'
+                            });
+                            if (res.ok) {
+                                const json = await res.json();
+                                if (ymdInput && json && json.ymd) {
+                                    ymdInput.value = json.ymd;
+                                }
+                            }
+                        } catch (e) {}
+                        await loadSellCoDddw(newCorpGr);
+                    }
+                });
+                applyCorpProtect();
+                await loadSellCoDddw(getSelectedCorpGr());
+            }
+        }
+
+        // 상단 공통 툴바 계약 바인딩
+        pane.onSearch = function () { loadReport(true); };
+        pane.onRetrieve = pane.onSearch;
+        pane.onRefresh = async function () {
+            if (corpSelect && isAdmin && initialCorpGr) {
+                corpSelect.value = initialCorpGr;
+                if (window.f_dddwctl && typeof window.f_dddwctl.syncDisplay === 'function') {
+                    window.f_dddwctl.syncDisplay(corpSelect);
+                }
+            }
+            if (ymdInput && initialYmd) ymdInput.value = initialYmd;
+            await loadSellCoDddw(getSelectedCorpGr());
+            currentReportData = null;
+            if (viewer) {
+                viewer.closeMobile();
+                viewer.clear();
+            }
+            loadReport(false);
+        };
+        pane.onExcel = function () {
+            if (!currentReportData) loadReport(false);
+            if (viewer) viewer.exportFormat('excel');
+        };
+        pane.onPrint = function () {
+            if (!currentReportData) {
+                notify('인쇄할 작업내역을 먼저 조회하세요.', 'warning');
+                return;
+            }
+            if (typeof window.printMrdReport === 'function') {
+                window.printMrdReport('rd_ja999a.mrd', buildReportParams(currentReportData), { corpGr: currentReportData.corpGr });
+            }
+        };
+
+        // PB w_ja999a.srw: eb_direct_retrieve = true (화면 진입 시 자동 조회)
+        prepareFilters()
+            .then(function () { loadReport(false); })
+            .catch(function (err) {
+                console.error('[W_JA999A] 초기화 오류:', err);
+                notify('조회 조건 초기화 중 오류가 발생했습니다.', 'error');
+            });
+    })();
+    </script>
+</div>
+</html>

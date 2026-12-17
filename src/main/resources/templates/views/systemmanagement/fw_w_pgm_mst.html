@@ -594,6 +594,9 @@
                 } else {
                     bindForm(null);
                 }
+                if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                    window.ButtonRole.setSearchState(pane, true);
+                }
             } catch (err) {
                 showToast(err.message || '조회 중 오류가 발생했습니다.', 'error', 5000);
             }
@@ -797,7 +800,8 @@
         pane.onDelete = handleDelete;
         pane.onSave = handleSave;
 
-        // PB fw_w_pgm_mst.srw: eb_direct_retrieve = false (조회 버튼 클릭 시 조회)
+        // 화면 진입 시 자동 조회
+        loadTree(null);
     })();
     </script>
 </div>

@@ -149,4 +149,16 @@ class PastDateMutationLockInterceptorTests {
         assertThat(interceptor.preHandle(exportReq, new MockHttpServletResponse(), new Object())).isTrue();
         verify(buttonAuthService, never()).getButtonAuth(anyString(), anyString(), anyString(), anyString(), anyString());
     }
+
+    @Test
+    void allowsMutationForExemptHistoryScreenEvenWithOneMonthOldYmd() {
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/systemmanagement/w-history/save");
+        request.addHeader(PastDateMutationLockService.HEADER_PGM_NO, "00095");
+        request.addHeader(PastDateMutationLockService.HEADER_PGM_ID, "W_HISTORY");
+        request.addHeader(PastDateMutationLockService.HEADER_FILTER_YMD, "2026-11-17");
+
+        assertThatCode(() -> interceptor.preHandle(request, new MockHttpServletResponse(), new Object()))
+                .doesNotThrowAnyException();
+        verify(buttonAuthService, never()).getButtonAuth(anyString(), anyString(), anyString(), anyString(), anyString());
+    }
 }

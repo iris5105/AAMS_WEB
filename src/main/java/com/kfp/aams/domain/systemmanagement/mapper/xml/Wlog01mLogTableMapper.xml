@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.Wlog01mLogTableMapper">
+
+    <select id="selectLogTableList" resultType="com.kfp.aams.domain.systemmanagement.dto.Wlog01mLogTableDto">
+        SELECT t1.TABLE_ID             AS tableId
+             , t1.TABLE_ID             AS origTableId
+             , t1.TABLE_NM             AS xxTableId
+             , NVL(t1.INSERT_YN, 'N')  AS insertYn
+             , NVL(t1.UPDATE_YN, 'N')  AS updateYn
+             , NVL(t1.DELETE_YN, 'N')  AS deleteYn
+          FROM WLOG01M t1
+         ORDER BY t1.TABLE_ID ASC
+    </select>
+
+    <select id="selectUserTables" resultType="com.kfp.aams.domain.systemmanagement.dto.Wlog01mLogTableDto">
+        SELECT t1.TABLE_NAME AS tableId
+             , t2.COMMENTS   AS xxTableId
+          FROM USER_TABLES t1
+          LEFT OUTER JOIN USER_TAB_COMMENTS t2
+            ON t1.TABLE_NAME = t2.TABLE_NAME
+         ORDER BY t1.TABLE_NAME ASC
+    </select>
+
+    <select id="countByTableId" resultType="int">
+        SELECT COUNT(1)
+          FROM WLOG01M
+         WHERE TABLE_ID = #{tableId}
+    </select>
+
+    <insert id="insertLogTable" parameterType="com.kfp.aams.domain.systemmanagement.dto.Wlog01mLogTableDto">
+        INSERT INTO WLOG01M (
+               TABLE_ID
+             , TABLE_NM
+             , INSERT_YN
+             , UPDATE_YN
+             , DELETE_YN
+        ) VALUES (
+               #{tableId}
+             , #{xxTableId,jdbcType=VARCHAR}
+             , #{insertYn,jdbcType=VARCHAR}
+             , #{updateYn,jdbcType=VARCHAR}
+             , #{deleteYn,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <update id="updateLogTable" parameterType="com.kfp.aams.domain.systemmanagement.dto.Wlog01mLogTableDto">
+        UPDATE WLOG01M
+           SET TABLE_ID  = #{tableId}
+             , TABLE_NM  = #{xxTableId,jdbcType=VARCHAR}
+             , INSERT_YN = #{insertYn,jdbcType=VARCHAR}
+             , UPDATE_YN = #{updateYn,jdbcType=VARCHAR}
+             , DELETE_YN = #{deleteYn,jdbcType=VARCHAR}
+         WHERE TABLE_ID  = #{origTableId}
+    </update>
+
+    <delete id="deleteLogTable">
+        DELETE FROM WLOG01M
+         WHERE TABLE_ID = #{tableId}
+    </delete>
+
+</mapper>
