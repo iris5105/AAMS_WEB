@@ -1077,8 +1077,7 @@
             setTimeout(syncToolbarButtons, 150);
             hideErrorPanel();
             await loadEventCodes();
-            // PB wue_postopen -> p_retrieve.post event clicked()
-            loadLogList();
+            // PB fw_w_log_view1.srw: eb_direct_retrieve = false (조회 버튼 클릭 시 조회)
         }
 
         if (document.readyState === 'loading') {

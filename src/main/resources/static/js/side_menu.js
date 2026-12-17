@@ -246,7 +246,7 @@ function toggleTopCategoryGroup(pgmNo) {
 
     const isCollapsed = groupEl.classList.contains('collapsed');
     if (isCollapsed) {
-        groupEl.classList.remove('collapsed');
+        expandExclusiveMenuGroup(groupEl);
         loadTopCategorySubTree(pgmNo, { skipScroll: true });
     } else {
         groupEl.classList.add('collapsed');
@@ -260,7 +260,7 @@ function expandTopCategoryFolder(pgmNo) {
         return;
     }
 
-    groupEl.classList.remove('collapsed');
+    expandExclusiveMenuGroup(groupEl);
     loadTopCategorySubTree(pgmNo);
 }
 
@@ -354,11 +354,25 @@ function loadSideMenu(pgmNo) {
         });
 }
 
+function expandExclusiveMenuGroup(groupEl) {
+    if (!groupEl || !groupEl.parentElement) return;
+    const groupClass = groupEl.classList.contains('top-menu-group') ? 'top-menu-group' : 'menu-group';
+    Array.from(groupEl.parentElement.children).forEach(sibling => {
+        if (sibling.classList.contains(groupClass)) {
+            sibling.classList.toggle('collapsed', sibling !== groupEl);
+        }
+    });
+}
+
 function toggleMenuGroup(headerEl) {
     if (!headerEl) return;
     const groupEl = headerEl.closest('.menu-group');
     if (!groupEl) return;
-    groupEl.classList.toggle('collapsed');
+    if (groupEl.classList.contains('collapsed')) {
+        expandExclusiveMenuGroup(groupEl);
+    } else {
+        groupEl.classList.add('collapsed');
+    }
 }
 
 function formatBreadcrumb(fullpgm2, title, pgmId) {
@@ -735,6 +749,7 @@ window.expandTopCategoryFolder = expandTopCategoryFolder;
 window.loadTopCategorySubTree = loadTopCategorySubTree;
 window.loadSideMenu = loadSideMenu;
 window.toggleMenuGroup = toggleMenuGroup;
+window.expandExclusiveMenuGroup = expandExclusiveMenuGroup;
 window.renderSubTreeHtml = renderSubTreeHtml;
 window.onSidebarMenuClick = onSidebarMenuClick;
 window.filterSidebarMenu = filterSidebarMenu;

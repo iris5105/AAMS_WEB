@@ -1908,9 +1908,8 @@
                 initPeriodGrid();
                 initEvents();
 
-                ue_dddw_retrieve().then(() => {
-                    loadActiveTab();
-                });
+                // PB w_ja990h.srw: eb_direct_retrieve = false (DDDW만 초기화, 조회 버튼 클릭 시 조회)
+                ue_dddw_retrieve();
             }
 
             document.addEventListener("DOMContentLoaded", startInit);

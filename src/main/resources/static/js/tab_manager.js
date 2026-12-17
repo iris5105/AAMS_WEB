@@ -652,10 +652,14 @@ class TabManager {
                 el.classList.add("active");
                 matched = true;
                 // If matched item is inside a collapsed group, un-collapse all parent groups
-                let parent = el.closest(".menu-group");
+                let parent = !skipScroll ? el.closest(".menu-group, .top-menu-group") : null;
                 while (parent) {
-                    parent.classList.remove("collapsed");
-                    parent = parent.parentElement ? parent.parentElement.closest(".menu-group") : null;
+                    if (typeof window.expandExclusiveMenuGroup === 'function') {
+                        window.expandExclusiveMenuGroup(parent);
+                    } else {
+                        parent.classList.remove("collapsed");
+                    }
+                    parent = parent.parentElement ? parent.parentElement.closest(".menu-group, .top-menu-group") : null;
                 }
                 // 사이드바 내부 컨테이너만 스크롤하여 최상위 window 스크롤(헤더 밀림) 방지
                 if (!skipScroll) {

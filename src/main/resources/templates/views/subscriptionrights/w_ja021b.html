@@ -1390,7 +1390,13 @@
                                 const rows = gridCorp.getRows();
                                 if (rows && rows.length > 0) {
                                     rows[0].select();
-                                    onSelectCorp(rows[0].getData());
+                                    onSelectCorp(rows[0].getData(), true);
+                                } else {
+                                    selectedCorpGr = "";
+                                    [gridT1Master, gridT1Detail, gridT2Master, gridT2Detail,
+                                     gridT3Master, gridT3Detail, gridT4Master, gridT4Detail, gridT5Master, gridT5Detail].forEach(g => {
+                                        if (g) g.clearData();
+                                    });
                                 }
                             });
                         }
@@ -1399,12 +1405,14 @@
                     });
             }
 
-            // 회사 선택 시 처리
-            function onSelectCorp(corpData) {
+            // 회사 선택 시 처리 (선택 회사에 맞춰 현재 디테일 탭 데이터 재조회)
+            function onSelectCorp(corpData, forceReload) {
                 if (!corpData) return;
-                selectedCorpGr = corpData.corpGr || "";
-                if (isSearched && currentTab === "t2") {
-                    loadT2Master();
+                const nextCorpGr = corpData.corpGr || "";
+                const isChanged = (selectedCorpGr !== nextCorpGr);
+                selectedCorpGr = nextCorpGr;
+                if (isSearched && (forceReload || isChanged)) {
+                    loadCurrentTab();
                 }
             }
 
@@ -1412,7 +1420,7 @@
             function loadT1Master() {
                 const ym = getSelectedYm();
                 const customerGr = (pane.querySelector('#filterCustomerGr').value || '').trim();
-                const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '%';
+                const corpGr = selectedCorpGr || ((typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '%');
 
                 fetch(`/api/subscriptionrights/ja021b/t1/master?corpGr=${encodeURIComponent(corpGr)}&ym=${encodeURIComponent(ym)}&customerGr=${encodeURIComponent(customerGr)}`)
                     .then(res => res.json())
@@ -1488,8 +1496,9 @@
             function loadT3Master() {
                 const ym = getSelectedYm();
                 const customerGr = (pane.querySelector('#filterCustomerGr').value || '').trim();
+                const targetCorp = selectedCorpGr || '%';
 
-                fetch(`/api/subscriptionrights/ja021b/t3/master?customerGr=${encodeURIComponent(customerGr)}&ym=${encodeURIComponent(ym)}`)
+                fetch(`/api/subscriptionrights/ja021b/t3/master?corpGr=${encodeURIComponent(targetCorp)}&customerGr=${encodeURIComponent(customerGr)}&ym=${encodeURIComponent(ym)}`)
                     .then(res => res.json())
                     .then(data => {
                         selectedT3MasterRow = null;
@@ -1510,11 +1519,12 @@
             function syncT3Detail(masterData) {
                 if (!masterData) return;
                 selectedT3MasterRow = masterData;
+                const targetCorp = selectedCorpGr || '%';
                 const customerGr = (pane.querySelector('#filterCustomerGr').value || '').trim();
                 const brokYmd = masterData.bkBrokYmd || masterData.brokYmd || '';
                 const balhCo = masterData.balhCo || '';
 
-                fetch(`/api/subscriptionrights/ja021b/t3/detail?corpGr=%&customerGr=${encodeURIComponent(customerGr)}&brokYmd=${encodeURIComponent(brokYmd)}&balhCo=${encodeURIComponent(balhCo)}`)
+                fetch(`/api/subscriptionrights/ja021b/t3/detail?corpGr=${encodeURIComponent(targetCorp)}&customerGr=${encodeURIComponent(customerGr)}&brokYmd=${encodeURIComponent(brokYmd)}&balhCo=${encodeURIComponent(balhCo)}`)
                     .then(res => res.json())
                     .then(data => {
                         if (gridT3Detail) gridT3Detail.setData(data || []);
@@ -1525,8 +1535,9 @@
             function loadT4Master() {
                 const ym = getSelectedYm();
                 const customerGr = (pane.querySelector('#filterCustomerGr').value || '').trim();
+                const targetCorp = selectedCorpGr || '%';
 
-                fetch(`/api/subscriptionrights/ja021b/t4/master?customerGr=${encodeURIComponent(customerGr)}&ym=${encodeURIComponent(ym)}`)
+                fetch(`/api/subscriptionrights/ja021b/t4/master?corpGr=${encodeURIComponent(targetCorp)}&customerGr=${encodeURIComponent(customerGr)}&ym=${encodeURIComponent(ym)}`)
                     .then(res => res.json())
                     .then(data => {
                         selectedT4MasterRow = null;
@@ -1547,11 +1558,12 @@
             function syncT4Detail(masterData) {
                 if (!masterData) return;
                 selectedT4MasterRow = masterData;
+                const targetCorp = selectedCorpGr || '%';
                 const customerGr = (pane.querySelector('#filterCustomerGr').value || '').trim();
                 const brokYmd = masterData.bkBrokYmd || masterData.brokYmd || '';
                 const balhCo = masterData.balhCo || '';
 
-                fetch(`/api/subscriptionrights/ja021b/t3/detail?corpGr=%&customerGr=${encodeURIComponent(customerGr)}&brokYmd=${encodeURIComponent(brokYmd)}&balhCo=${encodeURIComponent(balhCo)}`)
+                fetch(`/api/subscriptionrights/ja021b/t3/detail?corpGr=${encodeURIComponent(targetCorp)}&customerGr=${encodeURIComponent(customerGr)}&brokYmd=${encodeURIComponent(brokYmd)}&balhCo=${encodeURIComponent(balhCo)}`)
                     .then(res => res.json())
                     .then(data => {
                         if (gridT4Detail) gridT4Detail.setData(data || []);
@@ -1562,8 +1574,9 @@
             function loadT5Master() {
                 const ym = getSelectedYm();
                 const customerGr = (pane.querySelector('#filterCustomerGr').value || '').trim();
+                const targetCorp = selectedCorpGr || '%';
 
-                fetch(`/api/subscriptionrights/ja021b/t5/master?customerGr=${encodeURIComponent(customerGr)}&ym=${encodeURIComponent(ym)}`)
+                fetch(`/api/subscriptionrights/ja021b/t5/master?corpGr=${encodeURIComponent(targetCorp)}&customerGr=${encodeURIComponent(customerGr)}&ym=${encodeURIComponent(ym)}`)
                     .then(res => res.json())
                     .then(data => {
                         selectedT5MasterRow = null;
@@ -1584,11 +1597,12 @@
             function syncT5Detail(masterData) {
                 if (!masterData) return;
                 selectedT5MasterRow = masterData;
+                const targetCorp = selectedCorpGr || '%';
                 const customerGr = (pane.querySelector('#filterCustomerGr').value || '').trim();
                 const brokYmd = masterData.bkBrokYmd || masterData.brokYmd || '';
                 const balhCo = masterData.balhCo || '';
 
-                fetch(`/api/subscriptionrights/ja021b/t3/detail?corpGr=%&customerGr=${encodeURIComponent(customerGr)}&brokYmd=${encodeURIComponent(brokYmd)}&balhCo=${encodeURIComponent(balhCo)}`)
+                fetch(`/api/subscriptionrights/ja021b/t3/detail?corpGr=${encodeURIComponent(targetCorp)}&customerGr=${encodeURIComponent(customerGr)}&brokYmd=${encodeURIComponent(brokYmd)}&balhCo=${encodeURIComponent(balhCo)}`)
                     .then(res => res.json())
                     .then(data => {
                         if (gridT5Detail) gridT5Detail.setData(data || []);
@@ -1799,7 +1813,6 @@
                     isSearched = true;
                     pane.isSearched = true;
                     loadCorpList();
-                    loadCurrentTab();
                 };
 
                 pane.onSave = function () {

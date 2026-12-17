@@ -51,7 +51,8 @@ public interface Ja021bMapper {
     /**
      * 탭 3: 현금확정배당(G20) 마스터 목록 조회 (d_ja021b_t31)
      */
-    List<Ja021bMasterDto> selectT3MasterList(@Param("customerGr") String customerGr,
+    List<Ja021bMasterDto> selectT3MasterList(@Param("corpGr") String corpGr,
+                                            @Param("customerGr") String customerGr,
                                             @Param("ym") String ym,
                                             @Param("workDate") String workDate);
 
@@ -66,14 +67,16 @@ public interface Ja021bMapper {
     /**
      * 탭 4: 주식확정배당(G20) 마스터 목록 조회 (d_ja021b_t41)
      */
-    List<Ja021bMasterDto> selectT4MasterList(@Param("customerGr") String customerGr,
+    List<Ja021bMasterDto> selectT4MasterList(@Param("corpGr") String corpGr,
+                                            @Param("customerGr") String customerGr,
                                             @Param("ym") String ym,
                                             @Param("workDate") String workDate);
 
     /**
      * 탭 5: 2차(주총)확정(G25) 마스터 목록 조회 (d_ja021b_t51)
      */
-    List<Ja021bMasterDto> selectT5MasterList(@Param("customerGr") String customerGr,
+    List<Ja021bMasterDto> selectT5MasterList(@Param("corpGr") String corpGr,
+                                            @Param("customerGr") String customerGr,
                                             @Param("ym") String ym,
                                             @Param("workDate") String workDate);
 

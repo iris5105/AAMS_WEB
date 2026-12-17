@@ -82,8 +82,8 @@ public class Ja021bService {
     /**
      * 탭 3: 현금확정배당(G20) 마스터 목록 조회 (d_ja021b_t31)
      */
-    public List<Ja021bMasterDto> getT3MasterList(String customerGr, String ym, String workDate) {
-        return ja021bMapper.selectT3MasterList(customerGr, ym, workDate);
+    public List<Ja021bMasterDto> getT3MasterList(String corpGr, String customerGr, String ym, String workDate) {
+        return ja021bMapper.selectT3MasterList(corpGr, customerGr, ym, workDate);
     }
 
     /**
@@ -96,15 +96,15 @@ public class Ja021bService {
     /**
      * 탭 4: 주식확정배당(G20) 마스터 목록 조회 (d_ja021b_t41)
      */
-    public List<Ja021bMasterDto> getT4MasterList(String customerGr, String ym, String workDate) {
-        return ja021bMapper.selectT4MasterList(customerGr, ym, workDate);
+    public List<Ja021bMasterDto> getT4MasterList(String corpGr, String customerGr, String ym, String workDate) {
+        return ja021bMapper.selectT4MasterList(corpGr, customerGr, ym, workDate);
     }
 
     /**
      * 탭 5: 2차(주총)확정(G25) 마스터 목록 조회 (d_ja021b_t51)
      */
-    public List<Ja021bMasterDto> getT5MasterList(String customerGr, String ym, String workDate) {
-        return ja021bMapper.selectT5MasterList(customerGr, ym, workDate);
+    public List<Ja021bMasterDto> getT5MasterList(String corpGr, String customerGr, String ym, String workDate) {
+        return ja021bMapper.selectT5MasterList(corpGr, customerGr, ym, workDate);
     }
 
     /**

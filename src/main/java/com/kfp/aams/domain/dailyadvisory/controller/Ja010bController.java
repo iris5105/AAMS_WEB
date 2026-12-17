@@ -129,6 +129,15 @@ public class Ja010bController {
         }
     }
 
+    @org.springframework.web.bind.annotation.PostMapping("/api/account/ja010b/pyungjan")
+    @ResponseBody
+    public java.util.Map<String, Object> executePyungjan(
+            @RequestParam(name = "corpGr") String corpGr,
+            @RequestParam(name = "fundCd") String fundCd) {
+        ja010bService.executePyungjan(corpGr, fundCd);
+        return java.util.Map.of("success", true, "message", "평잔 재계산 작업을 완료 했습니다.");
+    }
+
     private String resolveCorpGr(String paramCorpGr, String cookieCorpGr, UserPrincipal principal) {
         if (paramCorpGr != null && !paramCorpGr.isBlank()) {
             return paramCorpGr;

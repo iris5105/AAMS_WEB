@@ -1,0 +1,194 @@
+'use strict';
+
+const assert = require('assert');
+const PastDateLock = require('../../main/resources/static/js/past_date_lock.js');
+
+function createClassList(initial) {
+    const set = new Set(initial || []);
+    return {
+        add(...names) { names.forEach(n => set.add(n)); },
+        remove(...names) { names.forEach(n => set.delete(n)); },
+        contains(name) { return set.has(name); },
+        toggle(name, force) {
+            if (force === undefined) {
+                if (set.has(name)) { set.delete(name); return false; }
+                set.add(name); return true;
+            }
+            if (force) { set.add(name); return true; }
+            set.delete(name); return false;
+        }
+    };
+}
+
+function createButton(classes, disabled = false) {
+    return {
+        tagName: 'BUTTON',
+        disabled,
+        dataset: {},
+        attrs: {},
+        classList: createClassList(classes),
+        setAttribute(k, v) { this.attrs[k] = v; },
+        removeAttribute(k) { delete this.attrs[k]; }
+    };
+}
+
+function createInput({ tagName = 'INPUT', type = 'text', name = '', id = '', value = '', inFilterBar = false, disabled = false, readOnly = false }) {
+    return {
+        tagName,
+        type,
+        name,
+        id,
+        value,
+        disabled,
+        readOnly,
+        dataset: {},
+        classList: createClassList([]),
+        getAttribute(k) {
+            if (k === 'name') return this.name;
+            if (k === 'data-field') return '';
+            return null;
+        },
+        closest(sel) {
+            if (inFilterBar && sel === '.filter-bar') return {};
+            return null;
+        }
+    };
+}
+
+function createMockPane({ buttonAuth, filterInputs = [], detailControls = [], toolbarButtons = [], detailNavButtons = [] }) {
+    const pane = {
+        buttonAuth,
+        isSearched: true,
+        dataset: {},
+        classList: createClassList(['tab-pane']),
+        closest(sel) {
+            if (sel === '.tab-pane') return pane;
+            return null;
+        },
+        querySelector(sel) {
+            if (sel === '.filter-bar') return null;
+            return null;
+        },
+        querySelectorAll(sel) {
+            if (sel === '.filter-bar input') return filterInputs;
+            if (sel.includes('.toolbar-buttons')) return toolbarButtons;
+            if (sel.includes('.grid-nav-group')) return detailNavButtons;
+            if (sel === 'input, select, textarea, .btn-grid-addon') {
+                return [...filterInputs, ...detailControls];
+            }
+            return [];
+        },
+        dispatchEvent() {}
+    };
+    return pane;
+}
+
+const NOW = new Date(2026, 11, 17, 15, 30, 0); // 2026-12-17
+
+// 1. parseYmd 테스트
+assert.strictEqual(PastDateLock.parseYmd('2026-12-09').iso, '2026-12-09');
+assert.strictEqual(PastDateLock.parseYmd('2026.12.09').iso, '2026-12-09');
+assert.strictEqual(PastDateLock.parseYmd('2026/12/9').iso, '2026-12-09');
+assert.strictEqual(PastDateLock.parseYmd('20261209').iso, '2026-12-09');
+assert.strictEqual(PastDateLock.parseYmd('2026-12'), null, 'YYYY-MM은 일자 필터로 취급하지 않아야 함');
+assert.strictEqual(PastDateLock.parseYmd('2026-02-30'), null, '존재하지 않는 날짜는 null 반환');
+
+// 2. 7일 경계값 판별 테스트 (2026-12-17 기준 cutoff = 2026-12-10)
+assert.strictEqual(PastDateLock.getCutoffIso(NOW), '2026-12-10');
+assert.strictEqual(PastDateLock.isPastDate('2026-12-17', NOW), false);
+assert.strictEqual(PastDateLock.isPastDate('2026-12-10', NOW), false, '정확히 7일 전은 허용');
+assert.strictEqual(PastDateLock.isPastDate('2026-12-09', NOW), true, '7일 이전(8일 전)은 잠금');
+
+// 3. 조건 1 미충족 (inputAuthYn = false) -> 과거 일자여도 잠금 대상 아님
+{
+    const pane = createMockPane({
+        buttonAuth: { commBtnAuthYn: true, inputAuthYn: false, updateAuthYn: true },
+        filterInputs: [createInput({ name: 'ymd', id: 'filterYmd', value: '2020-01-01', inFilterBar: true })]
+    });
+    const result = PastDateLock.evaluatePane(pane, NOW);
+    assert.strictEqual(result.applicable, false);
+    assert.strictEqual(result.locked, false);
+}
+
+// 4. 조건 2 미충족 (ym 연월 필터만 존재) -> 잠금 대상 아님
+{
+    const pane = createMockPane({
+        buttonAuth: { commBtnAuthYn: true, inputAuthYn: true, updateAuthYn: true },
+        filterInputs: [createInput({ name: 'ym', id: 'filterYm', value: '2020-01', inFilterBar: true })]
+    });
+    const result = PastDateLock.evaluatePane(pane, NOW);
+    assert.strictEqual(result.applicable, false);
+    assert.strictEqual(result.locked, false);
+}
+
+// 5. 두 조건 모두 충족 + ymd가 7일 이전 -> 버튼/폼 잠금 -> 최근 날짜로 복구 시 해제
+{
+    const ymdInput = createInput({ name: 'ymd', id: 'filterYmd', value: '2026-12-09', inFilterBar: true });
+    const detailText = createInput({ name: 'rmk', id: 'detailRmk', value: '메모', inFilterBar: false });
+    const detailSelect = createInput({ tagName: 'SELECT', name: 'trCd', id: 'detailTrCd', value: '01', inFilterBar: false });
+    const btnInput = createButton(['t-btn', 'btn-input']);
+    const btnSave = createButton(['t-btn', 'btn-save']);
+    const btnDelete = createButton(['t-btn', 'btn-delete']);
+    const navAdd = createButton(['btn-grid-nav', 'nav-add']);
+    const navDelete = createButton(['btn-grid-nav', 'nav-delete']);
+
+    const pane = createMockPane({
+        buttonAuth: { commBtnAuthYn: true, inputAuthYn: true, updateAuthYn: true, deleteAuthYn: true },
+        filterInputs: [ymdInput],
+        detailControls: [detailText, detailSelect],
+        toolbarButtons: [btnInput, btnSave, btnDelete],
+        detailNavButtons: [navAdd, navDelete]
+    });
+
+    const lockedState = PastDateLock.applyToPane(pane, { nowDate: NOW });
+    assert.strictEqual(lockedState.applicable, true);
+    assert.strictEqual(lockedState.locked, true);
+    assert.strictEqual(pane._aamsPastDateLocked, true);
+    assert.strictEqual(pane.classList.contains('aams-past-date-locked'), true);
+    assert.strictEqual(btnInput.disabled, true);
+    assert.strictEqual(btnSave.disabled, true);
+    assert.strictEqual(btnDelete.disabled, true);
+    assert.strictEqual(navAdd.disabled, true);
+    assert.strictEqual(navDelete.disabled, true);
+    assert.strictEqual(detailText.readOnly, true);
+    assert.strictEqual(detailSelect.disabled, true);
+    assert.strictEqual(ymdInput.readOnly, false, '필터 일자 입력칸은 계속 수정 가능해야 함');
+    assert.strictEqual(ymdInput.disabled, false);
+
+    // 날짜를 최근 7일 이내(2026-12-15)로 변경하면 잠금 해제 및 상태 복원
+    ymdInput.value = '2026-12-15';
+    const unlockedState = PastDateLock.applyToPane(pane, { nowDate: NOW });
+    assert.strictEqual(unlockedState.locked, false);
+    assert.strictEqual(pane._aamsPastDateLocked, false);
+    assert.strictEqual(pane.classList.contains('aams-past-date-locked'), false);
+    assert.strictEqual(btnInput.disabled, false);
+    assert.strictEqual(btnSave.disabled, false);
+    assert.strictEqual(navAdd.disabled, false);
+    assert.strictEqual(detailText.readOnly, false);
+    assert.strictEqual(detailSelect.disabled, false);
+}
+
+// 6. 기간 필터(fYmd, tYmd) 및 fetch 헤더 부착 테스트
+{
+    const fYmdInput = createInput({ name: 'fYmd', id: 'filterFYmd', value: '2026.12.01', inFilterBar: true });
+    const tYmdInput = createInput({ name: 'tYmd', id: 'filterTYmd', value: '2026.12.17', inFilterBar: true });
+    const pane = createMockPane({
+        buttonAuth: { commBtnAuthYn: true, inputAuthYn: true },
+        filterInputs: [fYmdInput, tYmdInput]
+    });
+
+    const state = PastDateLock.evaluatePane(pane, NOW);
+    assert.strictEqual(state.locked, true, 'fYmd가 7일 이전이면 잠금');
+
+    const map = new Map();
+    const headers = {
+        has: k => map.has(k),
+        set: (k, v) => map.set(k, v)
+    };
+    PastDateLock.applyFetchHeaders(headers, pane);
+    assert.strictEqual(map.get('X-AAMS-Filter-FYmd'), '2026-12-01');
+    assert.strictEqual(map.get('X-AAMS-Filter-TYmd'), '2026-12-17');
+    assert.strictEqual(map.get('X-AAMS-Filter-Dates'), 'fYmd=2026-12-01,tYmd=2026-12-17');
+}
+
+console.log('ALL past_date_lock.test.cjs assertions passed!');

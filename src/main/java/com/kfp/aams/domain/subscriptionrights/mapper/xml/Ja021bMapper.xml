@@ -49,7 +49,27 @@
          WHERE 1=1
          <choose>
              <when test="corpGr != null and corpGr != '' and corpGr != &quot;%&quot;">
-                 AND t1.corp_gr = #{corpGr}
+                 AND (
+                     t1.corp_gr = #{corpGr}
+                     OR (
+                         t1.corp_gr = '%'
+                         AND t1.balh_co IN (
+                             SELECT ta.balh_co
+                               FROM SJT0BM ta
+                              WHERE ta.corp_gr = #{corpGr}
+                                AND ta.ymd BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
+                                               AND LAST_DAY(TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM'))
+                         )
+                         AND NOT EXISTS (
+                             SELECT 1
+                               FROM SJT0BK c1
+                              WHERE c1.corp_gr = #{corpGr}
+                                AND c1.tr_ymd  = t1.tr_ymd
+                                AND c1.tr_cd   = t1.tr_cd
+                                AND c1.balh_co = t1.balh_co
+                         )
+                     )
+                 )
              </when>
              <otherwise>
                  AND t1.corp_gr = '%'
@@ -285,7 +305,10 @@
                                 JOIN SZX0AA aa ON aa.corp_gr = ta.corp_gr
                                WHERE ta.ymd BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
                                                 AND LAST_DAY(TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM'))
-                                 AND aa.customer_gr = #{customerGr})
+                                 AND aa.customer_gr = #{customerGr}
+                               <if test="corpGr != null and corpGr != '' and corpGr != &quot;%&quot;">
+                                 AND ta.corp_gr = #{corpGr}
+                               </if>)
            AND bk.TR_CD   = 'G10'
          ORDER BY trSort ASC, trYmd DESC, baejMth ASC, balhCo ASC
     </select>
@@ -418,6 +441,9 @@
                                  FROM SJT0BM ta
                                     , SZX0AA aa
                                 WHERE ta.corp_gr     LIKE '%'
+                                <if test="corpGr != null and corpGr != '' and corpGr != &quot;%&quot;">
+                                  AND ta.corp_gr     = #{corpGr}
+                                </if>
                                   AND ta.ymd         BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
                                                          AND LAST_DAY(TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM'))
                                   AND aa.corp_gr     = ta.corp_gr
@@ -495,6 +521,9 @@
                                  FROM SJT0BM ta
                                     , SZX0AA aa
                                 WHERE ta.corp_gr     LIKE '%'
+                                <if test="corpGr != null and corpGr != '' and corpGr != &quot;%&quot;">
+                                  AND ta.corp_gr     = #{corpGr}
+                                </if>
                                   AND ta.ymd         BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
                                                          AND LAST_DAY(TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM'))
                                   AND aa.corp_gr     = ta.corp_gr

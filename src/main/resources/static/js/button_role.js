@@ -184,10 +184,17 @@
 
                 // 3) 조회 버튼을 제외한 나머지 권한 버튼들: 활성화
                 //    단, 파워빌더 eb_new_false / eb_copy_false / eb_delete_false 설정이 true이거나
-                //    ib_managedata = false인 화면은 입력/복사/삭제 버튼을 강제 비활성화 유지 (w_winpage::ue_setenabled)
+                //    ib_managedata = false 또는 7일 이전 잠금(AamsPastDateLock) 상태인 화면은 변조 버튼 강제 비활성화 유지
                 const isManageDisabled = (container.ibManageData === false);
+                const isPastDateLocked = container._aamsPastDateLocked === true
+                    || (window.AamsPastDateLock && typeof window.AamsPastDateLock.isPaneLocked === 'function' && window.AamsPastDateLock.isPaneLocked(container));
                 otherButtons.forEach(function(btn) {
+                    const isMutationBtn = btn.classList.contains('btn-input')
+                        || btn.classList.contains('btn-copy')
+                        || btn.classList.contains('btn-delete')
+                        || btn.classList.contains('btn-save');
                     const forceDisabled =
+                        (isPastDateLocked && isMutationBtn) ||
                         ((container.ebNewFalse || isManageDisabled) && btn.classList.contains('btn-input')) ||
                         ((container.ebCopyFalse || isManageDisabled) && btn.classList.contains('btn-copy')) ||
                         ((container.ebDeleteFalse || isManageDisabled) && btn.classList.contains('btn-delete'));

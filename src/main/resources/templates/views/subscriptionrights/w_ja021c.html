@@ -430,6 +430,47 @@
                     }).catch(err => console.error("액면가 조회 실패:", err));
             }
 
+            function normalizeYmdDigits(val) {
+                if (val == null) return "";
+                const digits = String(val).replace(/\D/g, "");
+                return digits.length === 8 ? digits : "";
+            }
+
+            function focusT1TrYmdCell(row) {
+                if (!row) return;
+                setTimeout(() => {
+                    try {
+                        if (typeof row.select === "function") row.select();
+                        const trCell = (typeof row.getCell === "function") ? row.getCell("trYmd") : null;
+                        if (trCell) {
+                            const cellEl = (typeof trCell.getElement === "function") ? trCell.getElement() : null;
+                            if (cellEl && typeof cellEl.scrollIntoView === "function") {
+                                cellEl.scrollIntoView({ block: "nearest", inline: "nearest" });
+                            }
+                            if (typeof trCell.edit === "function") {
+                                trCell.edit(true);
+                            }
+                        }
+                    } catch (e) {}
+                }, 40);
+            }
+
+            function validateT1TrYmd(row, trYmdVal, brokYmdVal, oldTrYmdVal) {
+                const tr8 = normalizeYmdDigits(trYmdVal);
+                const brok8 = normalizeYmdDigits(brokYmdVal);
+                if (tr8 && brok8 && tr8 < brok8) {
+                    if (oldTrYmdVal !== undefined) {
+                        row.update({ trYmd: oldTrYmdVal });
+                    }
+                    if (typeof showToast === "function") {
+                        showToast("처리일자는 배당락일보다 크거나 같아야 합니다.", "warning");
+                    }
+                    focusT1TrYmdCell(row);
+                    return false;
+                }
+                return true;
+            }
+
             // [초기화 2] 그리드 빌드
             function initGrids() {
                 // ==========================================
@@ -451,7 +492,12 @@
                                 editor: window.aamsDateEditor || "input",
                                 editable: isRowEditable,
                                 cellClick: aamsMasterCellEdit,
-                                cellEdited: markRowUpdated
+                                cellEdited: function (cell) {
+                                    markRowUpdated(cell);
+                                    const row = cell.getRow();
+                                    const d = row.getData();
+                                    validateT1TrYmd(row, d.trYmd, cell.getValue());
+                                }
                             },
                             {
                                 title: "처리일자", field: "trYmd", width: 128, hozAlign: "center", headerHozAlign: "center",
@@ -473,7 +519,11 @@
                                              initialYmd: curVal,
                                              format: 'dash',
                                              onSelect: function (selectedYmd) {
-                                                 row.update({ trYmd: selectedYmd, isUpdated: true, rowStatus: row.getData().isNew ? "C" : "U" });
+                                                 const d = row.getData();
+                                                 if (!validateT1TrYmd(row, selectedYmd, d.brokYmd)) {
+                                                     return;
+                                                 }
+                                                 row.update({ trYmd: selectedYmd, isUpdated: true, rowStatus: d.isNew ? "C" : "U" });
                                              }
                                         });
                                     }
@@ -481,7 +531,14 @@
                                 editor: window.aamsDateEditor || "input",
                                 editable: isRowEditable,
                                 cellClick: aamsMasterCellEdit,
-                                cellEdited: markRowUpdated
+                                cellEdited: function (cell) {
+                                    const row = cell.getRow();
+                                    const d = row.getData();
+                                    if (!validateT1TrYmd(row, cell.getValue(), d.brokYmd, cell.getOldValue())) {
+                                        return;
+                                    }
+                                    markRowUpdated(cell);
+                                }
                             },
                             {
                                 title: "발행<br>기관", field: "balhCo", width: 85, hozAlign: "center", headerHozAlign: "center",
@@ -525,7 +582,9 @@
                                                 fetch(`/api/subscriptionrights/ja021c/balh-info?balhCo=${encodeURIComponent(code)}`)
                                                     .then(res => res.json())
                                                     .then(info => {
-                                                        const baej = (info.baejMth || '1') + (info.baejMth || '1');
+                                                        const firstDigit = (info.baejMth || '1').charAt(0);
+                                                        const curBaedMth = String(row.getData().baedMth || '').trim();
+                                                        const baej = (curBaedMth === '1') ? (firstDigit + '0') : (firstDigit + firstDigit);
                                                         row.update({ baejMth: baej });
                                                         recalcT1Dividends(row);
                                                     }).catch(() => {});
@@ -540,15 +599,33 @@
                                 formatter: cell => getDddwLabel('baed_mth', cell.getValue()),
                                 editor: "list",
                                 editable: isRowEditable,
-                                editorParams: {
-                                    valuesLookup: () => getDddwOptions('baed_mth'),
-                                    autocomplete: true,
-                                    itemFormatter: window.f_dddwctl ? window.f_dddwctl.get2ColItemFormatter("코드", "배당방법명") : null
+                                editorParams: function () {
+                                    return {
+                                        values: getDddwOptions('baed_mth'),
+                                        autocomplete: false,
+                                        clearable: false,
+                                        itemFormatter: window.f_dddwctl ? window.f_dddwctl.get2ColItemFormatter("코드", "배당방법명") : null
+                                    };
                                 },
                                 cellClick: aamsMasterCellEdit,
                                 cellEdited: function (cell) {
                                     markRowUpdated(cell);
-                                    recalcT1Dividends(cell.getRow());
+                                    const row = cell.getRow();
+                                    const d = row.getData();
+                                    const baedVal = String(cell.getValue() || '').trim();
+                                    const curBaej = String(d.baejMth || '').trim();
+                                    const firstDigit = curBaej ? curBaej.charAt(0) : '1';
+                                    const patch = {
+                                        baejMth: (baedVal === '1') ? (firstDigit + '0') : (firstDigit + firstDigit)
+                                    };
+                                    if (baedVal === '1') {
+                                        patch.stockIlbanRt = null;
+                                        patch.stockWoosRt = null;
+                                        patch.stockIlbanPer = null;
+                                        patch.stockWoosPer = null;
+                                    }
+                                    row.update(patch);
+                                    recalcT1Dividends(row);
                                 }
                             },
                             {
@@ -556,10 +633,24 @@
                                 formatter: cell => getDddwLabel('baej_mth', cell.getValue()),
                                 editor: "list",
                                 editable: isRowEditable,
-                                editorParams: {
-                                    valuesLookup: () => getDddwOptions('baej_mth'),
-                                    autocomplete: true,
-                                    itemFormatter: window.f_dddwctl ? window.f_dddwctl.get2ColItemFormatter("코드", "배정방법명") : null
+                                editorParams: function (cell) {
+                                    const allOpts = getDddwOptions('baej_mth');
+                                    const rowData = (cell && typeof cell.getRow === 'function') ? cell.getRow().getData() : null;
+                                    const baedMth = rowData ? String(rowData.baedMth || '').trim() : '';
+                                    // PB u_ja021c_t1::itemfocuschanged 동일:
+                                    // baed_mth='1'(현금배당) -> mid(cd,2,1)='0' (10,20,30)
+                                    // baed_mth<>'1'          -> mid(cd,2,1)<>'0' (10,20,30 제외)
+                                    const filtered = allOpts.filter(function (opt) {
+                                        const code = String(opt.value != null ? opt.value : (opt.code != null ? opt.code : '')).trim();
+                                        const secondChar = code.length >= 2 ? code.charAt(1) : '';
+                                        return baedMth === '1' ? (secondChar === '0') : (secondChar !== '0');
+                                    });
+                                    return {
+                                        values: filtered,
+                                        autocomplete: false,
+                                        clearable: false,
+                                        itemFormatter: window.f_dddwctl ? window.f_dddwctl.get2ColItemFormatter("코드", "배정방법명") : null
+                                    };
                                 },
                                 cellClick: aamsMasterCellEdit,
                                 cellEdited: function (cell) {
@@ -1267,7 +1358,7 @@
                         balhCo: "",
                         xxBalhCo: "",
                         baedMth: "1",
-                        baejMth: "11",
+                        baejMth: "10",
                         ilbanAek: 0,
                         woosAek: 0,
                         cashIlbanPer: 0,
@@ -1336,7 +1427,7 @@
                         return;
                     }
 
-                    // 필수값 검증
+                    // 필수값 및 처리일자 >= 배당락일 검증
                     for (let m of changedMasters) {
                         if (!m.isDeleted && (!m.balhCo || !m.balhCo.trim())) {
                             if (typeof showToast === 'function') showToast("발행기관을 입력해주세요.", "warning");
@@ -1345,6 +1436,18 @@
                         if (!m.isDeleted && (!m.trYmd || !m.trYmd.trim())) {
                             if (typeof showToast === 'function') showToast("처리일자(확정일자)를 입력해주세요.", "warning");
                             return;
+                        }
+                        if (currentTab === "t1" && !m.isDeleted) {
+                            const tr8 = normalizeYmdDigits(m.trYmd);
+                            const brok8 = normalizeYmdDigits(m.brokYmd);
+                            if (tr8 && brok8 && tr8 < brok8) {
+                                if (typeof showToast === 'function') {
+                                    showToast("처리일자는 배당락일보다 크거나 같아야 합니다.", "warning");
+                                }
+                                const targetRow = activeGrid.getRows().find(r => r.getData() === m);
+                                focusT1TrYmdCell(targetRow);
+                                return;
+                            }
                         }
                     }
 
@@ -1475,7 +1578,12 @@
                     updateAllDetailNavButtons();
                 }, 100);
 
-                // 규칙 08 준수: 화면 진입 시 자동 조회를 실행하지 않고 수동 조회 대기
+                // PB w_ja021c.srw: eb_direct_retrieve = true (화면 진입 시 자동 조회)
+                setTimeout(() => {
+                    if (pane && typeof pane.onSearch === "function") {
+                        pane.onSearch();
+                    }
+                }, 120);
             }
 
             if (document.readyState === "loading") {

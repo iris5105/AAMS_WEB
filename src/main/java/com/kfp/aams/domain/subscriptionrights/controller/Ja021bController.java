@@ -188,7 +188,7 @@ public class Ja021bController {
                 ? workDate
                 : ja021bService.getWorkDate(corpGr);
 
-        List<Ja021bMasterDto> list = ja021bService.getT3MasterList(customerGr, ym, queryWorkDate);
+        List<Ja021bMasterDto> list = ja021bService.getT3MasterList(corpGr, customerGr, ym, queryWorkDate);
         return ResponseEntity.ok(list != null ? list : Collections.emptyList());
     }
 
@@ -222,7 +222,7 @@ public class Ja021bController {
                 ? workDate
                 : ja021bService.getWorkDate(corpGr);
 
-        List<Ja021bMasterDto> list = ja021bService.getT4MasterList(customerGr, ym, queryWorkDate);
+        List<Ja021bMasterDto> list = ja021bService.getT4MasterList(corpGr, customerGr, ym, queryWorkDate);
         return ResponseEntity.ok(list != null ? list : Collections.emptyList());
     }
 
@@ -241,7 +241,7 @@ public class Ja021bController {
                 ? workDate
                 : ja021bService.getWorkDate(corpGr);
 
-        List<Ja021bMasterDto> list = ja021bService.getT5MasterList(customerGr, ym, queryWorkDate);
+        List<Ja021bMasterDto> list = ja021bService.getT5MasterList(corpGr, customerGr, ym, queryWorkDate);
         return ResponseEntity.ok(list != null ? list : Collections.emptyList());
     }
 

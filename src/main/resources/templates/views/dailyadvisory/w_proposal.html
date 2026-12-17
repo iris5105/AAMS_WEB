@@ -921,6 +921,15 @@
                 if (window.AamsResponsive && typeof window.AamsResponsive.bindGridResize === 'function') {
                     AamsResponsive.bindGridResize(pane, [function() { return gridMaster; }, function() { return gridComment; }]);
                 }
+
+                // PB w_proposal.srw: eb_direct_retrieve = true (화면 진입 시 자동 조회)
+                setTimeout(function() {
+                    if (pane && typeof pane.onSearch === 'function') {
+                        pane.onSearch();
+                    } else if (typeof loadProposalMaster === 'function') {
+                        loadProposalMaster();
+                    }
+                }, 100);
             }
 
             document.addEventListener("DOMContentLoaded", startInit);

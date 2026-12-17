@@ -16,6 +16,7 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
 import com.kfp.aams.security.interceptor.ViewAccessInterceptor;
 import com.kfp.aams.security.CompanyGroupAuthorizationInterceptor;
+import com.kfp.aams.security.PastDateMutationLockInterceptor;
 import com.kfp.aams.security.ProgramActionAuthorizationInterceptor;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 
@@ -36,6 +37,7 @@ public class WebConfig implements WebMvcConfigurer {
     private final ViewAccessInterceptor viewAccessInterceptor;
     private final CompanyGroupAuthorizationInterceptor companyGroupAuthorizationInterceptor;
     private final ProgramActionAuthorizationInterceptor programActionAuthorizationInterceptor;
+    private final PastDateMutationLockInterceptor pastDateMutationLockInterceptor;
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
@@ -45,6 +47,8 @@ public class WebConfig implements WebMvcConfigurer {
         registry.addInterceptor(companyGroupAuthorizationInterceptor)
                 .addPathPatterns("/api/**");
         registry.addInterceptor(programActionAuthorizationInterceptor)
+                .addPathPatterns("/api/**");
+        registry.addInterceptor(pastDateMutationLockInterceptor)
                 .addPathPatterns("/api/**");
     }
 

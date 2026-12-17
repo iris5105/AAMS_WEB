@@ -104,6 +104,9 @@ class FilterManager {
                 el.value = data[key];
             }
         });
+        if (window.AamsPastDateLock && typeof window.AamsPastDateLock.applyToPane === 'function') {
+            window.AamsPastDateLock.applyToPane(root, { notify: false });
+        }
     }
 
     /**

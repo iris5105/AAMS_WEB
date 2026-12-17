@@ -71,6 +71,7 @@ function onToolbarInput(btn) {
     if (btn && (btn.disabled || btn.classList.contains('disabled'))) return;
     const pane = getActiveTabPane(btn);
     if (!pane) return;
+    if (window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return;
 
     // 화면 내부 탭이 있으면 현재 활성 탭의 MASTER Tabulator에 신규 행을 추가한다.
     // 탭이 없는 화면은 기존 pane.onInput/onInsert 및 자동 탐색 로직을 그대로 사용한다.
@@ -505,6 +506,7 @@ function onToolbarSave(btn) {
     if (btn && (btn.disabled || btn.classList.contains('disabled'))) return;
     const pane = getActiveTabPane(btn);
     if (!pane) return;
+    if (window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return;
 
     if (typeof pane.onSave === 'function') {
         pane.onSave(btn);
@@ -569,6 +571,7 @@ function onToolbarCopy(btn) {
     if (btn && (btn.disabled || btn.classList.contains('disabled'))) return;
     const pane = getActiveTabPane(btn);
     if (!pane) return;
+    if (window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return;
 
     // 1. 화면 전용 onCopy / onRowCopy 계약 함수 우선 실행
     if (typeof pane.onCopy === 'function') {
@@ -696,6 +699,7 @@ function onToolbarDelete(btn) {
     if (btn && (btn.disabled || btn.classList.contains('disabled'))) return;
     const pane = getActiveTabPane(btn);
     if (!pane) return;
+    if (window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return;
 
     if (typeof pane.onDelete === 'function') {
         pane.onDelete(btn);
@@ -1203,7 +1207,9 @@ function onGridNavExcel(btn) {
 }
 
 function onGridNavAdd(btn) {
+    if (btn && (btn.disabled || btn.classList.contains('disabled'))) return;
     const pane = (typeof getActiveTabPane === 'function') ? getActiveTabPane(btn) : null;
+    if (pane && window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return;
     if (pane && typeof pane.onDetailInput === 'function') {
         pane.onDetailInput(btn);
         return;
@@ -1240,7 +1246,9 @@ function onGridNavAdd(btn) {
 }
 
 function onGridNavCopy(btn) {
+    if (btn && (btn.disabled || btn.classList.contains('disabled'))) return;
     const pane = (typeof getActiveTabPane === 'function') ? getActiveTabPane(btn) : null;
+    if (pane && window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return;
     if (pane && typeof pane.onDetailCopy === 'function') {
         pane.onDetailCopy(btn);
         return;
@@ -1269,7 +1277,9 @@ function onGridNavCopy(btn) {
 }
 
 function onGridNavDelete(btn) {
+    if (btn && (btn.disabled || btn.classList.contains('disabled'))) return;
     const pane = (typeof getActiveTabPane === 'function') ? getActiveTabPane(btn) : null;
+    if (pane && window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return;
     if (pane && typeof pane.onDetailDelete === 'function') {
         pane.onDetailDelete(btn);
         return;

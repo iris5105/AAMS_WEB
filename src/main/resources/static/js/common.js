@@ -3726,6 +3726,18 @@ function aamsCellEdit(e, cell) {
             if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
             return;
         }
+        const isPastDateLocked = !!(window.AamsPastDateLock
+            && typeof window.AamsPastDateLock.isPaneLocked === 'function'
+            && window.AamsPastDateLock.isPaneLocked(table && table.element));
+        if (isPastDateLocked) {
+            if (row && typeof row.select === 'function' && !row.isSelected()) {
+                if (table && typeof table.deselectRow === 'function') {
+                    table.deselectRow();
+                }
+                row.select();
+            }
+            return;
+        }
         const cellEl = (typeof cell.getElement === 'function') ? cell.getElement() : null;
 
         if (row && typeof row.select === 'function' && !row.isSelected()) {
@@ -4744,6 +4756,55 @@ function aamsCellEdit(e, cell) {
                 }
             }
 
+            function processColumnsPastDateLock(cols) {
+                if (!Array.isArray(cols)) return;
+                cols.forEach(function(col) {
+                    if (!col || typeof col !== 'object') return;
+                    if (Array.isArray(col.columns)) {
+                        processColumnsPastDateLock(col.columns);
+                    }
+                    if (col.editor && !col._aamsPastDateEditableWrapped) {
+                        col._aamsPastDateEditableWrapped = true;
+                        const origEditable = col.editable;
+                        col.editable = function(cell) {
+                            try {
+                                const tbl = cell && typeof cell.getTable === 'function' ? cell.getTable() : null;
+                                if (window.AamsPastDateLock
+                                    && typeof window.AamsPastDateLock.isPaneLocked === 'function'
+                                    && window.AamsPastDateLock.isPaneLocked(tbl && tbl.element)) {
+                                    return false;
+                                }
+                            } catch (e) {}
+                            if (typeof origEditable === 'function') {
+                                return origEditable.call(this, cell);
+                            }
+                            if (origEditable === false) {
+                                return false;
+                            }
+                            return true;
+                        };
+                    }
+                    if ((col.editor || col.formatter === 'tickCross')
+                        && typeof col.cellClick === 'function'
+                        && col.cellClick !== aamsCellEdit
+                        && !col._aamsPastDateCellClickWrapped) {
+                        col._aamsPastDateCellClickWrapped = true;
+                        const origCellClick = col.cellClick;
+                        col.cellClick = function(e, cell) {
+                            try {
+                                const tbl = cell && typeof cell.getTable === 'function' ? cell.getTable() : null;
+                                if (window.AamsPastDateLock
+                                    && typeof window.AamsPastDateLock.isPaneLocked === 'function'
+                                    && window.AamsPastDateLock.isPaneLocked(tbl && tbl.element)) {
+                                    return;
+                                }
+                            } catch (err) {}
+                            return origCellClick.apply(this, arguments);
+                        };
+                    }
+                });
+            }
+
             // Convert headerCssClass to cssClass and delete headerCssClass before passing to Tabulator
             if (options && options.columns) {
                 processColumnsHeaderCss(options.columns);
@@ -4751,6 +4812,7 @@ function aamsCellEdit(e, cell) {
                 processColumnsListEditor(options.columns);
                 processColumnsSuppressRepeating(options.columns, options, container);
                 processColumnsFixedWidth(options.columns, options);
+                processColumnsPastDateLock(options.columns);
             }
 
             // Tabulator 생성자에 전달 전 커스텀 options 프로퍼티 정리
@@ -4810,6 +4872,7 @@ function aamsCellEdit(e, cell) {
                     processColumnsListEditor(cols);
                     processColumnsSuppressRepeating(cols, options, container);
                     processColumnsFixedWidth(cols, options);
+                    processColumnsPastDateLock(cols);
                 }
                 return origSetColumns.apply(table, arguments);
             };
@@ -4820,6 +4883,7 @@ function aamsCellEdit(e, cell) {
                     processColumnsListEditor([col]);
                     processColumnsSuppressRepeating([col], options, container);
                     processColumnsFixedWidth([col], options);
+                    processColumnsPastDateLock([col]);
                 }
                 return origAddColumn.apply(table, arguments);
             };
@@ -4859,6 +4923,12 @@ function aamsCellEdit(e, cell) {
                 table.on("cellEditing", function(cell) {
                     if (cell && typeof cell.getRow === 'function' && window.isAamsSummaryRow && window.isAamsSummaryRow(cell.getRow())) {
                         if (typeof cell.cancelEdit === 'function') cell.cancelEdit();
+                        return;
+                    }
+                    if (window.AamsPastDateLock
+                        && typeof window.AamsPastDateLock.isPaneLocked === 'function'
+                        && window.AamsPastDateLock.isPaneLocked(table && table.element)) {
+                        if (cell && typeof cell.cancelEdit === 'function') cell.cancelEdit();
                     }
                 });
                 table.on("rowDeleted", function() {
@@ -5546,6 +5616,9 @@ window.sanitizeGridData = function(grid, dataList, extraAllowedFields) {
             }
             if (pgmId && !headers.has('X-Pgm-Id')) {
                 headers.set('X-Pgm-Id', pgmId);
+            }
+            if (window.AamsPastDateLock && typeof window.AamsPastDateLock.applyFetchHeaders === 'function') {
+                window.AamsPastDateLock.applyFetchHeaders(headers, activePane);
             }
         } catch (e) {
             // 헤더 자동 부착 중 예외 발생 시 요청 흐름 방해하지 않음

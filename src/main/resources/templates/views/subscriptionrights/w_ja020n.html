@@ -561,8 +561,7 @@
                 initGrid();
                 bindEvents();
 
-                // 초기 자동 조회 실행 (처리결과조회)
-                window.loadJa020nData();
+                // PB w_ja020n.srw: eb_direct_retrieve = false (조회 버튼 클릭 시 조회)
             }
 
             if (document.readyState === "complete" || document.readyState === "interactive") {

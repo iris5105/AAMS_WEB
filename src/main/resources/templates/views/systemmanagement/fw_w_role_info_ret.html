@@ -934,7 +934,7 @@
             await loadInitMeta();
             initTab1Grids();
             initTab2Grids();
-            await loadUsers();
+            // PB fw_w_role_info_ret.srw: eb_direct_retrieve = false (조회 버튼 클릭 시 조회)
         } catch (err) {
             console.error(err);
             if (typeof showToast === 'function') showToast(err.message || '화면 초기화 오류', 'error');

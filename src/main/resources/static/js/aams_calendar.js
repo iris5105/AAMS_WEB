@@ -1408,9 +1408,13 @@ window.AamsCalendar = (function() {
         confirmRange: function(rangeId) {
             const inst = this.rangeInstances[rangeId];
             if (!inst) return;
+            const fromEl = this.getElement(inst.fromInputId, inst.pane);
+            const toEl = this.getElement(inst.toInputId, inst.pane);
             inst.backupFYmd = inst.curFYmd;
             inst.backupTYmd = inst.curTYmd;
             this.closeRange(rangeId);
+            if (fromEl) fromEl.dispatchEvent(new Event('change', { bubbles: true }));
+            if (toEl) toEl.dispatchEvent(new Event('change', { bubbles: true }));
             if (typeof inst.onSelect === 'function') {
                 inst.onSelect(inst.curFYmd, inst.curTYmd);
             }
@@ -1619,6 +1623,8 @@ window.AamsCalendar = (function() {
             inst.backupTYmd = date;
 
             this.closeRange(rangeId);
+            if (fromEl) fromEl.dispatchEvent(new Event('change', { bubbles: true }));
+            if (toEl) toEl.dispatchEvent(new Event('change', { bubbles: true }));
             if (typeof inst.onSelect === 'function') {
                 inst.onSelect(date, date);
             }
@@ -1641,6 +1647,8 @@ window.AamsCalendar = (function() {
             inst.backupTYmd = date;
 
             this.closeRange(rangeId);
+            if (fromEl) fromEl.dispatchEvent(new Event('change', { bubbles: true }));
+            if (toEl) toEl.dispatchEvent(new Event('change', { bubbles: true }));
             if (typeof inst.onSelect === 'function') {
                 inst.onSelect(date, date);
             }
@@ -1720,6 +1728,13 @@ window.AamsCalendar = (function() {
             options = options || {};
             const anchorEl = options.anchorEl;
             if (!anchorEl) return;
+
+            if (anchorEl.closest && !anchorEl.closest('.filter-bar')
+                && window.AamsPastDateLock
+                && typeof window.AamsPastDateLock.isPaneLocked === 'function'
+                && window.AamsPastDateLock.isPaneLocked(anchorEl)) {
+                return;
+            }
 
             const existing = document.getElementById("aams_grid_datepicker_popover");
             if (existing) existing.remove();

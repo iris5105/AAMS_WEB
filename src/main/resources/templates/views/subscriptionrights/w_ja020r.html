@@ -5,10 +5,9 @@
      style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden;">
 
     <style>
-        /* w_ja020r 화면 전용 툴바 버튼 제어: [입력], [삭제], [엑셀] 숨김, [저장] 표시 */
+        /* w_ja020r 화면 전용 툴바 버튼 제어: [입력], [삭제] 숨김, [저장] 표시 ([엑셀]은 ButtonRole 권한에 따라 노출) */
         .ja020r-container .btn-input,
-        .ja020r-container .btn-delete,
-        .ja020r-container .btn-excel {
+        .ja020r-container .btn-delete {
             display: none !important;
         }
         .ja020r-container .btn-save {

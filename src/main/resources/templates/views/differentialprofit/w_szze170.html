@@ -666,6 +666,9 @@
                 await loadDddwOptions();
                 await loadData();
             };
+
+            // PB w_szze170.srw: eb_direct_retrieve = true (화면 진입 시 자동 조회)
+            setTimeout(() => loadData(), 80);
         }
 
         if (document.readyState === 'loading') {

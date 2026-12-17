@@ -193,7 +193,7 @@
                     historyTitle: '환급신청 내역 존재'
                 });
             }
-            initGrid(); load();
+            initGrid(); // PB w_ja036d.srw: eb_direct_retrieve = false (조회 버튼 클릭 시 조회)
             pane.onSearch = load; pane.onDelete = deleteRow; pane.onSave = save; pane.onRefresh = refresh;
             pane.onCorpGrChange = (newCorpGr) => {
                 if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {

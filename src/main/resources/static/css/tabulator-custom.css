@@ -1222,3 +1222,31 @@
   pointer-events: none;
 }
 
+/* 7일 이전 데이터 조회 전용(편집 잠금) 시각 피드백 */
+.aams-past-date-lock-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-left: auto;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background-color: #fef3c7;
+  border: 1px solid #f59e0b;
+  color: #92400e;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.aams-past-date-locked .tabulator .tabulator-cell {
+  cursor: default !important;
+}
+
+.aams-past-date-locked .tabulator .tabulator-cell .btn-grid-addon,
+.aams-past-date-locked .aams-past-date-readonly {
+  opacity: 0.55;
+  cursor: not-allowed !important;
+}
+
+

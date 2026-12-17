@@ -27,7 +27,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Tabulator Data Grid (Light Theme) -->
     <link rel="stylesheet" th:href="@{/css/tabulator.min.css}" href="/css/tabulator.min.css">
-    <link rel="stylesheet" th:href="@{/css/tabulator-custom.css(v='20261118_single_grid_card')}" href="/css/tabulator-custom.css?v=20261118_single_grid_card">
+    <link rel="stylesheet" th:href="@{/css/tabulator-custom.css(v='20261217_past_date_lock')}" href="/css/tabulator-custom.css?v=20261217_past_date_lock">
     <script th:src="@{/js/tabulator.min.js}" src="/js/tabulator.min.js"></script>
     <!-- SheetJS for Excel Import/Export and Tabulator Excel download -->
     <script th:src="@{/js/xlsx.full.min.js}" src="/js/xlsx.full.min.js"></script>
@@ -52,7 +52,8 @@
         }
     </script>
     <!-- Common & Specialized JavaScript Modules -->
-    <script th:src="@{/js/common.js(v='20261208_tabulator_mobile_only')}" src="/js/common.js?v=20261208_tabulator_mobile_only"></script>
+    <script th:src="@{/js/common.js(v='20261217_past_date_lock')}" src="/js/common.js?v=20261217_past_date_lock"></script>
+    <script th:src="@{/js/past_date_lock.js(v='20261217_past_date_lock')}" src="/js/past_date_lock.js?v=20261217_past_date_lock"></script>
     <script th:inline="javascript">
         window.tokenCorpGr = /*[[${tokenCorpGr}]]*/ '';
         window.g_sideMenuDataCache = window.g_sideMenuDataCache || {};
@@ -61,15 +62,15 @@
         /*[/]*/
     </script>
     <script th:src="@{/js/side_menu.js(v='20261203_1')}" src="/js/side_menu.js?v=20261203_1"></script>
-    <script th:src="@{/js/button.js(v='20261202_date_validate')}" src="/js/button.js?v=20261202_date_validate"></script>
+    <script th:src="@{/js/button.js(v='20261217_past_date_lock')}" src="/js/button.js?v=20261217_past_date_lock"></script>
     <script th:src="@{/js/detail_paging.js}" src="/js/detail_paging.js"></script>
-    <script th:src="@{/js/button_role.js(v='20261214_report_filters')}" src="/js/button_role.js?v=20261214_report_filters"></script>
+    <script th:src="@{/js/button_role.js(v='20261217_past_date_lock')}" src="/js/button_role.js?v=20261217_past_date_lock"></script>
     <script th:src="@{/js/f_dddwctl.js}" src="/js/f_dddwctl.js"></script>
     <script th:src="@{/js/tab_manager.js(v='20261203_1')}" src="/js/tab_manager.js?v=20261203_1"></script>
     <script th:src="@{/js/aams_splitter.js(v='splitter_mouse_release_1')}" src="/js/aams_splitter.js?v=splitter_mouse_release_1"></script>
     <script th:src="@{/js/aams_report.js(v='20261029_report2')}" src="/js/aams_report.js?v=20261029_report2"></script>
-    <script th:src="@{/js/filter.js}" src="/js/filter.js"></script>
-    <script th:src="@{/js/aams_calendar.js(v='20261202_ymd_overwrite')}" src="/js/aams_calendar.js?v=20261202_ymd_overwrite"></script>
+    <script th:src="@{/js/filter.js(v='20261217_past_date_lock')}" src="/js/filter.js?v=20261217_past_date_lock"></script>
+    <script th:src="@{/js/aams_calendar.js(v='20261217_past_date_lock')}" src="/js/aams_calendar.js?v=20261217_past_date_lock"></script>
     <script th:src="@{/js/dynamic_code_search.js}" src="/js/dynamic_code_search.js"></script>
     <script th:src="@{/js/home_chart.js}" src="/js/home_chart.js"></script>
     <script th:src="@{/js/home_data.js}" src="/js/home_data.js"></script>
