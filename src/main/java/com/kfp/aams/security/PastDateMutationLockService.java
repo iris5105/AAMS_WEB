@@ -49,11 +49,13 @@ public class PastDateMutationLockService {
             "^/api/[^/]+/([^/]+)/", Pattern.CASE_INSENSITIVE);
 
     private static final Set<String> EXEMPT_PGM_IDS = Set.of(
-            "W_HISTORY"
+            "W_HISTORY",
+            "FW_W_NOTICE"
     );
 
     private static final List<String> EXEMPT_URI_PREFIXES = List.of(
-            "/api/systemmanagement/w-history/"
+            "/api/systemmanagement/w-history/",
+            "/api/systemmanagement/fw-notice/"
     );
 
     private final ButtonAuthService buttonAuthService;

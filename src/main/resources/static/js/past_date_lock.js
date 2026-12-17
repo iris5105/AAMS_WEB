@@ -28,7 +28,7 @@
     var LOCK_DAYS = 7;
     var LOCK_MESSAGE = '현재 일자 기준 7일 이전 데이터는 입력/수정/삭제할 수 없습니다.';
     var UNLOCK_MESSAGE = '기준일이 최근 7일 이내로 변경되어 편집 잠금이 해제되었습니다.';
-    var EXEMPT_PGM_IDS = ['W_HISTORY'];
+    var EXEMPT_PGM_IDS = ['W_HISTORY', 'FW_W_NOTICE'];
 
     var TOOLBAR_MUTATION_SELECTOR = '.toolbar-buttons .btn-input, .toolbar-buttons .btn-copy, .toolbar-buttons .btn-delete, .toolbar-buttons .btn-save';
     var DETAIL_MUTATION_SELECTOR = '.grid-nav-group .btn-grid-nav.nav-add, .grid-nav-group .btn-grid-nav.nav-copy, .grid-nav-group .btn-grid-nav.nav-delete, [data-aams-mutation-btn="true"]';

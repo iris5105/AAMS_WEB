@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwNoticeMapper">
+
+    <!-- 메뉴번호 기준 PARAMETER1 및 브레드크럼 조회 (9501/9503/9505 분기용) -->
+    <select id="selectProgramNoticeMeta" resultType="map">
+        SELECT PGM_NO     AS pgmNo
+             , PGM_ID     AS pgmId
+             , PGM_NM     AS pgmNm
+             , PGM_GO     AS pgmGo
+             , PARAMETER1 AS parameter1
+             , FULLPGM2   AS fullpgm2
+          FROM FW_PGM_MST
+         WHERE PGM_NO = #{pgmNo}
+           AND ROWNUM = 1
+    </select>
+
+    <!-- 보드 드롭다운 목록 (PB fw_dddw_board_no) -->
+    <select id="selectBoardList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeConfigDto">
+        SELECT la.SYS_ID        AS sysId
+             , la.BOARD_NO      AS boardNo
+             , la.BOARD_NM      AS boardNm
+             , la.BOARD_TYPE    AS boardType
+             , la.BOARD_DESC    AS boardDesc
+             , la.MAKE_LOG_YN   AS makeLogYn
+             , la.MAX_FILE_SIZE AS maxFileSize
+          FROM FW_BOARD_MST la
+         WHERE la.SYS_ID = #{sysId}
+         ORDER BY la.BOARD_NO ASC
+    </select>
+
+    <!-- 단일 보드 정보 (PB fw_d_notice_ds1) -->
+    <select id="selectBoardInfo" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeConfigDto">
+        SELECT la.SYS_ID        AS sysId
+             , la.BOARD_NO      AS boardNo
+             , la.BOARD_NM      AS boardNm
+             , la.BOARD_TYPE    AS boardType
+             , la.BOARD_DESC    AS boardDesc
+             , la.MAKE_LOG_YN   AS makeLogYn
+             , la.MAX_FILE_SIZE AS maxFileSize
+          FROM FW_BOARD_MST la
+         WHERE la.SYS_ID   = #{sysId}
+           AND la.BOARD_NO = #{boardNo}
+           AND ROWNUM = 1
+    </select>
+
+    <!-- 에러타입 코드 목록 (PB d_dddw_bzcm1: MAST_CD = 'SYSE001') -->
+    <select id="selectErrTypeList" resultType="map">
+        SELECT a.DETL_CD AS code
+             , SPF_FW_DEFINE_WORD_C1(#{sysId}, 'KR', a.DETL_NM) AS name
+          FROM FW_CMCD01M a
+         WHERE a.USE_GB  = 'Y'
+           AND a.DETL_CD &lt;&gt; '000'
+           AND a.SYS_ID  = #{sysId}
+           AND a.MAST_CD = 'SYSE001'
+         ORDER BY a.SORT_CD, a.DETL_CD
+    </select>
+
+    <!-- 에러타입 코드 폴백 조회 (함수 미존재 환경 대비) -->
+    <select id="selectErrTypeListRaw" resultType="map">
+        SELECT a.DETL_CD AS code
+             , NVL(a.DETL_NM, a.DETL_CD) AS name
+          FROM FW_CMCD01M a
+         WHERE a.USE_GB  = 'Y'
+           AND a.DETL_CD &lt;&gt; '000'
+           AND a.SYS_ID  = #{sysId}
+           AND a.MAST_CD = 'SYSE001'
+         ORDER BY a.SORT_CD, a.DETL_CD
+    </select>
+
+    <!-- 공지사항 목록 조회 (PB fw_d_notice_1) -->
+    <select id="selectDocuList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeDocuDto">
+        SELECT t.sysId
+             , t.corpGr
+             , t.boardNo
+             , t.docuNo
+             , t.docuTitle
+             , t.treeLevel
+             , t.startDtm
+             , t.endDtm
+             , t.membType
+             , t.roleNo
+             , t.errType
+             , t.holdYn
+             , t.ontopYn
+             , t.writerName
+             , t.linkedPgmNo
+             , t.regDt
+             , t.regId
+             , t.updDt
+             , t.updId
+             , t.show
+          FROM (
+                SELECT la.SYS_ID        AS sysId
+                     , la.CORP_GR       AS corpGr
+                     , la.BOARD_NO      AS boardNo
+                     , la.DOCU_NO       AS docuNo
+                     , la.DOCU_TITLE    AS docuTitle
+                     , la.TREE_LEVEL    AS treeLevel
+                     , TO_CHAR(la.START_DTM, 'YYYY-MM-DD') AS startDtm
+                     , TO_CHAR(la.END_DTM,   'YYYY-MM-DD') AS endDtm
+                     , la.MEMB_TYPE     AS membType
+                     , la.ROLE_NO       AS roleNo
+                     , la.ERR_TYPE      AS errType
+                     , la.HOLD_YN       AS holdYn
+                     , la.ONTOP_YN      AS ontopYn
+                     , la.WRITER_NAME   AS writerName
+                     , la.LINKED_PGM_NO AS linkedPgmNo
+                     , la.REG_DT        AS regDt
+                     , la.REG_ID        AS regId
+                     , la.UPD_DT        AS updDt
+                     , la.UPD_ID        AS updId
+                     , CASE WHEN SYSDATE BETWEEN la.START_DTM
+                                             AND NVL(la.END_DTM, TO_DATE('99991231235959', 'YYYYMMDDHH24MISS'))
+                            THEN 'Y'
+                            ELSE 'N'
+                        END AS show
+                  FROM FW_DOCU_MST la
+                 WHERE la.SYS_ID   = #{sysId}
+                   AND la.CORP_GR  LIKE #{corpGrLike}
+                   AND la.BOARD_NO = #{boardNo}
+                   AND la.START_DTM BETWEEN TO_DATE(#{fYmd} || '000000', 'YYYYMMDDHH24MISS')
+                                        AND TO_DATE(#{tYmd} || '235959', 'YYYYMMDDHH24MISS')
+                   <if test="docuTitleLike != null and docuTitleLike != '' and docuTitleLike != '%'">
+                   AND UPPER(NVL(la.DOCU_TITLE, ' ')) LIKE UPPER(#{docuTitleLike})
+                   </if>
+               ) t
+         ORDER BY t.show DESC
+                , t.boardNo ASC
+                , NVL(t.ontopYn, 'N') DESC
+                , t.docuNo DESC
+    </select>
+
+    <!-- 문서 HTML 본문(CLOB) 단건 조회 (PB of_load4content) -->
+    <select id="selectDocuContent" resultType="string">
+        SELECT DOCU_CONTENT
+          FROM FW_DOCU_MST
+         WHERE SYS_ID   = #{sysId}
+           AND CORP_GR  = #{corpGr}
+           AND BOARD_NO = #{boardNo}
+           AND DOCU_NO  = #{docuNo}
+    </select>
+
+    <!-- 문서 존재 및 소유자 확인 -->
+    <select id="selectDocuKeyInfo" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeDocuDto">
+        SELECT SYS_ID   AS sysId
+             , CORP_GR  AS corpGr
+             , BOARD_NO AS boardNo
+             , DOCU_NO  AS docuNo
+             , REG_ID   AS regId
+             , WRITER_NAME AS writerName
+          FROM FW_DOCU_MST
+         WHERE SYS_ID   = #{sysId}
+           AND CORP_GR  = #{corpGr}
+           AND BOARD_NO = #{boardNo}
+           AND DOCU_NO  = #{docuNo}
+    </select>
+
+    <!-- 다음 문서번호 채번 (PB dw_list::ue_insertstart) -->
+    <select id="selectNextDocuNo" resultType="long">
+        SELECT NVL(MAX(DOCU_NO), 0) + 1
+          FROM FW_DOCU_MST
+         WHERE SYS_ID   = #{sysId}
+           AND BOARD_NO = #{boardNo}
+    </select>
+
+    <!-- 공지사항 신규 등록 -->
+    <insert id="insertDocu" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeDocuDto">
+        INSERT INTO FW_DOCU_MST (
+               SYS_ID
+             , CORP_GR
+             , BOARD_NO
+             , DOCU_NO
+             , DOCU_TITLE
+             , DOCU_CONTENT
+             , TREE_LEVEL
+             , START_DTM
+             , END_DTM
+             , MEMB_TYPE
+             , ROLE_NO
+             , ERR_TYPE
+             , HOLD_YN
+             , ONTOP_YN
+             , WRITER_NAME
+             , LINKED_PGM_NO
+             , REG_DT
+             , REG_ID
+        ) VALUES (
+               #{sysId}
+             , #{corpGr}
+             , #{boardNo}
+             , #{docuNo}
+             , #{docuTitle,jdbcType=VARCHAR}
+             , #{docuContent,jdbcType=CLOB}
+             , #{treeLevel,jdbcType=NUMERIC}
+             , TO_DATE(#{startDtm}, 'YYYYMMDDHH24MISS')
+             , <choose>
+                 <when test="endDtm != null and endDtm != ''">
+                   TO_DATE(#{endDtm}, 'YYYYMMDDHH24MISS')
+                 </when>
+                 <otherwise>NULL</otherwise>
+               </choose>
+             , #{membType,jdbcType=VARCHAR}
+             , #{roleNo,jdbcType=VARCHAR}
+             , #{errType,jdbcType=VARCHAR}
+             , #{holdYn,jdbcType=VARCHAR}
+             , #{ontopYn,jdbcType=VARCHAR}
+             , #{writerName,jdbcType=VARCHAR}
+             , #{linkedPgmNo,jdbcType=VARCHAR}
+             , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+             , #{regId,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <!-- 공지사항 수정 -->
+    <update id="updateDocu" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeDocuDto">
+        UPDATE FW_DOCU_MST
+           SET DOCU_TITLE    = #{docuTitle,jdbcType=VARCHAR}
+             , DOCU_CONTENT  = #{docuContent,jdbcType=CLOB}
+             , START_DTM     = TO_DATE(#{startDtm}, 'YYYYMMDDHH24MISS')
+             , END_DTM       = <choose>
+                                 <when test="endDtm != null and endDtm != ''">
+                                   TO_DATE(#{endDtm}, 'YYYYMMDDHH24MISS')
+                                 </when>
+                                 <otherwise>NULL</otherwise>
+                               </choose>
+             , MEMB_TYPE     = #{membType,jdbcType=VARCHAR}
+             , ROLE_NO       = #{roleNo,jdbcType=VARCHAR}
+             , ERR_TYPE      = #{errType,jdbcType=VARCHAR}
+             , HOLD_YN       = #{holdYn,jdbcType=VARCHAR}
+             , ONTOP_YN      = #{ontopYn,jdbcType=VARCHAR}
+             , LINKED_PGM_NO = #{linkedPgmNo,jdbcType=VARCHAR}
+             , UPD_DT        = TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+             , UPD_ID        = #{updId,jdbcType=VARCHAR}
+         WHERE SYS_ID   = #{sysId}
+           AND CORP_GR  = #{corpGr}
+           AND BOARD_NO = #{boardNo}
+           AND DOCU_NO  = #{docuNo}
+    </update>
+
+    <!-- 읽음 로그 삭제 (PB dw_list::updateend) -->
+    <delete id="deleteDocuLog">
+        DELETE FROM FW_DOCU_LOG
+         WHERE SYS_ID   = #{sysId}
+           AND CORP_GR  = #{corpGr}
+           AND BOARD_NO = #{boardNo}
+           AND DOCU_NO  = #{docuNo}
+    </delete>
+
+    <!-- 공지사항 문서 삭제 -->
+    <delete id="deleteDocu">
+        DELETE FROM FW_DOCU_MST
+         WHERE SYS_ID   = #{sysId}
+           AND CORP_GR  = #{corpGr}
+           AND BOARD_NO = #{boardNo}
+           AND DOCU_NO  = #{docuNo}
+    </delete>
+
+    <!-- 첨부파일 목록 조회 (PB fw_d_notice_view_1) -->
+    <select id="selectAttachList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeAttachDto">
+        SELECT SYS_ID        AS sysId
+             , CORP_GR       AS corpGr
+             , BOARD_NO      AS boardNo
+             , DOCU_NO       AS docuNo
+             , ATTACH_SEQ    AS attachSeq
+             , ORG_FILE_NAME AS orgFileName
+             , MOD_FILE_NAME AS modFileName
+             , CLIENT_PATH   AS clientPath
+             , SERVER_PATH   AS serverPath
+             , FILE_SIZE     AS fileSize
+             , REG_DT        AS regDt
+             , REG_ID        AS regId
+             , UPD_DT        AS updDt
+             , UPD_ID        AS updId
+             , COMPRESSION   AS compression
+          FROM FW_DOCU_ATTACH
+         WHERE SYS_ID   = #{sysId}
+           AND CORP_GR  = #{corpGr}
+           AND BOARD_NO = #{boardNo}
+           AND DOCU_NO  = #{docuNo}
+         ORDER BY ATTACH_SEQ ASC
+    </select>
+
+    <!-- 첨부파일 단건 조회 -->
+    <select id="selectAttachOne" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeAttachDto">
+        SELECT SYS_ID        AS sysId
+             , CORP_GR       AS corpGr
+             , BOARD_NO      AS boardNo
+             , DOCU_NO       AS docuNo
+             , ATTACH_SEQ    AS attachSeq
+             , ORG_FILE_NAME AS orgFileName
+             , MOD_FILE_NAME AS modFileName
+             , CLIENT_PATH   AS clientPath
+             , SERVER_PATH   AS serverPath
+             , FILE_SIZE     AS fileSize
+             , REG_DT        AS regDt
+             , REG_ID        AS regId
+             , UPD_DT        AS updDt
+             , UPD_ID        AS updId
+             , COMPRESSION   AS compression
+          FROM FW_DOCU_ATTACH
+         WHERE SYS_ID     = #{sysId}
+           AND CORP_GR    = #{corpGr}
+           AND BOARD_NO   = #{boardNo}
+           AND DOCU_NO    = #{docuNo}
+           AND ATTACH_SEQ = #{attachSeq}
+    </select>
+
+    <!-- 다음 첨부순번 채번 -->
+    <select id="selectNextAttachSeq" resultType="int">
+        SELECT NVL(MAX(ATTACH_SEQ), 0) + 1
+          FROM FW_DOCU_ATTACH
+         WHERE SYS_ID   = #{sysId}
+           AND CORP_GR  = #{corpGr}
+           AND BOARD_NO = #{boardNo}
+           AND DOCU_NO  = #{docuNo}
+    </select>
+
+    <!-- 첨부파일 등록 -->
+    <insert id="insertAttach" parameterType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeAttachDto">
+        INSERT INTO FW_DOCU_ATTACH (
+               SYS_ID
+             , CORP_GR
+             , BOARD_NO
+             , DOCU_NO
+             , ATTACH_SEQ
+             , ORG_FILE_NAME
+             , MOD_FILE_NAME
+             , CLIENT_PATH
+             , SERVER_PATH
+             , FILE_SIZE
+             , REG_DT
+             , REG_ID
+             , COMPRESSION
+        ) VALUES (
+               #{sysId}
+             , #{corpGr}
+             , #{boardNo}
+             , #{docuNo}
+             , #{attachSeq}
+             , #{orgFileName,jdbcType=VARCHAR}
+             , #{modFileName,jdbcType=VARCHAR}
+             , #{clientPath,jdbcType=VARCHAR}
+             , #{serverPath,jdbcType=VARCHAR}
+             , #{fileSize,jdbcType=NUMERIC}
+             , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+             , #{regId,jdbcType=VARCHAR}
+             , #{compression,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <!-- 첨부파일 단건 삭제 -->
+    <delete id="deleteAttachOne">
+        DELETE FROM FW_DOCU_ATTACH
+         WHERE SYS_ID     = #{sysId}
+           AND CORP_GR    = #{corpGr}
+           AND BOARD_NO   = #{boardNo}
+           AND DOCU_NO    = #{docuNo}
+           AND ATTACH_SEQ = #{attachSeq}
+    </delete>
+
+    <!-- 첨부파일 일괄 삭제 -->
+    <delete id="deleteAttachAll">
+        DELETE FROM FW_DOCU_ATTACH
+         WHERE SYS_ID   = #{sysId}
+           AND CORP_GR  = #{corpGr}
+           AND BOARD_NO = #{boardNo}
+           AND DOCU_NO  = #{docuNo}
+    </delete>
+
+</mapper>
