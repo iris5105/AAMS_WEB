@@ -123,7 +123,7 @@
                    AND la.BOARD_NO = #{boardNo}
                    AND la.START_DTM BETWEEN TO_DATE(#{fYmd} || '000000', 'YYYYMMDDHH24MISS')
                                         AND TO_DATE(#{tYmd} || '235959', 'YYYYMMDDHH24MISS')
-                   <if test="docuTitleLike != null and docuTitleLike != '' and docuTitleLike != '%'">
+                   <if test='docuTitleLike != null and docuTitleLike != "" and docuTitleLike != "%"'>
                    AND UPPER(NVL(la.DOCU_TITLE, ' ')) LIKE UPPER(#{docuTitleLike})
                    </if>
                ) t

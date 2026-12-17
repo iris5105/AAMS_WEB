@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.FwNoticeCheckMapper">
+
+    <!-- 메뉴번호 기준 PARAMETER1 및 브레드크럼 조회 (9502/9504/9506 분기용) -->
+    <select id="selectProgramMeta" resultType="map">
+        SELECT PGM_NO     AS pgmNo
+             , PGM_ID     AS pgmId
+             , PGM_NM     AS pgmNm
+             , PGM_GO     AS pgmGo
+             , PARAMETER1 AS parameter1
+             , FULLPGM2   AS fullpgm2
+          FROM FW_PGM_MST
+         WHERE PGM_NO = #{pgmNo}
+           AND ROWNUM = 1
+    </select>
+
+    <!-- 보드 드롭다운 목록 (PB fw_dddw_board_no) -->
+    <select id="selectBoardList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeConfigDto">
+        SELECT la.SYS_ID        AS sysId
+             , la.BOARD_NO      AS boardNo
+             , la.BOARD_NM      AS boardNm
+             , la.BOARD_TYPE    AS boardType
+             , la.MAKE_LOG_YN   AS makeLogYn
+             , la.MAX_FILE_SIZE AS maxFileSize
+          FROM FW_BOARD_MST la
+         WHERE la.SYS_ID = #{sysId}
+         ORDER BY la.BOARD_NO ASC
+    </select>
+
+    <!-- 단일 보드 정보 (PB fw_d_notice_ds1) -->
+    <select id="selectBoardInfo" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeConfigDto">
+        SELECT la.SYS_ID        AS sysId
+             , la.BOARD_NO      AS boardNo
+             , la.BOARD_NM      AS boardNm
+             , la.BOARD_TYPE    AS boardType
+             , la.MAKE_LOG_YN   AS makeLogYn
+             , la.MAX_FILE_SIZE AS maxFileSize
+          FROM FW_BOARD_MST la
+         WHERE la.SYS_ID   = #{sysId}
+           AND la.BOARD_NO = #{boardNo}
+           AND ROWNUM = 1
+    </select>
+
+    <!-- 공지사항 목록 + 조회수 조회 (PB fw_d_board_doc_check_02) -->
+    <select id="selectDocuList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeCheckDocuDto">
+        WITH fw_log AS (
+            SELECT COUNT(*) AS cnt
+                 , DOCU_NO
+                 , BOARD_NO
+                 , SYS_ID
+              FROM FW_DOCU_LOG
+             WHERE SYS_ID   = #{sysId}
+               AND BOARD_NO = #{boardNo}
+             GROUP BY SYS_ID
+                    , BOARD_NO
+                    , DOCU_NO
+        )
+        SELECT la.SYS_ID        AS sysId
+             , la.CORP_GR       AS corpGr
+             , la.BOARD_NO      AS boardNo
+             , la.DOCU_NO       AS docuNo
+             , la.DOCU_TITLE    AS docuTitle
+             , la.TREE_LEVEL    AS treeLevel
+             , TO_CHAR(la.START_DTM, 'YYYY-MM-DD') AS startDtm
+             , TO_CHAR(la.END_DTM,   'YYYY-MM-DD') AS endDtm
+             , la.MEMB_TYPE     AS membType
+             , la.ROLE_NO       AS roleNo
+             , la.HOLD_YN       AS holdYn
+             , la.ONTOP_YN      AS ontopYn
+             , la.WRITER_NAME   AS writerName
+             , la.LINKED_PGM_NO AS linkedPgmNo
+             , la.REG_DT        AS regDt
+             , la.REG_ID        AS regId
+             , la.UPD_DT        AS updDt
+             , la.UPD_ID        AS updId
+             , NVL(lb.cnt, 0)   AS cnt
+             , CASE WHEN SYSDATE BETWEEN la.START_DTM
+                                     AND NVL(la.END_DTM, TO_DATE('99991231235959', 'YYYYMMDDHH24MISS'))
+                    THEN 'Y'
+                    ELSE 'N'
+                END AS show
+          FROM FW_DOCU_MST la
+          LEFT OUTER JOIN fw_log lb
+            ON lb.SYS_ID   = la.SYS_ID
+           AND lb.BOARD_NO = la.BOARD_NO
+           AND lb.DOCU_NO  = la.DOCU_NO
+         WHERE la.SYS_ID   = #{sysId}
+           AND la.CORP_GR  LIKE #{corpGrLike}
+           AND la.BOARD_NO = #{boardNo}
+           AND la.START_DTM BETWEEN TO_DATE(#{fYmd} || '000000', 'YYYYMMDDHH24MISS')
+                                AND TO_DATE(#{tYmd} || '235959', 'YYYYMMDDHH24MISS')
+           <if test='docuTitleLike != null and docuTitleLike != "" and docuTitleLike != "%"'>
+           AND UPPER(NVL(la.DOCU_TITLE, ' ')) LIKE UPPER(#{docuTitleLike})
+           </if>
+         ORDER BY la.START_DTM DESC
+                , la.BOARD_NO ASC
+                , NVL(la.ONTOP_YN, 'N') DESC
+                , la.DOCU_NO DESC
+    </select>
+
+    <!-- Tab 1: 열람자 목록 조회 (PB fw_d_board_doc_check_03) -->
+    <select id="selectReaderList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeCheckUserDto">
+        SELECT tt.CORP_GR                        AS corpGr
+             , NVL(c.COMPANY_NAME, tt.CORP_GR)   AS corpNm
+             , tt.READ_USER                      AS userId
+             , tt.USER_NM                        AS userNm
+             , TO_CHAR(MIN(tt.READ_DTM), 'YYYY-MM-DD HH24:MI:SS') AS readDtm
+          FROM (
+                SELECT la.CORP_GR   AS CORP_GR
+                     , la.READ_USER AS READ_USER
+                     , lb.USER_NM   AS USER_NM
+                     , la.READ_DTM  AS READ_DTM
+                  FROM FW_DOCU_LOG la
+                     , FW_USER_MST lb
+                 WHERE la.SYS_ID   = #{sysId}
+                   AND la.CORP_GR  LIKE #{corpGrLike}
+                   AND la.BOARD_NO = #{boardNo}
+                   AND la.DOCU_NO  = #{docuNo}
+                   AND lb.CORP_GR  = la.CORP_GR
+                   AND lb.USER_ID  = la.READ_USER
+                   AND lb.USER_ID != 'admin'
+                UNION ALL
+                SELECT la.CORP_GR   AS CORP_GR
+                     , '***'        AS READ_USER
+                     , '***'        AS USER_NM
+                     , la.READ_DTM  AS READ_DTM
+                  FROM FW_DOCU_LOG la
+                 WHERE la.SYS_ID   = #{sysId}
+                   AND la.CORP_GR  = '2200'
+                   AND la.BOARD_NO = #{boardNo}
+                   AND la.DOCU_NO  = #{docuNo}
+                   AND (#{corpGrLike} != '2200' AND #{corpGrLike} != '%' AND #{boardNo} = '0000011')
+               ) tt
+          LEFT OUTER JOIN SZX0AA c
+            ON c.CORP_GR = tt.CORP_GR
+         GROUP BY tt.CORP_GR
+                , c.COMPANY_NAME
+                , tt.READ_USER
+                , tt.USER_NM
+         ORDER BY tt.CORP_GR ASC
+                , MIN(tt.READ_DTM) ASC
+                , tt.READ_USER ASC
+    </select>
+
+    <!-- Tab 2: 미열람자 목록 조회 (PB fw_d_board_doc_check_04) -->
+    <select id="selectUnreadList" resultType="com.kfp.aams.domain.systemmanagement.dto.FwNoticeCheckUserDto">
+        SELECT la.CORP_GR                      AS corpGr
+             , NVL(c.COMPANY_NAME, la.CORP_GR) AS corpNm
+             , la.USER_ID                      AS userId
+             , la.USER_NM                      AS userNm
+          FROM FW_USER_MST la
+          LEFT OUTER JOIN SZX0AA c
+            ON c.CORP_GR = la.CORP_GR
+         WHERE la.CORP_GR LIKE #{corpGrLike}
+           AND la.USER_ID NOT IN (
+                 SELECT t1.READ_USER
+                   FROM FW_DOCU_LOG t1
+                  WHERE t1.SYS_ID   = #{sysId}
+                    AND t1.CORP_GR  = la.CORP_GR
+                    AND t1.BOARD_NO = #{boardNo}
+                    AND t1.DOCU_NO  = #{docuNo}
+               )
+         ORDER BY la.CORP_GR ASC
+                , la.USER_ID ASC
+    </select>
+
+</mapper>

@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split fw-notice-check-container layout-mobile-stack-container"
+     th:fragment="fwNoticeCheckView"
+     data-pgm-id="FW_W_NOTICE_CHECK"
+     data-skip-workdate-sync="true"
+     th:attr="data-check-pgm-no=${checkPgmNo},
+              data-check-pgm-go=${checkPgmGo},
+              data-check-board-no=${checkBoardNo},
+              data-check-param1=${checkParameter1},
+              data-initial-fymd=${fYmd},
+              data-initial-tymd=${tYmd}">
+    <style>
+        .fw-notice-check-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+        .fw-notice-check-container .fw-nc-split {
+            flex: 1 1 0;
+            min-height: 0;
+            margin-top: 6px;
+        }
+        .fw-notice-check-container .js-nc-list-grid,
+        .fw-notice-check-container .js-nc-reader-grid,
+        .fw-notice-check-container .js-nc-unread-grid {
+            height: 100%;
+        }
+        .fw-notice-check-container .fw-nc-count {
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+        }
+        .fw-notice-check-container .fw-nc-log-warn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 9px;
+            border-radius: 4px;
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            color: #92400e;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .fw-notice-check-container .fw-nc-hidden {
+            display: none !important;
+        }
+        .fw-notice-check-container .fw-nc-show-chk {
+            width: 14px;
+            height: 14px;
+            accent-color: #2563eb;
+            pointer-events: none;
+            vertical-align: middle;
+        }
+        .fw-notice-check-container .fw-nc-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.4;
+        }
+        .fw-notice-check-container .fw-nc-badge-all {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .fw-notice-check-container .fw-nc-badge-part {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .fw-notice-check-container .fw-nc-badge-itchk {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .fw-notice-check-container .fw-nc-tab-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 0 10px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            flex-shrink: 0;
+            min-height: 36px;
+        }
+        .fw-notice-check-container .fw-nc-tabs {
+            display: inline-flex;
+            align-items: stretch;
+            gap: 2px;
+        }
+        .fw-notice-check-container .fw-nc-tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 7px 14px;
+            border: none;
+            border-bottom: 2px solid transparent;
+            background: transparent;
+            color: #64748b;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: color 0.12s, border-color 0.12s;
+        }
+        .fw-notice-check-container .fw-nc-tab-btn:hover {
+            color: #1e293b;
+        }
+        .fw-notice-check-container .fw-nc-tab-btn.active {
+            color: #2563eb;
+            border-bottom-color: #2563eb;
+            background: #ffffff;
+        }
+        .fw-notice-check-container .fw-nc-tab-count {
+            display: inline-block;
+            padding: 0 6px;
+            border-radius: 999px;
+            background: #e2e8f0;
+            color: #334155;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .fw-notice-check-container .fw-nc-tab-btn.active .fw-nc-tab-count {
+            background: #dbeafe;
+            color: #1d4ed8;
+        }
+        .fw-notice-check-container .fw-nc-tab-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .fw-notice-check-container .fw-nc-selected-title {
+            max-width: 240px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            font-size: 11px;
+            color: #475569;
+        }
+        .fw-notice-check-container .fw-nc-sub-excel {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 24px;
+            padding: 0 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #166534;
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .fw-notice-check-container .fw-nc-sub-excel:hover {
+            background: #f0fdf4;
+            border-color: #86efac;
+        }
+        .fw-notice-check-container .fw-nc-tab-panel {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (PB dw_c: fw_d_board_doc_check_01) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item">
+                <label>보드 종류</label>
+                <select name="boardNo" class="filter-select js-filter-board" style="min-width: 150px;" disabled>
+                    <option th:value="${checkBoardNo}" th:text="${checkBoardNo}">0000001</option>
+                </select>
+            </div>
+            <div class="filter-item" style="position: relative; display: flex; align-items: center; gap: 6px;">
+                <label>게시구간</label>
+                <div class="range-calendar-wrapper">
+                    <input type="text"
+                           th:id="|fwNoticeCheckFYmd_${checkPgmNo != '' ? checkPgmNo : checkBoardNo}|"
+                           name="fYmd"
+                           class="filter-input range-calendar-input js-filter-fymd"
+                           th:value="${fYmd}"
+                           autocomplete="off" />
+                    <span class="range-calendar-separator">~</span>
+                    <input type="text"
+                           th:id="|fwNoticeCheckTYmd_${checkPgmNo != '' ? checkPgmNo : checkBoardNo}|"
+                           name="tYmd"
+                           class="filter-input range-calendar-input js-filter-tymd"
+                           th:value="${tYmd}"
+                           autocomplete="off" />
+                    <button type="button" class="btn-range-calendar js-filter-range-btn" title="게시구간 선택 달력">
+                        <i class="fa-regular fa-calendar-days"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="filter-item">
+                <label>타이틀</label>
+                <input type="text"
+                       name="docuTitle"
+                       class="filter-input js-filter-title"
+                       placeholder="타이틀 검색어 입력"
+                       style="width: 210px;"
+                       autocomplete="off" />
+            </div>
+            <span class="fw-nc-log-warn fw-nc-hidden js-log-warn">
+                <i class="fa-solid fa-triangle-exclamation"></i> 로그생성 미사용 게시판
+            </span>
+        </div>
+    </div>
+
+    <!-- 3. 좌우 분할 메인 영역 (PB wt_tabvert: dw_list / tab_subpage[열람자, 미열람자]) -->
+    <div class="layout-split-h split-body fw-nc-split layout-mobile-stack"
+         th:attr="data-split-key=|FW_W_NOTICE_CHECK_MAIN_${checkBoardNo}|"
+         data-default-ratio="58:42">
+
+        <!-- 좌측: 공지사항 리스트 (PB dw_list: fw_d_board_doc_check_02) -->
+        <div class="split-pane pane-left master-section">
+            <div class="pane-header">
+                <span><i class="fa-solid fa-bullhorn"></i> 공지사항 리스트</span>
+                <span class="fw-nc-count js-list-count">0건</span>
+            </div>
+            <div class="pane-body">
+                <div class="js-nc-list-grid tabulator-aams-grid"></div>
+            </div>
+        </div>
+
+        <div class="split-gutter-h" title="드래그하여 좌우 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+
+        <!-- 우측: 열람자 / 미열람자 탭 (PB tab_subpage: fw_u_notice_check_t1, fw_u_notice_check_t2) -->
+        <div class="split-pane pane-right detail-section">
+            <div class="fw-nc-tab-header">
+                <div class="fw-nc-tabs" role="tablist">
+                    <button type="button" class="fw-nc-tab-btn active js-tab-btn" data-tab="readers" role="tab" aria-selected="true">
+                        <i class="fa-solid fa-eye"></i> 열람자
+                        <span class="fw-nc-tab-count js-reader-count">0</span>
+                    </button>
+                    <button type="button" class="fw-nc-tab-btn js-tab-btn" data-tab="unread" role="tab" aria-selected="false">
+                        <i class="fa-regular fa-eye-slash"></i> 미열람자
+                        <span class="fw-nc-tab-count js-unread-count">0</span>
+                    </button>
+                </div>
+                <div class="fw-nc-tab-actions">
+                    <span class="fw-nc-selected-title js-selected-doc-title" title=""></span>
+                    <button type="button" class="fw-nc-sub-excel js-sub-excel-btn" title="현재 탭 목록 엑셀 다운로드">
+                        <i class="fa-solid fa-file-excel"></i> 엑셀
+                    </button>
+                </div>
+            </div>
+
+            <!-- Tab 1: 열람자 (PB fw_d_board_doc_check_03) -->
+            <div class="pane-body fw-nc-tab-panel js-tab-panel" data-panel="readers">
+                <div class="js-nc-reader-grid tabulator-aams-grid"></div>
+            </div>
+
+            <!-- Tab 2: 미열람자 (PB fw_d_board_doc_check_04) -->
+            <div class="pane-body fw-nc-tab-panel fw-nc-hidden js-tab-panel" data-panel="unread">
+                <div class="js-nc-unread-grid tabulator-aams-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const view = script ? script.closest('.fw-notice-check-container') : null;
+        const pane = view ? (view.closest('.tab-pane') || view) : null;
+        if (!pane || !view || view.dataset.fwNoticeCheckInitialized === 'true') return;
+        view.dataset.fwNoticeCheckInitialized = 'true';
+
+        const q = function (sel) { return view.querySelector(sel); };
+        const qa = function (sel) { return view.querySelectorAll(sel); };
+
+        const filterBoardEl = q('.js-filter-board');
+        const filterFYmdEl = q('.js-filter-fymd');
+        const filterTYmdEl = q('.js-filter-tymd');
+        const filterRangeBtn = q('.js-filter-range-btn');
+        const filterTitleEl = q('.js-filter-title');
+        const logWarnEl = q('.js-log-warn');
+
+        const listGridEl = q('.js-nc-list-grid');
+        const readerGridEl = q('.js-nc-reader-grid');
+        const unreadGridEl = q('.js-nc-unread-grid');
+
+        const listCountEl = q('.js-list-count');
+        const readerCountEl = q('.js-reader-count');
+        const unreadCountEl = q('.js-unread-count');
+        const selectedDocTitleEl = q('.js-selected-doc-title');
+        const subExcelBtn = q('.js-sub-excel-btn');
+
+        const initialPgmNo = view.dataset.checkPgmNo || pane.getAttribute('data-pgm-no') || '';
+        const initialPgmGo = view.dataset.checkPgmGo || '';
+        const initialBoardNo = view.dataset.checkBoardNo || '0000001';
+
+        const MEMB_TYPE_MAP = {
+            all: { label: '전체공지', cls: 'fw-nc-badge-all' },
+            part: { label: '회사공지', cls: 'fw-nc-badge-part' },
+            itchk: { label: 'IT요청', cls: 'fw-nc-badge-itchk' }
+        };
+
+        const state = {
+            sysId: 'SY',
+            boardNo: initialBoardNo,
+            parameter1: view.dataset.checkParam1 || '',
+            makeLogYn: 'Y',
+            defaultFYmd: view.dataset.initialFymd || '',
+            defaultTYmd: view.dataset.initialTymd || '',
+            activeTab: 'readers',
+            selectedDoc: null,
+            lastLoadedDocKey: ''
+        };
+
+        let listGrid = null;
+        let readerGrid = null;
+        let unreadGrid = null;
+
+        function notify(msg, kind) {
+            if (typeof showToast === 'function') showToast(msg, kind || 'info');
+            else alert(msg);
+        }
+
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            qa('.js-tab-btn').forEach(function (btn) {
+                const isActive = btn.getAttribute('data-tab') === tabName;
+                btn.classList.toggle('active', isActive);
+                btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+            });
+            qa('.js-tab-panel').forEach(function (panel) {
+                const isActive = panel.getAttribute('data-panel') === tabName;
+                panel.classList.toggle('fw-nc-hidden', !isActive);
+            });
+            setTimeout(function () {
+                if (tabName === 'readers' && readerGrid) readerGrid.redraw(true);
+                if (tabName === 'unread' && unreadGrid) unreadGrid.redraw(true);
+            }, 20);
+        }
+
+        function clearDetail() {
+            state.selectedDoc = null;
+            state.lastLoadedDocKey = '';
+            if (selectedDocTitleEl) {
+                selectedDocTitleEl.textContent = '';
+                selectedDocTitleEl.title = '';
+            }
+            if (readerGrid) readerGrid.setData([]);
+            if (unreadGrid) unreadGrid.setData([]);
+            if (readerCountEl) readerCountEl.textContent = '0';
+            if (unreadCountEl) unreadCountEl.textContent = '0';
+        }
+
+        function initGrids() {
+            listGrid = new Tabulator(listGridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                selectableRows: 1,
+                placeholder: '조회된 공지사항이 없습니다.',
+                columns: [
+                    { title: 'No.', formatter: 'rownum', width: 48, hozAlign: 'center', headerSort: false, frozen: true },
+                    {
+                        title: '게시중',
+                        field: 'show',
+                        width: 60,
+                        hozAlign: 'center',
+                        formatter: function (cell) {
+                            const checked = String(cell.getValue() || '').toUpperCase() === 'Y' ? 'checked' : '';
+                            return '<input type="checkbox" class="fw-nc-show-chk" ' + checked + ' tabindex="-1" />';
+                        }
+                    },
+                    { title: '게시 시작일', field: 'startDtm', width: 92, hozAlign: 'center' },
+                    { title: '게시 종료일', field: 'endDtm', width: 92, hozAlign: 'center' },
+                    { title: '작성자', field: 'writerName', width: 82, hozAlign: 'center' },
+                    { title: '타이틀', field: 'docuTitle', minWidth: 200, widthGrow: 1, hozAlign: 'left' },
+                    { title: '문서번호', field: 'docuNo', width: 74, hozAlign: 'center' },
+                    {
+                        title: '문서 조회',
+                        field: 'membType',
+                        width: 82,
+                        hozAlign: 'center',
+                        formatter: function (cell) {
+                            const key = String(cell.getValue() || '').trim().toLowerCase();
+                            const info = MEMB_TYPE_MAP[key];
+                            if (!info) return escapeHtml(cell.getValue() || '');
+                            return '<span class="fw-nc-badge ' + info.cls + '">' + info.label + '</span>';
+                        }
+                    },
+                    { title: '보류여부', field: 'holdYn', width: 68, hozAlign: 'center' },
+                    { title: '상단고정', field: 'ontopYn', width: 68, hozAlign: 'center' },
+                    {
+                        title: '조회수',
+                        field: 'cnt',
+                        width: 68,
+                        hozAlign: 'right',
+                        formatter: function (cell) {
+                            const n = Number(cell.getValue() || 0);
+                            return Number.isNaN(n) ? '0' : n.toLocaleString('ko-KR');
+                        }
+                    }
+                ]
+            });
+
+            listGrid.on('rowClick', function (e, row) {
+                const d = row.getData();
+                if (d) loadDetail(d);
+            });
+
+            readerGrid = new Tabulator(readerGridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                placeholder: '열람자가 없습니다.',
+                columns: [
+                    { title: 'No.', formatter: 'rownum', width: 48, hozAlign: 'center', headerSort: false, frozen: true },
+                    { title: '회사명', field: 'corpNm', minWidth: 135, widthGrow: 1, hozAlign: 'left' },
+                    { title: '사용자ID', field: 'userId', width: 96, hozAlign: 'center' },
+                    { title: '사용자명', field: 'userNm', width: 96, hozAlign: 'center' },
+                    { title: '읽은 일시', field: 'readDtm', width: 148, hozAlign: 'center' }
+                ]
+            });
+
+            unreadGrid = new Tabulator(unreadGridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                placeholder: '미열람자가 없습니다.',
+                columns: [
+                    { title: 'No.', formatter: 'rownum', width: 48, hozAlign: 'center', headerSort: false, frozen: true },
+                    { title: '회사명', field: 'corpNm', minWidth: 160, widthGrow: 1, hozAlign: 'left' },
+                    { title: '유저아이디', field: 'userId', width: 115, hozAlign: 'center' },
+                    { title: '유저명', field: 'userNm', width: 115, hozAlign: 'center' }
+                ]
+            });
+        }
+
+        async function loadInitData() {
+            const params = new URLSearchParams();
+            if (initialPgmNo) params.set('pgmNo', initialPgmNo);
+            if (initialPgmGo) params.set('pgmGo', initialPgmGo);
+            if (initialBoardNo) params.set('boardNo', initialBoardNo);
+
+            const res = await fetch('/api/systemmanagement/fw-notice-check/init?' + params.toString(), {
+                credentials: 'same-origin'
+            });
+            if (!res.ok) throw new Error('초기 정보 조회 실패 (' + res.status + ')');
+            const data = await res.json();
+
+            state.sysId = data.sysId || 'SY';
+            state.boardNo = data.boardNo || initialBoardNo;
+            state.parameter1 = data.parameter1 || state.parameter1;
+            state.makeLogYn = data.makeLogYn || 'N';
+            if (data.defaultFYmd) state.defaultFYmd = data.defaultFYmd;
+            if (data.defaultTYmd) state.defaultTYmd = data.defaultTYmd;
+
+            if (filterFYmdEl && !filterFYmdEl.value) filterFYmdEl.value = state.defaultFYmd;
+            if (filterTYmdEl && !filterTYmdEl.value) filterTYmdEl.value = state.defaultTYmd;
+
+            filterBoardEl.innerHTML = '';
+            const boards = Array.isArray(data.boards) ? data.boards : [];
+            if (boards.length === 0) {
+                const opt = document.createElement('option');
+                opt.value = state.boardNo;
+                opt.textContent = state.boardNo;
+                filterBoardEl.appendChild(opt);
+            } else {
+                boards.forEach(function (b) {
+                    const opt = document.createElement('option');
+                    opt.value = b.boardNo;
+                    opt.textContent = b.boardNm || b.boardNo;
+                    if (b.boardNo === state.boardNo) opt.selected = true;
+                    filterBoardEl.appendChild(opt);
+                });
+            }
+            filterBoardEl.value = state.boardNo;
+
+            const noLog = state.makeLogYn !== 'Y';
+            if (logWarnEl) logWarnEl.classList.toggle('fw-nc-hidden', !noLog);
+            if (noLog) {
+                notify('선택하신 게시판(Board)은 로그생성을 하지않기 때문에 조회자를 확인할 수 없습니다.', 'warning');
+            }
+        }
+
+        async function loadList() {
+            try {
+                state.lastLoadedDocKey = '';
+                const params = new URLSearchParams();
+                params.set('boardNo', filterBoardEl.value || state.boardNo);
+                if (state.parameter1) params.set('parameter1', state.parameter1);
+                params.set('fYmd', (filterFYmdEl.value || state.defaultFYmd || '').trim());
+                params.set('tYmd', (filterTYmdEl.value || state.defaultTYmd || '').trim());
+                const kw = (filterTitleEl.value || '').trim();
+                if (kw) params.set('docuTitle', kw);
+
+                const res = await fetch('/api/systemmanagement/fw-notice-check/list?' + params.toString(), {
+                    credentials: 'same-origin'
+                });
+                const rows = await res.json().catch(function () { return []; });
+                if (!res.ok) {
+                    throw new Error((rows && rows.message) || ('공지사항 확인내역 조회 실패 (' + res.status + ')'));
+                }
+
+                const list = Array.isArray(rows) ? rows : [];
+                await listGrid.setData(list);
+                if (listCountEl) {
+                    listCountEl.textContent = list.length.toLocaleString('ko-KR') + '건';
+                }
+
+                const gridRows = listGrid.getRows() || [];
+                if (gridRows.length > 0) {
+                    listGrid.deselectRow();
+                    gridRows[0].select();
+                    await loadDetail(gridRows[0].getData());
+                } else {
+                    clearDetail();
+                }
+
+                if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                    window.ButtonRole.setSearchState(pane, true);
+                }
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function loadDetail(doc) {
+            if (!doc || doc.docuNo == null) {
+                clearDetail();
+                return;
+            }
+            const docKey = (doc.sysId || state.sysId) + '|' + (doc.boardNo || state.boardNo) + '|' + doc.docuNo;
+            if (state.lastLoadedDocKey === docKey) return;
+            state.lastLoadedDocKey = docKey;
+            state.selectedDoc = doc;
+
+            if (selectedDocTitleEl) {
+                const label = '[' + doc.docuNo + '] ' + (doc.docuTitle || '');
+                selectedDocTitleEl.textContent = label;
+                selectedDocTitleEl.title = label;
+            }
+
+            try {
+                const params = new URLSearchParams();
+                params.set('sysId', doc.sysId || state.sysId);
+                params.set('boardNo', doc.boardNo || state.boardNo);
+                if (state.parameter1) params.set('parameter1', state.parameter1);
+                params.set('docuNo', String(doc.docuNo));
+
+                const res = await fetch('/api/systemmanagement/fw-notice-check/detail?' + params.toString(), {
+                    credentials: 'same-origin'
+                });
+                const detail = await res.json().catch(function () { return {}; });
+                if (!res.ok) {
+                    throw new Error(detail.message || '열람/미열람자 조회 실패 (' + res.status + ')');
+                }
+                if (state.lastLoadedDocKey !== docKey) return;
+
+                const readers = Array.isArray(detail.readers) ? detail.readers : [];
+                const unread = Array.isArray(detail.unread) ? detail.unread : [];
+                await readerGrid.setData(readers);
+                await unreadGrid.setData(unread);
+                if (readerCountEl) readerCountEl.textContent = readers.length.toLocaleString('ko-KR');
+                if (unreadCountEl) unreadCountEl.textContent = unread.length.toLocaleString('ko-KR');
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '상세 조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function bindEvents() {
+            if (filterRangeBtn && filterFYmdEl && filterTYmdEl) {
+                filterRangeBtn.addEventListener('click', function (ev) {
+                    if (window.AamsCalendar && typeof window.AamsCalendar.toggleRange === 'function') {
+                        window.AamsCalendar.toggleRange(filterFYmdEl.id + '_' + filterTYmdEl.id, ev);
+                    }
+                });
+            }
+            if (filterTitleEl) {
+                filterTitleEl.addEventListener('keydown', function (ev) {
+                    if (ev.key === 'Enter') {
+                        ev.preventDefault();
+                        loadList();
+                    }
+                });
+            }
+            qa('.js-tab-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    switchTab(btn.getAttribute('data-tab'));
+                });
+            });
+            if (subExcelBtn) {
+                subExcelBtn.addEventListener('click', function () {
+                    const docNo = state.selectedDoc ? ('_' + state.selectedDoc.docuNo) : '';
+                    if (state.activeTab === 'readers' && readerGrid) {
+                        readerGrid.download('xlsx', '공지확인내역_열람자' + docNo + '.xlsx', { sheetName: '열람자' });
+                    } else if (state.activeTab === 'unread' && unreadGrid) {
+                        unreadGrid.download('xlsx', '공지확인내역_미열람자' + docNo + '.xlsx', { sheetName: '미열람자' });
+                    }
+                });
+            }
+        }
+
+        // 상단 공통 툴바 계약 바인딩
+        pane.onSearch = loadList;
+        pane.onRefresh = function () {
+            if (filterFYmdEl) filterFYmdEl.value = state.defaultFYmd;
+            if (filterTYmdEl) filterTYmdEl.value = state.defaultTYmd;
+            if (filterTitleEl) filterTitleEl.value = '';
+            state.lastLoadedDocKey = '';
+            loadList();
+        };
+        pane.onExcel = function () {
+            if (listGrid) {
+                listGrid.download('xlsx', '공지사항_확인내역.xlsx', { sheetName: '공지사항리스트' });
+            }
+        };
+
+        // 초기화 및 진입 시 자동 조회 (PB eb_direct_retrieve = true)
+        (async function bootstrap() {
+            initGrids();
+            bindEvents();
+            try {
+                await loadInitData();
+                await loadList();
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '화면 초기화 중 오류가 발생했습니다.', 'error');
+            }
+        })();
+    })();
+    </script>
+</div>
+</html>
