@@ -3,6 +3,14 @@
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.kfp.aams.domain.dailyadvisory.mapper.Ja010bMapper">
 
+    <update id="callSrPyungjan" statementType="CALLABLE">
+        {CALL SR_PYUNGJAN(
+            #{corpGr, mode=IN, jdbcType=VARCHAR},
+            #{fundCd, mode=IN, jdbcType=VARCHAR},
+            #{ymd, mode=IN, jdbcType=VARCHAR}
+        )}
+    </update>
+
     <!-- Select Master Contract Info List (d_ja010b1.srd in pb_resource/JA010) -->
     <select id="selectJa010bMasterList" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010bMasterDto">
         SELECT t1.CORP_GR                       AS corpGr

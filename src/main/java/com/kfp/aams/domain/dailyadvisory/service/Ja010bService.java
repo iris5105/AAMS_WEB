@@ -27,6 +27,20 @@ public class Ja010bService {
     private final com.kfp.aams.common.service.WorkDateService workDateService;
     private final Szm0giRepository szm0giRepository;
 
+    @Transactional
+    public void executePyungjan(String corpGr, String fundCd) {
+        if (corpGr == null || corpGr.isBlank() || fundCd == null || fundCd.isBlank()) {
+            throw new IllegalArgumentException("운용사와 계좌를 선택해 주세요.");
+        }
+        String workDate = workDateService.getWorkDate(corpGr.trim());
+        if (workDate == null || workDate.isBlank()) {
+            throw new IllegalStateException("운용사의 작업일자를 확인할 수 없습니다.");
+        }
+        String ymd = java.time.LocalDate.parse(workDate.trim())
+                .format(java.time.format.DateTimeFormatter.ofPattern("yyyy.MM.dd"));
+        ja010bMapper.callSrPyungjan(corpGr.trim(), fundCd.trim(), ymd);
+    }
+
     public List<Ja010bMasterDto> getMasterList(String corpGr) {
         if (corpGr == null || corpGr.isBlank()) {
             return Collections.emptyList();

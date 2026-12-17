@@ -37,6 +37,10 @@
             let cudManager = null;
             let deletedList = [];
             let isInitialized = false;
+            let searchVersion = 0;
+
+            // 조회 및 새로고침 이후에도 운용사와 조회 조건을 변경할 수 있도록 유지한다.
+            if (pane) pane.keepSearchControlsEnabled = true;
 
             // DDDW Option Caches (Populated via ue_dddw_retrieve and f_dddwctl)
             let dddwOptionsMap = {
@@ -288,11 +292,13 @@
 
                 if (cudManager) cudManager.reset();
                 deletedList = [];
+                const requestVersion = ++searchVersion;
                 ue_dddw_retrieve(corpGr);
 
                 fetch('/api/account/szx0se/list?corpGr=' + encodeURIComponent(corpGr))
                     .then(res => res.json())
                     .then(data => {
+                        if (requestVersion !== searchVersion) return;
                         if (gridSzx0se) {
                             const formatted = cudManager ? cudManager.formatData(Array.isArray(data) ? data : []) : (Array.isArray(data) ? data : []);
                             gridSzx0se.setData(formatted);
@@ -302,6 +308,7 @@
                         }
                     })
                     .catch(err => {
+                        if (requestVersion !== searchVersion) return;
                         console.error("Error loading szx0se list:", err);
                         if (typeof showToast === 'function') showToast("조회 중 오류가 발생했습니다.", "error");
                     });
@@ -437,6 +444,7 @@
                     if (gridSzx0se) gridSzx0se.download("xlsx", `상품분류_설정_${resolveCorpGr(pane)}.xlsx`);
                 };
                 pane.onRefresh = function() {
+                    searchVersion++;
                     if (gridSzx0se) gridSzx0se.clearData();
                     if (cudManager) cudManager.reset();
                     if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
@@ -445,6 +453,7 @@
                     if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
                 pane.onCorpGrChange = function(val) {
+                    searchVersion++;
                     if (gridSzx0se) gridSzx0se.clearData();
                 };
                 pane.addEventListener("corpGrChanged", function(e) {

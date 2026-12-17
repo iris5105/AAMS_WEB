@@ -110,8 +110,8 @@ public class Ja030cService {
                     if (item.getPgCd() == null || item.getPgCd().isBlank()) {
                         item.setPgCd("0211");
                     }
-                    if (item.getBuyDate() == null) {
-                        item.setBuyDate(item.getTrYmd());
+                    if (item.getBuyDate() == null || item.getBuyDate().isBlank()) {
+                        item.setBuyDate(item.getTrYmd() != null ? item.getTrYmd().toString().replaceAll("\\D", "") : null);
                     }
                     if (item.getSudoYmd() == null) {
                         item.setSudoYmd(item.getTrYmd());

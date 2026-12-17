@@ -100,7 +100,7 @@
                     const dddwSelect = pane ? pane.querySelector("#filterDddw") : document.getElementById("filterDddw");
                     if (dddwSelect && dddwOptionsMap.filter_dddw) {
                         const prevVal = dddwSelect.value || "%";
-                        window.f_dddwctl(dddwSelect, 'dddw | dual', '', '%,전체,,1,수시,,2,정기,', 1, '', {
+                        window.f_dddwctl.get2ColItemFormatter(dddwSelect, dddwOptionsMap.filter_dddw, {
                             codeTitle: "코드",
                             nameTitle: "현금종류명",
                             defaultVal: prevVal

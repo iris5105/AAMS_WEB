@@ -38,7 +38,7 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/corp_filter :: corpFilter(dddwId='CORP_GR', seq=1,label='자산운용(자문)사')}"></div>
-            <button type="button" class="t-btn btn-action btn-pyungjan" onclick="onJa010bPyungjanCalc()"><i class="fa-solid fa-calculator"></i> 평잔재계산</button>
+            <button type="button" class="t-btn btn-action btn-pyungjan"><i class="fa-solid fa-calculator"></i> 평잔재계산</button>
         </div>
 
     </div>
@@ -103,6 +103,7 @@
             let gridMaster = null;
             let gridDetail = null;
             let gridIo = null;
+            let pyungjanRunning = false;
             let cudManagerMaster = null;
             let cudManagerDetail = null;
             let cudManagerIo = null;
@@ -1029,18 +1030,47 @@
                 }, 100);
             }
 
+            const pyungjanButton = pane ? pane.querySelector('.btn-pyungjan') : null;
+            if (pyungjanButton) pyungjanButton.addEventListener('click', async function() {
+                if (pyungjanRunning) return;
+                const selected = gridMaster ? gridMaster.getSelectedData() : [];
+                const account = selected[0];
+                const corpGr = resolveCorpGr(pane);
+                if (!corpGr || !account || !account.fundCd) {
+                    showToast('평잔을 재계산할 계좌를 선택해 주세요.', 'warning');
+                    return;
+                }
+                if (account.isNew || (account.corpGr && account.corpGr !== corpGr)) {
+                    showToast('선택한 운용사의 저장된 계좌를 조회한 후 실행해 주세요.', 'warning');
+                    return;
+                }
+                if (!confirm((account.fundNm || account.fundCd) + ' 계좌 평잔 재계산 작업을 하시겠습니까?')) return;
+
+                pyungjanRunning = true;
+                pyungjanButton.disabled = true;
+                try {
+                    const response = await fetch('/api/account/ja010b/pyungjan', {
+                        method: 'POST',
+                        body: new URLSearchParams({ corpGr: corpGr, fundCd: account.fundCd })
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !result.success) {
+                        throw new Error(result.message || '평잔 재계산에 실패했습니다.');
+                    }
+                    showToast(result.message, 'success');
+                } catch (error) {
+                    showToast('평잔 재계산 오류: ' + error.message, 'error');
+                } finally {
+                    pyungjanRunning = false;
+                    pyungjanButton.disabled = false;
+                }
+            });
+
             document.addEventListener("DOMContentLoaded", startInit);
             if (document.readyState === "complete" || document.readyState === "interactive") {
                 setTimeout(startInit, 50);
             }
         })();
-
-        function onJa010bPyungjanCalc() {
-            const mle = document.getElementById("mleSpecialNote");
-            if (confirm("선택한 계좌의 평잔 재계산 작업을 진행하시겠습니까?")) {
-                alert("평잔 재계산 작업이 완료되었습니다.");
-            }
-        }
 
         function onJa010bInput() {
             const pane = document.querySelector('.ja010b-container') || document;

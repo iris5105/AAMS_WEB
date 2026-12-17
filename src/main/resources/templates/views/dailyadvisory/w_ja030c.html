@@ -342,6 +342,13 @@
                         row.update({ isUpdated: true });
                     }
 
+                    if (field === "trYmd" || field === "buyDate" || field === "sudoYmd") {
+                        const normalized = normalizeDateStr(cell.getValue());
+                        if (normalized !== cell.getValue()) {
+                            row.update({ [field]: normalized });
+                        }
+                    }
+
                     if (field === "aekm" || field === "danga") {
                         const aekm = Number(data.aekm) || 0;
                         const danga = Number(data.danga) || 0;
@@ -443,11 +450,22 @@
                     }
                 };
 
-                // Provide default new row data when [입력] toolbar button is clicked
+            function normalizeDateStr(val) {
+                if (val == null) return null;
+                const s = String(val).trim();
+                if (!s) return null;
+                const digits = s.replace(/[^0-9]/g, '');
+                if (digits.length === 8) {
+                    return digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6, 8);
+                }
+                return s;
+            }
+
+            // Provide default new row data when [입력] toolbar button is clicked
                 pane.getNewRowData = function() {
                     const corpGr = resolveCorpGr(pane);
                     const filterDddwSelect = pane.querySelector("#filterDddw");
-                    const ymd = getFilterYmd(pane);
+                    const ymd = normalizeDateStr(getFilterYmd(pane));
                     const trCd = filterDddwSelect ? filterDddwSelect.value : "J15";
 
                     return {
@@ -551,12 +569,20 @@
                     const trYmd = getFilterYmd(pane);
                     const trCd = filterDddwSelect ? filterDddwSelect.value : "J15";
 
+                    const normalizeItemDates = function(list) {
+                        return (list || []).map(item => Object.assign({}, item, {
+                            trYmd: normalizeDateStr(item.trYmd),
+                            buyDate: normalizeDateStr(item.buyDate),
+                            sudoYmd: normalizeDateStr(item.sudoYmd)
+                        }));
+                    };
+
                     const requestPayload = {
                         corpGr: corpGr,
                         trYmd: trYmd,
                         trCd: trCd,
-                        items: changes.itemList,
-                        deletedList: changes.deletedList
+                        items: normalizeItemDates(changes.itemList),
+                        deletedList: normalizeItemDates(changes.deletedList)
                     };
 
                     fetch("/api/daily/ja030c/save", {

@@ -1,6 +1,5 @@
 package com.kfp.aams.domain.dailyadvisory.dto;
 
-import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -19,16 +18,12 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class Ja030cDto {
     private String corpGr;
-
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate trYmd;
 
     private String trCd;
     private String fundCd;
     private String jmCd;
-
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
-    private LocalDate buyDate;
+    private String buyDate;
 
     private BigDecimal seqNo;
     private String trCoCd;
@@ -36,8 +31,6 @@ public class Ja030cDto {
     private BigDecimal danga;
     private BigDecimal trAek;
     private BigDecimal susu;
-
-    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate sudoYmd;
     private BigDecimal mkSuikRt;
     private String pgCd;
