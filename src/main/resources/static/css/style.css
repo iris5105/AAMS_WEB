@@ -530,9 +530,121 @@ body.header-compact-mode.sidebar-backdrop-open::after {
   text-overflow: ellipsis;
 }
 
+/* Connect screen entries with tree branches instead of file icons. */
+.sidebar-menu .tree-menu-item {
+  position: relative;
+  padding: 5px 10px 5px 28px;
+}
+
+.sidebar-menu .tree-menu-item::before,
+.sidebar-menu .tree-menu-item::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  border-color: #64748b;
+}
+
+.sidebar-menu .tree-menu-item::before {
+  left: 13px;
+  top: -2px;
+  bottom: -2px;
+  border-left: 1px solid #64748b;
+}
+
+.sidebar-menu .tree-menu-item:last-child::before {
+  bottom: 50%;
+}
+
+.sidebar-menu .tree-menu-item::after {
+  left: 13px;
+  top: 50%;
+  width: 10px;
+  border-top: 1px solid #64748b;
+}
+
+.sidebar-menu .tree-menu-item:hover::before,
+.sidebar-menu .tree-menu-item:hover::after,
+.sidebar-menu .tree-menu-item.active::before,
+.sidebar-menu .tree-menu-item.active::after {
+  border-color: #cbd5e1;
+}
+
+/* Continue each expanded folder's stem into its child branches. */
+.sidebar-menu .menu-group-header,
+.sidebar-menu .top-menu-group-header {
+  position: relative;
+}
+
+.sidebar-menu .menu-group:not(.collapsed) > .menu-group-header::after,
+.sidebar-menu .top-menu-group:not(.collapsed) > .top-menu-group-header::after {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: calc(50% + 6px);
+  bottom: 0;
+  border-left: 1px solid #64748b;
+  pointer-events: none;
+}
+
+.sidebar-menu .top-menu-group-children > .menu-group {
+  position: relative;
+  padding-left: 18px;
+}
+
+.sidebar-menu .top-menu-group-children > .menu-group::before {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid #64748b;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.sidebar-menu .top-menu-group-children > .menu-group:last-child::before {
+  bottom: auto;
+  height: 15px;
+}
+
+.sidebar-menu .top-menu-group-children > .menu-group > .menu-group-header::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: 14px;
+  width: 10px;
+  border-top: 1px solid #64748b;
+  pointer-events: none;
+}
+
+.sidebar-menu .top-menu-group-header .group-icon {
+  width: 14px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
 /* TREE_LINE='Y' Border Styling */
 .has-tree-line {
   border-bottom: 1px solid #475569 !important;
+}
+
+.sidebar-menu .tree-menu-item.has-tree-line {
+  border-bottom: 0 !important;
+  padding-bottom: 8px;
+  background-image: linear-gradient(#475569, #475569);
+  background-repeat: no-repeat;
+  background-position: 28px bottom;
+  background-size: calc(100% - 38px) 2px;
+}
+
+.sidebar-menu .menu-group.has-tree-line {
+  border-bottom: 0 !important;
+  padding-bottom: 5px;
+  background-image: linear-gradient(#475569, #475569);
+  background-repeat: no-repeat;
+  background-origin: content-box;
+  background-position: 34px bottom;
+  background-size: calc(100% - 50px) 2px;
 }
 
 .sidebar-footer {

@@ -383,15 +383,26 @@ class TabManager {
         });
 
         // Update Tab Content Panes Visibility
+        let activePaneEl = null;
         document.querySelectorAll("#tabContentContainer .tab-pane").forEach(pane => {
             if (pane.getAttribute("data-tab-key") === tabKey || pane.getAttribute("data-pgm-no") === tabKey) {
                 pane.classList.add("active");
                 pane.style.display = "block";
+                activePaneEl = pane;
             } else {
                 pane.classList.remove("active");
                 pane.style.display = "none";
             }
         });
+
+        // Sync global fundCd selection when returning to an already-open tab
+        if (!this.isRestoring && activePaneEl && window.AamsFundSync && typeof window.AamsFundSync.syncPane === 'function') {
+            setTimeout(() => {
+                if (activePaneEl.classList.contains('active')) {
+                    window.AamsFundSync.syncPane(activePaneEl);
+                }
+            }, 30);
+        }
 
         this.updateHomeVisibility();
         if (!topChanged) {

@@ -505,7 +505,6 @@ function renderSearchDropdownResults(list, q) {
                  onclick="onSearchDropdownItemClick(this)"
                  onmouseenter="setSearchActiveIndex(${index})">
                 <div class="item-title">
-                    <i class="fa-solid fa-file-code menu-icon" style="color: #60a5fa; font-size: 11px;"></i>
                     <span>${titleHtml}</span>
                 </div>
                 ${breadcrumb ? `<div class="item-breadcrumb">${getEscapeHtml(breadcrumb)}</div>` : ''}
@@ -657,7 +656,7 @@ function renderSubTreeHtml(list) {
             const breadcrumb = formatBreadcrumb(rawBreadcrumb, displayNm, pgmId);
             html += `
                 <div class="tree-menu-item${hasLineClass}" data-top-pgm-no="${window.g_currentPgmNo || ''}" data-pgm-no="${item.pgmNo || ''}" data-pgm-id="${pgmId}" data-pgm-go="${pgmGo}" data-title="${displayNm}" data-breadcrumb="${breadcrumb}" onclick="onSidebarMenuClick(this)">
-                    <i class="fa-solid fa-file-code menu-icon"></i> <span class="menu-label">${displayNm}</span>
+                    <span class="menu-label">${displayNm}</span>
                 </div>
             `;
         }

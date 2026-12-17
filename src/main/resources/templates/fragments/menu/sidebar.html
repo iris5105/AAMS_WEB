@@ -25,7 +25,6 @@
                  th:data-top-pgm-no="${activePgmNo != null ? activePgmNo : '00804'}"
                  th:data-breadcrumb="${item.fullpgm2 != null ? item.fullpgm2 : (item.fullpgm != null ? item.fullpgm : item.displayNm)}"
                  onclick="onSidebarMenuClick(this)">
-                <i class="fa-regular fa-file-lines menu-icon"></i>
                 <span class="menu-label" th:text="${item.displayNm}"></span>
             </div>
         </th:block>

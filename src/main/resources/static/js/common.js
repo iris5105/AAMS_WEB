@@ -2514,6 +2514,481 @@ const AamsFocusManager = {
 window.AamsFocusManager = AamsFocusManager;
 
 /**
+ * AAMS Global Fund Code (fundCd) Selection & Cross-Tab Synchronization Engine
+ *
+ * [Core Requirements]
+ * 1. Maintains `fundCd` in sessionStorage with an in-memory fallback when browser storage is blocked.
+ * 2. When entering a screen or loading masterGrid data with a `fundCd` column,
+ *    selects the first row matching stored `fundCd` (or first row if none matches).
+ * 3. Whenever the selected row's `fundCd` changes in any masterGrid, updates stored `fundCd`.
+ * 4. When switching to an already-open tab, detects `fundCd` changes and selects the matching first row
+ *    (or first row if no matching `fundCd` exists in that screen).
+ */
+const AamsFundSync = (function() {
+    const STORAGE_KEY = 'fundCd';
+    const registeredTables = new Set();
+    let memoryFundCd = '';
+    let version = 0;
+    let syncDepth = 0;
+
+    function normalizeFundCd(val) {
+        if (val === undefined || val === null) return '';
+        return String(val).trim();
+    }
+
+    function ensureStorageKey() {
+        // Remove legacy localStorage residue if present (security hygiene)
+        try {
+            if (typeof localStorage !== 'undefined' && localStorage.getItem(STORAGE_KEY) !== null) {
+                localStorage.removeItem(STORAGE_KEY);
+            }
+        } catch (e) {}
+
+        try {
+            if (typeof sessionStorage !== 'undefined') {
+                const existing = sessionStorage.getItem(STORAGE_KEY);
+                if (existing === null) {
+                    sessionStorage.setItem(STORAGE_KEY, memoryFundCd);
+                } else {
+                    memoryFundCd = normalizeFundCd(existing);
+                }
+            }
+        } catch (e) {
+            // Storage blocked by browser policy -> seamlessly rely on memoryFundCd
+        }
+    }
+
+    function getFundCd() {
+        try {
+            if (typeof sessionStorage !== 'undefined') {
+                const raw = sessionStorage.getItem(STORAGE_KEY);
+                if (raw === null) {
+                    sessionStorage.setItem(STORAGE_KEY, memoryFundCd);
+                    return memoryFundCd;
+                }
+                const normalized = normalizeFundCd(raw);
+                memoryFundCd = normalized;
+                return normalized;
+            }
+        } catch (e) {
+            // Storage blocked -> return in-memory fallback
+        }
+        return memoryFundCd;
+    }
+
+    function setFundCd(fundCd, sourceTable) {
+        const val = normalizeFundCd(fundCd);
+        if (!val) return false;
+
+        const prev = getFundCd();
+        memoryFundCd = val;
+
+        try {
+            if (typeof sessionStorage !== 'undefined') {
+                sessionStorage.setItem(STORAGE_KEY, val);
+            }
+        } catch (e) {
+            // Storage blocked -> memoryFundCd already updated above
+        }
+
+        if (prev !== val) {
+            version++;
+            try {
+                if (typeof window !== 'undefined' && typeof CustomEvent === 'function') {
+                    window.dispatchEvent(new CustomEvent('aams:fundCdChanged', {
+                        detail: {
+                            fundCd: val,
+                            prevFundCd: prev,
+                            version: version,
+                            sourceTable: sourceTable || null
+                        }
+                    }));
+                }
+            } catch (e) {}
+        }
+
+        if (sourceTable) {
+            sourceTable._aamsLastSyncedFundCd = val;
+            sourceTable._aamsLastSyncedVersion = version;
+        }
+        return prev !== val;
+    }
+
+    function runWithoutWrite(fn) {
+        syncDepth++;
+        try {
+            return fn();
+        } finally {
+            syncDepth = Math.max(0, syncDepth - 1);
+        }
+    }
+
+    function isSyncing() {
+        return syncDepth > 0;
+    }
+
+    function getVersion() {
+        return version;
+    }
+
+    function pruneDetachedTables() {
+        if (typeof document === 'undefined' || !document.body) return;
+        registeredTables.forEach(t => {
+            if (!t || !t.element || !document.body.contains(t.element)) {
+                registeredTables.delete(t);
+            }
+        });
+    }
+
+    function isModalOrPopupElement(el) {
+        if (!el) return true;
+        const idLower = (el.id || '').toLowerCase();
+        const clsLower = (typeof el.className === 'string' ? el.className.toLowerCase() : '');
+        if (idLower.includes('modal') || idLower.includes('popup') || idLower.includes('above') ||
+            clsLower.includes('modal') || clsLower.includes('popup')) {
+            return true;
+        }
+        if (typeof el.closest === 'function') {
+            if (el.closest('.modal, .popup, .tabulator-popup, .aams-modal, .js-code-modal, [role="dialog"], [id*="Modal"], [id*="modal"], [id*="Popup"], [id*="popup"]')) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function hasFieldInColumnDefs(defs) {
+        if (!Array.isArray(defs)) return false;
+        for (let i = 0; i < defs.length; i++) {
+            const col = defs[i];
+            if (!col) continue;
+            if (col.field === 'fundCd' || col.field === 'fund_cd') return true;
+            if (Array.isArray(col.columns) && hasFieldInColumnDefs(col.columns)) return true;
+        }
+        return false;
+    }
+
+    function hasFundCdColumn(table) {
+        if (!table) return false;
+        try {
+            if (typeof table.getColumnDefinitions === 'function') {
+                const defs = table.getColumnDefinitions();
+                if (hasFieldInColumnDefs(defs)) return true;
+            }
+            if (typeof table.getColumns === 'function') {
+                const cols = table.getColumns();
+                if (Array.isArray(cols)) {
+                    for (let i = 0; i < cols.length; i++) {
+                        const field = (typeof cols[i].getField === 'function') ? cols[i].getField() : null;
+                        if (field === 'fundCd' || field === 'fund_cd') return true;
+                    }
+                }
+            }
+        } catch (e) {}
+        return false;
+    }
+
+    function isFundSyncMasterGrid(table) {
+        if (!table || !table.element) return false;
+        const el = table.element;
+        if (typeof document !== 'undefined' && document.body && !document.body.contains(el)) {
+            return false;
+        }
+        if (table._aamsFundSyncEnabled === false) return false;
+        if (table._aamsExplicitMasterGrid === false) return false;
+        if (table._aamsExplicitMasterGrid === true) return true;
+
+        if (isModalOrPopupElement(el)) return false;
+
+        // Exclude detail / sub / bottom / right panes in split layouts (also handles nested splits inside pane-bottom)
+        if (typeof el.closest === 'function') {
+            if (el.closest('.pane-bottom, .split-bottom, .pane-right, .split-right, .detail-section, .sub-grid-section, .detail-grid-section, .sub-grid-wrapper, .detail-grid-wrapper')) {
+                return false;
+            }
+        }
+
+        const idLower = (el.id || '').toLowerCase();
+        const clsLower = (typeof el.className === 'string' ? el.className.toLowerCase() : '');
+        const pane = (typeof el.closest === 'function') ? (el.closest('.tab-pane') || el.closest('.view-container')) : null;
+
+        // Collect sibling non-modal grids within the same pane
+        const siblingTables = [];
+        if (pane) {
+            registeredTables.forEach(t => {
+                if (t && t.element && pane.contains(t.element) && !isModalOrPopupElement(t.element)) {
+                    siblingTables.push(t);
+                }
+            });
+        }
+
+        const isNamedDetailOrSub = idLower.includes('detail') || idLower.includes('sub') ||
+            idLower.includes('prepan') || clsLower.includes('detail-grid') || clsLower.includes('sub-grid');
+
+        if (isNamedDetailOrSub) {
+            // Single-grid screen (e.g. w_ja030d with #detail-grid inside .layout-single) has no other non-modal grid
+            const hasOtherNonDetailGrid = siblingTables.some(t => t !== table);
+            if (hasOtherNonDetailGrid) {
+                return false;
+            }
+        }
+
+        // Explicit master areas or identifiers
+        if (typeof el.closest === 'function' && el.closest('.master-section, .master-grid-section, .master-grid-wrapper, .pane-left, .split-left, .pane-top, .split-top')) {
+            return true;
+        }
+        if (idLower.includes('master') || idLower.includes('list') || idLower.includes('main') ||
+            clsLower.includes('master') || clsLower.includes('main')) {
+            return true;
+        }
+        if (typeof el.closest === 'function' && el.closest('.layout-single')) {
+            return true;
+        }
+
+        // Fallback: first non-modal, non-detail grid in the pane
+        if (siblingTables.length === 0 || siblingTables[0] === table) {
+            return true;
+        }
+
+        return false;
+    }
+
+    function extractRowFundCd(row) {
+        if (!row) return '';
+        const d = (typeof row.getData === 'function') ? row.getData() : row;
+        if (!d || typeof d !== 'object') return '';
+        const raw = (d.fundCd !== undefined && d.fundCd !== null) ? d.fundCd : d.fund_cd;
+        return normalizeFundCd(raw);
+    }
+
+    function getSelectableDataRows(table) {
+        if (!table || typeof table.getRows !== 'function') return [];
+        let rows = [];
+        try {
+            rows = table.getRows('active');
+        } catch (e) {
+            rows = [];
+        }
+        if (!rows || rows.length === 0) {
+            try {
+                rows = table.getRows();
+            } catch (e) {
+                rows = [];
+            }
+        }
+        if (!Array.isArray(rows) || rows.length === 0) return [];
+        const normalRows = rows.filter(r => !(window.isAamsSummaryRow && window.isAamsSummaryRow(r)));
+        return normalRows.length > 0 ? normalRows : rows;
+    }
+
+    function findFirstMatchingFundRow(table, targetFundCd) {
+        const target = normalizeFundCd(targetFundCd);
+        if (!target) return null;
+        const rows = getSelectableDataRows(table);
+        for (let i = 0; i < rows.length; i++) {
+            if (extractRowFundCd(rows[i]) === target) {
+                return rows[i];
+            }
+        }
+        return null;
+    }
+
+    function resolveAutoSelectRow(table) {
+        const rows = getSelectableDataRows(table);
+        if (!rows || rows.length === 0) {
+            return { row: null, matched: false, savedFundCd: '', isFundMaster: false };
+        }
+        const isFundMaster = isFundSyncMasterGrid(table) && hasFundCdColumn(table);
+        if (!isFundMaster) {
+            return { row: rows[0], matched: false, savedFundCd: '', isFundMaster: false };
+        }
+        const savedFundCd = getFundCd();
+        const matchedRow = savedFundCd ? findFirstMatchingFundRow(table, savedFundCd) : null;
+        return {
+            row: matchedRow || rows[0],
+            matched: !!matchedRow,
+            savedFundCd: savedFundCd,
+            isFundMaster: true
+        };
+    }
+
+    function markUserInteraction(table) {
+        if (table) {
+            table._aamsLastUserInputAt = Date.now();
+        }
+    }
+
+    function handleRowSelected(table, row, isExplicitUserEvent) {
+        if (!table || !row || isSyncing()) return;
+        if (window.isAamsSummaryRow && window.isAamsSummaryRow(row)) return;
+        if (!isFundSyncMasterGrid(table) || !hasFundCdColumn(table)) return;
+
+        const rowFundCd = extractRowFundCd(row);
+        if (!rowFundCd) return;
+
+        const now = Date.now();
+        const loadedRecently = (now - (table._aamsDataLoadedAt || 0)) < 300;
+        const userInteractedRecently = !!isExplicitUserEvent || ((now - (table._aamsLastUserInputAt || 0)) < 500);
+
+        if (loadedRecently && !userInteractedRecently) {
+            // Avoid overwriting existing localStorage fundCd when a screen's post-load script selects rows[0]
+            if (!getFundCd()) {
+                setFundCd(rowFundCd, table);
+            }
+            return;
+        }
+
+        setFundCd(rowFundCd, table);
+    }
+
+    function syncTable(table, syncOptions = {}) {
+        if (!table || !isFundSyncMasterGrid(table) || !hasFundCdColumn(table)) return false;
+
+        const rows = getSelectableDataRows(table);
+        if (!rows || rows.length === 0) return false;
+
+        const savedFundCd = getFundCd();
+        const force = !!syncOptions.force;
+
+        if (!force && table._aamsLastSyncedVersion === version && table._aamsLastSyncedFundCd === savedFundCd) {
+            return false;
+        }
+
+        const matchedRow = savedFundCd ? findFirstMatchingFundRow(table, savedFundCd) : null;
+        const targetRow = matchedRow || rows[0];
+
+        table._aamsLastSyncedVersion = version;
+        table._aamsLastSyncedFundCd = savedFundCd;
+
+        if (!targetRow) return false;
+
+        const currentSelectedRows = (typeof table.getSelectedRows === 'function') ? table.getSelectedRows() : [];
+        const currentSelectedRow = (currentSelectedRows && currentSelectedRows.length > 0) ? currentSelectedRows[0] : null;
+        if (currentSelectedRow === targetRow) {
+            return false;
+        }
+
+        const helper = table._aamsRowSelectionHelper;
+        const hasReport = helper && typeof helper.hasReportViewer === 'function' ? helper.hasReportViewer() : false;
+        const isMobile = typeof window !== 'undefined' && (
+            (window.matchMedia && window.matchMedia('(max-width: 876px)').matches) ||
+            window.innerWidth <= 876
+        );
+        if (hasReport && isMobile) {
+            return false;
+        }
+
+        runWithoutWrite(() => {
+            if (helper && typeof helper.selectRow === 'function') {
+                helper.selectRow(targetRow, true);
+                if (typeof helper.focusRow === 'function') {
+                    helper.focusRow(targetRow);
+                }
+            } else {
+                if (typeof table.deselectRow === 'function') table.deselectRow();
+                if (typeof targetRow.select === 'function') targetRow.select();
+                if (typeof targetRow.scrollTo === 'function') {
+                    try { targetRow.scrollTo("nearest"); } catch (e) {}
+                }
+            }
+        });
+
+        return true;
+    }
+
+    function syncPane(pane, syncOptions = {}) {
+        if (!pane) return false;
+        pruneDetachedTables();
+        let syncedAny = false;
+        registeredTables.forEach(table => {
+            if (!table || !table.element || !pane.contains(table.element)) return;
+            if (syncTable(table, syncOptions)) {
+                syncedAny = true;
+            }
+        });
+        return syncedAny;
+    }
+
+    function registerTable(table, originalOptions = {}) {
+        if (!table) return;
+        pruneDetachedTables();
+        registeredTables.add(table);
+
+        if (originalOptions) {
+            if (typeof originalOptions.isMasterGrid === 'boolean') {
+                table._aamsExplicitMasterGrid = originalOptions.isMasterGrid;
+            } else if (typeof originalOptions.isMaster === 'boolean') {
+                table._aamsExplicitMasterGrid = originalOptions.isMaster;
+            }
+            if (typeof originalOptions.fundSync === 'boolean') {
+                table._aamsFundSyncEnabled = originalOptions.fundSync;
+            }
+        }
+
+        const attachDomUserTracker = function() {
+            const el = table.element;
+            if (!el || el._aamsFundUserTracked) return;
+            el._aamsFundUserTracked = true;
+            el.addEventListener('pointerdown', function() { markUserInteraction(table); }, true);
+            el.addEventListener('keydown', function() { markUserInteraction(table); }, true);
+        };
+
+        if (table.element) {
+            attachDomUserTracker();
+        } else if (typeof table.on === 'function') {
+            table.on('tableBuilt', attachDomUserTracker);
+        }
+
+        if (typeof table.on === 'function' && !table._aamsFundSyncListenersAttached) {
+            table._aamsFundSyncListenersAttached = true;
+
+            table.on('dataLoaded', function() {
+                table._aamsDataLoadedAt = Date.now();
+            });
+
+            table.on('rowSelected', function(row) {
+                handleRowSelected(table, row, false);
+            });
+
+            table.on('cellEdited', function(cell) {
+                if (!cell || isSyncing()) return;
+                const field = (typeof cell.getField === 'function') ? cell.getField() : '';
+                if (field !== 'fundCd' && field !== 'fund_cd') return;
+                const row = (typeof cell.getRow === 'function') ? cell.getRow() : null;
+                if (!row) return;
+                const isSelected = (typeof row.isSelected === 'function') ? row.isSelected() : true;
+                if (isSelected) {
+                    markUserInteraction(table);
+                    handleRowSelected(table, row, true);
+                }
+            });
+        }
+    }
+
+    ensureStorageKey();
+
+    return {
+        STORAGE_KEY,
+        ensureStorageKey,
+        getFundCd,
+        setFundCd,
+        getVersion,
+        isSyncing,
+        runWithoutWrite,
+        hasFundCdColumn,
+        isFundSyncMasterGrid,
+        extractRowFundCd,
+        getSelectableDataRows,
+        findFirstMatchingFundRow,
+        resolveAutoSelectRow,
+        markUserInteraction,
+        handleRowSelected,
+        syncTable,
+        syncPane,
+        registerTable
+    };
+})();
+window.AamsFundSync = AamsFundSync;
+
+/**
  * Tabulator Grid Row Selection & Change Synchronization Engine (AAMS Standard)
  * 
  * [Solves 4 Core Interaction Issues]
@@ -2687,6 +3162,12 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
             lastSelectedRow = rowComp;
             lastSelectedRowKey = currentRowKey;
             const d = (typeof rowComp.getData === 'function') ? rowComp.getData() : {};
+
+            // 0. Sync global localStorage fundCd when user changes row selection on a fundCd masterGrid
+            if (isUserClick && window.AamsFundSync) {
+                window.AamsFundSync.markUserInteraction(table);
+                window.AamsFundSync.handleRowSelected(table, rowComp, true);
+            }
 
             // ① Custom onRowChange callback
             if (typeof table._aamsRowChangeCallback === 'function') {
@@ -3087,6 +3568,7 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
         table.on("dataLoaded", function(data) {
             lastSelectedRow = null;
             lastSelectedRowKey = null;
+            table._aamsDataLoadedAt = Date.now();
             const isMobile = window.matchMedia('(max-width: 876px)').matches 
                 || window.innerWidth <= 876 
                 || (table.element && table.element.clientWidth > 0 && table.element.clientWidth <= 876);
@@ -3099,8 +3581,27 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
                     setTimeout(() => {
                         const rows = table.getRows();
                         if (rows && rows.length > 0) {
-                            doSelect(rows[0], true);
-                            focusRow(rows[0]);
+                            const fundSync = window.AamsFundSync;
+                            const resolved = fundSync ? fundSync.resolveAutoSelectRow(table) : null;
+                            const targetRow = (resolved && resolved.row) ? resolved.row : rows[0];
+
+                            if (fundSync && resolved && resolved.isFundMaster) {
+                                fundSync.runWithoutWrite(() => {
+                                    doSelect(targetRow, true);
+                                    focusRow(targetRow);
+                                });
+                                if (!resolved.savedFundCd) {
+                                    const firstFundCd = fundSync.extractRowFundCd(targetRow);
+                                    if (firstFundCd) {
+                                        fundSync.setFundCd(firstFundCd, table);
+                                    }
+                                }
+                                table._aamsLastSyncedVersion = fundSync.getVersion();
+                                table._aamsLastSyncedFundCd = fundSync.getFundCd();
+                            } else {
+                                doSelect(targetRow, true);
+                                focusRow(targetRow);
+                            }
 
                             // [Master-Detail Focus Preservation]
                             // 서브 그리드 데이터 로드 후 상위 마스터 그리드의 클릭 셀 포커스 복원
@@ -3108,7 +3609,7 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
                                 AamsFocusManager.restoreFocus();
                             }
                         }
-                    }, 60);
+                    }, 80);
                 }
             } else if (hasReport && isMobile) {
                 // reportViewer가 있는 화면의 모바일 환경: 조회 후 첫 번째 행으로 focus/select 자동 이동 방지
@@ -4229,6 +4730,11 @@ function aamsCellEdit(e, cell) {
                 preserveEditorFocusOnMobile: options.preserveEditorFocusOnMobile === true,
                 tabulatorOnlyOnMobile: options.tabulatorOnlyOnMobile === true
             };
+            const aamsFundSyncOptions = {
+                isMasterGrid: options.isMasterGrid,
+                isMaster: options.isMaster,
+                fundSync: options.fundSync
+            };
             // AAMS 파워빌더 DataWindow 기반 전역 레이아웃 표준: fitDataFill
             // 파워빌더 DataWindow와 동일하게 각 컬럼의 지정된 width를 엄격히 준수하고,
             // 우측 잔여 공간은 빈 행(Row Fill)으로 채워 특정 컬럼 왜곡을 원천 차단
@@ -4252,6 +4758,8 @@ function aamsCellEdit(e, cell) {
                 delete options.suppressRepeatingColumns;
                 delete options.suppressDuplicateColumns;
                 delete options.isMasterGrid;
+                delete options.isMaster;
+                delete options.fundSync;
                 delete options.forceFitColumns;
                 delete options.autoSelectFirst;
                 delete options.hasReportViewer;
@@ -4287,6 +4795,11 @@ function aamsCellEdit(e, cell) {
             const table = new OriginalTabulator(container, options);
             table._aamsPreserveEditorFocusOnMobile = aamsRowSelectionOptions.preserveEditorFocusOnMobile;
             table._aamsTabulatorOnlyOnMobile = aamsRowSelectionOptions.tabulatorOnlyOnMobile;
+
+            // Register table with global fundCd synchronization engine
+            if (window.AamsFundSync && typeof window.AamsFundSync.registerTable === 'function') {
+                window.AamsFundSync.registerTable(table, aamsFundSyncOptions);
+            }
 
             // Hook dynamic column APIs to process headerCssClass & listEditor & suppressRepeating & fixedWidth
             const origSetColumns = table.setColumns;
