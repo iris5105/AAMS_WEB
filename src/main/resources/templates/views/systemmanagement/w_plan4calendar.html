@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-single plan-cal-container layout-mobile-stack-container"
+     th:fragment="planCalendarView"
+     data-pgm-id="W_PLAN4CALENDAR"
+     data-skip-workdate-sync="true"
+     th:attr="data-default-yyyy=${defaultYyyy}">
+    <style>
+        .plan-cal-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+        .plan-cal-container .pc-year-nav {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .plan-cal-container .pc-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .plan-cal-container .pc-nav-btn:hover:not(:disabled) {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .plan-cal-container .pc-action-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .plan-cal-container .pc-action-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 28px;
+            padding: 0 11px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #1e293b;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .plan-cal-container .pc-action-btn.btn-create {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+        .plan-cal-container .pc-action-btn.btn-create:hover:not(:disabled) {
+            background: #1d4ed8;
+        }
+        .plan-cal-container .pc-action-btn.btn-sync {
+            background: #0f766e;
+            border-color: #0f766e;
+            color: #ffffff;
+        }
+        .plan-cal-container .pc-action-btn.btn-sync:hover:not(:disabled) {
+            background: #115e59;
+        }
+        .plan-cal-container .pc-action-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .plan-cal-container .pc-chk-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: #334155;
+            cursor: pointer;
+            user-select: none;
+            margin: 0;
+        }
+        .plan-cal-container .pc-chk-label input {
+            margin: 0;
+            accent-color: #dc2626;
+        }
+        .plan-cal-container .pc-card {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            overflow: hidden;
+            margin-top: 6px;
+        }
+        .plan-cal-container .pc-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 6px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            flex-shrink: 0;
+        }
+        .plan-cal-container .pc-card-header-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+        .plan-cal-container .pc-count {
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+        }
+        .plan-cal-container .pc-grid-wrap {
+            flex: 1 1 0;
+            min-height: 0;
+            position: relative;
+        }
+        .plan-cal-container .js-pc-grid {
+            height: 100%;
+        }
+        .plan-cal-container .tabulator-row.pc-row-hol .tabulator-cell {
+            color: #dc2626;
+        }
+        .plan-cal-container .tabulator-row.pc-row-new {
+            background-color: #f0fdf4 !important;
+        }
+        .plan-cal-container .tabulator-row.pc-row-updated {
+            background-color: #fefce8 !important;
+        }
+        .plan-cal-container .pc-badge {
+            display: inline-block;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+        .plan-cal-container .pc-badge-nor { background: #f1f5f9; color: #334155; }
+        .plan-cal-container .pc-badge-hol { background: #fee2e2; color: #b91c1c; }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 및 기능 버튼 바 (PB dw_c: dc_yyyy + cb_create + cb_szx0hl) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item">
+                <label>영업연도</label>
+                <div class="pc-year-nav">
+                    <button type="button" class="pc-nav-btn js-prev-year" title="이전 연도"><i class="fa-solid fa-chevron-left"></i></button>
+                    <input type="text" name="yyyy" class="filter-input js-filter-yyyy" th:value="${defaultYyyy}" maxlength="4" style="width: 72px; text-align: center;" autocomplete="off" />
+                    <button type="button" class="pc-nav-btn js-next-year" title="다음 연도"><i class="fa-solid fa-chevron-right"></i></button>
+                </div>
+            </div>
+            <div class="filter-item">
+                <label>월</label>
+                <select class="filter-select js-filter-month" style="width: 86px;">
+                    <option value="">전체</option>
+                    <option value="01">01월</option>
+                    <option value="02">02월</option>
+                    <option value="03">03월</option>
+                    <option value="04">04월</option>
+                    <option value="05">05월</option>
+                    <option value="06">06월</option>
+                    <option value="07">07월</option>
+                    <option value="08">08월</option>
+                    <option value="09">09월</option>
+                    <option value="10">10월</option>
+                    <option value="11">11월</option>
+                    <option value="12">12월</option>
+                </select>
+            </div>
+            <div class="filter-item">
+                <label class="pc-chk-label">
+                    <input type="checkbox" class="js-filter-hol-only" /> 휴일만 보기
+                </label>
+            </div>
+            <div class="filter-item">
+                <input type="text" class="filter-input js-quick-search" placeholder="일자 / 비고(공휴일명) 검색" style="width: 190px;" autocomplete="off" />
+            </div>
+        </div>
+        <div class="pc-action-group">
+            <button type="button" class="pc-action-btn btn-create js-btn-create" disabled title="해당 연도의 달력 데이터를 생성합니다">
+                <i class="fa-regular fa-calendar-plus"></i> 달력생성
+            </button>
+            <button type="button" class="pc-action-btn btn-sync js-btn-szx0hl" disabled title="현재 연도의 휴일(HOL) 데이터를 SZX0HL 테이블에 반영합니다">
+                <i class="fa-solid fa-arrows-rotate"></i> SZX0HL
+            </button>
+        </div>
+    </div>
+
+    <!-- 3. 연도별 달력 관리 그리드 (PB d_plancalendar_1) -->
+    <div class="pc-card">
+        <div class="pc-card-header">
+            <div class="pc-card-header-left">
+                <span><i class="fa-regular fa-calendar-days"></i> 달력관리 (FW_CALENDAR)</span>
+                <span class="pc-count js-row-count">0건</span>
+                <span class="pc-count js-hol-count" style="color: #dc2626;"></span>
+            </div>
+            <span class="pc-count" style="font-size: 11px; color: #64748b;">※ 비고 입력 시 휴일구분이 자동으로 HOL로 변경됩니다.</span>
+        </div>
+        <div class="pc-grid-wrap">
+            <div class="js-pc-grid tabulator-aams-grid"></div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const view = script ? script.closest('.plan-cal-container') : null;
+        const pane = view ? (view.closest('.tab-pane') || view) : null;
+        if (!pane || !view || view.dataset.planCalInitialized === 'true') return;
+        view.dataset.planCalInitialized = 'true';
+
+        const q = function (sel) { return view.querySelector(sel); };
+
+        const yyyyInput = q('.js-filter-yyyy');
+        const prevYearBtn = q('.js-prev-year');
+        const nextYearBtn = q('.js-next-year');
+        const monthSelect = q('.js-filter-month');
+        const holOnlyChk = q('.js-filter-hol-only');
+        const quickSearchInput = q('.js-quick-search');
+        const createBtn = q('.js-btn-create');
+        const szx0hlBtn = q('.js-btn-szx0hl');
+
+        const rowCountEl = q('.js-row-count');
+        const holCountEl = q('.js-hol-count');
+        const gridEl = q('.js-pc-grid');
+
+        const defaultYyyy = view.dataset.defaultYyyy || String(new Date().getFullYear());
+        const DAY_TYPE_VALUES = { NOR: 'NOR', HOL: 'HOL' };
+
+        let grid = null;
+
+        function notify(msg, kind) {
+            if (typeof showToast === 'function') showToast(msg, kind || 'info');
+            else alert(msg);
+        }
+
+        function getJsonHeaders() {
+            const headers = { 'Content-Type': 'application/json' };
+            if (typeof getCsrfToken === 'function') {
+                const csrf = getCsrfToken();
+                if (csrf) headers['X-XSRF-TOKEN'] = csrf;
+            }
+            return headers;
+        }
+
+        function formatYmdDot(raw) {
+            const d = String(raw || '').replace(/[^0-9]/g, '');
+            if (d.length === 8) return d.slice(0, 4) + '.' + d.slice(4, 6) + '.' + d.slice(6, 8);
+            return raw || '';
+        }
+
+        function formatWeekSeq(raw) {
+            const d = String(raw || '').replace(/[^0-9]/g, '');
+            if (d.length === 6) return d.slice(0, 4) + '.' + d.slice(4, 6);
+            return raw || '';
+        }
+
+        function updateCounts() {
+            if (!grid) return;
+            const active = grid.getRows('active') || [];
+            let holCnt = 0;
+            active.forEach(function (r) {
+                if (String((r.getData() || {}).dayType || '').toUpperCase() === 'HOL') holCnt++;
+            });
+            if (rowCountEl) rowCountEl.textContent = active.length.toLocaleString('ko-KR') + '건';
+            if (holCountEl) holCountEl.textContent = '(휴일 ' + holCnt.toLocaleString('ko-KR') + '일)';
+        }
+
+        function applyFilters() {
+            if (!grid) return;
+            const mm = (monthSelect.value || '').trim();
+            const holOnly = !!holOnlyChk.checked;
+            const kw = (quickSearchInput.value || '').trim().toLowerCase();
+
+            if (!mm && !holOnly && !kw) {
+                grid.clearFilter();
+            } else {
+                grid.setFilter(function (d) {
+                    const ymd = String(d.ymd || '');
+                    if (mm && ymd.slice(4, 6) !== mm) return false;
+                    if (holOnly && String(d.dayType || '').toUpperCase() !== 'HOL') return false;
+                    if (kw) {
+                        const hit = ymd.toLowerCase().includes(kw)
+                            || formatYmdDot(ymd).toLowerCase().includes(kw)
+                            || String(d.remark || '').toLowerCase().includes(kw)
+                            || String(d.weekday || '').toLowerCase().includes(kw);
+                        if (!hit) return false;
+                    }
+                    return true;
+                });
+            }
+            updateCounts();
+        }
+
+        function initGrid() {
+            grid = new Tabulator(gridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                selectableRows: 1,
+                placeholder: '조회된 달력 데이터가 없습니다. 상단의 [달력생성] 버튼을 클릭하여 연도 달력을 생성할 수 있습니다.',
+                rowFormatter: function (row) {
+                    const d = row.getData() || {};
+                    const el = row.getElement();
+                    el.classList.toggle('pc-row-hol', String(d.dayType || '').toUpperCase() === 'HOL');
+                    el.classList.toggle('pc-row-new', !!d.isNew);
+                    el.classList.toggle('pc-row-updated', !d.isNew && !!d.isUpdated);
+                },
+                columns: [
+                    { title: 'No.', formatter: 'rownum', width: 52, hozAlign: 'center', headerSort: false, frozen: true },
+                    {
+                        title: '주차',
+                        field: 'weekSeq',
+                        width: 82,
+                        hozAlign: 'center',
+                        formatter: function (cell) { return formatWeekSeq(cell.getValue()); }
+                    },
+                    {
+                        title: '년월일',
+                        field: 'ymd',
+                        width: 102,
+                        hozAlign: 'center',
+                        formatter: function (cell) { return formatYmdDot(cell.getValue()); }
+                    },
+                    { title: '주차순번', field: 'ymdSeq', width: 72, hozAlign: 'center' },
+                    { title: '요일', field: 'weekday', width: 62, hozAlign: 'center' },
+                    { title: '영문요일', field: 'weekdayEn', width: 80, hozAlign: 'center' },
+                    {
+                        title: '휴일구분',
+                        field: 'dayType',
+                        width: 96,
+                        hozAlign: 'center',
+                        editor: 'list',
+                        editorParams: { values: DAY_TYPE_VALUES, clearable: false },
+                        formatter: function (cell) {
+                            const v = String(cell.getValue() || 'NOR').toUpperCase();
+                            const cls = v === 'HOL' ? 'pc-badge-hol' : 'pc-badge-nor';
+                            return '<span class="pc-badge ' + cls + '">' + v + '</span>';
+                        },
+                        cellClick: function (e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        },
+                        cellEdited: function (cell) {
+                            const row = cell.getRow();
+                            const d = row.getData() || {};
+                            if (!d.isNew) row.update({ isUpdated: true, rowStatus: 'U' });
+                            row.reformat();
+                            updateCounts();
+                        }
+                    },
+                    {
+                        title: '비고',
+                        field: 'remark',
+                        minWidth: 260,
+                        widthGrow: 1,
+                        hozAlign: 'left',
+                        editor: 'input',
+                        cellClick: function (e, cell) {
+                            if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                        },
+                        cellEdited: function (cell) {
+                            const row = cell.getRow();
+                            const d = row.getData() || {};
+                            const val = String(cell.getValue() || '').trim();
+                            const patch = {};
+                            // PB dw_list::itemchanged: 비고 입력 시 day_type = 'HOL' 자동 설정
+                            if (val) {
+                                patch.dayType = 'HOL';
+                            }
+                            if (!d.isNew) {
+                                patch.isUpdated = true;
+                                patch.rowStatus = 'U';
+                            }
+                            row.update(patch);
+                            row.reformat();
+                            updateCounts();
+                        }
+                    }
+                ]
+            });
+
+            grid.on('dataFiltered', updateCounts);
+        }
+
+        function getValidYear() {
+            const y = String(yyyyInput.value || '').replace(/[^0-9]/g, '');
+            if (y.length !== 4) {
+                notify('년도를 확인 하십시오. (예: 2026)', 'warning');
+                yyyyInput.focus();
+                return '';
+            }
+            return y;
+        }
+
+        async function loadList() {
+            const yyyy = getValidYear();
+            if (!yyyy) return;
+
+            createBtn.disabled = true;
+            szx0hlBtn.disabled = true;
+
+            try {
+                const res = await fetch('/api/systemmanagement/w-plan4calendar/list?yyyy=' + encodeURIComponent(yyyy), {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('달력 조회 실패 (' + res.status + ')');
+                const rows = await res.json();
+                const list = (Array.isArray(rows) ? rows : []).map(function (r) {
+                    return Object.assign({}, r, {
+                        isNew: false,
+                        isUpdated: false,
+                        isDeleted: false,
+                        rowStatus: ''
+                    });
+                });
+
+                await grid.setData(list);
+                applyFilters();
+
+                // PB retrieveend: rowcount == 0 -> 달력생성 활성화 / rowcount > 0 -> SZX0HL 활성화
+                createBtn.disabled = (list.length > 0);
+                szx0hlBtn.disabled = (list.length === 0);
+
+                if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                    window.ButtonRole.setSearchState(pane, true);
+                }
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        // PB cb_create clicked: 연도 달력 초안 생성 후 그리드에 표시
+        async function handleGenerate() {
+            const yyyy = getValidYear();
+            if (!yyyy) return;
+            if (!confirm(yyyy + '년도 달력을 생성 하시겠습니까?')) return;
+
+            try {
+                const res = await fetch('/api/systemmanagement/w-plan4calendar/generate', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: getJsonHeaders(),
+                    body: JSON.stringify({ yyyy: yyyy })
+                });
+                const json = await res.json().catch(function () { return {}; });
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || '달력 데이터를 생성하지 못했습니다.');
+                }
+                if (Number(json.existingCount) > 0) {
+                    if (!confirm(yyyy + '년도에 자료가 있습니다. 다시 생성하시겠습니까?')) {
+                        return;
+                    }
+                }
+                const generated = Array.isArray(json.rows) ? json.rows : [];
+                await grid.setData(generated);
+                applyFilters();
+                szx0hlBtn.disabled = (generated.length === 0);
+                notify(json.message || '달력이 생성되었습니다. 상단 [저장] 버튼을 눌러 반영하세요.', 'success');
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '달력 생성 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function handleSave() {
+            if (!grid) return;
+            const rows = grid.getRows() || [];
+            const payload = [];
+            rows.forEach(function (row) {
+                const d = row.getData() || {};
+                if (d.isNew || d.isUpdated) {
+                    payload.push(d);
+                }
+            });
+            if (payload.length === 0) {
+                notify('변경된 내용이 없습니다.', 'info');
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/w-plan4calendar/save', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: getJsonHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                const json = await res.json().catch(function () { return {}; });
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || '저장에 실패했습니다.');
+                }
+                notify(json.message || '저장되었습니다.', 'success');
+                await loadList();
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '저장 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        // PB cb_szx0hl clicked: HOL 항목을 SZX0HL에 반영
+        async function handleSyncSzx0hl() {
+            const yyyy = getValidYear();
+            if (!yyyy || !grid) return;
+            const allRows = grid.getData() || [];
+            if (allRows.length === 0) {
+                notify('반영할 달력 데이터가 없습니다.', 'warning');
+                return;
+            }
+            if (!confirm(yyyy + '년도 휴일(HOL) 내역을 SZX0HL(KR)에 반영하시겠습니까?')) {
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/w-plan4calendar/sync-szx0hl?yyyy=' + encodeURIComponent(yyyy), {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: getJsonHeaders(),
+                    body: JSON.stringify(allRows)
+                });
+                const json = await res.json().catch(function () { return {}; });
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || 'SZX0HL 반영에 실패했습니다.');
+                }
+                notify(json.message || 'SZX0HL 반영이 완료되었습니다.', 'success');
+            } catch (err) {
+                console.error(err);
+                notify(err.message || 'SZX0HL 반영 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function shiftYear(delta) {
+            const cur = parseInt(String(yyyyInput.value || defaultYyyy).replace(/[^0-9]/g, ''), 10);
+            const next = Number.isNaN(cur) ? parseInt(defaultYyyy, 10) : (cur + delta);
+            yyyyInput.value = String(next);
+            loadList();
+        }
+
+        prevYearBtn.addEventListener('click', function () { shiftYear(-1); });
+        nextYearBtn.addEventListener('click', function () { shiftYear(1); });
+        yyyyInput.addEventListener('keydown', function (ev) {
+            if (ev.key === 'Enter') {
+                ev.preventDefault();
+                loadList();
+            }
+        });
+        monthSelect.addEventListener('change', applyFilters);
+        holOnlyChk.addEventListener('change', applyFilters);
+        quickSearchInput.addEventListener('input', applyFilters);
+        createBtn.addEventListener('click', handleGenerate);
+        szx0hlBtn.addEventListener('click', handleSyncSzx0hl);
+
+        // 상단 공통 툴바 계약 바인딩
+        pane.onSearch = loadList;
+        pane.onRefresh = function () {
+            monthSelect.value = '';
+            holOnlyChk.checked = false;
+            quickSearchInput.value = '';
+            loadList();
+        };
+        pane.onSave = handleSave;
+        pane.onExcel = function () {
+            if (grid) {
+                const y = (yyyyInput.value || defaultYyyy).replace(/[^0-9]/g, '');
+                grid.download('xlsx', '달력관리_' + y + '.xlsx', { sheetName: 'FW_CALENDAR' });
+            }
+        };
+
+        initGrid();
+        // PB eb_direct_retrieve = true: 화면 진입 시 자동 조회
+        loadList();
+    })();
+    </script>
+</div>
+</html>

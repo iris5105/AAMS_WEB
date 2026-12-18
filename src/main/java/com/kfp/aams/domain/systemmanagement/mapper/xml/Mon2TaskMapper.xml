@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.Mon2TaskMapper">
+
+    <!-- 좌측: 월간 회사일정 달력 조회 (dc_mon2task.srd: FW_CALENDAR + FW_PLANUSER user_id='all') -->
+    <select id="selectMonthlyPlan" resultType="com.kfp.aams.domain.systemmanagement.dto.Mon2TaskPlanWeekDto">
+        SELECT SUBSTR(la.WEEK_SEQ, 5, 2) AS weekSeq
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN la.YMD END)            AS sunYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN lb.USER_ID END)        AS sunUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN lb.IMPORTANCE END)     AS sunImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN lb.DESCRIPTION END)    AS sunDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS sunHoliYn
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN TRIM(la.REMARK) END)   AS sunHoliNm
+
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN la.YMD END)            AS monYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN lb.USER_ID END)        AS monUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN lb.IMPORTANCE END)     AS monImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN lb.DESCRIPTION END)    AS monDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS monHoliYn
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN TRIM(la.REMARK) END)   AS monHoliNm
+
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN la.YMD END)            AS tueYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN lb.USER_ID END)        AS tueUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN lb.IMPORTANCE END)     AS tueImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN lb.DESCRIPTION END)    AS tueDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS tueHoliYn
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN TRIM(la.REMARK) END)   AS tueHoliNm
+
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN la.YMD END)            AS wedYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN lb.USER_ID END)        AS wedUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN lb.IMPORTANCE END)     AS wedImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN lb.DESCRIPTION END)    AS wedDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS wedHoliYn
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN TRIM(la.REMARK) END)   AS wedHoliNm
+
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN la.YMD END)            AS thuYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN lb.USER_ID END)        AS thuUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN lb.IMPORTANCE END)     AS thuImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN lb.DESCRIPTION END)    AS thuDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS thuHoliYn
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN TRIM(la.REMARK) END)   AS thuHoliNm
+
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN la.YMD END)            AS friYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN lb.USER_ID END)        AS friUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN lb.IMPORTANCE END)     AS friImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN lb.DESCRIPTION END)    AS friDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS friHoliYn
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN TRIM(la.REMARK) END)   AS friHoliNm
+
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN la.YMD END)            AS satYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN lb.USER_ID END)        AS satUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN lb.IMPORTANCE END)     AS satImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN lb.DESCRIPTION END)    AS satDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN CASE WHEN TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS satHoliYn
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN TRIM(la.REMARK) END)   AS satHoliNm
+
+          FROM FW_CALENDAR la
+          LEFT OUTER JOIN FW_PLANUSER lb
+            ON lb.SYS_ID  = la.SYS_ID
+           AND lb.CORP_GR = #{corpGr}
+           AND lb.YMD     = la.YMD
+           AND lb.USER_ID = #{userId}
+         WHERE la.SYS_ID          = #{sysId}
+           AND SUBSTR(la.YMD, 1, 6) = #{ym}
+         GROUP BY la.WEEK_SEQ
+         ORDER BY la.WEEK_SEQ
+    </select>
+
+    <!-- 우측: 월간 주요 권리·거래 발생 내역 조회 (d_mon2task.srd) -->
+    <select id="selectMonthlyEvents" resultType="com.kfp.aams.domain.systemmanagement.dto.Mon2TaskEventDto">
+        SELECT TO_CHAR(tr_ymd, 'YYYYMMDD') AS trYmd
+             , tr_cd                       AS trCd
+             , tr_nm                       AS trNm
+             , fund_cd                     AS fundCd
+             , fund_nm                     AS fundNm
+             , boyu_jusu                   AS boyuJusu
+             , description                 AS description
+             , run_window                  AS runWindow
+          FROM (
+            SELECT t1.TR_YMD                                                                              AS tr_ymd
+                 , t1.TR_CD                                                                               AS tr_cd
+                 , F_TR_NM(t1.TR_CD)                                                                      AS tr_nm
+                 , h1.FUND_CD                                                                             AS fund_cd
+                 , F_FUND_NM(h1.CORP_GR, h1.FUND_CD)                                                      AS fund_nm
+                 , h1.BOYU_JUSU                                                                           AS boyu_jusu
+                 , F_BALH_NM(h1.CORP_GR, t1.HAB_CO) || ' --> ' || F_BALH_NM(h1.CORP_GR, t1.PI_HAB_CO)
+                   || ' : 보통(' || F_NTRIM(t1.HAB_ILBAN_RT * 100, 0, 2)
+                   || '),우선(' || F_NTRIM(t1.HAB_WOOS_RT * 100, 0, 2) || ')'                             AS description
+                 , 'w_'                                                                                   AS run_window
+              FROM SJT0HK t1
+                 , SJT0H1 h1
+             WHERE t1.TR_YMD    BETWEEN TO_DATE(#{ym}, 'YYYYMM') AND LAST_DAY(TO_DATE(#{ym}, 'YYYYMM'))
+               AND h1.CORP_GR   = #{corpGr}
+               AND h1.TR_YMD    = t1.TR_YMD
+               AND h1.TR_CD     = t1.TR_CD
+               AND h1.HAB_CO    = t1.HAB_CO
+               AND h1.PI_HAB_CO = t1.PI_HAB_CO
+
+            UNION ALL
+
+            SELECT t1.TR_YMD                                                                              AS tr_ymd
+                 , t1.TR_CD                                                                               AS tr_cd
+                 , F_TR_NM(t1.TR_CD)                                                                      AS tr_nm
+                 , jm.FUND_CD                                                                             AS fund_cd
+                 , F_FUND_NM(jm.CORP_GR, jm.FUND_CD)                                                      AS fund_nm
+                 , NVL(jm.BFIL_BOYU_JUSU, 0) + NVL(jm.UP_JUSU, 0) - NVL(jm.DW_JUSU, 0)
+                   + NVL(jm.GONGS_UP_JUSU, 0) - NVL(jm.GONGS_DW_JUSU, 0)                                  AS boyu_jusu
+                 , t1.OLD_JM_CD || ' --> ' || t1.NEW_JM_CD                                                AS description
+                 , 'w_'                                                                                   AS run_window
+              FROM SJT0SK t1
+                 , SJM0JM jm
+             WHERE t1.TR_YMD  BETWEEN TO_DATE(#{ym}, 'YYYYMM') AND LAST_DAY(TO_DATE(#{ym}, 'YYYYMM'))
+               AND jm.CORP_GR = #{corpGr}
+               AND jm.YMD     = t1.TR_YMD
+               AND jm.JM_CD   = t1.OLD_JM_CD
+
+            UNION ALL
+
+            SELECT t1.TR_YMD                                                                              AS tr_ymd
+                 , t1.TR_CD                                                                               AS tr_cd
+                 , F_TR_NM(t1.TR_CD)                                                                      AS tr_nm
+                 , bm.FUND_CD                                                                             AS fund_cd
+                 , F_FUND_NM(bm.CORP_GR, bm.FUND_CD)                                                      AS fund_nm
+                 , bm.BOYU_JUSU                                                                           AS boyu_jusu
+                 , '배당금 : ' || F_NTRIM(bm.YESA_AEK)                                                    AS description
+                 , 'w_'                                                                                   AS run_window
+              FROM SJT0BK t1
+                 , SJT0BM bm
+             WHERE t1.CORP_GR = #{corpGr}
+               AND t1.TR_YMD  BETWEEN TO_DATE(#{ym}, 'YYYYMM') AND LAST_DAY(TO_DATE(#{ym}, 'YYYYMM'))
+               AND bm.CORP_GR = t1.CORP_GR
+               AND bm.YMD     = t1.TR_YMD
+               AND bm.BALH_CO = t1.BALH_CO
+          )
+         ORDER BY tr_ymd, tr_cd, fund_cd
+    </select>
+
+</mapper>

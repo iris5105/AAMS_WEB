@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<div class="view-container w-mon2task-root"
+     data-pgm-id="W_MON2TASK"
+     data-skip-workdate-sync="true"
+     th:attr="data-default-ym=${defaultYm}">
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 영역 -->
+    <div class="filter-box m2t-filter-box">
+        <div class="filter-row">
+            <div class="filter-item">
+                <label class="filter-label">영업년월</label>
+                <div class="m2t-ym-control">
+                    <button type="button" class="m2t-nav-btn m2t-prev-btn" title="이전 달">◀</button>
+                    <input type="month" class="filter-input m2t-ym-input" th:value="${defaultYm}" />
+                    <button type="button" class="m2t-nav-btn m2t-next-btn" title="다음 달">▶</button>
+                    <button type="button" class="m2t-today-btn" title="기본 영업년월로 이동">당월</button>
+                </div>
+            </div>
+
+            <div class="m2t-legend">
+                <span class="m2t-legend-item"><span class="m2t-dot m2t-dot-1"></span>보통(1)</span>
+                <span class="m2t-legend-item"><span class="m2t-dot m2t-dot-2"></span>중요(2)</span>
+                <span class="m2t-legend-item"><span class="m2t-dot m2t-dot-3"></span>매우중요(3)</span>
+            </div>
+
+            <div class="m2t-summary-badges">
+                <span class="m2t-badge m2t-badge-plan">회사일정 <strong class="m2t-plan-count">0</strong>건</span>
+                <span class="m2t-badge m2t-badge-event">발생거래 <strong class="m2t-event-count">0</strong>건</span>
+                <span class="m2t-selected-filter" style="display:none;">
+                    <span class="m2t-selected-date-label"></span>
+                    <button type="button" class="m2t-clear-date-btn" title="일자 필터 해제">전체보기</button>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 메인 좌우 분할 영역 (좌: 월간 회사일정 달력 / 우: 월간 주요 권리·거래 발생현황) -->
+    <div class="m2t-split-wrap layout-mobile-stack-container">
+        <!-- 좌측 패널: 월간 회사일정 달력 (dw_plan) -->
+        <div class="m2t-left-pane">
+            <div class="m2t-panel-header">
+                <span class="m2t-panel-title">
+                    <span class="m2t-title-icon">📅</span>
+                    <span class="m2t-cal-title">월간 회사일정</span>
+                </span>
+                <span class="m2t-panel-hint">날짜를 클릭하면 우측 발생거래를 해당 일자로 필터링합니다.</span>
+            </div>
+
+            <div class="m2t-calendar-scroll">
+                <table class="m2t-cal-table">
+                    <thead>
+                        <tr>
+                            <th class="m2t-col-week">주차</th>
+                            <th class="m2t-col-sun">일요일</th>
+                            <th class="m2t-col-day">월요일</th>
+                            <th class="m2t-col-day">화요일</th>
+                            <th class="m2t-col-day">수요일</th>
+                            <th class="m2t-col-day">목요일</th>
+                            <th class="m2t-col-day">금요일</th>
+                            <th class="m2t-col-sat">토요일</th>
+                        </tr>
+                    </thead>
+                    <tbody class="m2t-cal-tbody">
+                        <tr>
+                            <td colspan="8" class="m2t-empty-cell">조회된 달력 데이터가 없습니다.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- 선택 일자 회사일정 상세 미리보기 바 -->
+            <div class="m2t-day-preview">
+                <div class="m2t-day-preview-head">
+                    <span class="m2t-preview-date">선택된 일자 없음</span>
+                    <span class="m2t-preview-meta"></span>
+                </div>
+                <div class="m2t-preview-desc">달력에서 날짜를 선택하면 회사일정 상세 내용이 표시됩니다.</div>
+            </div>
+        </div>
+
+        <!-- 스플리터 -->
+        <div class="aams-splitter aams-splitter-v m2t-splitter"></div>
+
+        <!-- 우측 패널: 월간 주요 권리·거래 발생 내역 (dw_list) -->
+        <div class="m2t-right-pane">
+            <div class="m2t-panel-header">
+                <span class="m2t-panel-title">
+                    <span class="m2t-title-icon">📋</span>
+                    <span>월간 주요 권리·거래 발생현황</span>
+                </span>
+                <span class="m2t-grid-count-label">총 <strong class="m2t-grid-count">0</strong>건</span>
+            </div>
+            <div class="m2t-grid-wrap">
+                <div class="m2t-event-grid"></div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .w-mon2task-root {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            gap: 8px;
+        }
+
+        .w-mon2task-root .m2t-filter-box {
+            flex-shrink: 0;
+            padding: 8px 12px;
+        }
+
+        .w-mon2task-root .m2t-filter-box .filter-row {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .w-mon2task-root .m2t-ym-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .w-mon2task-root .m2t-ym-input {
+            width: 132px;
+            height: 28px;
+            padding: 2px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 13px;
+            background: #ffffff;
+            color: #1e293b;
+        }
+
+        .w-mon2task-root .m2t-nav-btn,
+        .w-mon2task-root .m2t-today-btn,
+        .w-mon2task-root .m2t-clear-date-btn {
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .w-mon2task-root .m2t-nav-btn:hover,
+        .w-mon2task-root .m2t-today-btn:hover,
+        .w-mon2task-root .m2t-clear-date-btn:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        .w-mon2task-root .m2t-legend {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 12px;
+            color: #475569;
+            padding: 0 8px;
+            border-left: 1px solid #e2e8f0;
+        }
+
+        .w-mon2task-root .m2t-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .w-mon2task-root .m2t-dot {
+            display: inline-block;
+            width: 9px;
+            height: 9px;
+            border-radius: 50%;
+            border: 1px solid rgba(15, 23, 42, 0.2);
+        }
+
+        .w-mon2task-root .m2t-dot-1 { background: #38bdf8; }
+        .w-mon2task-root .m2t-dot-2 { background: #f59e0b; }
+        .w-mon2task-root .m2t-dot-3 { background: #ef4444; }
+
+        .w-mon2task-root .m2t-summary-badges {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .w-mon2task-root .m2t-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .w-mon2task-root .m2t-badge-plan {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        .w-mon2task-root .m2t-badge-event {
+            background: #f0fdf4;
+            color: #15803d;
+            border: 1px solid #bbf7d0;
+        }
+
+        .w-mon2task-root .m2t-selected-filter {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 2px 4px 2px 10px;
+            border-radius: 14px;
+            background: #fef3c7;
+            border: 1px solid #fcd34d;
+            font-size: 12px;
+            color: #92400e;
+        }
+
+        .w-mon2task-root .m2t-clear-date-btn {
+            height: 22px;
+            padding: 0 7px;
+            font-size: 11px;
+            border-color: #f59e0b;
+            color: #92400e;
+            background: #fffbeb;
+        }
+
+        .w-mon2task-root .m2t-split-wrap {
+            flex: 1 1 auto;
+            display: flex;
+            min-height: 0;
+            overflow: hidden;
+            gap: 0;
+        }
+
+        .w-mon2task-root .m2t-left-pane {
+            flex: 0 0 56%;
+            min-width: 380px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .w-mon2task-root .m2t-right-pane {
+            flex: 1 1 44%;
+            min-width: 320px;
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .w-mon2task-root .m2t-panel-header {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .w-mon2task-root .m2t-panel-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .w-mon2task-root .m2t-panel-hint,
+        .w-mon2task-root .m2t-grid-count-label {
+            font-size: 12px;
+            color: #64748b;
+        }
+
+        .w-mon2task-root .m2t-calendar-scroll {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+        }
+
+        .w-mon2task-root .m2t-cal-table {
+            width: 100%;
+            min-width: 640px;
+            border-collapse: collapse;
+            table-layout: fixed;
+        }
+
+        .w-mon2task-root .m2t-cal-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            padding: 7px 4px;
+            background: #f1f5f9;
+            border-bottom: 1px solid #cbd5e1;
+            border-right: 1px solid #e2e8f0;
+            font-size: 12px;
+            font-weight: 600;
+            text-align: center;
+            color: #334155;
+        }
+
+        .w-mon2task-root .m2t-cal-table thead th.m2t-col-week {
+            width: 44px;
+            color: #475569;
+        }
+
+        .w-mon2task-root .m2t-cal-table thead th.m2t-col-sun {
+            color: #dc2626;
+        }
+
+        .w-mon2task-root .m2t-cal-table thead th.m2t-col-sat {
+            color: #2563eb;
+            border-right: none;
+        }
+
+        .w-mon2task-root .m2t-cal-table tbody td {
+            vertical-align: top;
+            border-bottom: 1px solid #e2e8f0;
+            border-right: 1px solid #e2e8f0;
+            padding: 0;
+            height: 102px;
+        }
+
+        .w-mon2task-root .m2t-cal-table tbody td:last-child {
+            border-right: none;
+        }
+
+        .w-mon2task-root .m2t-week-cell {
+            vertical-align: middle !important;
+            text-align: center;
+            background: #f8fafc;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+
+        .w-mon2task-root .m2t-day-cell {
+            background: #ffffff;
+            cursor: pointer;
+            transition: background 0.12s;
+        }
+
+        .w-mon2task-root .m2t-day-cell:hover {
+            background: #f8fafc;
+        }
+
+        .w-mon2task-root .m2t-day-cell.is-empty {
+            background: #f1f5f9;
+            cursor: default;
+        }
+
+        .w-mon2task-root .m2t-day-cell.is-sun .m2t-day-num {
+            color: #dc2626;
+        }
+
+        .w-mon2task-root .m2t-day-cell.is-sat .m2t-day-num {
+            color: #2563eb;
+        }
+
+        .w-mon2task-root .m2t-day-cell.is-holiday .m2t-day-num {
+            color: #dc2626;
+        }
+
+        .w-mon2task-root .m2t-day-cell.is-today {
+            background: #fefce8;
+        }
+
+        .w-mon2task-root .m2t-day-cell.is-selected {
+            outline: 2px solid #2563eb;
+            outline-offset: -2px;
+            background: #eff6ff;
+        }
+
+        .w-mon2task-root .m2t-cell-inner {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 100px;
+            padding: 4px 6px;
+            box-sizing: border-box;
+            gap: 3px;
+        }
+
+        .w-mon2task-root .m2t-cell-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 4px;
+            min-height: 18px;
+        }
+
+        .w-mon2task-root .m2t-day-head-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .w-mon2task-root .m2t-day-num {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .w-mon2task-root .m2t-holi-nm {
+            font-size: 10px;
+            color: #dc2626;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 64px;
+        }
+
+        .w-mon2task-root .m2t-imp-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+
+        .w-mon2task-root .m2t-cell-desc {
+            flex: 1 1 auto;
+            font-size: 11px;
+            line-height: 1.38;
+            color: #334155;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 4;
+            -webkit-box-orient: vertical;
+        }
+
+        .w-mon2task-root .m2t-cell-foot {
+            display: flex;
+            justify-content: flex-end;
+            min-height: 16px;
+        }
+
+        .w-mon2task-root .m2t-evt-pill {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 10px;
+            background: #dcfce7;
+            color: #166534;
+            font-size: 10px;
+            font-weight: 600;
+        }
+
+        .w-mon2task-root .m2t-empty-cell {
+            text-align: center;
+            color: #94a3b8;
+            font-size: 13px;
+            padding: 40px 12px !important;
+            height: auto !important;
+        }
+
+        .w-mon2task-root .m2t-day-preview {
+            flex-shrink: 0;
+            border-top: 1px solid #e2e8f0;
+            background: #f8fafc;
+            padding: 8px 12px;
+            min-height: 66px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .w-mon2task-root .m2t-day-preview-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+
+        .w-mon2task-root .m2t-preview-date {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+
+        .w-mon2task-root .m2t-preview-meta {
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .w-mon2task-root .m2t-preview-desc {
+            font-size: 12px;
+            line-height: 1.45;
+            color: #334155;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .w-mon2task-root .m2t-grid-wrap {
+            flex: 1 1 auto;
+            min-height: 0;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .w-mon2task-root .m2t-event-grid {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        @media (max-width: 960px) {
+            .w-mon2task-root .m2t-left-pane,
+            .w-mon2task-root .m2t-right-pane {
+                flex: 1 1 auto !important;
+                width: 100% !important;
+                min-width: 0;
+            }
+            .w-mon2task-root .m2t-grid-wrap {
+                min-height: 320px;
+            }
+        }
+    </style>
+
+    <script th:inline="none">
+        (function () {
+            const currentScript = document.currentScript;
+            const pane = currentScript
+                ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container'))
+                : null;
+            if (!pane) return;
+
+            const root = pane.querySelector('.w-mon2task-root') || pane;
+            const ymInput = root.querySelector('.m2t-ym-input');
+            const prevBtn = root.querySelector('.m2t-prev-btn');
+            const nextBtn = root.querySelector('.m2t-next-btn');
+            const todayBtn = root.querySelector('.m2t-today-btn');
+            const calTitleEl = root.querySelector('.m2t-cal-title');
+            const calTbody = root.querySelector('.m2t-cal-tbody');
+            const planCountEl = root.querySelector('.m2t-plan-count');
+            const eventCountEl = root.querySelector('.m2t-event-count');
+            const gridCountEl = root.querySelector('.m2t-grid-count');
+            const selectedFilterWrap = root.querySelector('.m2t-selected-filter');
+            const selectedDateLabel = root.querySelector('.m2t-selected-date-label');
+            const clearDateBtn = root.querySelector('.m2t-clear-date-btn');
+            const previewDateEl = root.querySelector('.m2t-preview-date');
+            const previewMetaEl = root.querySelector('.m2t-preview-meta');
+            const previewDescEl = root.querySelector('.m2t-preview-desc');
+            const eventGridEl = root.querySelector('.m2t-event-grid');
+            const splitWrap = root.querySelector('.m2t-split-wrap');
+            const leftPane = root.querySelector('.m2t-left-pane');
+            const rightPane = root.querySelector('.m2t-right-pane');
+            const splitterEl = root.querySelector('.m2t-splitter');
+
+            const defaultYm = (root.getAttribute('data-default-ym') || '').trim();
+            const DAYS = [
+                { key: 'sun', label: '일', cls: 'is-sun' },
+                { key: 'mon', label: '월', cls: '' },
+                { key: 'tue', label: '화', cls: '' },
+                { key: 'wed', label: '수', cls: '' },
+                { key: 'thu', label: '목', cls: '' },
+                { key: 'fri', label: '금', cls: '' },
+                { key: 'sat', label: '토', cls: 'is-sat' }
+            ];
+
+            let eventGrid = null;
+            let currentPlanWeeks = [];
+            let currentEvents = [];
+            let dayPlanMap = new Map();
+            let dayEventCountMap = new Map();
+            let selectedYmd = '';
+            let lastLoadedKey = '';
+
+            function escapeHtml(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function formatYmdDot(ymd) {
+                const digits = String(ymd || '').replace(/[^0-9]/g, '');
+                if (digits.length !== 8) return ymd || '';
+                return `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}`;
+            }
+
+            function getTodayYmd() {
+                const now = new Date();
+                const y = now.getFullYear();
+                const m = String(now.getMonth() + 1).padStart(2, '0');
+                const d = String(now.getDate()).padStart(2, '0');
+                return `${y}${m}${d}`;
+            }
+
+            function getCurrentYm() {
+                const val = (ymInput && ymInput.value ? ymInput.value : defaultYm).trim();
+                if (/^\d{4}-\d{2}$/.test(val)) return val;
+                const now = new Date();
+                return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+            }
+
+            function shiftMonth(delta) {
+                const ym = getCurrentYm();
+                const parts = ym.split('-');
+                const y = parseInt(parts[0], 10);
+                const m = parseInt(parts[1], 10) - 1;
+                const dt = new Date(y, m + delta, 1);
+                const nextYm = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+                if (ymInput) ymInput.value = nextYm;
+                loadData(true);
+            }
+
+            function resolveCurrentCorpGr() {
+                if (typeof window.resolveCorpGr === 'function') {
+                    const resolved = window.resolveCorpGr(pane);
+                    if (resolved) return resolved;
+                }
+                return '';
+            }
+
+            function renderImportanceDots(imp) {
+                const level = parseInt(imp, 10);
+                if (!level || level < 1) return '';
+                let html = '<span class="m2t-imp-dots">';
+                if (level >= 3) html += '<span class="m2t-dot m2t-dot-3" title="매우중요"></span>';
+                if (level >= 2) html += '<span class="m2t-dot m2t-dot-2" title="중요"></span>';
+                if (level >= 1) html += '<span class="m2t-dot m2t-dot-1" title="보통"></span>';
+                html += '</span>';
+                return html;
+            }
+
+            function importanceLabel(imp) {
+                if (imp === '3') return '매우중요';
+                if (imp === '2') return '중요';
+                if (imp === '1') return '보통';
+                return '';
+            }
+
+            function initGrid() {
+                if (eventGrid || !eventGridEl || typeof Tabulator === 'undefined') return;
+                eventGrid = new Tabulator(eventGridEl, {
+                    layout: 'fitDataFill',
+                    height: '100%',
+                    selectableRows: 1,
+                    placeholder: '조회된 발생거래·권리 내역이 없습니다.',
+                    columns: [
+                        {
+                            title: 'No.',
+                            formatter: 'rownum',
+                            hozAlign: 'center',
+                            headerHozAlign: 'center',
+                            width: 48,
+                            headerSort: false
+                        },
+                        {
+                            title: '발생일자',
+                            field: 'trYmd',
+                            hozAlign: 'center',
+                            headerHozAlign: 'center',
+                            width: 96,
+                            formatter: (cell) => formatYmdDot(cell.getValue())
+                        },
+                        {
+                            title: '발생거래명',
+                            field: 'trNm',
+                            hozAlign: 'left',
+                            headerHozAlign: 'center',
+                            minWidth: 110,
+                            width: 130
+                        },
+                        {
+                            title: '펀드번호',
+                            field: 'fundCd',
+                            hozAlign: 'center',
+                            headerHozAlign: 'center',
+                            width: 96
+                        },
+                        {
+                            title: '펀드명',
+                            field: 'fundNm',
+                            hozAlign: 'left',
+                            headerHozAlign: 'center',
+                            minWidth: 140,
+                            width: 170
+                        },
+                        {
+                            title: '대상주수',
+                            field: 'boyuJusu',
+                            hozAlign: 'right',
+                            headerHozAlign: 'center',
+                            width: 100,
+                            formatter: (cell) => {
+                                const v = cell.getValue();
+                                if (v === null || v === undefined || v === '') return '';
+                                const num = Number(v);
+                                return Number.isFinite(num) ? num.toLocaleString('ko-KR') : String(v);
+                            }
+                        },
+                        {
+                            title: '발생상세내역',
+                            field: 'description',
+                            hozAlign: 'left',
+                            headerHozAlign: 'center',
+                            minWidth: 220,
+                            widthGrow: 1
+                        }
+                    ]
+                });
+
+                eventGrid.on('rowClick', function (_e, row) {
+                    const data = row.getData();
+                    if (data && data.trYmd) {
+                        highlightCalendarDate(data.trYmd, false);
+                    }
+                });
+            }
+
+            function renderCalendar() {
+                dayPlanMap = new Map();
+                dayEventCountMap = new Map();
+
+                (currentEvents || []).forEach((ev) => {
+                    const key = String(ev.trYmd || '').replace(/[^0-9]/g, '');
+                    if (key.length === 8) {
+                        dayEventCountMap.set(key, (dayEventCountMap.get(key) || 0) + 1);
+                    }
+                });
+
+                const ym = getCurrentYm();
+                if (calTitleEl) {
+                    const [y, m] = ym.split('-');
+                    calTitleEl.textContent = `${y}년 ${parseInt(m, 10)}월 회사일정`;
+                }
+
+                if (!currentPlanWeeks || currentPlanWeeks.length === 0) {
+                    calTbody.innerHTML = '<tr><td colspan="8" class="m2t-empty-cell">조회된 달력 데이터가 없습니다. (달력관리에서 해당 년월 달력을 먼저 생성하세요.)</td></tr>';
+                    if (planCountEl) planCountEl.textContent = '0';
+                    updatePreview('');
+                    return;
+                }
+
+                const todayYmd = getTodayYmd();
+                let planCount = 0;
+                const rowsHtml = currentPlanWeeks.map((week) => {
+                    let rowHtml = `<tr><td class="m2t-week-cell">${escapeHtml(week.weekSeq || '')}</td>`;
+                    DAYS.forEach((d) => {
+                        const ymd = week[d.key + 'Ymd'] || '';
+                        const desc = week[d.key + 'Description'] || '';
+                        const imp = week[d.key + 'Importance'] || '';
+                        const holiYn = week[d.key + 'HoliYn'] || '';
+                        const holiNm = week[d.key + 'HoliNm'] || '';
+
+                        if (!ymd) {
+                            rowHtml += '<td class="m2t-day-cell is-empty"></td>';
+                            return;
+                        }
+
+                        if (desc.trim()) planCount += 1;
+                        dayPlanMap.set(ymd, { ymd, desc, imp, holiYn, holiNm, weekdayLabel: d.label });
+
+                        const dayNum = parseInt(ymd.slice(6, 8), 10);
+                        const evtCnt = dayEventCountMap.get(ymd) || 0;
+                        const classes = ['m2t-day-cell'];
+                        if (d.cls) classes.push(d.cls);
+                        if (holiYn === 'Y') classes.push('is-holiday');
+                        if (ymd === todayYmd) classes.push('is-today');
+                        if (ymd === selectedYmd) classes.push('is-selected');
+
+                        rowHtml += `
+                            <td class="${classes.join(' ')}" data-ymd="${escapeHtml(ymd)}">
+                                <div class="m2t-cell-inner">
+                                    <div class="m2t-cell-top">
+                                        <span class="m2t-day-head-left">
+                                            <span class="m2t-day-num">${dayNum}</span>
+                                            ${holiNm ? `<span class="m2t-holi-nm" title="${escapeHtml(holiNm)}">${escapeHtml(holiNm)}</span>` : ''}
+                                        </span>
+                                        ${renderImportanceDots(imp)}
+                                    </div>
+                                    <div class="m2t-cell-desc" title="${escapeHtml(desc)}">${escapeHtml(desc)}</div>
+                                    <div class="m2t-cell-foot">
+                                        ${evtCnt > 0 ? `<span class="m2t-evt-pill">거래 ${evtCnt}건</span>` : ''}
+                                    </div>
+                                </div>
+                            </td>
+                        `;
+                    });
+                    rowHtml += '</tr>';
+                    return rowHtml;
+                }).join('');
+
+                calTbody.innerHTML = rowsHtml;
+                if (planCountEl) planCountEl.textContent = String(planCount);
+                updatePreview(selectedYmd);
+            }
+
+            function updatePreview(ymd) {
+                if (!ymd || !dayPlanMap.has(ymd)) {
+                    if (previewDateEl) previewDateEl.textContent = '선택된 일자 없음';
+                    if (previewMetaEl) previewMetaEl.textContent = '';
+                    if (previewDescEl) previewDescEl.textContent = '달력에서 날짜를 선택하면 회사일정 상세 내용이 표시됩니다.';
+                    return;
+                }
+                const info = dayPlanMap.get(ymd);
+                const evtCnt = dayEventCountMap.get(ymd) || 0;
+                const metaParts = [];
+                if (info.holiNm) metaParts.push(`휴일: ${info.holiNm}`);
+                if (info.imp) metaParts.push(`중요도: ${importanceLabel(info.imp)}`);
+                metaParts.push(`발생거래: ${evtCnt}건`);
+
+                if (previewDateEl) {
+                    previewDateEl.textContent = `${formatYmdDot(ymd)} (${info.weekdayLabel})`;
+                }
+                if (previewMetaEl) {
+                    previewMetaEl.textContent = metaParts.join(' · ');
+                }
+                if (previewDescEl) {
+                    previewDescEl.textContent = info.desc && info.desc.trim()
+                        ? info.desc
+                        : '등록된 회사일정이 없습니다.';
+                }
+            }
+
+            function applyEventGridFilter() {
+                if (!eventGrid) return;
+                const filtered = selectedYmd
+                    ? (currentEvents || []).filter((ev) => String(ev.trYmd || '').replace(/[^0-9]/g, '') === selectedYmd)
+                    : (currentEvents || []);
+
+                eventGrid.setData(filtered);
+                if (gridCountEl) gridCountEl.textContent = String(filtered.length);
+
+                if (selectedFilterWrap && selectedDateLabel) {
+                    if (selectedYmd) {
+                        selectedDateLabel.textContent = `${formatYmdDot(selectedYmd)} 필터 적용`;
+                        selectedFilterWrap.style.display = 'inline-flex';
+                    } else {
+                        selectedFilterWrap.style.display = 'none';
+                    }
+                }
+            }
+
+            function highlightCalendarDate(ymd, toggleFilter) {
+                const clean = String(ymd || '').replace(/[^0-9]/g, '');
+                if (toggleFilter && selectedYmd === clean) {
+                    selectedYmd = '';
+                } else {
+                    selectedYmd = clean;
+                }
+
+                calTbody.querySelectorAll('.m2t-day-cell.is-selected').forEach((td) => {
+                    td.classList.remove('is-selected');
+                });
+                if (selectedYmd) {
+                    const targetTd = calTbody.querySelector(`.m2t-day-cell[data-ymd="${selectedYmd}"]`);
+                    if (targetTd) {
+                        targetTd.classList.add('is-selected');
+                        if (!toggleFilter) {
+                            targetTd.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+                        }
+                    }
+                }
+                updatePreview(selectedYmd);
+                if (toggleFilter) {
+                    applyEventGridFilter();
+                }
+            }
+
+            async function loadData(force) {
+                const ym = getCurrentYm();
+                const compactYm = ym.replace(/[^0-9]/g, '');
+                const corpGr = resolveCurrentCorpGr();
+                const loadKey = `${corpGr}|${compactYm}`;
+                if (!force && lastLoadedKey === loadKey) return;
+
+                try {
+                    const params = new URLSearchParams();
+                    params.set('ym', compactYm);
+                    if (corpGr) params.set('corpGr', corpGr);
+
+                    const res = await fetch(`/api/systemmanagement/w-mon2task/data?${params.toString()}`, {
+                        credentials: 'same-origin'
+                    });
+                    if (!res.ok) {
+                        let msg = '회사별 일정보기 조회 중 오류가 발생했습니다.';
+                        try {
+                            const errBody = await res.json();
+                            if (errBody && errBody.message) msg = errBody.message;
+                        } catch (_e) { /* ignore */ }
+                        if (typeof window.showToast === 'function') window.showToast(msg, 'error');
+                        return;
+                    }
+
+                    const payload = await res.json();
+                    lastLoadedKey = loadKey;
+                    selectedYmd = '';
+                    currentPlanWeeks = Array.isArray(payload.planWeeks) ? payload.planWeeks : [];
+                    currentEvents = Array.isArray(payload.events) ? payload.events : [];
+
+                    if (eventCountEl) eventCountEl.textContent = String(currentEvents.length);
+                    renderCalendar();
+                    applyEventGridFilter();
+
+                    if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                        window.ButtonRole.setSearchState(pane, true);
+                    }
+                } catch (err) {
+                    console.error('[W_MON2TASK] loadData error:', err);
+                    if (typeof window.showToast === 'function') {
+                        window.showToast('회사별 일정보기 조회에 실패했습니다.', 'error');
+                    }
+                }
+            }
+
+            // 이벤트 바인딩
+            if (prevBtn) prevBtn.addEventListener('click', () => shiftMonth(-1));
+            if (nextBtn) nextBtn.addEventListener('click', () => shiftMonth(1));
+            if (todayBtn) {
+                todayBtn.addEventListener('click', () => {
+                    if (ymInput) {
+                        ymInput.value = defaultYm || getCurrentYm();
+                    }
+                    loadData(true);
+                });
+            }
+            if (ymInput) {
+                ymInput.addEventListener('change', () => loadData(true));
+            }
+            if (clearDateBtn) {
+                clearDateBtn.addEventListener('click', () => {
+                    selectedYmd = '';
+                    calTbody.querySelectorAll('.m2t-day-cell.is-selected').forEach((td) => td.classList.remove('is-selected'));
+                    updatePreview('');
+                    applyEventGridFilter();
+                });
+            }
+            if (calTbody) {
+                calTbody.addEventListener('click', (e) => {
+                    const td = e.target.closest('.m2t-day-cell[data-ymd]');
+                    if (!td) return;
+                    const ymd = td.getAttribute('data-ymd');
+                    if (ymd) highlightCalendarDate(ymd, true);
+                });
+            }
+
+            // 스플리터 초기화
+            if (window.AamsSplitter && typeof window.AamsSplitter.initHorizontal === 'function'
+                && splitWrap && leftPane && rightPane && splitterEl) {
+                window.AamsSplitter.initHorizontal(splitWrap, leftPane, rightPane, splitterEl, {
+                    minLeft: 360,
+                    minRight: 300,
+                    onResize: () => {
+                        if (eventGrid) eventGrid.redraw();
+                    }
+                });
+            }
+
+            // 공통 상단 툴바 계약 바인딩
+            pane.onSearch = () => loadData(true);
+            pane.onRefresh = () => {
+                lastLoadedKey = '';
+                selectedYmd = '';
+                if (ymInput && defaultYm) ymInput.value = defaultYm;
+                loadData(true);
+            };
+            pane.onCorpGrChange = () => {
+                lastLoadedKey = '';
+                loadData(true);
+            };
+            pane.onExcel = () => {
+                if (!eventGrid) return;
+                const ym = getCurrentYm().replace(/[^0-9]/g, '');
+                const fileName = `회사별일정보기_${ym}.xlsx`;
+                eventGrid.download('xlsx', fileName, { sheetName: '발생거래현황' });
+            };
+
+            // 초기 구동 (systemmanagement 자동 조회)
+            initGrid();
+            loadData(true);
+        })();
+    </script>
+</div>
+</html>

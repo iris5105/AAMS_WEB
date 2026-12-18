@@ -68,24 +68,24 @@ class PastDateMutationLockInterceptorTests {
     }
 
     @Test
-    void blocksMutationWhenInsertEnabledAndYmdIsOlderThan7Days() {
+    void blocksMutationWhenInsertEnabledAndYmdIsInThePast() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/assetmanagement/ja030a/save");
         request.addHeader(PastDateMutationLockService.HEADER_PGM_NO, "00156");
-        request.addHeader(PastDateMutationLockService.HEADER_FILTER_YMD, "2026-12-09");
+        request.addHeader(PastDateMutationLockService.HEADER_FILTER_YMD, "2026-12-16");
 
         when(buttonAuthService.getButtonAuth("tester", "2402", "N", "테스터", "00156"))
                 .thenReturn(ButtonAuthDto.builder().commBtnAuthYn(true).inputAuthYn(true).updateAuthYn(true).build());
 
         assertThatThrownBy(() -> interceptor.preHandle(request, new MockHttpServletResponse(), new Object()))
                 .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("7일 이전");
+                .hasMessageContaining("과거 일자");
     }
 
     @Test
-    void allowsMutationOnExact7DayBoundary() {
+    void allowsMutationOnToday() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/assetmanagement/ja030a/save");
         request.addHeader(PastDateMutationLockService.HEADER_PGM_NO, "00156");
-        request.addHeader(PastDateMutationLockService.HEADER_FILTER_YMD, "2026-12-10");
+        request.addHeader(PastDateMutationLockService.HEADER_FILTER_YMD, "2026-12-17");
 
         when(buttonAuthService.getButtonAuth("tester", "2402", "N", "테스터", "00156"))
                 .thenReturn(ButtonAuthDto.builder().commBtnAuthYn(true).inputAuthYn(true).updateAuthYn(true).build());
@@ -95,10 +95,10 @@ class PastDateMutationLockInterceptorTests {
     }
 
     @Test
-    void blocksMutationWhenRangeFilterFYmdIsOlderThan7Days() {
+    void blocksMutationWhenRangeFilterFYmdIsInThePast() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/reportmanagement/ja060a/save");
         request.addHeader(PastDateMutationLockService.HEADER_PGM_ID, "W_JA060A");
-        request.addHeader(PastDateMutationLockService.HEADER_FILTER_FYMD, "2026-12-01");
+        request.addHeader(PastDateMutationLockService.HEADER_FILTER_FYMD, "2026-12-16");
         request.addHeader(PastDateMutationLockService.HEADER_FILTER_TYMD, "2026-12-17");
 
         when(menuService.getMenuByPgmId("W_JA060A"))
@@ -108,7 +108,7 @@ class PastDateMutationLockInterceptorTests {
 
         assertThatThrownBy(() -> interceptor.preHandle(request, new MockHttpServletResponse(), new Object()))
                 .isInstanceOf(AccessDeniedException.class)
-                .hasMessageContaining("2026-12-01");
+                .hasMessageContaining("2026-12-16");
     }
 
     @Test

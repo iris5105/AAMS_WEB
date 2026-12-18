@@ -1,0 +1,105 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.NoticeFileMapper">
+
+    <!-- 1. 저장파일 목록 (PB d_notice_file_list) -->
+    <select id="selectSavedFileList" resultType="com.kfp.aams.domain.systemmanagement.dto.NoticeFileDto">
+        SELECT CASE WHEN fw.CORP_GR IS NULL THEN '4'
+                    ELSE '3'
+                END               AS status
+             , t1.SYS_ID          AS sysId
+             , t1.CORP_GR         AS corpGr
+             , aa.COMPANY_NAME    AS companyName
+             , t1.BOARD_NO        AS boardNo
+             , t1.DOCU_NO         AS docuNo
+             , fw.DOCU_TITLE      AS docuTitle
+             , t1.ATTACH_SEQ      AS attachSeq
+             , t1.ORG_FILE_NAME   AS orgFileName
+             , t1.MOD_FILE_NAME   AS modFileName
+             , t1.MOD_FILE_NAME   AS fileName
+             , t1.SERVER_PATH     AS serverPath
+             , t1.FILE_SIZE       AS fileSize
+             , t1.COMPRESSION     AS compression
+          FROM FW_DOCU_ATTACH t1
+          LEFT OUTER JOIN FW_DOCU_MST fw
+            ON fw.SYS_ID   = t1.SYS_ID
+           AND fw.CORP_GR  = t1.CORP_GR
+           AND fw.BOARD_NO = t1.BOARD_NO
+           AND fw.DOCU_NO  = t1.DOCU_NO
+          JOIN SZX0AA aa
+            ON aa.CORP_GR = t1.CORP_GR
+         ORDER BY status DESC
+                , t1.CORP_GR ASC
+                , t1.BOARD_NO ASC
+                , t1.DOCU_NO ASC
+                , t1.ATTACH_SEQ ASC
+    </select>
+
+    <!-- 2. 삭제파일 목록 (PB d_notice_file_list2) -->
+    <select id="selectDeletedFileList" resultType="com.kfp.aams.domain.systemmanagement.dto.NoticeFileDto">
+        SELECT '3'                                                                     AS status
+             , t1.CORP_GR                                                              AS corpGr
+             , t2.COMPANY_NAME                                                         AS companyName
+             , t1.LOG_YMDT                                                             AS logYmdt
+             , t1.LOG_USER                                                             AS logUser
+             , t1.LOG_GB                                                               AS logGb
+             , t1.TABLE_ID                                                             AS tableId
+             , t1.SERIAL_NO                                                            AS serialNo
+             , MAX(CASE WHEN t1.COLUMN_ID = 'ORG_FILE_NAME' THEN t1.DATA ELSE '' END)  AS orgFileName
+             , MAX(CASE WHEN t1.COLUMN_ID = 'MOD_FILE_NAME' THEN t1.DATA ELSE '' END)  AS fileName
+             , MAX(CASE WHEN t1.COLUMN_ID = 'SERVER_PATH'   THEN t1.DATA ELSE '' END)  AS serverPath
+             , '0'                                                                     AS compression
+          FROM WLOG02T t1
+          JOIN SZX0AA t2
+            ON t2.CORP_GR = t1.CORP_GR
+         WHERE t1.TABLE_ID  = 'FW_DOCU_ATTACH'
+           AND t1.LOG_GB    = 'D'
+           AND t1.COLUMN_ID IN ('MOD_FILE_NAME', 'SERVER_PATH', 'ORG_FILE_NAME')
+         GROUP BY t1.CORP_GR
+                , t2.COMPANY_NAME
+                , t1.LOG_YMDT
+                , t1.LOG_USER
+                , t1.LOG_GB
+                , t1.TABLE_ID
+                , t1.SERIAL_NO
+         ORDER BY t1.LOG_YMDT DESC
+                , t1.CORP_GR ASC
+                , t1.LOG_USER ASC
+    </select>
+
+    <!-- 3. 디렉토리체크 목록 (PB d_notice_file_list3) -->
+    <select id="selectDirectoryList" resultType="com.kfp.aams.domain.systemmanagement.dto.NoticeFileDto">
+        SELECT MAX(t1.exist)   AS exist
+             , t1.server_path  AS serverPath
+             , '0'             AS compression
+          FROM (
+                SELECT SERVER_PATH AS server_path
+                     , '1'         AS exist
+                  FROM FW_DOCU_ATTACH
+                UNION ALL
+                SELECT DATA        AS server_path
+                     , '0'         AS exist
+                  FROM WLOG02T
+                 WHERE LOG_GB    = 'D'
+                   AND TABLE_ID  = 'FW_DOCU_ATTACH'
+                   AND COLUMN_ID = 'SERVER_PATH'
+               ) t1
+         WHERE t1.server_path IS NOT NULL
+         GROUP BY t1.server_path
+         ORDER BY MAX(t1.exist) DESC
+                , t1.server_path ASC
+    </select>
+
+    <!-- Mode 1: FW_DOCU_ATTACH 행 삭제 -->
+    <delete id="deleteAttachRow">
+        DELETE FROM FW_DOCU_ATTACH
+         WHERE SYS_ID     = #{sysId}
+           AND CORP_GR    = #{corpGr}
+           AND BOARD_NO   = #{boardNo}
+           AND DOCU_NO    = #{docuNo}
+           AND ATTACH_SEQ = #{attachSeq}
+    </delete>
+
+</mapper>

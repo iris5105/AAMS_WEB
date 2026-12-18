@@ -23,20 +23,20 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * 7일 이전 데이터 변조 차단 서버 사이드 검증 서비스.
+ * 과거 일자(오늘 이전) 데이터 변조 차단 서버 사이드 검증 서비스.
  *
  * [적용 조건]
  * 1. 요청 화면의 공통버튼 권한에 입력(insert: inputAuthYn)이 활성화되어 있는 경우
  * 2. 요청 화면 필터에 일자/기간(ymd, fYmd/fymd, tYmd/tymd 등) 조건이 존재하는 경우
  *
- * 위 두 조건을 모두 충족하고 필터 일자가 현재 일자 기준 7일 이전(date < today - 7일)이면
+ * 위 두 조건을 모두 충족하고 필터 일자가 현재 일자보다 과거(date < today)이면
  * 변조(POST/PUT/PATCH/DELETE) 요청을 HTTP 403(AccessDeniedException)으로 차단합니다.
  */
 @Slf4j
 @Service
 public class PastDateMutationLockService {
 
-    public static final long LOCK_DAYS = 7L;
+    public static final long LOCK_DAYS = 0L;
 
     public static final String HEADER_FILTER_YMD = "X-AAMS-Filter-Ymd";
     public static final String HEADER_FILTER_FYMD = "X-AAMS-Filter-FYmd";
@@ -107,10 +107,10 @@ public class PastDateMutationLockService {
         LocalDate cutoffDate = LocalDate.now(clock).minusDays(LOCK_DAYS);
         for (LocalDate filterDate : filterDates) {
             if (filterDate.isBefore(cutoffDate)) {
-                log.warn("Blocked mutation request for past filter date (> {} days). userId={}, pgmNo={}, uri={}, filterDate={}, cutoffDate={}",
-                        LOCK_DAYS, principal.getUserId(), pgmNo, request.getRequestURI(), filterDate, cutoffDate);
+                log.warn("Blocked mutation request for past filter date. userId={}, pgmNo={}, uri={}, filterDate={}, cutoffDate={}",
+                        principal.getUserId(), pgmNo, request.getRequestURI(), filterDate, cutoffDate);
                 throw new AccessDeniedException(
-                        "현재 일자 기준 " + LOCK_DAYS + "일 이전(" + filterDate + ") 데이터는 입력/수정/삭제할 수 없습니다.");
+                        "과거 일자(" + filterDate + ") 데이터는 입력/수정/삭제할 수 없습니다.");
             }
         }
     }

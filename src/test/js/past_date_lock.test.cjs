@@ -93,11 +93,11 @@ assert.strictEqual(PastDateLock.parseYmd('20261209').iso, '2026-12-09');
 assert.strictEqual(PastDateLock.parseYmd('2026-12'), null, 'YYYY-MM은 일자 필터로 취급하지 않아야 함');
 assert.strictEqual(PastDateLock.parseYmd('2026-02-30'), null, '존재하지 않는 날짜는 null 반환');
 
-// 2. 7일 경계값 판별 테스트 (2026-12-17 기준 cutoff = 2026-12-10)
-assert.strictEqual(PastDateLock.getCutoffIso(NOW), '2026-12-10');
-assert.strictEqual(PastDateLock.isPastDate('2026-12-17', NOW), false);
-assert.strictEqual(PastDateLock.isPastDate('2026-12-10', NOW), false, '정확히 7일 전은 허용');
-assert.strictEqual(PastDateLock.isPastDate('2026-12-09', NOW), true, '7일 이전(8일 전)은 잠금');
+// 2. 과거 일자 경계값 판별 테스트 (2026-12-17 기준 cutoff = 2026-12-17)
+assert.strictEqual(PastDateLock.getCutoffIso(NOW), '2026-12-17');
+assert.strictEqual(PastDateLock.isPastDate('2026-12-18', NOW), false, '미래 일자는 허용');
+assert.strictEqual(PastDateLock.isPastDate('2026-12-17', NOW), false, '당일은 허용');
+assert.strictEqual(PastDateLock.isPastDate('2026-12-16', NOW), true, '어제(과거 일자)는 잠금');
 
 // 3. 조건 1 미충족 (inputAuthYn = false) -> 과거 일자여도 잠금 대상 아님
 {
@@ -121,9 +121,9 @@ assert.strictEqual(PastDateLock.isPastDate('2026-12-09', NOW), true, '7일 이�
     assert.strictEqual(result.locked, false);
 }
 
-// 5. 두 조건 모두 충족 + ymd가 7일 이전 -> 버튼/폼 잠금 -> 최근 날짜로 복구 시 해제
+// 5. 두 조건 모두 충족 + ymd가 과거 일자 -> 버튼/폼 잠금 -> 오늘 날짜로 복구 시 해제
 {
-    const ymdInput = createInput({ name: 'ymd', id: 'filterYmd', value: '2026-12-09', inFilterBar: true });
+    const ymdInput = createInput({ name: 'ymd', id: 'filterYmd', value: '2026-12-16', inFilterBar: true });
     const detailText = createInput({ name: 'rmk', id: 'detailRmk', value: '메모', inFilterBar: false });
     const detailSelect = createInput({ tagName: 'SELECT', name: 'trCd', id: 'detailTrCd', value: '01', inFilterBar: false });
     const btnInput = createButton(['t-btn', 'btn-input']);
@@ -155,8 +155,8 @@ assert.strictEqual(PastDateLock.isPastDate('2026-12-09', NOW), true, '7일 이�
     assert.strictEqual(ymdInput.readOnly, false, '필터 일자 입력칸은 계속 수정 가능해야 함');
     assert.strictEqual(ymdInput.disabled, false);
 
-    // 날짜를 최근 7일 이내(2026-12-15)로 변경하면 잠금 해제 및 상태 복원
-    ymdInput.value = '2026-12-15';
+    // 날짜를 오늘(2026-12-17)로 변경하면 잠금 해제 및 상태 복원
+    ymdInput.value = '2026-12-17';
     const unlockedState = PastDateLock.applyToPane(pane, { nowDate: NOW });
     assert.strictEqual(unlockedState.locked, false);
     assert.strictEqual(pane._aamsPastDateLocked, false);
@@ -170,7 +170,7 @@ assert.strictEqual(PastDateLock.isPastDate('2026-12-09', NOW), true, '7일 이�
 
 // 6. 기간 필터(fYmd, tYmd) 및 fetch 헤더 부착 테스트
 {
-    const fYmdInput = createInput({ name: 'fYmd', id: 'filterFYmd', value: '2026.12.01', inFilterBar: true });
+    const fYmdInput = createInput({ name: 'fYmd', id: 'filterFYmd', value: '2026.12.16', inFilterBar: true });
     const tYmdInput = createInput({ name: 'tYmd', id: 'filterTYmd', value: '2026.12.17', inFilterBar: true });
     const pane = createMockPane({
         buttonAuth: { commBtnAuthYn: true, inputAuthYn: true },
@@ -178,7 +178,7 @@ assert.strictEqual(PastDateLock.isPastDate('2026-12-09', NOW), true, '7일 이�
     });
 
     const state = PastDateLock.evaluatePane(pane, NOW);
-    assert.strictEqual(state.locked, true, 'fYmd가 7일 이전이면 잠금');
+    assert.strictEqual(state.locked, true, 'fYmd가 과거 일자이면 잠금');
 
     const map = new Map();
     const headers = {
@@ -186,9 +186,9 @@ assert.strictEqual(PastDateLock.isPastDate('2026-12-09', NOW), true, '7일 이�
         set: (k, v) => map.set(k, v)
     };
     PastDateLock.applyFetchHeaders(headers, pane);
-    assert.strictEqual(map.get('X-AAMS-Filter-FYmd'), '2026-12-01');
+    assert.strictEqual(map.get('X-AAMS-Filter-FYmd'), '2026-12-16');
     assert.strictEqual(map.get('X-AAMS-Filter-TYmd'), '2026-12-17');
-    assert.strictEqual(map.get('X-AAMS-Filter-Dates'), 'fYmd=2026-12-01,tYmd=2026-12-17');
+    assert.strictEqual(map.get('X-AAMS-Filter-Dates'), 'fYmd=2026-12-16,tYmd=2026-12-17');
 }
 
 // 7. W_HISTORY 및 data-past-date-lock="false" 예외 화면은 1달 전 일자여도 편집 가능 유지
@@ -202,7 +202,7 @@ assert.strictEqual(PastDateLock.isPastDate('2026-12-09', NOW), true, '7일 이�
     const state = PastDateLock.evaluatePane(pane, NOW);
     assert.strictEqual(state.exempt, true);
     assert.strictEqual(state.applicable, false);
-    assert.strictEqual(state.locked, false, 'W_HISTORY는 7일 이전 잠금 예외여야 함');
+    assert.strictEqual(state.locked, false, 'W_HISTORY는 과거 일자 잠금 예외여야 함');
 }
 
 console.log('ALL past_date_lock.test.cjs assertions passed!');

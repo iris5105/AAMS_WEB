@@ -104,15 +104,17 @@ public class FwNoticeCheckService {
         FwNoticeConfigDto currentBoard = mapper.selectBoardInfo(DEFAULT_SYS_ID, ctx.boardNo());
         LocalDate today = LocalDate.now();
 
-        String makeLogYn = (currentBoard != null && "Y".equalsIgnoreCase(trimToEmpty(currentBoard.getMakeLogYn())))
-                ? "Y"
-                : "N";
+        boolean boardExists = (currentBoard != null);
+        String makeLogYn = boardExists
+                ? ("Y".equalsIgnoreCase(trimToEmpty(currentBoard.getMakeLogYn())) ? "Y" : "N")
+                : "";
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("sysId", DEFAULT_SYS_ID);
         result.put("boardNo", ctx.boardNo());
         result.put("parameter1", ctx.parameter1());
         result.put("isAams", ctx.isAams());
+        result.put("boardExists", boardExists);
         result.put("makeLogYn", makeLogYn);
         result.put("boards", boards != null ? boards : Collections.emptyList());
         result.put("defaultFYmd", today.minusDays(365).toString());

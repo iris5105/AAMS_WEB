@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.PlanUserMapper">
+
+    <!-- PB d_planuser_1: 월별 주차별 달력 + 개인일정 조회 -->
+    <select id="selectMonthlyPlan" resultType="com.kfp.aams.domain.systemmanagement.dto.PlanUserWeekDto">
+        SELECT SUBSTR(la.WEEK_SEQ, 5, 2)                                     AS weekSeq
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN la.YMD END)          AS sunYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN lb.USER_ID END)      AS sunUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN lb.IMPORTANCE END)   AS sunImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN lb.DESCRIPTION END)  AS sunDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN la.DAY_TYPE END)     AS sunDayType
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN la.YMD END)          AS monYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN lb.USER_ID END)      AS monUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN lb.IMPORTANCE END)   AS monImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN lb.DESCRIPTION END)  AS monDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN la.DAY_TYPE END)     AS monDayType
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN la.YMD END)          AS tueYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN lb.USER_ID END)      AS tueUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN lb.IMPORTANCE END)   AS tueImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN lb.DESCRIPTION END)  AS tueDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN la.DAY_TYPE END)     AS tueDayType
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN la.YMD END)          AS wedYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN lb.USER_ID END)      AS wedUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN lb.IMPORTANCE END)   AS wedImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN lb.DESCRIPTION END)  AS wedDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN la.DAY_TYPE END)     AS wedDayType
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN la.YMD END)          AS thuYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN lb.USER_ID END)      AS thuUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN lb.IMPORTANCE END)   AS thuImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN lb.DESCRIPTION END)  AS thuDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN la.DAY_TYPE END)     AS thuDayType
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN la.YMD END)          AS friYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN lb.USER_ID END)      AS friUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN lb.IMPORTANCE END)   AS friImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN lb.DESCRIPTION END)  AS friDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN la.DAY_TYPE END)     AS friDayType
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN la.YMD END)          AS satYmd
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN lb.USER_ID END)      AS satUserId
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN lb.IMPORTANCE END)   AS satImportance
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN lb.DESCRIPTION END)  AS satDescription
+             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN la.DAY_TYPE END)     AS satDayType
+          FROM FW_CALENDAR la
+          LEFT OUTER JOIN FW_PLANUSER lb
+            ON lb.SYS_ID  = la.SYS_ID
+           AND lb.CORP_GR = #{corpGr}
+           AND lb.YMD     = la.YMD
+           AND lb.USER_ID = #{userId}
+         WHERE la.SYS_ID = #{sysId}
+           AND SUBSTR(la.YMD, 1, 6) = #{ym}
+         GROUP BY la.WEEK_SEQ
+         ORDER BY la.WEEK_SEQ ASC
+    </select>
+
+    <!-- PB d_planuser_pop_1: 개인일정 등록/수정 (MERGE) -->
+    <update id="mergePlanItem" parameterType="com.kfp.aams.domain.systemmanagement.dto.PlanUserItemDto">
+        MERGE INTO FW_PLANUSER tgt
+        USING (
+               SELECT #{corpGr} AS CORP_GR
+                    , #{sysId}  AS SYS_ID
+                    , #{userId} AS USER_ID
+                    , #{ymd}    AS YMD
+                 FROM DUAL
+              ) src
+           ON (    tgt.CORP_GR = src.CORP_GR
+               AND tgt.SYS_ID  = src.SYS_ID
+               AND tgt.USER_ID = src.USER_ID
+               AND tgt.YMD     = src.YMD)
+         WHEN MATCHED THEN
+              UPDATE SET DESCRIPTION = #{description,jdbcType=VARCHAR}
+                       , IMPORTANCE  = #{importance,jdbcType=VARCHAR}
+                       , UPD_ID      = #{updId,jdbcType=VARCHAR}
+                       , UPD_DT      = TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+         WHEN NOT MATCHED THEN
+              INSERT (
+                     CORP_GR
+                   , SYS_ID
+                   , USER_ID
+                   , YMD
+                   , DESCRIPTION
+                   , IMPORTANCE
+                   , REG_ID
+                   , REG_DT
+                   , UPD_ID
+                   , UPD_DT
+              ) VALUES (
+                     #{corpGr}
+                   , #{sysId}
+                   , #{userId}
+                   , #{ymd}
+                   , #{description,jdbcType=VARCHAR}
+                   , #{importance,jdbcType=VARCHAR}
+                   , #{regId,jdbcType=VARCHAR}
+                   , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+                   , #{updId,jdbcType=VARCHAR}
+                   , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+              )
+    </update>
+
+    <!-- 개인일정 삭제 -->
+    <delete id="deletePlanItem">
+        DELETE FROM FW_PLANUSER
+         WHERE CORP_GR = #{corpGr}
+           AND SYS_ID  = #{sysId}
+           AND USER_ID = #{userId}
+           AND YMD     = #{ymd}
+    </delete>
+
+</mapper>

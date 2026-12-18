@@ -1,5 +1,5 @@
 /**
- * AAMS 7일 이전 데이터 변조 잠금 검증 모듈 (past_date_lock.js)
+ * AAMS 과거 일자(오늘 이전) 데이터 변조 잠금 검증 모듈 (past_date_lock.js)
  *
  * [적용 조건 - 두 조건을 모두 충족하는 화면]
  * 1. 공통버튼 권한에 입력(insert: inputAuthYn)이 활성화되어 있음
@@ -7,12 +7,12 @@
  *
  * [동작 규칙]
  * - 화면 렌더링 후(권한/조회상태 적용 시) 및 필터 일자(ymd/fYmd/tYmd) 변경 시 검증 수행
- * - 설정된 필터 일자가 현재 일자 기준 7일 전(오늘 - 7일)보다 이전이면:
+ * - 설정된 필터 일자가 현재 일자보다 과거(date < 오늘)이면:
  *   1) 상단 공통 툴바 변조 버튼(.btn-input, .btn-copy, .btn-delete, .btn-save) 및
  *      상세 그리드 변조 버튼(.nav-add, .nav-copy, .nav-delete) 비활성화
  *   2) 화면 내 Tabulator 그리드 편집(editable/cellEditing/aamsCellEdit/셀 내부 입력·애드온) 및
  *      상세 입력 폼(필터 영역 제외) 수정 불가 처리
- *   3) 필터 일자를 최근 7일 이내로 되돌리면 잠금 자동 해제 및 원래 권한/조회상태 복원
+ *   3) 필터 일자를 오늘 이후로 되돌리면 잠금 자동 해제 및 원래 권한/조회상태 복원
  * - 모든 fetch 요청에 활성 탭의 필터 일자 헤더(X-AAMS-Filter-*)를 자동 부착하여
  *   서버 사이드 인터셉터(PastDateMutationLockInterceptor)와 이중 검증을 수행함
  */
@@ -25,9 +25,9 @@
 }(typeof self !== 'undefined' ? self : this, function(win, doc) {
     'use strict';
 
-    var LOCK_DAYS = 7;
-    var LOCK_MESSAGE = '현재 일자 기준 7일 이전 데이터는 입력/수정/삭제할 수 없습니다.';
-    var UNLOCK_MESSAGE = '기준일이 최근 7일 이내로 변경되어 편집 잠금이 해제되었습니다.';
+    var LOCK_DAYS = 0;
+    var LOCK_MESSAGE = '과거 일자 데이터는 입력/수정/삭제할 수 없습니다.';
+    var UNLOCK_MESSAGE = '기준일이 오늘 이후로 변경되어 편집 잠금이 해제되었습니다.';
     var EXEMPT_PGM_IDS = ['W_HISTORY', 'FW_W_NOTICE'];
 
     var TOOLBAR_MUTATION_SELECTOR = '.toolbar-buttons .btn-input, .toolbar-buttons .btn-copy, .toolbar-buttons .btn-delete, .toolbar-buttons .btn-save';
@@ -86,7 +86,7 @@
     }
 
     /**
-     * 입력 날짜가 기준일(오늘 - 7일)보다 이전인지 판별
+     * 입력 날짜가 기준일(오늘)보다 이전인지 판별
      */
     function isPastDate(rawOrIso, nowDate, lockDays) {
         var parsed = parseYmd(rawOrIso);
@@ -213,7 +213,7 @@
     }
 
     /**
-     * 7일 이전 잠금 예외 화면 여부 확인 (data-past-date-lock="false" 또는 EXEMPT_PGM_IDS)
+     * 과거 일자 잠금 예외 화면 여부 확인 (data-past-date-lock="false" 또는 EXEMPT_PGM_IDS)
      */
     function isExemptPane(pane) {
         var resolved = resolvePane(pane) || pane;
@@ -241,7 +241,7 @@
     }
 
     /**
-     * 화면(pane)에 대한 7일 이전 잠금 적용 여부 평가
+     * 화면(pane)에 대한 과거 일자 잠금 적용 여부 평가
      */
     function evaluatePane(pane, nowDate, lockDays) {
         var resolved = resolvePane(pane) || pane;
@@ -371,7 +371,7 @@
     }
 
     /**
-     * 필터바 우측에 7일 이전 잠금 상태 배지 표시/제거
+     * 필터바 우측에 과거 일자 잠금 상태 배지 표시/제거
      */
     function updateLockBadge(pane, state) {
         if (!pane || !doc || typeof pane.querySelector !== 'function') return;
@@ -383,7 +383,7 @@
             if (!badge) {
                 badge = doc.createElement('span');
                 badge.className = 'aams-past-date-lock-badge';
-                badge.innerHTML = '<i class="fa-solid fa-lock"></i> 7일 이전 조회 전용';
+                badge.innerHTML = '<i class="fa-solid fa-lock"></i> 과거 일자 조회 전용';
                 filterBar.appendChild(badge);
             }
             badge.title = LOCK_MESSAGE + ' (기준일: ' + state.cutoffIso + ' 이후 편집 가능)';
@@ -393,7 +393,7 @@
     }
 
     /**
-     * 화면(pane)에 7일 이전 잠금/해제 상태를 실제 적용
+     * 화면(pane)에 과거 일자 잠금/해제 상태를 실제 적용
      */
     function applyToPane(pane, options) {
         options = options || {};
@@ -467,7 +467,7 @@
     }
 
     /**
-     * 특정 요소 또는 pane이 현재 7일 이전 잠금 상태인지 반환
+     * 특정 요소 또는 pane이 현재 과거 일자 잠금 상태인지 반환
      */
     function isPaneLocked(target) {
         var resolved = resolvePane(target) || target;

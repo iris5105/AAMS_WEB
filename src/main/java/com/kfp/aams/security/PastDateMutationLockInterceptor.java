@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * 7일 이전 필터 기준일에 대한 데이터 변조 API 요청을 서버 단에서 차단하는 MVC 인터셉터.
+ * 과거 일자(오늘 이전) 필터 기준일에 대한 데이터 변조 API 요청을 서버 단에서 차단하는 MVC 인터셉터.
  * - 대상: /api/** 하위 변조 HTTP 메서드(POST/PUT/PATCH/DELETE)
  * - 제외: 인증(/api/auth/**), 공통(/api/common/**), 읽기 전용 미리보기·내보내기·검증 엔드포인트
  */

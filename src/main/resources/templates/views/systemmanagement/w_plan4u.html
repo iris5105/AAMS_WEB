@@ -1,0 +1,1017 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split plan4u-container layout-mobile-stack-container"
+     th:fragment="plan4uView"
+     data-pgm-id="W_PLAN4U"
+     data-skip-workdate-sync="true"
+     th:attr="data-default-ym=${defaultYm}, data-can-edit=${canEditPlan4u}">
+    <style>
+        .plan4u-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            position: relative;
+        }
+        .plan4u-container .p4u-split {
+            flex: 1 1 0;
+            min-height: 0;
+            margin-top: 6px;
+        }
+        .plan4u-container .p4u-ym-nav {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .plan4u-container .p4u-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .plan4u-container .p4u-nav-btn:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .plan4u-container .p4u-legend {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: 10px;
+            font-size: 11px;
+            color: #475569;
+        }
+        .plan4u-container .p4u-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .plan4u-container .p4u-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1px solid rgba(15, 23, 42, 0.15);
+        }
+        .plan4u-container .p4u-dot-1 { background: #facc15; }
+        .plan4u-container .p4u-dot-2 { background: #fb923c; }
+        .plan4u-container .p4u-dot-3 { background: #ef4444; }
+        .plan4u-container .p4u-count {
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+        }
+        .plan4u-container .p4u-hint {
+            font-size: 11px;
+            color: #64748b;
+            font-weight: 400;
+            margin-left: 8px;
+        }
+        .plan4u-container .p4u-readonly-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 1px 7px;
+            border-radius: 999px;
+            background: #f1f5f9;
+            color: #475569;
+            font-size: 11px;
+            font-weight: 600;
+            margin-left: 6px;
+        }
+        .plan4u-container .p4u-hidden {
+            display: none !important;
+        }
+        /* 월별 달력 테이블 */
+        .plan4u-container .p4u-cal-wrap {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow: auto;
+            padding: 6px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+        }
+        .plan4u-container .p4u-cal-table {
+            width: 100%;
+            height: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1px solid #cbd5e1;
+        }
+        .plan4u-container .p4u-cal-table th {
+            height: 32px;
+            padding: 4px 6px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+            text-align: center;
+        }
+        .plan4u-container .p4u-cal-table th.col-week { width: 52px; color: #475569; }
+        .plan4u-container .p4u-cal-table th.col-sun { color: #dc2626; }
+        .plan4u-container .p4u-cal-table th.col-sat { color: #2563eb; }
+        .plan4u-container .p4u-cal-table td {
+            border: 1px solid #cbd5e1;
+            vertical-align: top;
+            padding: 0;
+            height: 106px;
+        }
+        .plan4u-container .p4u-week-cell {
+            background: #f8fafc;
+            text-align: center;
+            vertical-align: middle !important;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+        .plan4u-container .p4u-day-cell {
+            background: #ffffff;
+            cursor: pointer;
+            transition: background-color 0.12s;
+        }
+        .plan4u-container .p4u-day-cell:hover { background: #f8fafc; }
+        .plan4u-container .p4u-day-cell.is-empty {
+            background: #e5e7eb;
+            cursor: default;
+        }
+        .plan4u-container .p4u-day-cell.is-selected {
+            background: #eff6ff;
+            outline: 2px solid #2563eb;
+            outline-offset: -2px;
+        }
+        .plan4u-container .p4u-day-inner {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 104px;
+        }
+        .plan4u-container .p4u-day-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 3px 6px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+        .plan4u-container .p4u-day-num {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .plan4u-container .p4u-day-num.is-hol,
+        .plan4u-container .p4u-day-num.is-sun { color: #dc2626; }
+        .plan4u-container .p4u-day-num.is-sat { color: #2563eb; }
+        .plan4u-container .p4u-day-num.is-today {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 11px;
+        }
+        .plan4u-container .p4u-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+        .plan4u-container .p4u-day-body {
+            flex: 1 1 0;
+            min-height: 0;
+            padding: 4px 6px;
+            font-size: 11px;
+            line-height: 1.45;
+            color: #1e293b;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-y: auto;
+            max-height: 108px;
+        }
+        .plan4u-container .p4u-empty-state {
+            flex: 1 1 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #64748b;
+            font-size: 13px;
+            padding: 40px 16px;
+        }
+        /* 우측 영역 */
+        .plan4u-container .p4u-right-pane {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-height: 0;
+            background: transparent;
+            border: none;
+            padding: 0;
+        }
+        .plan4u-container .p4u-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .plan4u-container .p4u-list-card {
+            flex: 1 1 52%;
+            min-height: 170px;
+        }
+        .plan4u-container .p4u-editor-card {
+            flex: 0 0 46%;
+            min-height: 210px;
+        }
+        .plan4u-container .js-p4u-list-grid {
+            height: 100%;
+        }
+        .plan4u-container .p4u-editor-body {
+            flex: 1 1 0;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 10px 12px;
+            font-size: 12px;
+        }
+        .plan4u-container .p4u-imp-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .plan4u-container .p4u-radio-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .plan4u-container .p4u-radio-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+            margin: 0;
+        }
+        .plan4u-container .p4u-radio-label input {
+            margin: 0;
+            accent-color: #2563eb;
+        }
+        .plan4u-container .p4u-textarea {
+            flex: 1 1 0;
+            min-height: 90px;
+            width: 100%;
+            resize: none;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 12px;
+            line-height: 1.5;
+            color: #0f172a;
+            box-sizing: border-box;
+        }
+        .plan4u-container .p4u-textarea:disabled {
+            background: #f8fafc;
+            color: #475569;
+        }
+        .plan4u-container .p4u-editor-actions {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+        }
+        .plan4u-container .p4u-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            height: 28px;
+            padding: 0 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .plan4u-container .p4u-btn-primary {
+            background: #2563eb;
+            border-color: #2563eb;
+            color: #ffffff;
+        }
+        .plan4u-container .p4u-btn-primary:hover:not(:disabled) { background: #1d4ed8; }
+        .plan4u-container .p4u-btn-danger {
+            background: #ffffff;
+            border-color: #fca5a5;
+            color: #dc2626;
+        }
+        .plan4u-container .p4u-btn-danger:hover:not(:disabled) { background: #fef2f2; }
+        .plan4u-container .p4u-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+        .plan4u-container .p4u-imp-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .plan4u-container .p4u-imp-1 { background: #fef9c3; color: #854d0e; }
+        .plan4u-container .p4u-imp-2 { background: #ffedd5; color: #9a3412; }
+        .plan4u-container .p4u-imp-3 { background: #fee2e2; color: #991b1b; }
+        /* 더블클릭 팝업 모달 (PB w_plan4u_pop) */
+        .plan4u-container .p4u-modal-backdrop {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+        }
+        .plan4u-container .p4u-modal-backdrop.is-hidden {
+            display: none;
+        }
+        .plan4u-container .p4u-modal {
+            width: 460px;
+            max-width: 92%;
+            background: #ffffff;
+            border-radius: 8px;
+            border: 1px solid #cbd5e1;
+            box-shadow: 0 12px 32px rgba(15, 23, 42, 0.2);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+        .plan4u-container .p4u-modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 9px 14px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            font-size: 13px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+        .plan4u-container .p4u-modal-close {
+            border: none;
+            background: transparent;
+            color: #64748b;
+            font-size: 16px;
+            cursor: pointer;
+            line-height: 1;
+        }
+        .plan4u-container .p4u-modal-body {
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .plan4u-container .p4u-modal-footer {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 6px;
+            padding: 9px 14px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (PB dw_c: dc_dddw_ym) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item">
+                <label>영업년월</label>
+                <div class="p4u-ym-nav">
+                    <button type="button" class="p4u-nav-btn js-prev-month" title="이전 월"><i class="fa-solid fa-chevron-left"></i></button>
+                    <input type="month" name="ym" class="filter-input js-filter-ym" th:value="${defaultYm}" style="width: 138px;" />
+                    <button type="button" class="p4u-nav-btn js-next-month" title="다음 월"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button type="button" class="p4u-nav-btn js-today-month" title="이번 달로 이동">이번달</button>
+                </div>
+            </div>
+            <div class="p4u-legend">
+                <span class="p4u-legend-item"><span class="p4u-dot p4u-dot-1"></span> 하(1)</span>
+                <span class="p4u-legend-item"><span class="p4u-dot p4u-dot-1"></span><span class="p4u-dot p4u-dot-2"></span> 중(2)</span>
+                <span class="p4u-legend-item"><span class="p4u-dot p4u-dot-1"></span><span class="p4u-dot p4u-dot-2"></span><span class="p4u-dot p4u-dot-3"></span> 상(3)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 좌우 분할 메인 영역 -->
+    <div class="layout-split-h split-body p4u-split layout-mobile-stack"
+         data-split-key="W_PLAN4U_MAIN"
+         data-default-ratio="70:30">
+
+        <!-- 좌측: 월별 회사일정 달력 (PB d_plan4u_1) -->
+        <div class="split-pane pane-left master-section">
+            <div class="pane-header">
+                <span>
+                    <i class="fa-solid fa-building"></i> 회사일정
+                    <strong class="js-cal-title" style="margin-left: 6px; color: #1d4ed8;"></strong>
+                    <span class="p4u-readonly-badge p4u-hidden js-readonly-badge">조회전용 (관리자 편집)</span>
+                    <span class="p4u-hint js-edit-hint">※ 관리자는 일자를 더블클릭하여 회사일정을 등록/수정할 수 있습니다.</span>
+                </span>
+                <span class="p4u-count js-cal-summary">일정 0건</span>
+            </div>
+            <div class="p4u-cal-wrap js-cal-wrap"></div>
+        </div>
+
+        <div class="split-gutter-h" title="드래그하여 좌우 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+
+        <!-- 우측: 당월 회사일정 목록 + 선택 일자 상세/편집 -->
+        <div class="split-pane pane-right p4u-right-pane">
+            <div class="p4u-card p4u-list-card">
+                <div class="pane-header">
+                    <span><i class="fa-solid fa-list-ul"></i> 당월 회사일정 목록</span>
+                    <span class="p4u-count js-list-count">0건</span>
+                </div>
+                <div class="pane-body">
+                    <div class="js-p4u-list-grid tabulator-aams-grid"></div>
+                </div>
+            </div>
+
+            <div class="p4u-card p4u-editor-card">
+                <div class="pane-header">
+                    <span><i class="fa-regular fa-pen-to-square"></i> 선택 일자 회사일정</span>
+                    <span class="p4u-count js-edit-date" style="font-weight: 600; color: #1d4ed8;"></span>
+                </div>
+                <div class="p4u-editor-body">
+                    <div class="p4u-imp-row">
+                        <span style="font-weight: 600; color: #334155;">중요도</span>
+                        <div class="p4u-radio-group">
+                            <label class="p4u-radio-label"><input type="radio" name="p4uEditImp" value="3" /> 상</label>
+                            <label class="p4u-radio-label"><input type="radio" name="p4uEditImp" value="2" /> 중</label>
+                            <label class="p4u-radio-label"><input type="radio" name="p4uEditImp" value="1" checked /> 하</label>
+                        </div>
+                    </div>
+                    <textarea class="p4u-textarea js-edit-desc" maxlength="500" placeholder="회사일정 내용을 입력하세요..."></textarea>
+                    <div class="p4u-editor-actions js-editor-actions">
+                        <button type="button" class="p4u-btn p4u-btn-danger js-edit-delete" disabled><i class="fa-solid fa-trash-can"></i> 삭제</button>
+                        <button type="button" class="p4u-btn p4u-btn-primary js-edit-save" disabled><i class="fa-solid fa-floppy-disk"></i> 저장</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 더블클릭 회사일정 등록/수정 모달 팝업 (PB w_plan4u_pop) -->
+    <div class="p4u-modal-backdrop is-hidden js-modal-backdrop">
+        <div class="p4u-modal" role="dialog" aria-modal="true">
+            <div class="p4u-modal-header">
+                <span><i class="fa-solid fa-building"></i> 회사일정 등록/수정 (<span class="js-modal-date"></span>)</span>
+                <button type="button" class="p4u-modal-close js-modal-close" title="닫기">&times;</button>
+            </div>
+            <div class="p4u-modal-body">
+                <div class="p4u-imp-row">
+                    <span style="font-weight: 600; color: #334155; font-size: 12px;">중요도</span>
+                    <div class="p4u-radio-group">
+                        <label class="p4u-radio-label"><input type="radio" name="p4uModalImp" value="3" /> 상(3)</label>
+                        <label class="p4u-radio-label"><input type="radio" name="p4uModalImp" value="2" /> 중(2)</label>
+                        <label class="p4u-radio-label"><input type="radio" name="p4uModalImp" value="1" checked /> 하(1)</label>
+                    </div>
+                </div>
+                <textarea class="p4u-textarea js-modal-desc" maxlength="500" style="min-height: 150px;" placeholder="회사일정 내용을 입력하세요..."></textarea>
+            </div>
+            <div class="p4u-modal-footer">
+                <button type="button" class="p4u-btn p4u-btn-danger js-modal-delete"><i class="fa-solid fa-trash-can"></i> 삭제</button>
+                <button type="button" class="p4u-btn p4u-btn-primary js-modal-save"><i class="fa-solid fa-floppy-disk"></i> 저장</button>
+                <button type="button" class="p4u-btn js-modal-cancel">닫기</button>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const view = script ? script.closest('.plan4u-container') : null;
+        const pane = view ? (view.closest('.tab-pane') || view) : null;
+        if (!pane || !view || view.dataset.plan4uInitialized === 'true') return;
+        view.dataset.plan4uInitialized = 'true';
+
+        const q = function (sel) { return view.querySelector(sel); };
+        const qa = function (sel) { return view.querySelectorAll(sel); };
+
+        const ymInput = q('.js-filter-ym');
+        const prevMonthBtn = q('.js-prev-month');
+        const nextMonthBtn = q('.js-next-month');
+        const todayMonthBtn = q('.js-today-month');
+
+        const calTitleEl = q('.js-cal-title');
+        const calSummaryEl = q('.js-cal-summary');
+        const readonlyBadgeEl = q('.js-readonly-badge');
+        const editHintEl = q('.js-edit-hint');
+        const calWrapEl = q('.js-cal-wrap');
+
+        const listGridEl = q('.js-p4u-list-grid');
+        const listCountEl = q('.js-list-count');
+        const editDateEl = q('.js-edit-date');
+        const editDescEl = q('.js-edit-desc');
+        const editorActionsEl = q('.js-editor-actions');
+        const editSaveBtn = q('.js-edit-save');
+        const editDeleteBtn = q('.js-edit-delete');
+
+        const modalBackdrop = q('.js-modal-backdrop');
+        const modalDateEl = q('.js-modal-date');
+        const modalDescEl = q('.js-modal-desc');
+        const modalSaveBtn = q('.js-modal-save');
+        const modalDeleteBtn = q('.js-modal-delete');
+        const modalCloseBtn = q('.js-modal-close');
+        const modalCancelBtn = q('.js-modal-cancel');
+
+        const defaultYm = view.dataset.defaultYm || currentYearMonth();
+        const canEdit = (view.dataset.canEdit === 'true');
+
+        const DAYS = [
+            { key: 'sun', label: '일', cls: 'is-sun' },
+            { key: 'mon', label: '월', cls: '' },
+            { key: 'tue', label: '화', cls: '' },
+            { key: 'wed', label: '수', cls: '' },
+            { key: 'thu', label: '목', cls: '' },
+            { key: 'fri', label: '금', cls: '' },
+            { key: 'sat', label: '토', cls: 'is-sat' }
+        ];
+        const IMP_LABELS = {
+            '1': { text: '하', cls: 'p4u-imp-1' },
+            '2': { text: '중', cls: 'p4u-imp-2' },
+            '3': { text: '상', cls: 'p4u-imp-3' }
+        };
+
+        let listGrid = null;
+        let dayMap = {};
+        let selectedYmd = '';
+        let modalYmd = '';
+
+        function notify(msg, kind) {
+            if (typeof showToast === 'function') showToast(msg, kind || 'info');
+            else alert(msg);
+        }
+
+        function getJsonHeaders() {
+            const headers = { 'Content-Type': 'application/json' };
+            if (typeof getCsrfToken === 'function') {
+                const csrf = getCsrfToken();
+                if (csrf) headers['X-XSRF-TOKEN'] = csrf;
+            }
+            return headers;
+        }
+
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function currentYearMonth() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        }
+
+        function todayCompact() {
+            const d = new Date();
+            return d.getFullYear()
+                + String(d.getMonth() + 1).padStart(2, '0')
+                + String(d.getDate()).padStart(2, '0');
+        }
+
+        function shiftMonth(ymStr, delta) {
+            const parts = String(ymStr || currentYearMonth()).split('-');
+            let y = parseInt(parts[0], 10);
+            let m = parseInt(parts[1], 10);
+            if (Number.isNaN(y) || Number.isNaN(m)) {
+                const now = new Date();
+                y = now.getFullYear();
+                m = now.getMonth() + 1;
+            }
+            const dt = new Date(y, m - 1 + delta, 1);
+            return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+        }
+
+        function formatYmdDot(ymd) {
+            const s = String(ymd || '').replace(/[^0-9]/g, '');
+            if (s.length !== 8) return ymd || '';
+            return s.slice(0, 4) + '.' + s.slice(4, 6) + '.' + s.slice(6, 8);
+        }
+
+        function getRadioVal(name) {
+            const el = view.querySelector('input[type="radio"][name="' + name + '"]:checked');
+            return el ? el.value : '1';
+        }
+
+        function setRadioVal(name, val) {
+            qa('input[type="radio"][name="' + name + '"]').forEach(function (r) {
+                r.checked = (r.value === val);
+            });
+        }
+
+        function renderDots(imp) {
+            const v = String(imp || '').trim();
+            if (v === '3') {
+                return '<span class="p4u-dots" title="상(3)"><span class="p4u-dot p4u-dot-3"></span><span class="p4u-dot p4u-dot-2"></span><span class="p4u-dot p4u-dot-1"></span></span>';
+            }
+            if (v === '2') {
+                return '<span class="p4u-dots" title="중(2)"><span class="p4u-dot p4u-dot-2"></span><span class="p4u-dot p4u-dot-1"></span></span>';
+            }
+            if (v === '1') {
+                return '<span class="p4u-dots" title="하(1)"><span class="p4u-dot p4u-dot-1"></span></span>';
+            }
+            return '';
+        }
+
+        function applyPermissionUi() {
+            if (!canEdit) {
+                readonlyBadgeEl.classList.remove('p4u-hidden');
+                editHintEl.classList.add('p4u-hidden');
+                editorActionsEl.classList.add('p4u-hidden');
+                qa('input[type="radio"][name="p4uEditImp"]').forEach(function (r) { r.disabled = true; });
+                editDescEl.disabled = true;
+            }
+        }
+
+        function selectDay(ymd) {
+            selectedYmd = ymd || '';
+            calWrapEl.querySelectorAll('.p4u-day-cell.is-selected').forEach(function (td) {
+                td.classList.remove('is-selected');
+            });
+            if (selectedYmd) {
+                const td = calWrapEl.querySelector('.p4u-day-cell[data-ymd="' + selectedYmd + '"]');
+                if (td) td.classList.add('is-selected');
+            }
+
+            const item = selectedYmd ? dayMap[selectedYmd] : null;
+            if (!item) {
+                editDateEl.textContent = '';
+                editDescEl.value = '';
+                editDescEl.disabled = true;
+                setRadioVal('p4uEditImp', '1');
+                editSaveBtn.disabled = true;
+                editDeleteBtn.disabled = true;
+                return;
+            }
+
+            editDateEl.textContent = formatYmdDot(item.ymd) + ' (' + item.weekdayLabel + ')';
+            editDescEl.value = item.description || '';
+            setRadioVal('p4uEditImp', item.importance || '1');
+            editDescEl.disabled = !canEdit;
+            editSaveBtn.disabled = !canEdit;
+            editDeleteBtn.disabled = !canEdit || !(item.description && item.description.trim());
+        }
+
+        function openModal(ymd) {
+            if (!canEdit) return;
+            const item = ymd ? dayMap[ymd] : null;
+            if (!item) return;
+            modalYmd = item.ymd;
+            modalDateEl.textContent = formatYmdDot(item.ymd) + ' (' + item.weekdayLabel + ')';
+            modalDescEl.value = item.description || '';
+            setRadioVal('p4uModalImp', item.importance || '1');
+            modalDeleteBtn.disabled = !(item.description && item.description.trim());
+            modalBackdrop.classList.remove('is-hidden');
+            setTimeout(function () { modalDescEl.focus(); }, 30);
+        }
+
+        function closeModal() {
+            modalBackdrop.classList.add('is-hidden');
+            modalYmd = '';
+        }
+
+        function renderCalendar(weeks, ymValue, preserveYmd) {
+            dayMap = {};
+            const items = [];
+            const todayStr = todayCompact();
+
+            const ymParts = String(ymValue || '').split('-');
+            if (calTitleEl && ymParts.length === 2) {
+                calTitleEl.textContent = ymParts[0] + '년 ' + parseInt(ymParts[1], 10) + '월';
+            }
+
+            if (!Array.isArray(weeks) || weeks.length === 0) {
+                calWrapEl.innerHTML = ''
+                    + '<div class="p4u-empty-state">'
+                    + '  <i class="fa-regular fa-calendar-xmark fa-2x" style="color: #94a3b8;"></i>'
+                    + '  <div>조회된 달력 데이터가 없습니다. 달력생성을 확인해 주십시오.</div>'
+                    + '</div>';
+                if (calSummaryEl) calSummaryEl.textContent = '일정 0건';
+                if (listCountEl) listCountEl.textContent = '0건';
+                if (listGrid) listGrid.setData([]);
+                selectDay('');
+                return;
+            }
+
+            let html = '<table class="p4u-cal-table">'
+                + '<thead><tr>'
+                + '<th class="col-week">주차</th>'
+                + '<th class="col-sun">일요일</th>'
+                + '<th>월요일</th>'
+                + '<th>화요일</th>'
+                + '<th>수요일</th>'
+                + '<th>목요일</th>'
+                + '<th>금요일</th>'
+                + '<th class="col-sat">토요일</th>'
+                + '</tr></thead><tbody>';
+
+            weeks.forEach(function (w) {
+                html += '<tr>';
+                html += '<td class="p4u-week-cell">' + escapeHtml(w.weekSeq || '') + '</td>';
+
+                DAYS.forEach(function (d) {
+                    const ymd = w[d.key + 'Ymd'];
+                    const imp = w[d.key + 'Importance'] || '';
+                    const desc = w[d.key + 'Description'] || '';
+                    const dayType = w[d.key + 'DayType'] || '';
+
+                    if (!ymd) {
+                        html += '<td class="p4u-day-cell is-empty"></td>';
+                        return;
+                    }
+
+                    const cleanYmd = String(ymd).trim();
+                    const dayNum = parseInt(cleanYmd.slice(6, 8), 10);
+                    const isToday = (cleanYmd === todayStr);
+                    const holCls = String(dayType).toUpperCase() === 'HOL' ? 'is-hol' : d.cls;
+                    const numCls = isToday ? 'p4u-day-num is-today' : ('p4u-day-num ' + holCls);
+
+                    dayMap[cleanYmd] = {
+                        ymd: cleanYmd,
+                        ymdFmt: formatYmdDot(cleanYmd),
+                        weekdayLabel: d.label,
+                        importance: imp,
+                        description: desc
+                    };
+
+                    if (String(desc).trim()) {
+                        items.push(dayMap[cleanYmd]);
+                    }
+
+                    html += '<td class="p4u-day-cell" data-ymd="' + escapeHtml(cleanYmd) + '">'
+                        + '<div class="p4u-day-inner">'
+                        + '  <div class="p4u-day-head">'
+                        + '    <span class="' + numCls + '">' + (Number.isNaN(dayNum) ? escapeHtml(cleanYmd) : dayNum) + '</span>'
+                        +      renderDots(imp)
+                        + '  </div>'
+                        + '  <div class="p4u-day-body">' + escapeHtml(desc) + '</div>'
+                        + '</div>'
+                        + '</td>';
+                });
+
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            calWrapEl.innerHTML = html;
+
+            if (calSummaryEl) calSummaryEl.textContent = '일정 ' + items.length.toLocaleString('ko-KR') + '건';
+            if (listCountEl) listCountEl.textContent = items.length.toLocaleString('ko-KR') + '건';
+            if (listGrid) listGrid.setData(items);
+
+            if (preserveYmd && dayMap[preserveYmd]) {
+                selectDay(preserveYmd);
+            } else if (dayMap[todayStr]) {
+                selectDay(todayStr);
+            } else if (items.length > 0) {
+                selectDay(items[0].ymd);
+            } else {
+                const firstKey = Object.keys(dayMap)[0] || '';
+                selectDay(firstKey);
+            }
+        }
+
+        function initGrid() {
+            listGrid = new Tabulator(listGridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                selectableRows: 1,
+                placeholder: '등록된 당월 회사일정이 없습니다.',
+                columns: [
+                    { title: '일자', field: 'ymdFmt', width: 88, hozAlign: 'center', frozen: true },
+                    { title: '요일', field: 'weekdayLabel', width: 44, hozAlign: 'center' },
+                    {
+                        title: '중요도',
+                        field: 'importance',
+                        width: 62,
+                        hozAlign: 'center',
+                        formatter: function (cell) {
+                            const info = IMP_LABELS[String(cell.getValue() || '').trim()];
+                            if (!info) return '-';
+                            return '<span class="p4u-imp-badge ' + info.cls + '">' + info.text + '</span>';
+                        }
+                    },
+                    { title: '회사일정 내용', field: 'description', minWidth: 150, widthGrow: 1, hozAlign: 'left' }
+                ]
+            });
+
+            listGrid.on('rowClick', function (e, row) {
+                const d = row.getData();
+                if (d && d.ymd) selectDay(d.ymd);
+            });
+            listGrid.on('rowDblClick', function (e, row) {
+                const d = row.getData();
+                if (d && d.ymd && canEdit) openModal(d.ymd);
+            });
+        }
+
+        async function loadMonthly(preserveYmd) {
+            const ymVal = (ymInput.value || defaultYm || currentYearMonth()).trim();
+            if (!ymVal) {
+                notify('년월을 확인 하십시오.', 'warning');
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/w-plan4u/list?ym=' + encodeURIComponent(ymVal), {
+                    credentials: 'same-origin'
+                });
+                const weeks = await res.json().catch(function () { return []; });
+                if (!res.ok) {
+                    throw new Error((weeks && weeks.message) || ('회사일정 조회 실패 (' + res.status + ')'));
+                }
+                renderCalendar(weeks, ymVal, preserveYmd);
+                if (!Array.isArray(weeks) || weeks.length === 0) {
+                    notify('달력생성을 확인해 주십시오.', 'warning');
+                }
+                if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                    window.ButtonRole.setSearchState(pane, true);
+                }
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function saveSchedule(ymd, importance, description, fromModal) {
+            if (!canEdit) {
+                notify('회사일정은 관리자만 등록/수정할 수 있습니다.', 'warning');
+                return;
+            }
+            if (!ymd) {
+                notify('일자를 먼저 선택하세요.', 'warning');
+                return;
+            }
+            const cleanDesc = String(description || '').trim();
+            if (!cleanDesc) {
+                notify('회사일정 내용을 입력하세요.', 'warning');
+                (fromModal ? modalDescEl : editDescEl).focus();
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/w-plan4u/save', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: getJsonHeaders(),
+                    body: JSON.stringify({
+                        ymd: ymd,
+                        importance: importance || '1',
+                        description: cleanDesc
+                    })
+                });
+                const json = await res.json().catch(function () { return {}; });
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || '저장에 실패했습니다.');
+                }
+                if (fromModal) closeModal();
+                notify(json.message || '저장되었습니다.', 'success');
+                await loadMonthly(ymd);
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '저장 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        async function deleteSchedule(ymd, fromModal) {
+            if (!canEdit) {
+                notify('회사일정은 관리자만 삭제할 수 있습니다.', 'warning');
+                return;
+            }
+            if (!ymd) return;
+            if (!confirm(formatYmdDot(ymd) + ' 일자의 회사일정을 삭제하시겠습니까?')) return;
+            try {
+                const res = await fetch('/api/systemmanagement/w-plan4u/delete', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: getJsonHeaders(),
+                    body: JSON.stringify({ ymd: ymd })
+                });
+                const json = await res.json().catch(function () { return {}; });
+                if (!res.ok || !json.success) {
+                    throw new Error(json.message || '삭제에 실패했습니다.');
+                }
+                if (fromModal) closeModal();
+                notify(json.message || '삭제되었습니다.', 'success');
+                await loadMonthly(ymd);
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '삭제 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function bindEvents() {
+            calWrapEl.addEventListener('click', function (ev) {
+                const td = ev.target.closest('.p4u-day-cell[data-ymd]');
+                if (!td) return;
+                selectDay(td.getAttribute('data-ymd'));
+            });
+            calWrapEl.addEventListener('dblclick', function (ev) {
+                const td = ev.target.closest('.p4u-day-cell[data-ymd]');
+                if (!td) return;
+                const ymd = td.getAttribute('data-ymd');
+                selectDay(ymd);
+                if (canEdit) openModal(ymd);
+            });
+
+            ymInput.addEventListener('change', function () { loadMonthly(); });
+            prevMonthBtn.addEventListener('click', function () {
+                ymInput.value = shiftMonth(ymInput.value, -1);
+                loadMonthly();
+            });
+            nextMonthBtn.addEventListener('click', function () {
+                ymInput.value = shiftMonth(ymInput.value, 1);
+                loadMonthly();
+            });
+            todayMonthBtn.addEventListener('click', function () {
+                ymInput.value = defaultYm;
+                loadMonthly();
+            });
+
+            editSaveBtn.addEventListener('click', function () {
+                saveSchedule(selectedYmd, getRadioVal('p4uEditImp'), editDescEl.value, false);
+            });
+            editDeleteBtn.addEventListener('click', function () {
+                deleteSchedule(selectedYmd, false);
+            });
+
+            modalSaveBtn.addEventListener('click', function () {
+                saveSchedule(modalYmd, getRadioVal('p4uModalImp'), modalDescEl.value, true);
+            });
+            modalDeleteBtn.addEventListener('click', function () {
+                deleteSchedule(modalYmd, true);
+            });
+            modalCloseBtn.addEventListener('click', closeModal);
+            modalCancelBtn.addEventListener('click', closeModal);
+            modalBackdrop.addEventListener('click', function (ev) {
+                if (ev.target === modalBackdrop) closeModal();
+            });
+            view.addEventListener('keydown', function (ev) {
+                if (ev.key === 'Escape' && !modalBackdrop.classList.contains('is-hidden')) {
+                    closeModal();
+                }
+            });
+        }
+
+        // 상단 공통 툴바 계약 바인딩
+        pane.onSearch = function () { loadMonthly(selectedYmd); };
+        pane.onRefresh = function () {
+            ymInput.value = defaultYm;
+            loadMonthly();
+        };
+        pane.onSave = function () {
+            if (!modalBackdrop.classList.contains('is-hidden')) {
+                saveSchedule(modalYmd, getRadioVal('p4uModalImp'), modalDescEl.value, true);
+            } else {
+                saveSchedule(selectedYmd, getRadioVal('p4uEditImp'), editDescEl.value, false);
+            }
+        };
+        pane.onDelete = function () {
+            deleteSchedule(selectedYmd, false);
+        };
+        pane.onExcel = function () {
+            if (listGrid) {
+                const ymClean = (ymInput.value || defaultYm).replace(/[^0-9]/g, '');
+                listGrid.download('xlsx', '회사일정_' + ymClean + '.xlsx', { sheetName: '회사일정' });
+            }
+        };
+
+        applyPermissionUi();
+        initGrid();
+        bindEvents();
+        // PB eb_direct_retrieve = true: 화면 진입 시 자동 조회
+        loadMonthly();
+    })();
+    </script>
+</div>
+</html>

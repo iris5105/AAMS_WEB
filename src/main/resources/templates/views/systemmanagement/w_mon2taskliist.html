@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-split mon2task-container layout-mobile-stack-container"
+     th:fragment="mon2TaskListView"
+     data-pgm-id="W_MON2TASKLIIST"
+     data-skip-workdate-sync="true"
+     th:attr="data-default-ym=${defaultYm}">
+    <style>
+        .mon2task-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+        }
+        .mon2task-container .mon2task-split {
+            flex: 1 1 0;
+            min-height: 0;
+            margin-top: 6px;
+        }
+        .mon2task-container .mon2task-ym-nav {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .mon2task-container .mon2task-nav-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 28px;
+            padding: 0 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #334155;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .mon2task-container .mon2task-nav-btn:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .mon2task-container .mon2task-legend {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            margin-left: 12px;
+            font-size: 11px;
+            color: #475569;
+        }
+        .mon2task-container .mon2task-legend-item {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .mon2task-container .mon2task-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            border: 1px solid rgba(15, 23, 42, 0.15);
+        }
+        .mon2task-container .mon2task-dot-1 { background: #facc15; }
+        .mon2task-container .mon2task-dot-2 { background: #fb923c; }
+        .mon2task-container .mon2task-dot-3 { background: #ef4444; }
+        .mon2task-container .mon2task-count {
+            font-size: 12px;
+            font-weight: 500;
+            color: #475569;
+        }
+        /* 월별 달력 테이블 (PB d_mon2tasklist_1) */
+        .mon2task-container .mon2task-cal-wrap {
+            flex: 1 1 0;
+            min-height: 0;
+            overflow: auto;
+            padding: 6px;
+            background: #ffffff;
+            display: flex;
+            flex-direction: column;
+        }
+        .mon2task-container .mon2task-cal-table {
+            width: 100%;
+            height: 100%;
+            border-collapse: collapse;
+            table-layout: fixed;
+            border: 1px solid #cbd5e1;
+        }
+        .mon2task-container .mon2task-cal-table th {
+            height: 32px;
+            padding: 4px 6px;
+            background: #f8fafc;
+            border: 1px solid #cbd5e1;
+            font-size: 12px;
+            font-weight: 700;
+            color: #334155;
+            text-align: center;
+        }
+        .mon2task-container .mon2task-cal-table th.col-week {
+            width: 54px;
+            color: #475569;
+        }
+        .mon2task-container .mon2task-cal-table th.col-sun { color: #dc2626; }
+        .mon2task-container .mon2task-cal-table th.col-sat { color: #2563eb; }
+        .mon2task-container .mon2task-cal-table td {
+            border: 1px solid #cbd5e1;
+            vertical-align: top;
+            padding: 0;
+            height: 108px;
+        }
+        .mon2task-container .mon2task-week-cell {
+            background: #f8fafc;
+            text-align: center;
+            vertical-align: middle !important;
+            font-size: 12px;
+            font-weight: 600;
+            color: #475569;
+        }
+        .mon2task-container .mon2task-day-cell {
+            background: #ffffff;
+            cursor: pointer;
+            transition: background-color 0.12s;
+        }
+        .mon2task-container .mon2task-day-cell:hover {
+            background: #f8fafc;
+        }
+        .mon2task-container .mon2task-day-cell.is-empty {
+            background: #e5e7eb;
+            cursor: default;
+        }
+        .mon2task-container .mon2task-day-cell.is-selected {
+            background: #eff6ff;
+            outline: 2px solid #2563eb;
+            outline-offset: -2px;
+        }
+        .mon2task-container .mon2task-day-inner {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 106px;
+        }
+        .mon2task-container .mon2task-day-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 3px 6px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+            flex-shrink: 0;
+        }
+        .mon2task-container .mon2task-day-num {
+            font-size: 12px;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        .mon2task-container .mon2task-day-num.is-sun { color: #dc2626; }
+        .mon2task-container .mon2task-day-num.is-sat { color: #2563eb; }
+        .mon2task-container .mon2task-day-num.is-today {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 22px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            background: #2563eb;
+            color: #ffffff;
+            font-size: 11px;
+        }
+        .mon2task-container .mon2task-dots {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+        .mon2task-container .mon2task-day-body {
+            flex: 1 1 0;
+            min-height: 0;
+            padding: 4px 6px;
+            font-size: 11px;
+            line-height: 1.45;
+            color: #1e293b;
+            white-space: pre-wrap;
+            word-break: break-word;
+            overflow-y: auto;
+            max-height: 110px;
+        }
+        .mon2task-container .mon2task-empty-state {
+            flex: 1 1 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            color: #64748b;
+            font-size: 13px;
+            padding: 40px 16px;
+        }
+        /* 우측 목록 + 선택 일자 상세 */
+        .mon2task-container .mon2task-right-pane {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-height: 0;
+            background: transparent;
+            border: none;
+            padding: 0;
+        }
+        .mon2task-container .mon2task-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .mon2task-container .mon2task-list-card {
+            flex: 1 1 55%;
+            min-height: 180px;
+        }
+        .mon2task-container .mon2task-detail-card {
+            flex: 0 0 42%;
+            min-height: 150px;
+        }
+        .mon2task-container .js-task-list-grid {
+            height: 100%;
+        }
+        .mon2task-container .mon2task-detail-body {
+            flex: 1 1 0;
+            min-height: 0;
+            padding: 10px 12px;
+            overflow-y: auto;
+            font-size: 12px;
+            line-height: 1.6;
+            color: #0f172a;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+        .mon2task-container .mon2task-detail-empty {
+            color: #94a3b8;
+            font-style: italic;
+        }
+        .mon2task-container .mon2task-imp-badge {
+            display: inline-block;
+            padding: 1px 6px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .mon2task-container .mon2task-imp-1 { background: #fef9c3; color: #854d0e; }
+        .mon2task-container .mon2task-imp-2 { background: #ffedd5; color: #9a3412; }
+        .mon2task-container .mon2task-imp-3 { background: #fee2e2; color: #991b1b; }
+    </style>
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (PB em_yyyymm + p_calendar_em) -->
+    <div class="filter-bar">
+        <div class="filter-left">
+            <div class="filter-item">
+                <label>조회년월</label>
+                <div class="mon2task-ym-nav">
+                    <button type="button" class="mon2task-nav-btn js-prev-month" title="이전 월"><i class="fa-solid fa-chevron-left"></i></button>
+                    <input type="month" name="ym" class="filter-input js-filter-ym" th:value="${defaultYm}" style="width: 138px;" />
+                    <button type="button" class="mon2task-nav-btn js-next-month" title="다음 월"><i class="fa-solid fa-chevron-right"></i></button>
+                    <button type="button" class="mon2task-nav-btn js-today-month" title="이번 달로 이동">이번달</button>
+                </div>
+            </div>
+            <div class="mon2task-legend">
+                <span class="mon2task-legend-item"><span class="mon2task-dot mon2task-dot-1"></span> 보통(1)</span>
+                <span class="mon2task-legend-item"><span class="mon2task-dot mon2task-dot-1"></span><span class="mon2task-dot mon2task-dot-2"></span> 중요(2)</span>
+                <span class="mon2task-legend-item"><span class="mon2task-dot mon2task-dot-1"></span><span class="mon2task-dot mon2task-dot-2"></span><span class="mon2task-dot mon2task-dot-3"></span> 매우중요(3)</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- 3. 좌우 분할 메인 영역 (좌: 월별 달력 dw_plan / 우: 당월 공지 목록 및 상세 dw_list) -->
+    <div class="layout-split-h split-body mon2task-split layout-mobile-stack"
+         data-split-key="W_MON2TASKLIIST_MAIN"
+         data-default-ratio="72:28">
+
+        <!-- 좌측: 월별업무공지 달력 (PB d_mon2tasklist_1) -->
+        <div class="split-pane pane-left master-section">
+            <div class="pane-header">
+                <span>
+                    <i class="fa-regular fa-calendar-days"></i> 월별업무공지
+                    <strong class="js-cal-title" style="margin-left: 6px; color: #1d4ed8;"></strong>
+                </span>
+                <span class="mon2task-count js-cal-summary">0건</span>
+            </div>
+            <div class="mon2task-cal-wrap js-cal-wrap"></div>
+        </div>
+
+        <div class="split-gutter-h" title="드래그하여 좌우 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+
+        <!-- 우측: 당월 업무공지 목록 + 선택 일자 상세 -->
+        <div class="split-pane pane-right mon2task-right-pane">
+            <div class="mon2task-card mon2task-list-card">
+                <div class="pane-header">
+                    <span><i class="fa-solid fa-list-ul"></i> 당월 업무공지 목록</span>
+                    <span class="mon2task-count js-task-count">0건</span>
+                </div>
+                <div class="pane-body">
+                    <div class="js-task-list-grid tabulator-aams-grid"></div>
+                </div>
+            </div>
+
+            <div class="mon2task-card mon2task-detail-card">
+                <div class="pane-header">
+                    <span><i class="fa-regular fa-note-sticky"></i> 선택 일자 상세</span>
+                    <span class="mon2task-count js-detail-date"></span>
+                </div>
+                <div class="mon2task-detail-body js-detail-body">
+                    <span class="mon2task-detail-empty">달력에서 일자를 선택하면 업무공지 상세 내용이 표시됩니다.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="none">
+    (function () {
+        const script = document.currentScript;
+        const view = script ? script.closest('.mon2task-container') : null;
+        const pane = view ? (view.closest('.tab-pane') || view) : null;
+        if (!pane || !view || view.dataset.mon2TaskInitialized === 'true') return;
+        view.dataset.mon2TaskInitialized = 'true';
+
+        const q = function (sel) { return view.querySelector(sel); };
+
+        const ymInput = q('.js-filter-ym');
+        const prevMonthBtn = q('.js-prev-month');
+        const nextMonthBtn = q('.js-next-month');
+        const todayMonthBtn = q('.js-today-month');
+
+        const calTitleEl = q('.js-cal-title');
+        const calSummaryEl = q('.js-cal-summary');
+        const calWrapEl = q('.js-cal-wrap');
+
+        const taskGridEl = q('.js-task-list-grid');
+        const taskCountEl = q('.js-task-count');
+        const detailDateEl = q('.js-detail-date');
+        const detailBodyEl = q('.js-detail-body');
+
+        const defaultYm = view.dataset.defaultYm || currentYearMonth();
+        const DAYS = [
+            { key: 'sun', label: '일', cls: 'is-sun' },
+            { key: 'mon', label: '월', cls: '' },
+            { key: 'tue', label: '화', cls: '' },
+            { key: 'wed', label: '수', cls: '' },
+            { key: 'thu', label: '목', cls: '' },
+            { key: 'fri', label: '금', cls: '' },
+            { key: 'sat', label: '토', cls: 'is-sat' }
+        ];
+        const IMP_LABELS = {
+            '1': { text: '보통', cls: 'mon2task-imp-1' },
+            '2': { text: '중요', cls: 'mon2task-imp-2' },
+            '3': { text: '매우중요', cls: 'mon2task-imp-3' }
+        };
+
+        let taskGrid = null;
+        let dayMap = {};
+        let selectedYmd = '';
+
+        function notify(msg, kind) {
+            if (typeof showToast === 'function') showToast(msg, kind || 'info');
+            else alert(msg);
+        }
+
+        function escapeHtml(str) {
+            return String(str == null ? '' : str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function currentYearMonth() {
+            const d = new Date();
+            return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+        }
+
+        function todayCompact() {
+            const d = new Date();
+            return d.getFullYear()
+                + String(d.getMonth() + 1).padStart(2, '0')
+                + String(d.getDate()).padStart(2, '0');
+        }
+
+        function shiftMonth(ymStr, delta) {
+            const parts = String(ymStr || currentYearMonth()).split('-');
+            let y = parseInt(parts[0], 10);
+            let m = parseInt(parts[1], 10);
+            if (Number.isNaN(y) || Number.isNaN(m)) {
+                const now = new Date();
+                y = now.getFullYear();
+                m = now.getMonth() + 1;
+            }
+            const dt = new Date(y, m - 1 + delta, 1);
+            return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+        }
+
+        function formatYmdDashed(ymd) {
+            const s = String(ymd || '').replace(/[^0-9]/g, '');
+            if (s.length !== 8) return ymd || '';
+            return s.slice(0, 4) + '-' + s.slice(4, 6) + '-' + s.slice(6, 8);
+        }
+
+        function renderImportanceDots(imp) {
+            const v = String(imp || '').trim();
+            if (v === '3') {
+                return '<span class="mon2task-dots" title="매우중요">'
+                    + '<span class="mon2task-dot mon2task-dot-3"></span>'
+                    + '<span class="mon2task-dot mon2task-dot-2"></span>'
+                    + '<span class="mon2task-dot mon2task-dot-1"></span>'
+                    + '</span>';
+            }
+            if (v === '2') {
+                return '<span class="mon2task-dots" title="중요">'
+                    + '<span class="mon2task-dot mon2task-dot-2"></span>'
+                    + '<span class="mon2task-dot mon2task-dot-1"></span>'
+                    + '</span>';
+            }
+            if (v === '1') {
+                return '<span class="mon2task-dots" title="보통">'
+                    + '<span class="mon2task-dot mon2task-dot-1"></span>'
+                    + '</span>';
+            }
+            return '';
+        }
+
+        function renderDetail(ymd) {
+            selectedYmd = ymd || '';
+            calWrapEl.querySelectorAll('.mon2task-day-cell.is-selected').forEach(function (td) {
+                td.classList.remove('is-selected');
+            });
+            if (selectedYmd) {
+                const targetTd = calWrapEl.querySelector('.mon2task-day-cell[data-ymd="' + selectedYmd + '"]');
+                if (targetTd) targetTd.classList.add('is-selected');
+            }
+
+            const item = selectedYmd ? dayMap[selectedYmd] : null;
+            if (!item) {
+                detailDateEl.textContent = '';
+                detailBodyEl.innerHTML = '<span class="mon2task-detail-empty">달력에서 일자를 선택하면 업무공지 상세 내용이 표시됩니다.</span>';
+                return;
+            }
+
+            const impInfo = IMP_LABELS[String(item.importance || '').trim()];
+            const impHtml = impInfo
+                ? ' <span class="mon2task-imp-badge ' + impInfo.cls + '">' + impInfo.text + '</span>'
+                : '';
+            detailDateEl.innerHTML = escapeHtml(formatYmdDashed(item.ymd) + ' (' + item.weekdayLabel + ')') + impHtml;
+
+            if (item.description && item.description.trim()) {
+                detailBodyEl.textContent = item.description;
+            } else {
+                detailBodyEl.innerHTML = '<span class="mon2task-detail-empty">등록된 업무공지 내용이 없습니다.</span>';
+            }
+        }
+
+        function renderCalendar(weeks, ymValue) {
+            dayMap = {};
+            const taskItems = [];
+            const todayStr = todayCompact();
+
+            const ymParts = String(ymValue || '').split('-');
+            if (calTitleEl && ymParts.length === 2) {
+                calTitleEl.textContent = ymParts[0] + '년 ' + parseInt(ymParts[1], 10) + '월';
+            }
+
+            if (!Array.isArray(weeks) || weeks.length === 0) {
+                calWrapEl.innerHTML = ''
+                    + '<div class="mon2task-empty-state">'
+                    + '  <i class="fa-regular fa-calendar-xmark fa-2x" style="color: #94a3b8;"></i>'
+                    + '  <div>조회된 달력 데이터가 없습니다. 달력생성을 확인해 주십시오.</div>'
+                    + '</div>';
+                if (calSummaryEl) calSummaryEl.textContent = '공지 0건';
+                if (taskGrid) taskGrid.setData([]);
+                if (taskCountEl) taskCountEl.textContent = '0건';
+                renderDetail('');
+                return;
+            }
+
+            let html = '<table class="mon2task-cal-table">'
+                + '<thead><tr>'
+                + '<th class="col-week">주차</th>'
+                + '<th class="col-sun">일요일</th>'
+                + '<th>월요일</th>'
+                + '<th>화요일</th>'
+                + '<th>수요일</th>'
+                + '<th>목요일</th>'
+                + '<th>금요일</th>'
+                + '<th class="col-sat">토요일</th>'
+                + '</tr></thead><tbody>';
+
+            weeks.forEach(function (w) {
+                html += '<tr>';
+                html += '<td class="mon2task-week-cell">' + escapeHtml(w.weekSeq || '') + '</td>';
+
+                DAYS.forEach(function (d) {
+                    const ymd = w[d.key + 'Ymd'];
+                    const imp = w[d.key + 'Importance'] || '';
+                    const desc = w[d.key + 'Description'] || '';
+
+                    if (!ymd) {
+                        html += '<td class="mon2task-day-cell is-empty"></td>';
+                        return;
+                    }
+
+                    const cleanYmd = String(ymd).trim();
+                    const dayNum = parseInt(cleanYmd.slice(6, 8), 10);
+                    const isToday = (cleanYmd === todayStr);
+                    const numCls = isToday ? 'mon2task-day-num is-today' : ('mon2task-day-num ' + d.cls);
+
+                    dayMap[cleanYmd] = {
+                        ymd: cleanYmd,
+                        ymdFmt: formatYmdDashed(cleanYmd),
+                        weekdayLabel: d.label,
+                        importance: imp,
+                        description: desc
+                    };
+
+                    if (String(desc).trim() || String(imp).trim()) {
+                        taskItems.push(dayMap[cleanYmd]);
+                    }
+
+                    html += '<td class="mon2task-day-cell" data-ymd="' + escapeHtml(cleanYmd) + '">'
+                        + '<div class="mon2task-day-inner">'
+                        + '  <div class="mon2task-day-head">'
+                        + '    <span class="' + numCls + '">' + (Number.isNaN(dayNum) ? escapeHtml(cleanYmd) : dayNum) + '</span>'
+                        +      renderImportanceDots(imp)
+                        + '  </div>'
+                        + '  <div class="mon2task-day-body">' + escapeHtml(desc) + '</div>'
+                        + '</div>'
+                        + '</td>';
+                });
+
+                html += '</tr>';
+            });
+
+            html += '</tbody></table>';
+            calWrapEl.innerHTML = html;
+
+            if (calSummaryEl) calSummaryEl.textContent = '공지 ' + taskItems.length.toLocaleString('ko-KR') + '건';
+            if (taskCountEl) taskCountEl.textContent = taskItems.length.toLocaleString('ko-KR') + '건';
+            if (taskGrid) taskGrid.setData(taskItems);
+
+            // 오늘 날짜 또는 첫 공지 일자 자동 선택
+            if (dayMap[todayStr]) {
+                renderDetail(todayStr);
+            } else if (taskItems.length > 0) {
+                renderDetail(taskItems[0].ymd);
+            } else {
+                const firstKey = Object.keys(dayMap)[0] || '';
+                renderDetail(firstKey);
+            }
+        }
+
+        function initGrid() {
+            taskGrid = new Tabulator(taskGridEl, {
+                layout: 'fitDataFill',
+                height: '100%',
+                selectableRows: 1,
+                placeholder: '등록된 당월 업무공지가 없습니다.',
+                columns: [
+                    { title: '일자', field: 'ymdFmt', width: 92, hozAlign: 'center', frozen: true },
+                    { title: '요일', field: 'weekdayLabel', width: 46, hozAlign: 'center' },
+                    {
+                        title: '중요도',
+                        field: 'importance',
+                        width: 72,
+                        hozAlign: 'center',
+                        formatter: function (cell) {
+                            const info = IMP_LABELS[String(cell.getValue() || '').trim()];
+                            if (!info) return '-';
+                            return '<span class="mon2task-imp-badge ' + info.cls + '">' + info.text + '</span>';
+                        }
+                    },
+                    { title: '업무공지 내용', field: 'description', minWidth: 160, widthGrow: 1, hozAlign: 'left' }
+                ]
+            });
+
+            taskGrid.on('rowClick', function (e, row) {
+                const d = row.getData();
+                if (d && d.ymd) {
+                    renderDetail(d.ymd);
+                    const cell = calWrapEl.querySelector('.mon2task-day-cell[data-ymd="' + d.ymd + '"]');
+                    if (cell && typeof cell.scrollIntoView === 'function') {
+                        cell.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    }
+                }
+            });
+        }
+
+        async function loadMonthly() {
+            const ymVal = (ymInput.value || defaultYm || currentYearMonth()).trim();
+            if (!ymVal) {
+                notify('년월을 확인 하십시오.', 'warning');
+                return;
+            }
+            try {
+                const res = await fetch('/api/systemmanagement/w-mon2taskliist/list?ym=' + encodeURIComponent(ymVal), {
+                    credentials: 'same-origin'
+                });
+                if (!res.ok) throw new Error('월별업무공지 조회 실패 (' + res.status + ')');
+                const weeks = await res.json();
+                renderCalendar(weeks, ymVal);
+
+                if (!Array.isArray(weeks) || weeks.length === 0) {
+                    notify('달력생성을 확인해 주십시오.', 'warning');
+                }
+                if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                    window.ButtonRole.setSearchState(pane, true);
+                }
+            } catch (err) {
+                console.error(err);
+                notify(err.message || '조회 중 오류가 발생했습니다.', 'error');
+            }
+        }
+
+        function bindEvents() {
+            calWrapEl.addEventListener('click', function (ev) {
+                const td = ev.target.closest('.mon2task-day-cell[data-ymd]');
+                if (!td) return;
+                const ymd = td.getAttribute('data-ymd');
+                renderDetail(ymd);
+
+                if (taskGrid) {
+                    taskGrid.deselectRow();
+                    const rows = taskGrid.getRows() || [];
+                    for (let i = 0; i < rows.length; i++) {
+                        if (rows[i].getData().ymd === ymd) {
+                            rows[i].select();
+                            break;
+                        }
+                    }
+                }
+            });
+
+            ymInput.addEventListener('change', loadMonthly);
+            prevMonthBtn.addEventListener('click', function () {
+                ymInput.value = shiftMonth(ymInput.value, -1);
+                loadMonthly();
+            });
+            nextMonthBtn.addEventListener('click', function () {
+                ymInput.value = shiftMonth(ymInput.value, 1);
+                loadMonthly();
+            });
+            todayMonthBtn.addEventListener('click', function () {
+                ymInput.value = defaultYm;
+                loadMonthly();
+            });
+        }
+
+        // 상단 공통 툴바 계약 바인딩
+        pane.onSearch = loadMonthly;
+        pane.onRefresh = function () {
+            ymInput.value = defaultYm;
+            loadMonthly();
+        };
+        pane.onExcel = function () {
+            if (taskGrid) {
+                const ymClean = (ymInput.value || defaultYm).replace(/[^0-9]/g, '');
+                taskGrid.download('xlsx', '월별업무공지_' + ymClean + '.xlsx', { sheetName: '월별업무공지' });
+            }
+        };
+
+        initGrid();
+        bindEvents();
+        // PB wue_postopen -> wue_retrieve2ready: 화면 진입 시 자동 조회
+        loadMonthly();
+    })();
+    </script>
+</div>
+</html>

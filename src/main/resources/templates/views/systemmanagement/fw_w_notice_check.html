@@ -310,7 +310,8 @@
             sysId: 'SY',
             boardNo: initialBoardNo,
             parameter1: view.dataset.checkParam1 || '',
-            makeLogYn: 'Y',
+            boardExists: false,
+            makeLogYn: '',
             defaultFYmd: view.dataset.initialFymd || '',
             defaultTYmd: view.dataset.initialTymd || '',
             activeTab: 'readers',
@@ -462,7 +463,8 @@
             state.sysId = data.sysId || 'SY';
             state.boardNo = data.boardNo || initialBoardNo;
             state.parameter1 = data.parameter1 || state.parameter1;
-            state.makeLogYn = data.makeLogYn || 'N';
+            state.boardExists = !!data.boardExists;
+            state.makeLogYn = data.makeLogYn || '';
             if (data.defaultFYmd) state.defaultFYmd = data.defaultFYmd;
             if (data.defaultTYmd) state.defaultTYmd = data.defaultTYmd;
 
@@ -486,12 +488,7 @@
                 });
             }
             filterBoardEl.value = state.boardNo;
-
-            const noLog = state.makeLogYn !== 'Y';
-            if (logWarnEl) logWarnEl.classList.toggle('fw-nc-hidden', !noLog);
-            if (noLog) {
-                notify('선택하신 게시판(Board)은 로그생성을 하지않기 때문에 조회자를 확인할 수 없습니다.', 'warning');
-            }
+            if (logWarnEl) logWarnEl.classList.add('fw-nc-hidden');
         }
 
         async function loadList() {
@@ -517,6 +514,10 @@
                 await listGrid.setData(list);
                 if (listCountEl) {
                     listCountEl.textContent = list.length.toLocaleString('ko-KR') + '건';
+                }
+                if (logWarnEl) {
+                    const showNoLogWarn = state.boardExists && state.makeLogYn === 'N' && list.length > 0;
+                    logWarnEl.classList.toggle('fw-nc-hidden', !showNoLogWarn);
                 }
 
                 const gridRows = listGrid.getRows() || [];

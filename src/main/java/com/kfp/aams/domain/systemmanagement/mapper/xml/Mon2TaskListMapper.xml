@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.Mon2TaskListMapper">
+
+    <!-- PB d_mon2tasklist_1.srd: 월별 주차별 달력 및 전체('all') 업무공지 조회 -->
+    <select id="selectMonthlyCalendar" resultType="com.kfp.aams.domain.systemmanagement.dto.Mon2TaskWeekDto">
+        SELECT SUBSTR(ta.WEEK_SEQ, 5, 2)                                     AS weekSeq
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'SUN' THEN ta.YMD END)          AS sunYmd
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'SUN' THEN tb.USER_ID END)      AS sunUserId
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'SUN' THEN tb.IMPORTANCE END)   AS sunImportance
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'SUN' THEN tb.DESCRIPTION END)  AS sunDescription
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'MON' THEN ta.YMD END)          AS monYmd
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'MON' THEN tb.USER_ID END)      AS monUserId
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'MON' THEN tb.IMPORTANCE END)   AS monImportance
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'MON' THEN tb.DESCRIPTION END)  AS monDescription
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'TUE' THEN ta.YMD END)          AS tueYmd
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'TUE' THEN tb.USER_ID END)      AS tueUserId
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'TUE' THEN tb.IMPORTANCE END)   AS tueImportance
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'TUE' THEN tb.DESCRIPTION END)  AS tueDescription
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'WED' THEN ta.YMD END)          AS wedYmd
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'WED' THEN tb.USER_ID END)      AS wedUserId
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'WED' THEN tb.IMPORTANCE END)   AS wedImportance
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'WED' THEN tb.DESCRIPTION END)  AS wedDescription
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'THU' THEN ta.YMD END)          AS thuYmd
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'THU' THEN tb.USER_ID END)      AS thuUserId
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'THU' THEN tb.IMPORTANCE END)   AS thuImportance
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'THU' THEN tb.DESCRIPTION END)  AS thuDescription
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'FRI' THEN ta.YMD END)          AS friYmd
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'FRI' THEN tb.USER_ID END)      AS friUserId
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'FRI' THEN tb.IMPORTANCE END)   AS friImportance
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'FRI' THEN tb.DESCRIPTION END)  AS friDescription
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'SAT' THEN ta.YMD END)          AS satYmd
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'SAT' THEN tb.USER_ID END)      AS satUserId
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'SAT' THEN tb.IMPORTANCE END)   AS satImportance
+             , MAX(CASE WHEN ta.WEEKDAY_EN = 'SAT' THEN tb.DESCRIPTION END)  AS satDescription
+          FROM FW_CALENDAR ta
+          LEFT OUTER JOIN FW_PLANUSER tb
+            ON tb.SYS_ID  = ta.SYS_ID
+           AND tb.YMD     = ta.YMD
+           AND tb.USER_ID = 'all'
+         WHERE ta.SYS_ID = #{sysId}
+           AND SUBSTR(ta.YMD, 1, 6) = #{ym}
+         GROUP BY ta.WEEK_SEQ
+         ORDER BY ta.WEEK_SEQ ASC
+    </select>
+
+</mapper>

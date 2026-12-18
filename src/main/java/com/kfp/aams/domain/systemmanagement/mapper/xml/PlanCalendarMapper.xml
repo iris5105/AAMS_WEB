@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.PlanCalendarMapper">
+
+    <!-- PB d_plancalendar_1: 연도별 달력 조회 -->
+    <select id="selectCalendarList" resultType="com.kfp.aams.domain.systemmanagement.dto.PlanCalendarDto">
+        SELECT la.SYS_ID      AS sysId
+             , la.YMD         AS ymd
+             , la.YMD_SEQ     AS ymdSeq
+             , la.WEEK_SEQ    AS weekSeq
+             , la.WEEKDAY     AS weekday
+             , la.WEEKDAY_EN  AS weekdayEn
+             , la.DAY_TYPE    AS dayType
+             , la.REMARK      AS remark
+             , la.APPROVED_YN AS approvedYn
+             , la.REG_ID      AS regId
+             , la.REG_DT      AS regDt
+             , la.UPD_ID      AS updId
+             , la.UPD_DT      AS updDt
+          FROM FW_CALENDAR la
+         WHERE la.SYS_ID = #{sysId}
+           AND SUBSTR(la.YMD, 1, 4) = #{yyyy}
+         ORDER BY la.YMD ASC
+    </select>
+
+    <!-- 해당 연도 달력 존재 건수 확인 -->
+    <select id="countCalendarByYear" resultType="int">
+        SELECT COUNT(*)
+          FROM FW_CALENDAR
+         WHERE SYS_ID = #{sysId}
+           AND SUBSTR(YMD, 1, 4) = #{yyyy}
+    </select>
+
+    <!-- PB d_plancalendar_ds: 연도별 365/366일 달력 초안 생성 (Oracle CONNECT BY LEVEL) -->
+    <select id="selectGeneratedYearCalendar" resultType="com.kfp.aams.domain.systemmanagement.dto.PlanCalendarDto">
+        SELECT TRIM(#{sysId})                          AS sysId
+             , TO_CHAR(la.DDATE, 'YYYYMMDD')           AS ymd
+             , TO_CHAR(la.DDATE, 'D')                  AS ymdSeq
+             , TO_CHAR(la.DDATE + 1, 'IYYYIW')         AS weekSeq
+             , CASE TO_CHAR(la.DDATE, 'D')
+                    WHEN '1' THEN '일'
+                    WHEN '2' THEN '월'
+                    WHEN '3' THEN '화'
+                    WHEN '4' THEN '수'
+                    WHEN '5' THEN '목'
+                    WHEN '6' THEN '금'
+                    WHEN '7' THEN '토'
+                END                                    AS weekday
+             , CASE TO_CHAR(la.DDATE, 'D')
+                    WHEN '1' THEN 'SUN'
+                    WHEN '2' THEN 'MON'
+                    WHEN '3' THEN 'TUE'
+                    WHEN '4' THEN 'WED'
+                    WHEN '5' THEN 'THU'
+                    WHEN '6' THEN 'FRI'
+                    WHEN '7' THEN 'SAT'
+                END                                    AS weekdayEn
+             , CASE WHEN TO_CHAR(la.DDATE, 'MMDD') IN (
+                         '0101', '0301', '0501', '0505', '0606',
+                         '0717', '0815', '1003', '1009', '1225'
+                    ) THEN 'HOL'
+                    WHEN TO_CHAR(la.DDATE, 'D') IN ('1', '7') THEN 'HOL'
+                    ELSE 'NOR'
+                END                                    AS dayType
+             , CASE TO_CHAR(la.DDATE, 'MMDD')
+                    WHEN '0101' THEN '신정'
+                    WHEN '0301' THEN '3.1절'
+                    WHEN '0501' THEN '근로자의날'
+                    WHEN '0505' THEN '어린이날'
+                    WHEN '0606' THEN '현충일'
+                    WHEN '0717' THEN '제헌절'
+                    WHEN '0815' THEN '광복절'
+                    WHEN '1003' THEN '개천절'
+                    WHEN '1009' THEN '한글날'
+                    WHEN '1225' THEN '성탄절'
+                    ELSE NULL
+                END                                    AS remark
+             , 'N'                                     AS approvedYn
+             , TRIM(#{userId})                         AS regId
+             , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')    AS regDt
+             , TRIM(#{userId})                         AS updId
+             , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')    AS updDt
+          FROM (
+                SELECT TO_DATE(#{yyyy} || '0101', 'YYYYMMDD') + LEVEL - 1 AS DDATE
+                  FROM DUAL
+               CONNECT BY LEVEL &lt;= (
+                   TO_DATE(#{yyyy} || '1231', 'YYYYMMDD') - TO_DATE(#{yyyy} || '0101', 'YYYYMMDD') + 1
+               )
+               ) la
+         ORDER BY la.DDATE ASC
+    </select>
+
+    <!-- FW_CALENDAR 단건 MERGE (신규 생성 및 수정 통합 처리) -->
+    <update id="mergeCalendarRow" parameterType="com.kfp.aams.domain.systemmanagement.dto.PlanCalendarDto">
+        MERGE INTO FW_CALENDAR tgt
+        USING (
+               SELECT #{sysId} AS SYS_ID
+                    , #{ymd}   AS YMD
+                 FROM DUAL
+              ) src
+           ON (tgt.SYS_ID = src.SYS_ID AND tgt.YMD = src.YMD)
+         WHEN MATCHED THEN
+              UPDATE SET DAY_TYPE    = #{dayType,jdbcType=VARCHAR}
+                       , REMARK      = #{remark,jdbcType=VARCHAR}
+                       , APPROVED_YN = NVL(#{approvedYn,jdbcType=VARCHAR}, tgt.APPROVED_YN)
+                       , UPD_ID      = #{updId,jdbcType=VARCHAR}
+                       , UPD_DT      = TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+         WHEN NOT MATCHED THEN
+              INSERT (
+                     SYS_ID
+                   , YMD
+                   , YMD_SEQ
+                   , WEEK_SEQ
+                   , WEEKDAY
+                   , WEEKDAY_EN
+                   , DAY_TYPE
+                   , REMARK
+                   , APPROVED_YN
+                   , REG_ID
+                   , REG_DT
+                   , UPD_ID
+                   , UPD_DT
+              ) VALUES (
+                     #{sysId}
+                   , #{ymd}
+                   , #{ymdSeq,jdbcType=VARCHAR}
+                   , #{weekSeq,jdbcType=VARCHAR}
+                   , #{weekday,jdbcType=VARCHAR}
+                   , #{weekdayEn,jdbcType=VARCHAR}
+                   , #{dayType,jdbcType=VARCHAR}
+                   , #{remark,jdbcType=VARCHAR}
+                   , NVL(#{approvedYn,jdbcType=VARCHAR}, 'N')
+                   , #{regId,jdbcType=VARCHAR}
+                   , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+                   , #{updId,jdbcType=VARCHAR}
+                   , TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
+              )
+    </update>
+
+    <!-- PB cb_szx0hl: SZX0HL 공휴일 갱신 -->
+    <update id="updateSzx0hlHoliday">
+        UPDATE SZX0HL
+           SET HOLI_NM = #{holiNm,jdbcType=VARCHAR}
+             , IU_DT   = SYSDATE
+         WHERE NATION_CD = 'KR'
+           AND HOLI_YMD  = TO_DATE(#{holiYmd}, 'YYYYMMDD')
+    </update>
+
+    <!-- PB cb_szx0hl: SZX0HL 공휴일 신규 등록 -->
+    <insert id="insertSzx0hlHoliday">
+        INSERT INTO SZX0HL (
+               NATION_CD
+             , HOLI_YMD
+             , HOLI_NM
+             , LUNAR
+             , LUNAR_YUN
+             , IU_DT
+        ) VALUES (
+               'KR'
+             , TO_DATE(#{holiYmd}, 'YYYYMMDD')
+             , #{holiNm,jdbcType=VARCHAR}
+             , NULL
+             , NULL
+             , SYSDATE
+        )
+    </insert>
+
+    <!-- PB cb_szx0hl: 당월 이전 갱신 이력 정리 -->
+    <delete id="deleteStaleSzx0hlHolidays">
+        DELETE FROM SZX0HL
+         WHERE NATION_CD = 'KR'
+           AND TO_CHAR(HOLI_YMD, 'YYYY') = #{yyyy}
+           AND NVL(IU_DT, TO_DATE('20200101', 'YYYYMMDD')) &lt; TRUNC(SYSDATE, 'MM')
+    </delete>
+
+</mapper>
