@@ -41,8 +41,8 @@
           FROM SJM0JM t1
                LEFT OUTER JOIN SJT0TG tg
                  ON  tg.corp_gr   = t1.corp_gr
-                 AND tg.ymd       = F_OPEN_YMD(t1.ymd, '-1')
-                 AND tg.koscom_cd = t1.koscom_cd
+           AND tg.ymd       = F_OPEN_YMD(t1.ymd, '-1')
+           AND tg.koscom_cd = t1.koscom_cd
          WHERE t1.corp_gr = #{corpGr}
            AND t1.ymd     = #{ymd}
            AND NOT EXISTS (

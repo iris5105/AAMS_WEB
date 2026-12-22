@@ -45,7 +45,9 @@
         const pane = script && (script.closest('.tab-pane') || script.closest('.view-container'));
         if (!pane || pane.dataset.weeklyInitialized) return;
         pane.dataset.weeklyInitialized = 'true';
-        pane.ibManageData = true;
+        let loadedDate = null;
+        pane.canManageSearch = () => pane.isSearched && !searchMode && loadedDate === getFilterYmd(pane)
+            && AamsPastDateLock.canManageDate(pane, loadedDate);
         pane.ebCopyFalse = true;
         const q = selector => pane.querySelector(selector);
         const view = q('.weekly-container') || (pane.classList.contains('weekly-container') ? pane : null);
@@ -54,8 +56,8 @@
         const message = (text, kind) => typeof showToast === 'function' ? showToast(text, kind) : alert(text);
         let requestId = 0, selectedRow = null, deletedRows = [], searchMode = false;
         let sebuOptions = [], sebuLabels = {}, restoringSebu = false;
-        pane.hasUnsavedChanges = () => deletedRows.length > 0 || grid.getData().some(r => r.rowStatus === 'C' || r.rowStatus === 'U');
-        const canEdit = cell => !searchMode && !!cell.getRow().getData().editable;
+        pane.hasUnsavedChanges = () => deletedRows.length > 0 || grid.getData().some(window.AamsNewRow.isDirty);
+        const canEdit = cell => pane.canManageSearch() && !!cell.getRow().getData().editable;
         function edited(cell) {
             const row = cell.getRow(), data = row.getData();
             const patch = {rowStatus:data.isNew ? 'C' : 'U', isUpdated:!data.isNew};
@@ -144,7 +146,7 @@
             const data = selectedRow ? selectedRow.getData() : null;
             const disabled = !pane.isSearched || !data;
             detail.disabled = result.disabled = disabled;
-            detail.readOnly = result.readOnly = disabled || searchMode || !data.editable;
+            detail.readOnly = result.readOnly = disabled || !pane.canManageSearch() || !data.editable;
             detail.setAttribute('aria-readonly', String(detail.readOnly));
             result.setAttribute('aria-readonly', String(result.readOnly));
         }
@@ -159,26 +161,37 @@
         pane.addEventListener('buttonSearchStateChanged', syncEditors);
         for (const [el, field] of [[detail, 'clobD'], [result, 'clobR']]) {
             el.addEventListener('input', () => {
-                if (!selectedRow || el.readOnly) return;
+                if (!selectedRow || el.readOnly || !pane.canManageSearch()) return;
                 const data = selectedRow.getData();
                 selectedRow.update({[field]:el.value, rowStatus:data.isNew ? 'C' : 'U', isUpdated:!data.isNew});
             });
         }
         async function load(url, isSearch) {
             const id = ++requestId;
+            loadedDate = null;
+            const date = getFilterYmd(pane);
+            const current = () => id === requestId && date === getFilterYmd(pane);
+            window.ButtonRole.setSearchState(pane, false);
             try {
                 const response = await fetch(url, {credentials:'same-origin'});
                 if (!response.ok) throw new Error('주간업무 조회에 실패했습니다.');
                 const rows = await response.json();
-                if (id !== requestId) return;
-                deletedRows = []; searchMode = isSearch; pane.ibManageData = !isSearch;
+                if (!current()) return;
+                deletedRows = []; searchMode = isSearch;
                 selectRow(null);
                 grid.setColumns(columns(isSearch));
                 await grid.setData(rows);
+                if (!current()) return;
+                loadedDate = date;
+                window.ButtonRole.setSearchState(pane, true);
+                grid.redraw(true);
                 const first = grid.getRows()[0];
                 if (first) { first.select(); selectRow(first); }
-                if (window.ButtonRole && window.ButtonRole.setSearchState) window.ButtonRole.setSearchState(pane, true);
-            } catch (error) { message(error.message, 'error'); }
+            } catch (error) {
+                if (!current()) return;
+                window.ButtonRole.setSearchState(pane, false);
+                message(error.message, 'error');
+            }
         }
         function searchDate() {
             const value = typeof getFilterYmd === 'function' ? getFilterYmd(pane, 'YYYY-MM-DD') : q('#filterYmd').value;
@@ -196,7 +209,8 @@
         q('.weekly-keyword').addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); searchText(); } });
         pane.onSearch = searchDate;
         pane.onRefresh = () => {
-            ++requestId; deletedRows = []; searchMode = false; pane.ibManageData = true;
+            ++requestId; deletedRows = []; searchMode = false;
+            loadedDate = null;
             selectRow(null);
             q('.weekly-keyword').value = '';
             grid.setColumns(columns(false));
@@ -204,12 +218,13 @@
             if (window.ButtonRole && window.ButtonRole.setSearchState) window.ButtonRole.setSearchState(pane, false);
         };
         pane.onInput = () => {
-            if (searchMode) return;
+            if (!pane.canManageSearch()) return;
             grid.addRow({sbNm:userNm, ymd:today, bgroup:today, pVisible:1, editable:true, isNew:true, rowStatus:'C'}, true)
                 .then(row => { grid.deselectRow(); row.select(); selectRow(row); });
         };
         pane.onDelete = () => {
-            if (!selectedRow || !selectedRow.getData().editable || searchMode) return message('삭제할 본인 업무를 선택하세요.', 'warning');
+            if (!pane.canManageSearch()) return;
+            if (!selectedRow || !selectedRow.getData().editable) return message('삭제할 본인 업무를 선택하세요.', 'warning');
             const row = selectedRow, data = row.getData();
             if (!confirm('선택한 업무를 삭제하시겠습니까?')) return;
             if (!data.isNew) deletedRows.push({...data, rowStatus:'D', isDeleted:true});
@@ -217,12 +232,16 @@
             row.delete();
         };
         pane.onSave = async () => {
-            const rows = [...grid.getData().filter(r => r.rowStatus === 'C' || r.rowStatus === 'U'), ...deletedRows];
+            if (!pane.canManageSearch()) return;
+            const rows = [...grid.getData().filter(window.AamsNewRow.isDirty), ...deletedRows];
             if (!rows.length) return message('저장할 변경사항이 없습니다.', 'info');
             if (rows.some(r => r.rowStatus !== 'D' && (!r.ymd || !r.bgroup))) return message('작업일자와 분류를 입력하세요.', 'warning');
             if (window.aamsValidateGridDates && !window.aamsValidateGridDates(grid, ['ymd', 'tymd'])) return;
             try {
-                const response = await fetch('/api/codemanagement/weekly/save', {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify(rows)});
+                const date = getFilterYmd(pane, 'YYYY-MM-DD');
+                if (!AamsPastDateLock.canManageDate(pane, date) || rows.some(r => r.tymd && !AamsPastDateLock.canManageDate(pane, r.tymd)))
+                    return message('조회기준일자와 완료일자는 작업일 7영업일 전부터 가능합니다.', 'warning');
+                const response = await fetch('/api/codemanagement/weekly/save?ymd=' + encodeURIComponent(date), {method:'POST', credentials:'same-origin', headers:{'Content-Type':'application/json'}, body:JSON.stringify(rows)});
                 if (!response.ok) throw new Error('저장에 실패했습니다. 권한과 입력값을 확인하세요.');
                 deletedRows = []; selectRow(null);
                 await grid.clearData();

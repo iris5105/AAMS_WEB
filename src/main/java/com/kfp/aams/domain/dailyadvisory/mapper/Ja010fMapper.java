@@ -14,6 +14,10 @@ import java.util.List;
 @Mapper
 public interface Ja010fMapper {
 
+    int mergeBalance(@Param("corp") String corp, @Param("ymd") LocalDate ymd,
+                     @Param("broker") String broker,
+                     @Param("row") com.kfp.aams.domain.dailyadvisory.service.Ja010fImport.Balance row);
+
     List<Ja010fDto> selectJa010fList(@Param("corpGr") String corpGr,
                                      @Param("trYmd") LocalDate trYmd,
                                      @Param("trCoCd") String trCoCd);

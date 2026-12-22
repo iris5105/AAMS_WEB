@@ -26,36 +26,37 @@
     <insert id="insertItem" parameterType="com.kfp.aams.domain.foreignassetmanagement.dto.Ja035aDto">
         INSERT INTO SYM0YA (
             CORP_GR,
-            JM_CD,
-            JM_NM,
-            JASAN_GB,
-            SEQ_NO,
-            BALH_NATION,
-            CURRENCY,
-            IJA_PER,
-            BALH_YMD,
-            SANGHW_YMD,
-            GYULJE_JM,
-            JASAN_ATTR,
-            SEDOL
-        ) VALUES (
+                            JM_CD,
+                            JM_NM,
+                            JASAN_GB,
+                            SEQ_NO,
+                            BALH_NATION,
+                            CURRENCY,
+                            IJA_PER,
+                            BALH_YMD,
+                            SANGHW_YMD,
+                            GYULJE_JM,
+                            JASAN_ATTR,
+                            SEDOL
+        )
+          VALUES (
             #{corpGr},
-            #{jmCd},
-            #{jmNm, jdbcType=VARCHAR},
-            COALESCE(#{jasanGb, jdbcType=VARCHAR}, '5'),
-            #{seqNo, jdbcType=NUMERIC},
-            #{balhNation, jdbcType=VARCHAR},
-            #{currency, jdbcType=VARCHAR},
-            #{ijaPer, jdbcType=NUMERIC},
-            CASE WHEN #{balhYmd, jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{balhYmd, jdbcType=VARCHAR}) != ''
+                  #{jmCd},
+                  #{jmNm, jdbcType=VARCHAR},
+                  COALESCE(#{jasanGb, jdbcType=VARCHAR}, '5'),
+                  #{seqNo, jdbcType=NUMERIC},
+                  #{balhNation, jdbcType=VARCHAR},
+                  #{currency, jdbcType=VARCHAR},
+                  #{ijaPer, jdbcType=NUMERIC},
+                  CASE WHEN #{balhYmd, jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{balhYmd, jdbcType=VARCHAR}) != ''
                  THEN TO_DATE(SUBSTR(REGEXP_REPLACE(#{balhYmd, jdbcType=VARCHAR}, '[^0-9]', ''), 1, 8), 'YYYYMMDD')
                  ELSE NULL END,
-            CASE WHEN #{sanghwYmd, jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{sanghwYmd, jdbcType=VARCHAR}) != ''
+                  CASE WHEN #{sanghwYmd, jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{sanghwYmd, jdbcType=VARCHAR}) != ''
                  THEN TO_DATE(SUBSTR(REGEXP_REPLACE(#{sanghwYmd, jdbcType=VARCHAR}, '[^0-9]', ''), 1, 8), 'YYYYMMDD')
                  ELSE NULL END,
-            COALESCE(#{gyuljeJm, jdbcType=VARCHAR}, 'N'),
-            #{jasanAttr, jdbcType=VARCHAR},
-            #{sedol, jdbcType=VARCHAR}
+                  COALESCE(#{gyuljeJm, jdbcType=VARCHAR}, 'N'),
+                  #{jasanAttr, jdbcType=VARCHAR},
+                  #{sedol, jdbcType=VARCHAR}
         )
     </insert>
 

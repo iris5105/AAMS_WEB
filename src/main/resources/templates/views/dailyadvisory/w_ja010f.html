@@ -30,7 +30,7 @@
                 <select id="filterDddw" name="dddw" class="filter-select">
                     <option value="">전체</option>
                 </select>
-                <button type="button" id="btnLoad" class="t-btn btn-action" style="background: #2563eb; color: #ffffff; border-color: #1d4ed8;">
+                <button type="button" id="btnLoad" class="t-btn btn-action" disabled style="background: #2563eb; color: #ffffff; border-color: #1d4ed8;">
                 <i class="fa-solid fa-file-import"></i> 예수금LOAD
             </button>
                 <i class="fa-solid fa-circle-info" style="color: #0284c7;"></i>
@@ -53,7 +53,10 @@
             const currentScript = document.currentScript;
             const pane = currentScript ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container')) : null;
 
+            let retrieved = false;
+            let syncLoadButton = () => {};
             let gridJa010f = null;
+            let cudManager = null;
             let brokerOptionsMap = {}; // tr_co_cd code -> name cache
 
             // Numeric Money Formatter
@@ -104,7 +107,7 @@
             }
 
             // 1. Initialize DDDW Options for tr_co_cd (Rule 7: 2-column dropdown with sticky header)
-            function initDddwOptions() {
+            function initDddwOptions(defaultVal = "%") {
                 const corpGr = resolveCorpGr(pane);
                 const dddwSelect = pane ? pane.querySelector("#filterDddw") : document.getElementById("filterDddw");
                 if (!dddwSelect) return Promise.resolve();
@@ -113,7 +116,7 @@
                     return window.f_dddwctl(dddwSelect, 'tr_co_cd', corpGr, '%,전체,', 1, "tr_gb='1'", {
                         codeTitle: "코드",
                         nameTitle: "증권사명",
-                        defaultVal: "%"
+                        defaultVal
                     }).then(options => {
                         brokerOptionsMap = {};
                         (options || []).forEach(opt => {
@@ -321,8 +324,54 @@
                 }
             }
 
+            async function readBalanceFile(file, corpGr) {
+                const xlsx = window.XLSX;
+                if (!/\.(xlsx?|csv)$/i.test(file.name)) throw new Error('XLS, XLSX, CSV 파일을 선택하세요.');
+                const bytes = await file.arrayBuffer();
+                let book;
+                if (/\.csv$/i.test(file.name)) {
+                    let text;
+                    try { text = new TextDecoder('utf-8', {fatal:true}).decode(bytes); }
+                    catch { text = new TextDecoder('euc-kr').decode(bytes); }
+                    book = xlsx.read(text, {type:'string', raw:true});
+                } else {
+                    book = xlsx.read(bytes, {type:'array'});
+                }
+                let index = 0;
+                if (['2201','2202'].includes(corpGr) && book.SheetNames.length > 1) {
+                    const active = Number(book.Workbook?.Views?.[0]?.activeTab);
+                    if (Number.isInteger(active) && book.SheetNames[active]) index = active;
+                    else {
+                        const choice = prompt('LOAD할 시트 번호를 선택하세요.\n' +
+                            book.SheetNames.map((s,i) => (i+1) + '. ' + s).join('\n'), '1');
+                        if (choice === null) return null;
+                        index = Number(choice) - 1;
+                    }
+                }
+                const sheet = book.Sheets[book.SheetNames[index]];
+                if (!sheet?.['!ref']) throw new Error('시트와 데이터 범위를 확인하세요.');
+                const last = xlsx.utils.decode_range(sheet['!ref']).e.r;
+                if (last > 50000) throw new Error('데이터는 최대 50,000행까지 가능합니다.');
+                const rows = [];
+                for (let r = 0; r <= last; r++) {
+                    const row = [];
+                    for (let c = 0; c < 13; c++) {
+                        const cell = sheet[xlsx.utils.encode_cell({r,c})];
+                        // 식별자에 적용된 앞자리 0은 보존하고 금액은 반올림 전 값을 사용한다.
+                        const padded = cell?.t === 'n' && /^0\d+$/.test(cell.w || '');
+                        row.push(padded ? cell.w : String(cell?.v ?? '').trim());
+                    }
+                    rows.push(row);
+                }
+                return rows;
+            }
+
             // 3. Load Data Function
-            window.loadJa010fData = function() {
+            let listRequest = 0;
+            function loadJa010fData(afterImport = false) {
+                const sequence = ++listRequest;
+                retrieved = true;
+                syncLoadButton();
                 const corpGr = resolveCorpGr(pane);
                 const ymd = getFilterYmd(pane);
                 const filterDddwSelect = pane ? pane.querySelector("#filterDddw") : document.getElementById("filterDddw");
@@ -336,31 +385,29 @@
 
                 const url = `/api/daily/ja010f/list?corpGr=${encodeURIComponent(corpGr)}&ymd=${encodeURIComponent(ymd)}&trCoCd=${encodeURIComponent(trCoCd || '%')}`;
 
-                fetch(url)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (gridJa010f) {
-                            if (cudManager) {
-                                gridJa010f.setData(cudManager.formatData(data)).then(() => {
-                                    const rows = gridJa010f.getRows();
-                                    if (rows && rows.length > 0) {
-                                        gridJa010f.deselectRow();
-                                        rows[0].select();
-                                    }
-                                });
-                            } else {
-                                gridJa010f.setData(Array.isArray(data) ? data : []).then(() => {
-                                    const rows = gridJa010f.getRows();
-                                    if (rows && rows.length > 0) {
-                                        gridJa010f.deselectRow();
-                                        rows[0].select();
-                                    }
-                                });
-                            }
+                return fetch(url)
+                    .then(res => {
+                        if (!res.ok) throw new Error("조회 실패");
+                        return res.json();
+                    })
+                    .then(async data => {
+                        if (!gridJa010f || sequence !== listRequest || corpGr !== resolveCorpGr(pane)
+                            || ymd !== getFilterYmd(pane) || (filterDddwSelect?.value ?? '%') !== trCoCd) return;
+                        if (afterImport === true && cudManager?.getChanges().hasChanges) {
+                            showToast("변경사항이 있어 예수금 자동 조회를 중단했습니다.", "warning");
+                            return;
+                        }
+                        if (!Array.isArray(data)) throw new Error("조회 실패");
+                        await gridJa010f.setData(cudManager ? cudManager.formatData(data) : data);
+                        if (sequence !== listRequest) return;
+                        const first = gridJa010f.getRows()[0];
+                        if (first) {
+                            gridJa010f.deselectRow();
+                            first.select();
                         }
                     })
                     .catch(err => {
-                        console.error("Error loading ja010f list:", err);
+                        if (sequence === listRequest) showToast("예수금 잔액을 다시 조회해 주세요.", "error");
                     });
             };
 
@@ -401,8 +448,8 @@
 
             // 5. Register Standard Contracts (Guideline 9)
             if (pane) {
-                pane.onSearch = function() { window.loadJa010fData(); };
-                pane.onRetrieve = function() { window.loadJa010fData(); };
+                pane.onSearch = loadJa010fData;
+                pane.onRetrieve = loadJa010fData;
                 pane.onInput = addNewRow;
 
                 // 삭제 처리 (AamsCudManager 전역 연동)
@@ -449,7 +496,7 @@
                         const allRows = gridJa010f.getRows();
                         for (let r of allRows) {
                             const d = r.getData();
-                            if (d.isNew || d.isUpdated) targetItems.push(d);
+                            if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated)) targetItems.push(d);
                         }
                         if (targetItems.length === 0) {
                             showToast("저장할 변경 내역이 없습니다.", "info");
@@ -479,7 +526,7 @@
                         if (res.success) {
                             if (cudManager) cudManager.reset();
                             showToast(res.message || "정상적으로 저장되었습니다.", "success");
-                            window.loadJa010fData();
+                            loadJa010fData();
                         } else {
                             showToast(res.message || "저장 중 오류가 발생했습니다.", "error");
                         }
@@ -492,31 +539,114 @@
 
                 // 공통버튼 지침: 새로고침은 조회 전 초기화 상태로 되돌린다.
                 pane.onRefresh = function() {
+                    ++listRequest;
+                    retrieved = false;
+                    syncLoadButton();
                     if (cudManager) cudManager.reset();
                     if (gridJa010f) gridJa010f.clearData();
                     if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
                 pane.onCorpGrChange = function(val) {
-                    if (typeof AamsCalendar !== 'undefined') {
-                        AamsCalendar.loadHighlightDates('filterJa010fYmd', '/api/daily/ja010f/dates', val);
-                    }
-                    initDddwOptions();
+                    ++listRequest;
+                    retrieved = false;
+                    pane.querySelector("#filterDddw").value = "%";
+                    syncLoadButton();
+                    window.AamsCalendar?.loadHighlightDates('filterJa010fYmd', '/api/daily/ja010f/dates', val);
+                    initDddwOptions().then(syncLoadButton);
                 };
 
-                pane.addEventListener("corpGrChanged", function(e) {
-                    const val = e.detail ? e.detail.corpGr : resolveCorpGr(pane);
-                    if (typeof AamsCalendar !== 'undefined') {
-                        AamsCalendar.loadHighlightDates('filterJa010fYmd', '/api/daily/ja010f/dates', val);
-                    }
-                    initDddwOptions();
-                });
+                pane.addEventListener("corpGrChanged", e => pane.onCorpGrChange(e.detail?.corpGr || resolveCorpGr(pane)));
 
                 // Sub action buttons
                 const btnLoad = pane.querySelector("#btnLoad");
                 if (btnLoad) {
-                    btnLoad.addEventListener("click", function() {
-                        alert("예수금 엑셀 파일 LOAD 작업을 실행합니다.");
+                    let loading = false;
+                    const fileInput = document.createElement('input');
+                    fileInput.type = 'file';
+                    fileInput.accept = '.xls,.xlsx,.csv';
+                    const parameters = () => ({
+                        corpGr: resolveCorpGr(pane), ymd: getFilterYmd(pane),
+                        trCoCd: pane.querySelector('#filterDddw')?.value || '%'
                     });
+                    let selected;
+                    const dirty = () => cudManager?.getChanges().hasChanges;
+                    // 조회 전에는 공통 그리드 편집 플래그가 꺼져 있어도 파일 LOAD는 가능하다.
+                    const canLoad = () => {
+                        const {corpGr, ymd, trCoCd} = parameters();
+                        if (retrieved || !ymd || pane.toolbarReadOnly || pane._aamsPastDateLocked) return false;
+                        const auth = pane.buttonAuth;
+                        if (auth && (auth.commBtnAuthYn === false || auth.inputAuthYn === false || auth.updateAuthYn === false)) return false;
+                        if (window.AamsPastDateLock?.evaluatePane(pane).locked) return false;
+                        const beforeSearch = pane._aamsSearchDateKey === null && pane._aamsInitialManageData === true
+                            && pane.ibManageData === false && !pane.isSearched;
+                        if (!beforeSearch && window.ButtonRole.isReadOnly(pane)) return false;
+                        if (corpGr === '2201' || corpGr === '2202')
+                            return ['00010','00020','00050','00056'].includes(trCoCd);
+                        // wf_2203, wf_2402는 파일의 계좌 또는 관리번호로 증권사를 결정한다.
+                        return corpGr === '2203' || corpGr === '2402';
+                    };
+                    syncLoadButton = () => {
+                        window.ButtonRole._setElementEnabled(btnLoad, !loading && canLoad());
+                    };
+                    pane.addEventListener("buttonSearchStateChanged", event => {
+                        retrieved = !!event.detail.isSearched;
+                        syncLoadButton();
+                    });
+                    pane.querySelector("#filterDddw").addEventListener("change", syncLoadButton);
+                    pane.querySelector("#filterJa010fYmd").addEventListener("change", syncLoadButton);
+                    pane.addEventListener("pastDateLockChanged", syncLoadButton);
+                    syncLoadButton();
+                    btnLoad.addEventListener("click", function() {
+                        syncLoadButton();
+                        if (btnLoad.disabled) return;
+                        selected = parameters();
+                        if (dirty()) return showToast('변경사항을 먼저 저장하세요.', 'warning');
+                        fileInput.value = '';
+                        fileInput.click();
+                    });
+                    fileInput.onchange = async () => {
+                        const file = fileInput.files[0];
+                        if (!file || loading) return;
+                        const request = selected;
+                        const current = () => pane.isConnected && JSON.stringify(request) === JSON.stringify(parameters());
+                        loading = true;
+                        syncLoadButton();
+                        try {
+                            const rows = await readBalanceFile(file, request.corpGr);
+                            if (!rows) return;
+                            if (!current() || dirty() || !canLoad())
+                                throw new Error('조회 조건이나 자료가 변경되었습니다. 다시 선택하세요.');
+                            const broker = ['2201','2202'].includes(request.corpGr) ? request.trCoCd : '파일 기준';
+                            if (!confirm(request.corpGr + ' / ' + request.ymd + ' / 증권사 ' + broker +
+                                    '\n' + file.name + '\n예수금을 등록하고 기존 잔액을 갱신하시겠습니까?')) return;
+                            const response = await fetch('/api/daily/ja010f/import', {
+                                method:'POST', headers:{'Content-Type':'application/json'},
+                                body:JSON.stringify({...request, rows})
+                            });
+                            const result = await response.json();
+                            if (!response.ok || !Array.isArray(result.skipped))
+                                throw new Error(result.message || '예수금 LOAD에 실패했습니다.');
+                            let message = '예수금 LOAD 완료 ' + result.loaded + '건';
+                            if (result.skipped.length) message += '\n계좌·관리번호 확인 필요 ' + result.skipped.length +
+                                '건 (행 번호 ' + result.skipped.slice(0,20).join(', ') + (result.skipped.length > 20 ? ' 외' : '') + ')';
+                            if (result.loaded === 0) {
+                                alert(message);
+                                return;
+                            }
+                            if (current() && !dirty()) {
+                                cudManager?.reset();
+                                window.ButtonRole.setSearchState(pane, true);
+                                await loadJa010fData(true);
+                                window.AamsCalendar?.loadHighlightDates('filterJa010fYmd', '/api/daily/ja010f/dates', request.corpGr);
+                            } else message += '\n조회 조건이나 자료가 변경되어 자동 조회하지 않았습니다.';
+                            alert(message);
+                        } catch (error) {
+                            showToast(error.message || '예수금 파일을 확인하세요.', 'error');
+                        } finally {
+                            loading = false;
+                            syncLoadButton();
+                        }
+                    };
                 }
             }
 
@@ -528,7 +658,8 @@
 
                 initCalendarComponent();
                 initGrid();
-                initDddwOptions();
+                const initialBroker = /*[[${dddw}]]*/ "%";
+                initDddwOptions(initialBroker).then(syncLoadButton);
                 // 자동 조회 지침: boolean eb_direct_retrieve = true 가 없으므로 초기 자동 조회 없음
             }
 

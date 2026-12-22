@@ -2,7 +2,6 @@ package com.kfp.aams.domain.subscriptionrights.service;
 
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.domain.dailyadvisory.dto.Uzm0hyDto;
-import com.kfp.aams.domain.dailyadvisory.entity.Szm0ia;
 import com.kfp.aams.domain.dailyadvisory.repository.Szm0iaRepository;
 import com.kfp.aams.domain.subscriptionrights.dto.Ja020qGuganRawDto;
 import com.kfp.aams.domain.subscriptionrights.dto.Ja020qReportParamDto;
@@ -146,17 +145,13 @@ public class Ja020qService {
             if (raw != null) {
                 LocalDate ldt1f = (raw.getM3Fymd() != null) ? raw.getM3Fymd() : ymd;
                 LocalDate ldt1t = (raw.getM3Tymd() != null) ? raw.getM3Tymd() : ymd;
-                LocalDate ldt2f = (raw.getG3bFymd() != null) ? raw.getG3bFymd() : ymd;
-                LocalDate ldt2t = (raw.getG3bTymd() != null) ? raw.getG3bTymd() : ymd;
                 LocalDate ldt3f = (raw.getB3Fymd() != null) ? raw.getB3Fymd() : ymd;
                 LocalDate ldt3t = (raw.getB3Tymd() != null) ? raw.getB3Tymd() : ymd;
 
                 int m3Ilsu = (raw.getM3Ilsu() != null) ? raw.getM3Ilsu() : 0;
-                int g3bIlsu = (raw.getG3bIlsu() != null) ? raw.getG3bIlsu() : 0;
                 int b3Ilsu = (raw.getB3Ilsu() != null) ? raw.getB3Ilsu() : 0;
 
                 String lsG1 = "평균비율구간 : " + formatDot(ldt1f) + " - " + formatDot(ldt1t) + " ( " + m3Ilsu + " 일)";
-                String lsG2 = "평균비율구간 : " + formatDot(ldt2f) + " - " + formatDot(ldt2t) + " ( " + g3bIlsu + " 일)";
                 String lsG3 = "평균비율구간 : " + formatDot(ldt3f) + " - " + formatDot(ldt3t) + " ( " + b3Ilsu + " 일)";
 
                 double m3Gu = (raw.getM3Gu() != null) ? raw.getM3Gu().doubleValue() : 0;
@@ -215,7 +210,7 @@ public class Ja020qService {
             // [탭 4] 전구간
             tabTitle = "전구간";
             LocalDate fstSeolj = szm0iaRepository.findByCorpGrAndFundCd(corpGr.trim(), fundCd.trim())
-                    .map(Szm0ia::getFstSeoljYmd)
+                    .map(record -> record.getFstSeoljYmd())
                     .orElse(null);
             ldtF = (fstSeolj != null) ? fstSeolj : ymd;
             ldtT = ymd;

@@ -8,7 +8,7 @@
   - dw_status: d_ja032d3 (API 처리상태 요약)
   - dw_data: d_ja032d4 (수신자료 컬럼별 Key-Value 인스펙터)
 -->
-<div class="view-container layout-split layout-mobile-stack-container ja032d-container" th:fragment="mainView" data-pgm-id="W_JA032D"
+<div data-nation-cd="US" class="view-container layout-split layout-mobile-stack-container ja032d-container" th:fragment="mainView" data-pgm-id="W_JA032D"
      style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background-color: #ffffff; position: relative;">
 
     <!-- 0. 대용량 데이터 로딩 오버레이 (마스터 선택 시 디테일 로딩 등에 사용) -->
@@ -172,12 +172,8 @@
                     <div style="display: flex; justify-content: flex-end; align-items: center; padding: 2px 6px; background-color: #f1f5f9; border-bottom: 1px solid #cbd5e1;">
                         <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridDetail', fileName='API요청상세', buttons='0010001001')}"></div>
                         <div style="display: flex; align-items: center; gap: 3px; margin-left: 8px; padding-left: 8px; border-left: 1px solid #cbd5e1;">
-                            <button type="button" class="btn-grid-nav" id="btnDetailPageFirst" title="첫 페이지"><i class="fa-solid fa-backward-step"></i></button>
-                            <button type="button" class="btn-grid-nav" id="btnDetailPagePrev" title="이전 페이지"><i class="fa-solid fa-chevron-left"></i></button>
                             <input type="number" id="inputDetailPage" min="1" step="1" value="0" aria-label="상세 목록 페이지" style="width: 42px; height: 24px; text-align: center; border: 1px solid #94a3b8; border-radius: 3px; font-size: 12px;" />
                             <span id="textDetailPageTotal" style="min-width: 30px; font-size: 12px; color: #1e293b; text-align: center;">/ 0</span>
-                            <button type="button" class="btn-grid-nav" id="btnDetailPageNext" title="다음 페이지"><i class="fa-solid fa-chevron-right"></i></button>
-                            <button type="button" class="btn-grid-nav" id="btnDetailPageLast" title="마지막 페이지"><i class="fa-solid fa-forward-step"></i></button>
                         </div>
                     </div>
                     <div class="panel-body" style="flex: 1; min-height: 0; padding: 0;">
@@ -203,12 +199,12 @@
                     <input type="text" id="statusApiKey" class="status-input-readonly status-input-white" style="flex: 1; min-width: 180px;" readonly />
 
                     <!-- 우측 끝: 엑셀 및 페이징 네비게이션 버튼 (dw_status) -->
-                    <div style="display: flex; align-items: center; gap: 3px; margin-left: auto; flex-shrink: 0;">
-                        <button type="button" class="btn-mini-sub" id="btnDataExcel" title="엑셀 다운로드"><i class="fa-solid fa-file-excel text-success"></i></button>
-                        <button type="button" class="btn-mini-sub" id="btnPageFirst" title="처음"><i class="fa-solid fa-backward-step"></i></button>
-                        <button type="button" class="btn-mini-sub" id="btnPagePrior" title="이전"><i class="fa-solid fa-chevron-left"></i></button>
-                        <button type="button" class="btn-mini-sub" id="btnPageNext" title="다음"><i class="fa-solid fa-chevron-right"></i></button>
-                        <button type="button" class="btn-mini-sub" id="btnPageLast" title="마지막"><i class="fa-solid fa-forward-step"></i></button>
+                    <div class="grid-nav-group" data-buttons="0010001111" style="display: flex; align-items: center; gap: 3px; margin-left: auto; flex-shrink: 0;">
+                        <button type="button" class="btn-mini-sub nav-excel" id="btnDataExcel" title="엑셀 다운로드"><i class="fa-solid fa-file-excel text-success"></i></button>
+                        <button type="button" class="btn-mini-sub nav-first" id="btnPageFirst" title="처음"><i class="fa-solid fa-backward-step"></i></button>
+                        <button type="button" class="btn-mini-sub nav-prev" id="btnPagePrior" title="이전"><i class="fa-solid fa-chevron-left"></i></button>
+                        <button type="button" class="btn-mini-sub nav-next" id="btnPageNext" title="다음"><i class="fa-solid fa-chevron-right"></i></button>
+                        <button type="button" class="btn-mini-sub nav-last" id="btnPageLast" title="마지막"><i class="fa-solid fa-forward-step"></i></button>
                         <span id="textPageCounter" style="font-size: 12px; color: #1e293b; margin-left: 4px; min-width: 35px; text-align: center;">1 / 1</span>
                     </div>
                 </div>
@@ -868,10 +864,8 @@
             function updateDetailPagingUI() {
                 var inputPage = pane.querySelector('#inputDetailPage');
                 var textTotal = pane.querySelector('#textDetailPageTotal');
-                var btnFirst = pane.querySelector('#btnDetailPageFirst');
-                var btnPrev = pane.querySelector('#btnDetailPagePrev');
-                var btnNext = pane.querySelector('#btnDetailPageNext');
-                var btnLast = pane.querySelector('#btnDetailPageLast');
+                var btnFirst = pane.querySelector('[data-target-grid="#gridDetail"] .nav-first');
+                var btnLast = pane.querySelector('[data-target-grid="#gridDetail"] .nav-last');
                 var hasPage = detailTotalPageCount > 0;
 
                 if (inputPage) {
@@ -881,8 +875,6 @@
                 }
                 if (textTotal) textTotal.textContent = "/ " + detailTotalPageCount;
                 if (btnFirst) btnFirst.disabled = !hasPage || detailPageIndex <= 1;
-                if (btnPrev) btnPrev.disabled = !hasPage || detailPageIndex <= 1;
-                if (btnNext) btnNext.disabled = !hasPage || detailPageIndex >= detailTotalPageCount;
                 if (btnLast) btnLast.disabled = !hasPage || detailPageIndex >= detailTotalPageCount;
             }
 
@@ -950,13 +942,9 @@
                 }
 
                 // (2) dw_detail 서브 버튼 (엑셀 및 행 탐색)
-                var btnDetailPageFirst = pane.querySelector('#btnDetailPageFirst');
+                var btnDetailPageFirst = pane.querySelector('[data-target-grid="#gridDetail"] .nav-first');
                 if (btnDetailPageFirst) btnDetailPageFirst.onclick = function () { moveDetailPage(1); };
-                var btnDetailPagePrev = pane.querySelector('#btnDetailPagePrev');
-                if (btnDetailPagePrev) btnDetailPagePrev.onclick = function () { moveDetailPage(detailPageIndex - 1); };
-                var btnDetailPageNext = pane.querySelector('#btnDetailPageNext');
-                if (btnDetailPageNext) btnDetailPageNext.onclick = function () { moveDetailPage(detailPageIndex + 1); };
-                var btnDetailPageLast = pane.querySelector('#btnDetailPageLast');
+                var btnDetailPageLast = pane.querySelector('[data-target-grid="#gridDetail"] .nav-last');
                 if (btnDetailPageLast) btnDetailPageLast.onclick = function () { moveDetailPage(detailTotalPageCount); };
                 var inputDetailPage = pane.querySelector('#inputDetailPage');
                 if (inputDetailPage) {

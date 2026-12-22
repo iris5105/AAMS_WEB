@@ -72,6 +72,7 @@ public class Sjt1tgController {
     @ResponseBody
     public ResponseEntity<Map<String, Object>> saveSjt1tg(@RequestBody Sjt1tgSaveDto saveDto) {
         try {
+            workDateService.requireInputDate(saveDto.getCorpGr(), saveDto.getYmd());
             sjt1tgService.saveSjt1tg(saveDto);
             return ResponseEntity.ok(Map.of("success", true, "message", "저장이 완료되었습니다."));
         } catch (Exception e) {
@@ -86,6 +87,7 @@ public class Sjt1tgController {
             @RequestParam(name = "corpGr") String corpGr,
             @RequestParam(name = "ymd") @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd", fallbackPatterns = {"yyyyMMdd", "yyyy.MM.dd"}) LocalDate ymd) {
         try {
+            if (!workDateService.canManage(corpGr, ymd)) return ResponseEntity.status(403).body(Collections.emptyList());
             List<Sjt1tgDto> list = sjt1tgService.generateNewFutures(corpGr, ymd);
             return ResponseEntity.ok(list);
         } catch (Exception e) {

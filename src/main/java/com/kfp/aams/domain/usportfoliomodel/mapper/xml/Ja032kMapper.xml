@@ -38,7 +38,9 @@
         SELECT DISTINCT t1.mg_cd AS "code"
              , NVL(c1.tr_co_nm, t1.mg_cd) AS "name"
           FROM SZM0IA t1
-          LEFT OUTER JOIN SZC0IA c1 ON c1.corp_gr = t1.corp_gr AND c1.tr_co_cd = t1.mg_cd
+          LEFT OUTER JOIN SZC0IA c1
+            ON c1.corp_gr = t1.corp_gr
+           AND c1.tr_co_cd = t1.mg_cd
          WHERE t1.corp_gr = #{corpGr}
            AND t1.mg_cd IS NOT NULL
          ORDER BY t1.mg_cd

@@ -4,7 +4,6 @@ import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.domain.foreignassetmanagement.dto.Ja035eCodeDto;
 import com.kfp.aams.domain.foreignassetmanagement.dto.Ja035eDto;
 import com.kfp.aams.domain.foreignassetmanagement.mapper.Ja035eMapper;
-import com.kfp.aams.domain.usportfoliomodel.entity.Syx2mm;
 import com.kfp.aams.domain.usportfoliomodel.repository.Syx2mmRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -106,7 +105,7 @@ public class Ja035eService {
             return BigDecimal.ZERO;
         }
         BigDecimal taxPer = syx2mmRepository.findFirstByCorpGrAndTrustee(corpGr, trustee.trim())
-                .map(Syx2mm::getTaxPer)
+                .map(record -> record.getTaxPer())
                 .orElse(null);
         return taxPer != null ? taxPer : BigDecimal.ZERO;
     }

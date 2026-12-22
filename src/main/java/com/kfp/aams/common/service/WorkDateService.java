@@ -1,6 +1,8 @@
 package com.kfp.aams.common.service;
 
 import com.kfp.aams.common.mapper.WorkDateMapper;
+import com.kfp.aams.security.SecurityPrincipalResolver;
+import com.kfp.aams.config.WebConfig;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -20,6 +22,44 @@ import java.util.List;
 public class WorkDateService {
 
     private final WorkDateMapper workDateMapper;
+
+    // PB w_winpage.uf_initdate('inputdate'). Never substitute the system date.
+    public LocalDate getInputDate(String corpGr) {
+        return corpGr == null || corpGr.isBlank() ? null : workDateMapper.selectInputDate(corpGr.trim());
+    }
+
+    public boolean canManage(String corpGr, LocalDate date) {
+        if (date == null) return false;
+        if (SecurityPrincipalResolver.isAdmin()) return true;
+        LocalDate from = getInputDate(corpGr);
+        return from != null && !date.isBefore(from);
+    }
+
+    public void requireInputDate(String corpGr, LocalDate date) {
+        if (!canManage(corpGr, date)) throw new IllegalArgumentException("입력 기준일을 확인하세요. 작업일 7영업일 전부터 편집 가능합니다.");
+    }
+
+    public void requireInputDate(String corpGr, String date) {
+        requireInputDate(corpGr, WebConfig.parseLocalDate(date));
+    }
+
+    public static void checkRowDate(String expected, String actual) {
+        if (actual != null && !actual.isBlank()
+                && !WebConfig.parseLocalDate(actual).equals(WebConfig.parseLocalDate(expected))) {
+            throw new IllegalArgumentException("조회일자와 저장할 행의 기준일자가 다릅니다. 다시 조회해 주세요.");
+        }
+    }
+
+    public <T> void requireRowDates(String corpGr, List<T> rows, java.util.function.Function<T, String> dateField) {
+        if (rows == null || rows.isEmpty()) return;
+        LocalDate earliest = null;
+        for (T row : rows) {
+            LocalDate date = row == null ? null : WebConfig.parseLocalDate(dateField.apply(row));
+            if (date == null) throw new IllegalArgumentException("저장할 행의 기준일자가 누락되었습니다.");
+            if (earliest == null || date.isBefore(earliest)) earliest = date;
+        }
+        requireInputDate(corpGr, earliest);
+    }
 
     /**
      * 회사그룹별 기준 작업일자 조회 (YYYY-MM-DD)

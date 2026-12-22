@@ -1,6 +1,8 @@
 package com.kfp.aams.domain.assetmanagement.controller;
 
 import com.kfp.aams.common.service.WorkDateService;
+import com.kfp.aams.common.service.ButtonAuthService;
+import com.kfp.aams.security.SecurityPrincipalResolver;
 import com.kfp.aams.domain.assetmanagement.dto.Ja031aDto;
 import com.kfp.aams.domain.assetmanagement.dto.Ja031aSaveRequest;
 import com.kfp.aams.domain.assetmanagement.service.Ja031aService;
@@ -27,6 +29,7 @@ public class Ja031aController {
     private final Ja031aService service;
     private final WorkDateService workDateService;
     private final MenuService menuService;
+    private final ButtonAuthService buttonAuthService;
 
     /**
      * W_JA031A 화면 뷰 매핑
@@ -38,11 +41,12 @@ public class Ja031aController {
                        Model model) {
         String resolvedCorpGr = resolveCorpGr(principal, corpGr, savedCorpGr);
         var menu = menuService.getMenuByPgmId("W_JA031A");
-        String workDate = workDateService.getWorkDateOrDefault(resolvedCorpGr);
+        String workDate = workDateService.getWorkDate(resolvedCorpGr);
 
         model.addAttribute("corpGr", resolvedCorpGr);
         model.addAttribute("ymd", workDate);
         model.addAttribute("workDate", workDate);
+        model.addAttribute("expiryAdmin", SecurityPrincipalResolver.isAdmin());
         model.addAttribute("fullpgm2", menu != null ? menu.getFullpgm2() : "자산운용 > 선물/파생관리 > 선물매매 거래 등록 [W_JA031A]");
         return "views/assetmanagement/w_ja031a";
     }
@@ -109,8 +113,21 @@ public class Ja031aController {
                                             @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr,
                                             @RequestParam @DateTimeFormat(pattern = "yyyy-MM-dd", fallbackPatterns = {"yyyyMMdd", "yyyy.MM.dd"}) LocalDate ymd) {
         String resolvedCorpGr = resolveCorpGr(principal, corpGr, savedCorpGr);
+        var menu = menuService.getMenuByPgmId("W_JA031A");
+        if (principal == null || menu == null || menu.getPgmNo() == null || menu.getPgmNo().isBlank()
+                || !buttonAuthService.getButtonAuth(principal.getUserId(), principal.getCorpGr(),
+                        principal.getAdminYn(), principal.getUserNm(), menu.getPgmNo()).isIndivBtnAuthYn()) {
+            throw new IllegalArgumentException("만기거래생성 권한이 없습니다.");
+        }
         String msg = service.createExpiry(resolvedCorpGr, ymd);
         return Map.of("success", true, "message", msg);
+    }
+
+    @GetMapping("/api/assetmanagement/ja031a/workdate")
+    @ResponseBody
+    public Map<String, String> expiryWorkDate(@RequestParam("corpGr") String corpGr) {
+        String date = workDateService.getWorkDate(corpGr);
+        return Map.of("workDate", date == null ? "" : date);
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

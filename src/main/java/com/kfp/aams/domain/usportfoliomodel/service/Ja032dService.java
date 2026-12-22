@@ -113,7 +113,7 @@ public class Ja032dService {
         }
         List<String> distinctApiKeys = apiKeys.stream()
                 .filter(Objects::nonNull)
-                .map(String::trim)
+                .map(text -> text.trim())
                 .filter(key -> !key.isEmpty())
                 .distinct()
                 .toList();

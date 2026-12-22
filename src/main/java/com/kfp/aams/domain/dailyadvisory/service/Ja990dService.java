@@ -1,6 +1,7 @@
 package com.kfp.aams.domain.dailyadvisory.service;
 
 import com.kfp.aams.domain.dailyadvisory.dto.Ja990dDto;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja990dHistoryDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja990dSaveDto;
 import com.kfp.aams.domain.dailyadvisory.mapper.Ja990dMapper;
 import lombok.RequiredArgsConstructor;
@@ -26,6 +27,11 @@ public class Ja990dService {
     @Transactional(readOnly = true)
     public List<Ja990dDto> getRightList(String searchKeyword) {
         return ja990dMapper.selectRightList(searchKeyword != null ? searchKeyword.trim() : null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Ja990dHistoryDto> getRightHistory(String jmCd) {
+        return jmCd.isBlank() ? List.of() : ja990dMapper.selectRightHistory(jmCd.trim());
     }
 
     @Transactional

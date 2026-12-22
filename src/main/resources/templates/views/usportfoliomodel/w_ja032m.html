@@ -8,7 +8,7 @@
   - dw_detail: d_ja032m2 (종목별 위험값 상세 목록)
   - 레이아웃: 좌우 수평 분할 (layout-split-h, AamsSplitter)
 -->
-<div class="view-container layout-split layout-mobile-stack-container" th:fragment="mainView"
+<div data-nation-cd="US" class="view-container layout-split layout-mobile-stack-container" th:fragment="mainView"
      style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background-color: #ffffff; position: relative;">
 
     <!-- 1. 상단 공통 툴바 (Row 1) -->
@@ -48,6 +48,7 @@
         <div class="pane-right detail-section" style="width: 68%; min-width: 0; display: flex; flex-direction: column; overflow: hidden;">
             <div class="sub-grid-header">
                 <span class="sub-title" id="detailPanelTitle"><i class="fa-solid fa-layer-group"></i> 종목별 위험값</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridDetail', fileName='종목별 위험값', buttons='0010001001')}"></div>
             </div>
             <div class="pane-body" style="flex: 1; min-height: 0; overflow: hidden;">
                 <div id="gridDetail" class="tabulator-aams-grid" style="height: 100%; width: 100%;"></div>

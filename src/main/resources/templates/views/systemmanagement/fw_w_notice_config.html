@@ -371,7 +371,7 @@
             for (let i = 0; i < rows.length; i++) {
                 const row = rows[i];
                 const d = row.getData() || {};
-                if (!d.isNew && !d.isUpdated) continue;
+                if (!window.AamsNewRow.isDirty(d)) continue;
 
                 const boardNm = String(d.boardNm || '').trim();
                 if (!boardNm) {

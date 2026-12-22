@@ -13,7 +13,8 @@
              , t1.load_naye                          AS loadNaye
              , t1.load_ymd                           AS loadYmd
           FROM LOAD_STATUS t1
-          LEFT OUTER JOIN FW_USER_MST fw ON fw.enc_e_mail = TO_ENCRYPTS(t1.ip_user)
+          LEFT OUTER JOIN FW_USER_MST fw
+            ON fw.enc_e_mail = TO_ENCRYPTS(t1.ip_user)
          WHERE t1.corp_gr  = #{corpGr}
            AND TRUNC(t1.load_ymd) = #{ymd}
          ORDER BY t1.load_seq desc
@@ -32,7 +33,9 @@
              , t1.SIGA_AEK                    AS sigaAek
              , '0'                            AS loadOk
           FROM SHM0HM_SIGA t1
-          LEFT OUTER JOIN SZM0IA ia ON ia.corp_gr = t1.corp_gr AND ia.fund_cd = t1.fund_cd
+          LEFT OUTER JOIN SZM0IA ia
+            ON ia.corp_gr = t1.corp_gr
+           AND ia.fund_cd = t1.fund_cd
          WHERE t1.CORP_GR = #{corpGr}
            AND t1.YMD     = #{ymd}
         UNION ALL
@@ -47,7 +50,9 @@
              , t1.SIGA_AEK
              , '0'
           FROM SJM0JM_SIGA t1
-          LEFT OUTER JOIN SZM0IA ia ON ia.corp_gr = t1.corp_gr AND ia.fund_cd = t1.fund_cd
+          LEFT OUTER JOIN SZM0IA ia
+            ON ia.corp_gr = t1.corp_gr
+           AND ia.fund_cd = t1.fund_cd
          WHERE t1.CORP_GR = #{corpGr}
            AND t1.YMD     = #{ymd}
         UNION ALL
@@ -62,7 +67,9 @@
              , t1.SIGA_AEK
              , '0'
           FROM SCM0CM_SIGA t1
-          LEFT OUTER JOIN SZM0IA ia ON ia.corp_gr = t1.corp_gr AND ia.fund_cd = t1.fund_cd
+          LEFT OUTER JOIN SZM0IA ia
+            ON ia.corp_gr = t1.corp_gr
+           AND ia.fund_cd = t1.fund_cd
          WHERE t1.CORP_GR = #{corpGr}
            AND t1.YMD     = #{ymd}
         UNION ALL
@@ -77,7 +84,9 @@
              , t1.SIGA_AEK
              , '0'
           FROM SJM5SM_SIGA t1
-          LEFT OUTER JOIN SZM0IA ia ON ia.corp_gr = t1.corp_gr AND ia.fund_cd = t1.fund_cd
+          LEFT OUTER JOIN SZM0IA ia
+            ON ia.corp_gr = t1.corp_gr
+           AND ia.fund_cd = t1.fund_cd
          WHERE t1.CORP_GR = #{corpGr}
            AND t1.YMD     = #{ymd}
     </select>
@@ -102,7 +111,9 @@
              , t1.STATUS                        AS status
              , '0'                              AS loadOk
           FROM SJT1JG t1
-          LEFT OUTER JOIN SZM0IA ia ON ia.corp_gr = t1.corp_gr AND ia.fund_cd = t1.fund_cd
+          LEFT OUTER JOIN SZM0IA ia
+            ON ia.corp_gr = t1.corp_gr
+           AND ia.fund_cd = t1.fund_cd
          WHERE t1.CORP_GR = #{corpGr}
            AND t1.TR_YMD  = #{ymd}
          ORDER BY t1.FUND_CD, t1.TR_CD

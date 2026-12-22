@@ -326,7 +326,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                const row = await grid.addRow(newRowData, false);
+                const row = await grid.addRow(newRowData, true);
                 grid.deselectRow();
                 row.select();
                 setTimeout(function () {
@@ -353,7 +353,7 @@
                 if (!grid || saving) return;
                 const currentData = grid.getData();
                 const modifiedRows = currentData.filter(function (row) {
-                    return row.isNew || row.isUpdated;
+                    return window.AamsNewRow.isModified(row) && (row.isNew || row.isUpdated);
                 });
 
                 if (modifiedRows.length === 0 && deletedRows.length === 0) {

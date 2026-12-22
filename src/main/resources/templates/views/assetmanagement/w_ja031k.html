@@ -62,12 +62,9 @@
                 return v;
             }
 
-            // 과거 영업일자 관리 가능 여부 (w_ja031k.srw dw_c::ue_valid: Object.ymd[1] >= idt_workdate)
+            // 입력 기준일 이전 일자 관리 가능 여부 (w_ja031k.srw dw_c::ue_valid: Object.ymd[1] >= inputDate)
             function isManageableDate() {
-                const curYmd = toDashYmd(field('filterYmd') ? field('filterYmd').value : initialYmd);
-                const wDate = toDashYmd(workDate);
-                if (!curYmd || !wDate) return true;
-                return curYmd >= wDate;
+                return AamsPastDateLock.canManageDate(pane, field('filterYmd')?.value || initialYmd);
             }
 
             // 변경 상태 마킹
@@ -300,7 +297,7 @@
             async function addNewRow() {
                 if (!gridList || loading || saving) return;
                 if (!isManageableDate()) {
-                    if (typeof showToast === 'function') showToast('과거 영업일자는 입력할 수 없습니다.', 'warning');
+                    if (typeof showToast === 'function') showToast('입력 기준일 이전 일자는 입력할 수 없습니다.', 'warning');
                     return;
                 }
 
@@ -326,7 +323,7 @@
                     rowStatus: 'C'
                 };
 
-                const addedRow = await gridList.addRow(newRowData, false);
+                const addedRow = await gridList.addRow(newRowData, true);
                 if (addedRow) {
                     gridList.deselectRow();
                     addedRow.select();
@@ -351,7 +348,7 @@
             async function deleteSelectedRow() {
                 if (!gridList) return;
                 if (!isManageableDate()) {
-                    if (typeof showToast === 'function') showToast('과거 영업일자는 삭제할 수 없습니다.', 'warning');
+                    if (typeof showToast === 'function') showToast('입력 기준일 이전 일자는 삭제할 수 없습니다.', 'warning');
                     return;
                 }
                 const selectedRows = gridList.getSelectedRows();
@@ -373,7 +370,7 @@
             async function saveData() {
                 if (!gridList || saving || loading) return;
                 if (!isManageableDate()) {
-                    if (typeof showToast === 'function') showToast('과거 영업일자의 거래내역은 저장할 수 없습니다.', 'warning');
+                    if (typeof showToast === 'function') showToast('입력 기준일 이전 일자의 거래내역은 저장할 수 없습니다.', 'warning');
                     return;
                 }
 
@@ -384,7 +381,7 @@
                 const changedRows = [];
                 gridList.getData().forEach(d => {
                     if (!d) return;
-                    if (d.isNew || d.isUpdated || d.isDeleted) {
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted)) {
                         changedRows.push(d);
                     }
                 });

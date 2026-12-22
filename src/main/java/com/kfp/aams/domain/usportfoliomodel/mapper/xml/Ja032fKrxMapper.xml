@@ -23,7 +23,8 @@
              , jb.BALH_NATION                              AS xxBalhNation
              , jj.USPM                                     AS uspm
           FROM SJM0JJ jj
-          LEFT OUTER JOIN SJX0JB jb ON jb.BALH_CO = jj.BALH_CO
+          LEFT OUTER JOIN SJX0JB jb
+            ON jb.BALH_CO = jj.BALH_CO
          WHERE jj.DANC_GB IN ('A', 'C')
            AND NVL(jj.DEL_YN, 'N') != 'Y'
          ORDER BY CASE WHEN jj.USPM = '1' THEN 1 ELSE 2 END, jj.KOSCOM_CD ASC
@@ -60,8 +61,14 @@
           AND  t.JM_CD        = #{jmCd}
           AND  t.OVRS_EXCG_CD = #{ovrsExcgCd})
         WHEN NOT MATCHED THEN
-             INSERT (CORP_GR, YMD, JM_CD, OVRS_EXCG_CD)
-             VALUES (#{corpGr}, TO_DATE(#{ymd}, 'YYYY-MM-DD'), #{jmCd}, #{ovrsExcgCd})
+             INSERT (CORP_GR,
+                     YMD,
+                     JM_CD,
+                     OVRS_EXCG_CD)
+             VALUES (#{corpGr},
+                     TO_DATE(#{ymd}, 'YYYY-MM-DD'),
+                     #{jmCd},
+                     #{ovrsExcgCd})
     </insert>
 
     <!-- 5. USPM_DD 종목 삭제 (해제 시) -->

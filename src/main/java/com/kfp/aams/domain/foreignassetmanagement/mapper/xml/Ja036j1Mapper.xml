@@ -36,12 +36,22 @@
            AND target.YMD = TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD')
            AND target.JM_CD = #{yjCd})
         WHEN MATCHED THEN
-             UPDATE SET target.JONGA = #{jonga, jdbcType=NUMERIC}
+             UPDATE
+                SET target.JONGA = #{jonga, jdbcType=NUMERIC}
                       , target.LOAD_TIME = SYSDATE
         WHEN NOT MATCHED THEN
-             INSERT (CORP_GR, YMD, JM_CD, JONGA, DANGA, LOAD_TIME)
-             VALUES (#{corpGr}, TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD'),
-                     #{yjCd}, #{jonga, jdbcType=NUMERIC}, NVL(#{danga, jdbcType=NUMERIC}, 0), SYSDATE)
+             INSERT (CORP_GR,
+                     YMD,
+                     JM_CD,
+                     JONGA,
+                     DANGA,
+                     LOAD_TIME)
+             VALUES (#{corpGr},
+                     TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD'),
+                     #{yjCd},
+                     #{jonga, jdbcType=NUMERIC},
+                     NVL(#{danga, jdbcType=NUMERIC}, 0),
+                     SYSDATE)
     </update>
 
     <delete id="deleteClose">
@@ -55,6 +65,8 @@
     <update id="touchSyt0lpLink">
         UPDATE LINK_GR
            SET SYT0LP = SYSDATE
-         WHERE CORP_GR IN (SELECT COPR_GR FROM SZX0AA WHERE DATA_FILE != 'KSD')
+         WHERE CORP_GR IN (SELECT COPR_GR
+                             FROM SZX0AA
+                            WHERE DATA_FILE != 'KSD')
     </update>
 </mapper>

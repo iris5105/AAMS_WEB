@@ -34,8 +34,10 @@
              , jj.deposit
              , jj.CHG_RT
           FROM SJM0JJ jj
-     LEFT JOIN sjx0jb jb ON jb.BALH_CO = jj.BALH_CO
-     LEFT JOIN szx0uj uj ON uj.UPJ_CD = jj.UPJ_CD
+     LEFT JOIN sjx0jb jb
+            ON jb.BALH_CO = jj.BALH_CO
+     LEFT JOIN szx0uj uj
+            ON uj.UPJ_CD = jj.UPJ_CD
          WHERE NVL(jj.danc_gb, ' ') != 'X'
         <if test="searchKeyword != null and searchKeyword != ''">
            AND (jj.jm_cd LIKE '%' || #{searchKeyword} || '%'
@@ -76,8 +78,10 @@
              , jj.deposit
              , jj.CHG_RT
           FROM SJM0JJ jj
-     LEFT JOIN sjx0jb jb ON jb.BALH_CO = jj.BALH_CO
-     LEFT JOIN szx0uj uj ON uj.UPJ_CD = jj.UPJ_CD
+     LEFT JOIN sjx0jb jb
+            ON jb.BALH_CO = jj.BALH_CO
+     LEFT JOIN szx0uj uj
+            ON uj.UPJ_CD = jj.UPJ_CD
          WHERE jj.danc_gb = 'X'
         <if test="searchKeyword != null and searchKeyword != ''">
            AND (jj.jm_cd LIKE '%' || #{searchKeyword} || '%'
@@ -87,4 +91,15 @@
          ORDER BY jj.KOSCOM_CD ASC
     </select>
 
+    <select id="selectRightHistory" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja990dHistoryDto">
+        SELECT jj.JM_CD
+             , TO_CHAR(jj.YMD, 'YYYY-MM-DD HH24:MI:SS') AS YMD
+             , jj.CHG_COLUMN
+             , jj.BF_DATA
+             , jj.AF_DATA
+             , jj.UPD_USER
+          FROM SJM0JJ_HISTORY jj
+         WHERE jj.JM_CD = #{jmCd}
+         ORDER BY jj.CHG_COLUMN, jj.YMD
+    </select>
 </mapper>

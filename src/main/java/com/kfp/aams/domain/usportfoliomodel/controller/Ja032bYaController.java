@@ -32,6 +32,8 @@ import java.util.Map;
 @Controller
 @RequiredArgsConstructor
 public class Ja032bYaController {
+    private final PortfolioActions actions;
+    private final com.kfp.aams.common.service.WorkDateService workDateService;
 
     private final Ja032bYaService ja032bYaService;
     private final MenuService menuService;
@@ -67,6 +69,7 @@ public class Ja032bYaController {
         model.addAttribute("workDate", workDate);
         model.addAttribute("ymd", workDate);
         model.addAttribute("initialYmd", workDate);
+        model.addAttribute("actualWorkDate", workDateService.getWorkDate(corpGr));
         model.addAttribute("corpGr", corpGr);
 
         return "views/usportfoliomodel/w_ja032b_ya";
@@ -139,7 +142,16 @@ public class Ja032bYaController {
      */
     @PostMapping("/api/usportfoliomodel/ja032b-ya/bulk-register")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> bulkRegister(@RequestBody Ja032bYaBulkRegisterRequest request) {
+    public ResponseEntity<Map<String, Object>> bulkRegister(@RequestBody Ja032bYaBulkRegisterRequest request,
+            @AuthenticationPrincipal Object principal) {
+        if (!actions.allowed(principal, "W_JA032B_YA")) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "실행 권한이 없습니다."));
+        }
+        String workDate = workDateService.getWorkDate(request.getCorpGr());
+        if (workDate == null || workDate.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "회사 작업일자를 확인해주세요."));
+        }
+        request.setYmd(workDate);
         Map<String, Object> result = ja032bYaService.bulkRegister(request);
         return ResponseEntity.ok(result);
     }

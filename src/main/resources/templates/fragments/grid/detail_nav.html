@@ -2,35 +2,37 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 
-    <!-- Common Grid Sub-Action Navigator (파워빌더 fw_u_dw2subbtn 동적 마스크 대응 표준 프래그먼트) -->
-    <!-- 1) buttons 생략 시: 파워빌더 표준 기본 6종('0011111001': 엑셀, 추가, 복사, 삭제, 첫행, 마지막행) 표출 -->
-    <!-- 2) 10자리 마스크 지정 시: '0010001001'(3종), '0011110000'(4종), '0010001111'(5종), '0010000000'(1종), '0011010000'(3종), '0010011001'(4종) 등 정확히 파싱 -->
-    <!-- 3) 키워드 지정 시: 'excel,first,last', 'excel,add,copy,del', 'excel,first,prev,next,last', 'excel' 등 지정 버튼만 표출 -->
+    <!-- PB ibsetlist4subbtn=true인 DataWindow만 이 프래그먼트를 호출한다. -->
     <div th:fragment="detailNav(targetGrid, fileName, buttons)" class="grid-nav-group"
-         th:attr="data-target-grid=${targetGrid != null ? targetGrid : '#gridDetail'}, data-file-name=${fileName != null ? fileName : '상세목록'}, data-buttons=${buttons != null && buttons != '' ? buttons : '0011111001'}">
+         th:if="${buttons != null and buttons.matches('[01]{10}') and buttons != '0000000000'}"
+         th:attr="data-target-grid=${targetGrid}, data-file-name=${fileName}, data-buttons=${buttons}">
+        <button th:if="${buttons.substring(0, 1) == '1'}"
+                type="button" class="btn-grid-nav nav-save" title="저장" onclick="onGridNavSave(this)"><i class="fa-solid fa-floppy-disk"></i></button>
+        <button th:if="${buttons.substring(1, 2) == '1'}"
+                type="button" class="btn-grid-nav nav-load" title="불러오기" onclick="onGridNavLoad(this)"><i class="fa-solid fa-folder-open"></i></button>
         <!-- 3: Excel -->
-        <button th:if="${buttons == null || buttons == '' || (buttons.length() == 10 ? (buttons.substring(2, 3) == '1') : (#strings.contains(buttons, 'excel') || #strings.contains(buttons, 'all')))}"
+        <button th:if="${buttons.substring(2, 3) == '1'}"
                 type="button" class="btn-grid-nav nav-excel" title="엑셀로 저장" onclick="onGridNavExcel(this)"><i class="fa-regular fa-file-excel"></i></button>
         <!-- 4: Add / Input -->
-        <button th:if="${buttons == null || buttons == '' || (buttons.length() == 10 ? (buttons.substring(3, 4) == '1') : (#strings.contains(buttons, 'add') || #strings.contains(buttons, 'input') || #strings.contains(buttons, 'all')))}"
+        <button th:if="${buttons.substring(3, 4) == '1'}"
                 type="button" class="btn-grid-nav nav-add" title="새로운 행 추가" onclick="onGridNavAdd(this)"><i class="fa-solid fa-plus"></i></button>
         <!-- 5: Copy -->
-        <button th:if="${buttons == null || buttons == '' || (buttons.length() == 10 ? (buttons.substring(4, 5) == '1') : (#strings.contains(buttons, 'copy') || #strings.contains(buttons, 'all')))}"
+        <button th:if="${buttons.substring(4, 5) == '1'}"
                 type="button" class="btn-grid-nav nav-copy" title="선택된 행 복사" onclick="onGridNavCopy(this)"><i class="fa-regular fa-copy"></i></button>
         <!-- 6: Delete -->
-        <button th:if="${buttons == null || buttons == '' || (buttons.length() == 10 ? (buttons.substring(5, 6) == '1') : (#strings.contains(buttons, 'del') || #strings.contains(buttons, 'delete') || #strings.contains(buttons, 'all')))}"
+        <button th:if="${buttons.substring(5, 6) == '1'}"
                 type="button" class="btn-grid-nav nav-delete" title="선택된 행 삭제" onclick="onGridNavDelete(this)"><i class="fa-regular fa-trash-can"></i></button>
         <!-- 7: First -->
-        <button th:if="${buttons == null || buttons == '' || (buttons.length() == 10 ? (buttons.substring(6, 7) == '1') : (#strings.contains(buttons, 'first') || #strings.contains(buttons, 'all')))}"
+        <button th:if="${buttons.substring(6, 7) == '1'}"
                 type="button" class="btn-grid-nav nav-first" title="제일 첫 행으로 이동" onclick="onGridNavFirst(this)"><i class="fa-solid fa-backward-step"></i></button>
         <!-- 8: Prior / Prev -->
-        <button th:if="${buttons != null && buttons != '' && (buttons.length() == 10 ? (buttons.substring(7, 8) == '1') : (#strings.contains(buttons, 'prev') || #strings.contains(buttons, 'prior') || #strings.contains(buttons, 'all')))}"
+        <button th:if="${buttons.substring(7, 8) == '1'}"
                 type="button" class="btn-grid-nav nav-prev" title="이전 행으로 이동" onclick="onGridNavPrev(this)"><i class="fa-solid fa-caret-left"></i></button>
         <!-- 9: Next -->
-        <button th:if="${buttons != null && buttons != '' && (buttons.length() == 10 ? (buttons.substring(8, 9) == '1') : (#strings.contains(buttons, 'next') || #strings.contains(buttons, 'all')))}"
+        <button th:if="${buttons.substring(8, 9) == '1'}"
                 type="button" class="btn-grid-nav nav-next" title="다음 행으로 이동" onclick="onGridNavNext(this)"><i class="fa-solid fa-caret-right"></i></button>
         <!-- 10: Last -->
-        <button th:if="${buttons == null || buttons == '' || (buttons.length() == 10 ? (buttons.substring(9, 10) == '1') : (#strings.contains(buttons, 'last') || #strings.contains(buttons, 'all')))}"
+        <button th:if="${buttons.substring(9, 10) == '1'}"
                 type="button" class="btn-grid-nav nav-last" title="제일 마지막 행으로 이동" onclick="onGridNavLast(this)"><i class="fa-solid fa-forward-step"></i></button>
     </div>
 

@@ -27,12 +27,16 @@
 
     <insert id="insertMemo">
         INSERT INTO MEMO (
-            DT, TITLE, CRE_USER, PRIORITY
-        ) VALUES (
+            DT,
+                          TITLE,
+                          CRE_USER,
+                          PRIORITY
+        )
+          VALUES (
             TO_DATE(#{dt}, 'YYYY-MM-DD HH24:MI:SS'),
-            #{title},
-            #{creUser},
-            #{priority}
+                  #{title},
+                  #{creUser},
+                  #{priority}
         )
     </insert>
 

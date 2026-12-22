@@ -62,7 +62,8 @@
           , TR_CO_CD
           , HWANIB_AEK
           , BIGO
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{trYmd}
           , #{fundCd}

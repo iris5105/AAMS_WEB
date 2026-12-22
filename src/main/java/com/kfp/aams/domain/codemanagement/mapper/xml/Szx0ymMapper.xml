@@ -12,7 +12,7 @@
              , gr.SEBU_CD AS origYmdGb
         FROM SZX0GR gr
         WHERE gr.GR_CD = 'HX'
-          AND gr.SEBU_CD != '.'
+           AND gr.SEBU_CD != '.'
         ORDER BY gr.SEBU_CD ASC
     </select>
 

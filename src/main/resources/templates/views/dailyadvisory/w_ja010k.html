@@ -319,6 +319,12 @@
             // Detail Grid Data Loader
             function loadDetailGrid(corpGr, fYmd, tYmd, fundCd) {
                 if (!gridDetail) return;
+                if (!corpGr || !fYmd || !tYmd || !fundCd) {
+                    lastLoadedMasterKey = null;
+                    detailAllData = [];
+                    gridDetail.clearData();
+                    return;
+                }
 
                 const url = `/api/daily/ja010k/detail?corpGr=${encodeURIComponent(corpGr)}&fymd=${encodeURIComponent(fYmd)}&tymd=${encodeURIComponent(tYmd)}&fundCd=${encodeURIComponent(fundCd)}`;
 

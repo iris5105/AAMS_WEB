@@ -7,6 +7,7 @@ import java.util.List;
 
 @Mapper
 public interface WorkDateMapper {
+    java.time.LocalDate selectInputDate(@Param("corpGr") String corpGr);
 
     /**
      * 회사그룹별 기준 작업일자 조회 (SZX0AA.HYUN_YMD)

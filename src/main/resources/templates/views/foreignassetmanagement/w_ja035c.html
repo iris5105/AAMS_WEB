@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<div class="view-container layout-single layout-mobile-stack-container"
+<div data-nation-cd="US" class="view-container layout-single layout-mobile-stack-container"
      th:fragment="mainView"
      th:attr="data-pgm-id='W_JA035C',data-corp-gr=${corpGr}">
     <div class="view-toolbar">
@@ -53,7 +53,7 @@
         const workDate = /*[[${workDate}]]*/ '';
         const initialYmd = /*[[${initialYmd}]]*/ '';
         const initialTrDates = /*[[${trDates}]]*/ [];
-        const canManage = () => !!ymd() && !!workDate && ymd() >= workDate;
+        const canManage = () => AamsPastDateLock.canManageDate(pane, ymd());
         const money = value => value == null || value === ''
             ? ''
             : Number(value).toLocaleString(undefined, { maximumFractionDigits: 4 });
@@ -164,7 +164,7 @@
         async function loadFilter() {
             if (!window.initFilterDddw) return;
             const date = ymd();
-            const oldDate = date && workDate && date < workDate;
+            const oldDate = date && !AamsPastDateLock.canManageDate(pane, date);
             const filterCorpGr = corpGr().replaceAll("'", "''");
             const where = "szx1pt.obj_id='W_JA035C'" +
                 (oldDate
@@ -360,7 +360,7 @@
 
         async function save() {
             if (!canManage()) {
-                return showToast('과거 영업일자는 수정할 수 없습니다.', 'warning');
+                return showToast('입력 기준일 이전 일자는 수정할 수 없습니다.', 'warning');
             }
             if (window.aamsValidateGridDates &&
                 !aamsValidateGridDates(grid, ['gyuljeYmd'])) return;
@@ -399,7 +399,7 @@
             });
             pane.onInput = async () => {
                 if (ymd() && workDate && !canManage()) {
-                    return showToast('과거 영업일자는 수정할 수 없습니다.', 'warning');
+                    return showToast('입력 기준일 이전 일자는 수정할 수 없습니다.', 'warning');
                 }
                 if (!canManage() || !corpGr() || !trCd()) {
                     return showToast('영업일자와 거래코드를 확인하세요.', 'warning');
@@ -428,7 +428,7 @@
             };
             pane.onDelete = async () => {
                 if (!canManage()) {
-                    return showToast('과거 영업일자는 수정할 수 없습니다.', 'warning');
+                    return showToast('입력 기준일 이전 일자는 수정할 수 없습니다.', 'warning');
                 }
                 const row = grid.getSelectedRows()[0];
                 if (!row) return showToast('삭제할 행을 선택해주세요.', 'warning');

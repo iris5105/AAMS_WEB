@@ -1,7 +1,6 @@
 package com.kfp.aams.domain.usportfoliomodel.service;
 
 import com.kfp.aams.domain.usportfoliomodel.dto.*;
-import com.kfp.aams.domain.usportfoliomodel.entity.Szx0gr;
 import com.kfp.aams.domain.usportfoliomodel.mapper.Ja032eCallMapper;
 import com.kfp.aams.domain.usportfoliomodel.repository.Szx0grRepository;
 import lombok.RequiredArgsConstructor;
@@ -79,7 +78,7 @@ public class Ja032eCallService {
     public String getTtTitle(String tt) {
         if (tt == null || tt.isBlank()) return "";
         return szx0grRepository.findFirstByGrCdAndSebuCd("TT", tt.trim())
-                .map(Szx0gr::getSebuCdEfnm)
+                .map(record -> record.getSebuCdEfnm())
                 .orElse("");
     }
 
@@ -98,32 +97,32 @@ public class Ja032eCallService {
         int portUpdated = 0;
         int uspmUpdated = 0;
 
-        try {
-            if (req.getFundList() != null) {
-                for (Ja032eCallFundDto fund : req.getFundList()) {
-                    if (Boolean.TRUE.equals(fund.getIsUpdated())) {
-                        portUpdated += ja032eCallMapper.updateUspmPort(fund);
-                    }
+        if (req.getFundList() != null) {
+            for (Ja032eCallFundDto fund : req.getFundList()) {
+                if (!Boolean.TRUE.equals(fund.getIsUpdated())) continue;
+                if (!req.getCorpGr().equals(fund.getCorpGr()) || !req.getYmd().equals(fund.getTymd())
+                        || ja032eCallMapper.updateUspmPort(fund) != 1) {
+                    throw new IllegalArgumentException("펀드 설정을 저장하지 못했습니다. 다시 조회해주세요.");
                 }
+                portUpdated++;
             }
-
-            if (req.getPortList() != null) {
-                for (Ja032eCallPortDto port : req.getPortList()) {
-                    if (Boolean.TRUE.equals(port.getIsUpdated())) {
-                        uspmUpdated += ja032eCallMapper.updateUspm(port);
-                    }
-                }
-            }
-
-            result.put("success", true);
-            result.put("message", String.format("정상적으로 저장되었습니다. (펀드설정: %d건, 포트설정: %d건)", portUpdated, uspmUpdated));
-            result.put("portUpdated", portUpdated);
-            result.put("uspmUpdated", uspmUpdated);
-        } catch (Exception e) {
-            log.error("[W_JA032E_CALL] saveSettings error: ", e);
-            result.put("success", false);
-            result.put("message", "저장 중 오류가 발생했습니다: " + e.getMessage());
         }
+
+        if (req.getPortList() != null) {
+            for (Ja032eCallPortDto port : req.getPortList()) {
+                if (!Boolean.TRUE.equals(port.getIsUpdated()) || Boolean.TRUE.equals(port.getIsSummaryRow())) continue;
+                if (!req.getCorpGr().equals(port.getCorpGr()) || !req.getYmd().equals(port.getYmd())
+                        || ja032eCallMapper.updateUspm(port) != 1) {
+                    throw new IllegalArgumentException("종목 설정을 저장하지 못했습니다. 다시 조회해주세요.");
+                }
+                uspmUpdated++;
+            }
+        }
+
+        result.put("success", true);
+        result.put("message", String.format("정상적으로 저장되었습니다. (펀드설정: %d건, 포트설정: %d건)", portUpdated, uspmUpdated));
+        result.put("portUpdated", portUpdated);
+        result.put("uspmUpdated", uspmUpdated);
 
         return result;
     }
@@ -213,44 +212,5 @@ public class Ja032eCallService {
         return result;
     }
 
-    /**
-     * 6. 변동성 재계산 프로시저 호출 (cb_recom)
-     */
-    @Transactional
-    public Map<String, Object> recalculateVolatility(String corpGr, String ymd) {
-        Map<String, Object> result = new HashMap<>();
-        if (corpGr == null || corpGr.isBlank() || ymd == null || ymd.isBlank()) {
-            result.put("success", false);
-            result.put("message", "필수 파라미터가 누락되었습니다.");
-            return result;
-        }
 
-        try {
-            Map<String, Object> params = new HashMap<>();
-            params.put("corpGr", corpGr.trim());
-            params.put("ymd", ymd.replace("-", ".").trim());
-            params.put("mode", "ref");
-            params.put("outMsg", null);
-
-            ja032eCallMapper.callSrJa032a(params);
-
-            String outMsg = (String) params.get("outMsg");
-            if (outMsg == null) outMsg = "N";
-
-            if (outMsg.startsWith("Y")) {
-                String detailMsg = outMsg.length() > 2 ? outMsg.substring(2) : "완료";
-                result.put("success", true);
-                result.put("message", "변경된 조건으로 " + detailMsg + " 완료!!!");
-            } else {
-                result.put("success", false);
-                result.put("message", "변동성 재계산 실행 중 오류가 발생했습니다: " + outMsg);
-            }
-        } catch (Exception e) {
-            log.error("[W_JA032E_CALL] recalculateVolatility error: ", e);
-            result.put("success", false);
-            result.put("message", "변동성 재계산 중 서버 오류: " + e.getMessage());
-        }
-
-        return result;
-    }
 }

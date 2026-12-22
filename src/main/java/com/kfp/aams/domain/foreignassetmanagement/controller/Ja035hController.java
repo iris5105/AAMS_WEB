@@ -102,7 +102,10 @@ public class Ja035hController {
                                                     @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr,
                                                     @RequestParam String ymd,
                                                     @RequestBody List<Ja035hDto> rows) {
-        int count = service.save(resolveCorpGr(principal, corpGr, savedCorpGr), ymd, rows);
+        String group = resolveCorpGr(principal, corpGr, savedCorpGr);
+        workDateService.requireInputDate(group, ymd);
+        rows.forEach(row -> WorkDateService.checkRowDate(ymd, row.getYmd()));
+        int count = service.save(group, ymd, rows);
         return ResponseEntity.ok(Map.of("success", true, "count", count, "message", "저장되었습니다."));
     }
 

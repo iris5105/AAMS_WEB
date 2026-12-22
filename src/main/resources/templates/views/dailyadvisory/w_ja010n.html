@@ -183,7 +183,7 @@
                 if (!gridJa010n) return;
                 const allData = gridJa010n.getData();
 
-                const createdRows = allData.filter(d => d.isNew || d.rowStatus === "C");
+                const createdRows = allData.filter(window.AamsNewRow.isModified).filter(d => d.isNew || d.rowStatus === "C");
                 const updatedRows = allData.filter(d => !d.isNew && d.rowStatus === "U");
 
                 if (createdRows.length === 0 && updatedRows.length === 0 && deletedList.length === 0) {

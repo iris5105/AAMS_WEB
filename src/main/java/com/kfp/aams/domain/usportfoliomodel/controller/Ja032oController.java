@@ -26,6 +26,7 @@ import java.util.Map;
 @Controller
 @RequiredArgsConstructor
 public class Ja032oController {
+    private final PortfolioActions actions;
 
     private final Ja032oService ja032oService;
     private final MenuService menuService;
@@ -56,6 +57,7 @@ public class Ja032oController {
         String workDate = (paramYmd != null && !paramYmd.isBlank()) ? paramYmd : workDateService.getWorkDateOrDefault(corpGr);
 
         model.addAttribute("fullpgm2", fullpgm2);
+        model.addAttribute("actualWorkDate", workDateService.getWorkDate(corpGr));
         model.addAttribute("corpGr", corpGr);
         model.addAttribute("initialYmd", workDate);
         model.addAttribute("ymd", workDate);
@@ -90,8 +92,25 @@ public class Ja032oController {
      */
     @PostMapping("/api/usportfoliomodel/ja032o/create-orders")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> createRepurchaseOrders(@RequestBody Ja032oOrderCreateRequestDto req) {
-        return ResponseEntity.ok(ja032oService.createRepurchaseOrders(req));
+    public ResponseEntity<Map<String, Object>> createRepurchaseOrders(@RequestBody Ja032oOrderCreateRequestDto req,
+            @AuthenticationPrincipal Object principal) {
+        if (!actions.allowed(principal, "W_JA032O")) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "실행 권한이 없습니다."));
+        }
+        String workDate = workDateService.getWorkDate(req.getCorpGr());
+        if (workDate == null || workDate.isBlank() || !workDate.equals(req.getYmd())) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "회사 작업일자를 확인해주세요."));
+        }
+        req.setYmd(workDate);
+        workDateService.requireInputDate(req.getCorpGr(), req.getYmd());
+        try {
+            return ResponseEntity.ok(ja032oService.createRepurchaseOrders(req));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", ex.getMessage()));
+        } catch (Exception ex) {
+            log.error("환매수 주문생성 실패", ex);
+            return ResponseEntity.internalServerError().body(Map.of("success", false, "message", "환매수 주문 저장 실패"));
+        }
     }
 
     private String resolveCorpGr(String paramCorpGr, String cookieCorpGr, UserPrincipal principal) {

@@ -48,6 +48,7 @@ public class Ja010gController {
         model.addAttribute("fullpgm2", fullpgm2);
         model.addAttribute("corpGr", corpGr);
         model.addAttribute("ymd", workDate);
+        model.addAttribute("actionWorkDate", ja010gService.getActionWorkDate(corpGr));
 
         return "views/dailyadvisory/w_ja010g";
     }
@@ -58,6 +59,7 @@ public class Ja010gController {
         String workDate = ja010gService.getWorkDate(corpGr);
         Map<String, String> res = new HashMap<>();
         res.put("workDate", workDate);
+        res.put("actionWorkDate", ja010gService.getActionWorkDate(corpGr));
         return ResponseEntity.ok(res);
     }
 
@@ -75,15 +77,17 @@ public class Ja010gController {
     public ResponseEntity<Map<String, Object>> confirmDifference(@RequestBody Ja010gFilterDto req) {
         Map<String, Object> result = new HashMap<>();
         try {
-            int updated = ja010gService.updateConfirmYmd(req.getCorpGr(), req.getYmd());
+            int updated = ja010gService.updateConfirmYmd(req.getCorpGr(), req.getYmd(), req.getRows());
             result.put("success", true);
             result.put("updatedCount", updated);
             result.put("message", "원장생성을 하시면 LOAD된 예수금으로 예수금을 반영합니다.");
             return ResponseEntity.ok(result);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
         } catch (Exception e) {
             log.error("차액반영 오류: ", e);
             result.put("success", false);
-            result.put("message", e.getMessage());
+            result.put("message", "차액반영 처리 중 오류가 발생했습니다.");
             return ResponseEntity.internalServerError().body(result);
         }
     }

@@ -7,7 +7,7 @@
       - dw_list: d_ja033e1 (펀드별 포트폴리오 마스터 목록, d_ja032a1과 동일)
       - dw_detail: d_ja033e2 (포트/종목별 종가대비 행사가격 상세)
 -->
-<div class="view-container layout-split ja033e-container layout-mobile-stack-container" th:fragment="ja033eView">
+<div data-nation-cd="US" class="view-container layout-split ja033e-container layout-mobile-stack-container" th:fragment="ja033eView">
 
     <!-- 1. Top Action Control Bar -->
     <div class="view-toolbar">
@@ -44,6 +44,7 @@
         <div class="pane-bottom detail-section">
             <div class="sub-grid-header">
                 <span class="sub-title" id="titleDetailSection"><i class="fa-solid fa-chart-line"></i> 포트/종목별 종가대비 행사가격</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa033eDetail', fileName='포트/종목별 종가대비 행사가격', buttons='0010001001')}"></div>
             </div>
             <div class="pane-body">
                 <div id="gridJa033eDetail" class="tabulator-aams-grid"></div>
@@ -734,12 +735,18 @@
 
             // 7. 하단 상세 목록 조회
             function loadDetailData(fundCd) {
-                if (!fundCd) return;
+                if (!fundCd) {
+                    if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                    return;
+                }
 
                 var corpGr = typeof window.resolveCorpGr === 'function' ? window.resolveCorpGr(currentPane) : '';
                 var ymd = typeof window.getFilterYmd === 'function' ? window.getFilterYmd(currentPane) : '';
 
-                if (!corpGr || !ymd) return;
+                if (!corpGr || !ymd) {
+                    if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                    return;
+                }
 
                 var url = "/api/usportfoliomodel/ja033e/detail?corpGr=" + encodeURIComponent(corpGr) +
                     "&ymd=" + encodeURIComponent(ymd) +

@@ -44,7 +44,7 @@ public class Ja060cService {
         List<String> valid = (rawDates == null) ? Collections.emptyList()
                 : rawDates.stream()
                 .filter(d -> d != null && !d.isBlank())
-                .map(String::trim)
+                .map(text -> text.trim())
                 .distinct()
                 .collect(Collectors.toList());
         if (valid.isEmpty()) return Collections.emptyList();

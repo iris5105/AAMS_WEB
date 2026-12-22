@@ -2,9 +2,7 @@ package com.kfp.aams.domain.foreignassetmanagement.service;
 
 import com.kfp.aams.domain.foreignassetmanagement.dto.Ja035aDto;
 import com.kfp.aams.domain.foreignassetmanagement.mapper.Ja035aMapper;
-import com.kfp.aams.domain.foreignassetmanagement.entity.Szx0ym;
 import com.kfp.aams.domain.foreignassetmanagement.repository.Szx0ymRepository;
-import com.kfp.aams.domain.usportfoliomodel.entity.Szx0wa;
 import com.kfp.aams.domain.usportfoliomodel.repository.Szx0waRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,7 +36,7 @@ public class Ja035aService {
             return "";
         }
         String cur = szx0waRepository.findFirstByNationCd(nationCd.trim().toUpperCase())
-                .map(Szx0wa::getCurrency)
+                .map(record -> record.getCurrency())
                 .orElse(null);
         return cur != null ? cur.trim() : "";
     }
@@ -56,8 +54,8 @@ public class Ja035aService {
         String mm = digits.substring(4, 6);
         String dd = digits.substring(6, 8);
 
-        String yyCode = szx0ymRepository.findFirstByYmdGbAndYmdId("Y", yyyy).map(Szx0ym::getIdDaeCd).orElse(null);
-        String mmCode = szx0ymRepository.findFirstByYmdGbAndYmdId("M", mm).map(Szx0ym::getIdDaeCd).orElse(null);
+        String yyCode = szx0ymRepository.findFirstByYmdGbAndYmdId("Y", yyyy).map(record -> record.getIdDaeCd()).orElse(null);
+        String mmCode = szx0ymRepository.findFirstByYmdGbAndYmdId("M", mm).map(record -> record.getIdDaeCd()).orElse(null);
         if (yyCode == null || yyCode.isBlank()) yyCode = "?";
         if (mmCode == null || mmCode.isBlank()) mmCode = "?";
 

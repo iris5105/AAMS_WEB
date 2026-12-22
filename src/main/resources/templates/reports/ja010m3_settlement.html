@@ -1,0 +1,715 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN"
+        "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+    <title>결산보고서</title>
+    <style type="text/css">
+        @page {
+            size: A4 portrait;
+            margin: 14mm 15mm 14mm 15mm;
+        }
+
+        body {
+            font-family: "MalgunGothic", "Malgun Gothic", sans-serif;
+            font-size: 9.5pt;
+            color: #111111;
+            line-height: 1.5;
+            margin: 0;
+            padding: 0;
+        }
+
+        .page {
+            width: 100%;
+        }
+
+        .page-break {
+            page-break-before: always;
+        }
+
+        /* ================= Page 1: 공식 공문 ================= */
+        .top-rule {
+            border-top: 2.5px solid #7c1d1d;
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .letterhead-wrap {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+        }
+
+        .letterhead-spacer {
+            width: 55%;
+        }
+
+        .letterhead-right {
+            width: 45%;
+            vertical-align: top;
+        }
+
+        .brand-table {
+            border-collapse: collapse;
+            margin-left: auto;
+        }
+
+        .brand-logo-cell {
+            vertical-align: middle;
+            padding-right: 10px;
+        }
+
+        .brand-logo-img {
+            width: 34px;
+            height: 30px;
+        }
+
+        .brand-info-cell {
+            vertical-align: middle;
+            font-size: 8.5pt;
+            line-height: 1.45;
+            color: #111111;
+        }
+
+        .brand-name {
+            font-size: 9.5pt;
+            font-weight: bold;
+        }
+
+        .doc-meta-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 4px;
+            margin-bottom: 14px;
+            font-size: 9.5pt;
+        }
+
+        .doc-meta-table td {
+            padding: 4px 0;
+            vertical-align: top;
+        }
+
+        .doc-meta-label {
+            width: 66px;
+            white-space: nowrap;
+        }
+
+        .doc-meta-colon {
+            width: 16px;
+            text-align: center;
+        }
+
+        .doc-subject {
+            font-weight: bold;
+            text-decoration: underline;
+            font-size: 10pt;
+        }
+
+        .greeting {
+            margin: 10px 0 8px 0;
+            font-size: 9.5pt;
+            line-height: 1.75;
+        }
+
+        .next-center {
+            text-align: center;
+            margin: 8px 0 12px 0;
+            font-size: 9.5pt;
+            letter-spacing: 3px;
+        }
+
+        .p1-section {
+            margin-bottom: 12px;
+        }
+
+        .p1-sec-title {
+            font-size: 9.5pt;
+            margin-bottom: 4px;
+        }
+
+        .p1-kv-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-left: 16px;
+            font-size: 9.2pt;
+        }
+
+        .p1-kv-table td {
+            padding: 2.5px 0;
+            vertical-align: top;
+        }
+
+        .p1-kv-dash {
+            width: 14px;
+        }
+
+        .p1-kv-label {
+            width: 104px;
+            white-space: nowrap;
+        }
+
+        .p1-kv-label-wide {
+            width: 138px;
+            white-space: nowrap;
+        }
+
+        .p1-kv-colon {
+            width: 14px;
+            text-align: center;
+        }
+
+        .attach-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 16px;
+            font-size: 9.2pt;
+        }
+
+        .attach-table td {
+            padding: 2.5px 0;
+            vertical-align: top;
+        }
+
+        .attach-label {
+            width: 48px;
+            white-space: nowrap;
+        }
+
+        .stamp-block {
+            margin-top: 26px;
+            text-align: center;
+        }
+
+        .stamp-table {
+            margin: 0 auto;
+            border-collapse: collapse;
+        }
+
+        .stamp-text {
+            font-size: 13pt;
+            font-weight: bold;
+            letter-spacing: 0;
+            white-space: nowrap;
+            vertical-align: middle;
+            padding-right: 16px;
+        }
+
+        .stamp-img {
+            width: 66px;
+            height: 66px;
+            vertical-align: middle;
+        }
+
+        /* ================= Page 2: 일임계약만기 안내문 ================= */
+        .p2-wrap {
+            padding-top: 24px;
+        }
+
+        .p2-title {
+            text-align: center;
+            font-size: 15pt;
+            font-weight: normal;
+            color: #111111;
+            margin-bottom: 24px;
+        }
+
+        .p2-date {
+            font-size: 9.5pt;
+            font-weight: bold;
+            margin-bottom: 6px;
+            padding-left: 6px;
+        }
+
+        .rd-table {
+            width: 100%;
+            border-collapse: collapse;
+            border: 1px solid #333333;
+        }
+
+        .rd-table th,
+        .rd-table td {
+            border: 1px solid #333333;
+            text-align: center;
+            vertical-align: middle;
+            font-size: 9.5pt;
+            color: #111111;
+        }
+
+        .rd-table th {
+            background-color: #e4e6fa;
+            font-weight: normal;
+        }
+
+        .p2-table th,
+        .p2-table td {
+            height: 44px;
+            padding: 6px 10px;
+        }
+
+        .p2-sign-block {
+            margin-top: 130px;
+            text-align: center;
+        }
+
+        .p2-sign-text {
+            font-size: 12.5pt;
+            font-weight: bold;
+            letter-spacing: 0;
+            white-space: nowrap;
+            vertical-align: middle;
+            padding-right: 14px;
+        }
+
+        /* ================= Page 3: 만기정산 성과수수료 ================= */
+        .p3-wrap {
+            padding-top: 22px;
+        }
+
+        .p3-title {
+            text-align: center;
+            font-size: 14pt;
+            font-weight: bold;
+            color: #111111;
+            margin-bottom: 20px;
+        }
+
+        .p3-sec-title {
+            font-size: 10pt;
+            font-weight: bold;
+            margin: 18px 0 8px 0;
+            color: #111111;
+        }
+
+        .p3-contract-table th {
+            width: 35%;
+            height: 28px;
+            padding: 5px 8px;
+        }
+
+        .p3-contract-table td {
+            width: 65%;
+            height: 28px;
+            padding: 5px 10px;
+        }
+
+        .p3-settle-table th {
+            padding: 6px 8px;
+            height: 26px;
+        }
+
+        .p3-settle-table td {
+            padding: 8px 10px;
+            height: 36px;
+        }
+
+        .p3-settle-label {
+            width: 26%;
+            background-color: #ffffff;
+        }
+
+        .p3-note {
+            text-align: right;
+            font-size: 8.8pt;
+            color: #222222;
+            margin-top: 6px;
+        }
+
+        .p3-pay-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-left: 16px;
+            font-size: 9.2pt;
+        }
+
+        .p3-pay-table td {
+            padding: 3px 0;
+            vertical-align: top;
+        }
+
+        .p3-pay-dash {
+            width: 14px;
+        }
+
+        .p3-pay-label {
+            width: 64px;
+            white-space: nowrap;
+        }
+
+        .p3-pay-colon {
+            width: 14px;
+            text-align: center;
+        }
+
+        .p3-date-footer {
+            margin-top: 56px;
+            text-align: center;
+            font-size: 11pt;
+        }
+
+        .p3-stamp-block {
+            margin-top: 18px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ==================== PAGE 1: 계약만기 및 계약변경 안내 공문 ==================== -->
+    <div class="page">
+        <div class="top-rule"></div>
+
+        <table class="letterhead-wrap">
+            <tr>
+                <td class="letterhead-spacer"></td>
+                <td class="letterhead-right">
+                    <table class="brand-table">
+                        <tr>
+                            <td class="brand-logo-cell" th:if="${logoDataUri != null}">
+                                <img class="brand-logo-img" th:src="${logoDataUri}" alt="logo" />
+                            </td>
+                            <td class="brand-info-cell">
+                                <div class="brand-name" th:text="${officialCompanyName}">주식회사 리코자산운용</div>
+                                <div th:text="${companyAddr}">서울시 강남구 언주로 709 송암빌딩 9층</div>
+                                <div th:text="${companyTelFax}">Tel 02-561-0078, Fax 02-561-0054</div>
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </table>
+
+        <table class="doc-meta-table">
+            <tr>
+                <td class="doc-meta-label">문 서 번 호</td>
+                <td class="doc-meta-colon">:</td>
+                <td th:text="${docNoDisplay}">리코 경영</td>
+            </tr>
+            <tr>
+                <td class="doc-meta-label">수&#160;&#160;&#160;&#160;&#160;&#160;&#160;신</td>
+                <td class="doc-meta-colon">:</td>
+                <td th:text="${fundNm + ' 님'}">고객명 님</td>
+            </tr>
+            <tr>
+                <td class="doc-meta-label">참&#160;&#160;&#160;&#160;&#160;&#160;&#160;조</td>
+                <td class="doc-meta-colon">:</td>
+                <td></td>
+            </tr>
+            <tr>
+                <td class="doc-meta-label">제&#160;&#160;&#160;&#160;&#160;&#160;&#160;목</td>
+                <td class="doc-meta-colon">:</td>
+                <td><span class="doc-subject">계약만기 및 계약변경 안내의 건</span></td>
+            </tr>
+        </table>
+
+        <div class="greeting">
+            <div>1. 귀사의 무궁한 발전을 기원합니다.</div>
+            <div>2. 귀사와 체결한 일임계약의 만기내역 및 계약 변경사항을 다음과 같이 안내드립니다</div>
+        </div>
+
+        <div class="next-center">-&#160;&#160;&#160;다&#160;&#160;&#160;&#160;&#160;음&#160;&#160;&#160;-</div>
+
+        <!-- 1. 계약만기내역 -->
+        <div class="p1-section">
+            <div class="p1-sec-title">1. 계약만기내역</div>
+            <table class="p1-kv-table">
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">상&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;&#160;품</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${productNm}">기관일임</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">계&#160;&#160;좌&#160;&#160;번&#160;&#160;호</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${brokerAcct}">-</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">최초계약일자</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${fstSeoljYmdKr}">-</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">계약(갱신)일자</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${renewYmdKr}">-</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">계&#160;&#160;약&#160;&#160;만&#160;&#160;기&#160;&#160;일</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${gyulYmdKr}">-</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">계&#160;&#160;약&#160;&#160;금&#160;&#160;액</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${contractAekWonSp}">0 원</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">성과수수료금액</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${successBosuWonSp}">0 원</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- 2. 계약연장안내 -->
+        <div class="p1-section">
+            <div class="p1-sec-title">2. 계약연장안내</div>
+            <table class="p1-kv-table">
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">연&#160;&#160;&#160;&#160;&#160;장&#160;&#160;&#160;&#160;&#160;일</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${extendStartYmdKr}"></td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">계&#160;&#160;약&#160;&#160;만&#160;&#160;기&#160;&#160;일</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${extendEndYmdKr}"></td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">계&#160;&#160;약&#160;&#160;금&#160;&#160;액</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${recontractAekWonSp}">0 원</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">기&#160;본&#160;수&#160;수&#160;료</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${basicFeeText}">없음</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label">성&#160;과&#160;수&#160;수&#160;료</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${successCondText}">-</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- 3. 수수료발생내역 -->
+        <div class="p1-section">
+            <div class="p1-sec-title">3. 수수료발생내역</div>
+            <table class="p1-kv-table">
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label-wide">만&#160;기&#160;계&#160;약&#160;&#160;&#160;수&#160;수&#160;료</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${totalBosuWon}">0원</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label-wide">만&#160;기&#160;계&#160;약&#160;성과수수료</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${successBosuDetailText}">0원</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label-wide">입&#160;&#160;&#160;&#160;&#160;금&#160;&#160;&#160;&#160;&#160;계&#160;&#160;&#160;&#160;&#160;좌</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${depositAccount}">-</td>
+                </tr>
+                <tr>
+                    <td class="p1-kv-dash">-</td>
+                    <td class="p1-kv-label-wide">지&#160;&#160;&#160;&#160;&#160;급&#160;&#160;&#160;&#160;&#160;기&#160;&#160;&#160;&#160;&#160;한</td>
+                    <td class="p1-kv-colon">:</td>
+                    <td th:text="${payDueYmdKr}">-</td>
+                </tr>
+            </table>
+        </div>
+
+        <!-- 첨부 -->
+        <table class="attach-table">
+            <tr>
+                <td class="attach-label">첨&#160;부 :</td>
+                <td>1. 계약 만기안내문 및 계약변경신청서</td>
+            </tr>
+            <tr>
+                <td></td>
+                <td th:text="${'2. 증권사 기준 잔고_' + gyulYmdKr}">2. 증권사 기준 잔고</td>
+            </tr>
+            <tr>
+                <td></td>
+                <td>3. 거래내역</td>
+            </tr>
+            <tr>
+                <td></td>
+                <td>4. 수수료 계산내역서</td>
+            </tr>
+        </table>
+
+        <!-- 하단 회사 직인 -->
+        <div class="stamp-block">
+            <table class="stamp-table">
+                <tr>
+                    <td class="stamp-text" th:text="${spacedCompanyName}">(주) 리 코 자 산 운 용</td>
+                    <td th:if="${stampDataUri != null}">
+                        <img class="stamp-img" th:src="${stampDataUri}" alt="직인" />
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 2: 일임계약만기 안내문 ==================== -->
+    <div class="page page-break p2-wrap">
+        <div class="p2-title" th:text="${'일임계약만기 안내문 ( ' + fundNm + ' 고객님 )'}">일임계약만기 안내문</div>
+
+        <div class="p2-date" th:text="${'작성일자 : ' + writeYmdKr}">작성일자 : -</div>
+
+        <table class="rd-table p2-table">
+            <tr>
+                <th style="width: 25%;">계약일</th>
+                <th style="width: 25%;">만기일</th>
+                <th style="width: 25%;">계약금액</th>
+                <th style="width: 25%;">만기일평가금액</th>
+            </tr>
+            <tr>
+                <td th:text="${fstSeoljYmdKr}">-</td>
+                <td th:text="${gyulYmdKr}">-</td>
+                <td th:text="${contractAekWonSp}">0 원</td>
+                <td th:text="${navWonSp}">0 원</td>
+            </tr>
+            <tr>
+                <th>기본수수료</th>
+                <td colspan="3" th:text="${basicFeeText}">없음</td>
+            </tr>
+            <tr>
+                <th>성과수수료 조건</th>
+                <td colspan="3" th:text="${successCondCompactText}">-</td>
+            </tr>
+            <tr>
+                <th>성과수수료금액</th>
+                <td colspan="3" th:text="${successBosuWon}">0원</td>
+            </tr>
+            <tr>
+                <th>수수료 입금계좌</th>
+                <td colspan="3" th:text="${depositAccount}">-</td>
+            </tr>
+        </table>
+
+        <div class="p2-sign-block">
+            <table class="stamp-table">
+                <tr>
+                    <td class="p2-sign-text" th:text="${ceoSignLine}">(주) 리코자산운용 대표이사</td>
+                    <td th:if="${stampDataUri != null}">
+                        <img class="stamp-img" th:src="${stampDataUri}" alt="직인" />
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+    <!-- ==================== PAGE 3: 투자일임계약 만기정산 성과수수료 ==================== -->
+    <div class="page page-break p3-wrap">
+        <div class="p3-title">투자일임계약 만기정산 성과수수료</div>
+
+        <div class="p3-sec-title">1. 계약사항</div>
+        <table class="rd-table p3-contract-table">
+            <tr>
+                <th>고&#160;&#160;&#160;객&#160;&#160;&#160;명</th>
+                <td th:text="${fundNm + ' 고객님'}">고객명 고객님</td>
+            </tr>
+            <tr>
+                <th>증권사 계좌번호</th>
+                <td th:text="${brokerAcct}">-</td>
+            </tr>
+            <tr>
+                <th>일임 계약기간</th>
+                <td th:text="${fstSeoljYmdKr + '  ~  ' + gyulYmdKr}">-</td>
+            </tr>
+            <tr>
+                <th>일임수수료 유형</th>
+                <td th:text="${feeTypeText}">성과보수형</td>
+            </tr>
+            <tr>
+                <th>성과수수료율</th>
+                <td th:text="${successRateShortText}">-</td>
+            </tr>
+        </table>
+
+        <div class="p3-sec-title">2. 성과수수료 정산내역</div>
+        <table class="rd-table p3-settle-table">
+            <tr>
+                <th rowspan="2" style="width: 26%;">구&#160;&#160;&#160;&#160;분</th>
+                <th colspan="2" style="width: 74%;">내&#160;&#160;&#160;&#160;용</th>
+            </tr>
+            <tr>
+                <th style="width: 37%;">실현손익금액(a)</th>
+                <th style="width: 37%;">미실현 손익금액(c)</th>
+            </tr>
+            <tr>
+                <td class="p3-settle-label">손익금액</td>
+                <td th:text="${realizedSonikFmt}">0</td>
+                <td th:text="${unrealizedSonikFmt}">0</td>
+            </tr>
+            <tr>
+                <td class="p3-settle-label">
+                    <div>정산내역</div>
+                    <div>[ (a+b) ]</div>
+                </td>
+                <td colspan="2" th:text="${commissionBaseSonikFmt}">0</td>
+            </tr>
+            <tr>
+                <td class="p3-settle-label">
+                    <div>정산 성과수수료 금액</div>
+                    <div>[ (a+b) ] * ]</div>
+                </td>
+                <td colspan="2" th:text="${commissionAmtFmt}">0</td>
+            </tr>
+        </table>
+        <div class="p3-note">* 정산 성과수수료 금액의 10,000원 미만은 절사함.</div>
+
+        <div class="p3-sec-title">3. 수수료 지급</div>
+        <table class="p3-pay-table">
+            <tr>
+                <td class="p3-pay-dash">-</td>
+                <td class="p3-pay-label">지급방법</td>
+                <td class="p3-pay-colon">:</td>
+                <td>고객이 직접 입금</td>
+            </tr>
+            <tr>
+                <td class="p3-pay-dash">-</td>
+                <td class="p3-pay-label">입금계좌</td>
+                <td class="p3-pay-colon">:</td>
+                <td th:text="${depositAccount}">-</td>
+            </tr>
+            <tr>
+                <td class="p3-pay-dash">-</td>
+                <td class="p3-pay-label">지급기한</td>
+                <td class="p3-pay-colon">:</td>
+                <td th:text="${payDueYmdKr + ' (계약만료일로부터 7일이내)'}">-</td>
+            </tr>
+        </table>
+
+        <div class="p3-sec-title">4. 세부 매매현황</div>
+        <table class="p3-pay-table">
+            <tr>
+                <td class="p3-pay-dash">-</td>
+                <td>별첨서류 참조</td>
+            </tr>
+        </table>
+
+        <div class="p3-date-footer" th:text="${writeYmdKr}">-</div>
+
+        <div class="p3-stamp-block">
+            <table class="stamp-table">
+                <tr>
+                    <td class="stamp-text" th:text="${spacedCompanyName}">(주) 리 코 자 산 운 용</td>
+                    <td th:if="${stampDataUri != null}">
+                        <img class="stamp-img" th:src="${stampDataUri}" alt="직인" />
+                    </td>
+                </tr>
+            </table>
+        </div>
+    </div>
+
+</body>
+</html>

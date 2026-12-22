@@ -13,10 +13,18 @@
            AND a.role_no = b.role_no
            AND (
                 a.memb_code1 = #{corpGr}
-                OR a.memb_code1 IN (SELECT corp_gr FROM fw_user_mst WHERE user_id = #{userId})
+                OR a.memb_code1 IN (SELECT corp_gr
+                                      FROM fw_user_mst
+                                     WHERE user_id = #{userId})
            )
            AND (a.memb_code2 IS NULL OR a.memb_code2 = #{userId})
-           AND (CASE a.valid_dt_yn WHEN 'Y' THEN (CASE WHEN #{today} BETWEEN a.valid_dt_from AND a.valid_dt_to THEN 'true' ELSE 'false' END) ELSE 'true' END) = 'true'
+           AND (CASE a.valid_dt_yn
+               WHEN 'Y' THEN (CASE
+                   WHEN #{today} BETWEEN a.valid_dt_from AND a.valid_dt_to THEN 'true'
+                   ELSE 'false'
+               END)
+               ELSE 'true'
+           END) = 'true'
     </select>
 
     <!-- 2. fw_d_commbtnauth.srd 원본 쿼리: role_no 목록 및 pgm_no로 버튼 권한 조회 -->
@@ -41,7 +49,13 @@
                #{item}
            </foreach>
            AND a.pgm_no = #{pgmNo}
-           AND (CASE a.valid_dt_yn WHEN 'Y' THEN (CASE WHEN #{today} BETWEEN a.valid_dt_from AND a.valid_dt_to THEN 'true' ELSE 'false' END) ELSE 'true' END) = 'true'
+           AND (CASE a.valid_dt_yn
+               WHEN 'Y' THEN (CASE
+                   WHEN #{today} BETWEEN a.valid_dt_from AND a.valid_dt_to THEN 'true'
+                   ELSE 'false'
+               END)
+               ELSE 'true'
+           END) = 'true'
     </select>
 
     <!-- 3. userId 및 pgmNo를 통한 원스톱 조회 (fw_d_commbtnauth.srd + fw_role_memb 조인) -->
@@ -70,10 +84,22 @@
                   AND u.user_nm = #{userNm}
                   </if>
                   AND u.corp_gr = m.memb_code1
-                  AND (CASE m.valid_dt_yn WHEN 'Y' THEN (CASE WHEN #{today} BETWEEN m.valid_dt_from AND m.valid_dt_to THEN 'true' ELSE 'false' END) ELSE 'true' END) = 'true'
+                  AND (CASE m.valid_dt_yn
+                      WHEN 'Y' THEN (CASE
+                          WHEN #{today} BETWEEN m.valid_dt_from AND m.valid_dt_to THEN 'true'
+                          ELSE 'false'
+                      END)
+                      ELSE 'true'
+                  END) = 'true'
                   )
            AND a.pgm_no = #{pgmNo}
-           AND (CASE a.valid_dt_yn WHEN 'Y' THEN (CASE WHEN #{today} BETWEEN a.valid_dt_from AND a.valid_dt_to THEN 'true' ELSE 'false' END) ELSE 'true' END) = 'true'
+           AND (CASE a.valid_dt_yn
+               WHEN 'Y' THEN (CASE
+                   WHEN #{today} BETWEEN a.valid_dt_from AND a.valid_dt_to THEN 'true'
+                   ELSE 'false'
+               END)
+               ELSE 'true'
+           END) = 'true'
     </select>
 
     <!-- 4. 프로그램 번호(pgm_no) 기준 화면 버튼 설정 조회 (관리자용 화면 버튼 설정 준수) -->
@@ -94,7 +120,13 @@
           FROM fw_role_pgm a
          WHERE a.sys_id = 'SY'
            AND a.pgm_no = #{pgmNo}
-           AND (CASE a.valid_dt_yn WHEN 'Y' THEN (CASE WHEN #{today} BETWEEN a.valid_dt_from AND a.valid_dt_to THEN 'true' ELSE 'false' END) ELSE 'true' END) = 'true'
+           AND (CASE a.valid_dt_yn
+               WHEN 'Y' THEN (CASE
+                   WHEN #{today} BETWEEN a.valid_dt_from AND a.valid_dt_to THEN 'true'
+                   ELSE 'false'
+               END)
+               ELSE 'true'
+           END) = 'true'
     </select>
 
 </mapper>

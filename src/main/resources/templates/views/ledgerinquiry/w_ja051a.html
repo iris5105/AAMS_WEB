@@ -268,7 +268,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                grid.addRow(newRow, false).then(function (row) {
+                grid.addRow(newRow, true).then(function (row) {
                     if (row) {
                         row.select();
                         const cell = row.getCell('basenm');
@@ -291,7 +291,7 @@
                 src.isUpdated = false;
                 src.isDeleted = false;
                 src.rowStatus = 'C';
-                grid.addRow(src, false).then(function (row) {
+                grid.addRow(window.AamsNewRow.markCopied(src), false).then(function (row) {
                     if (row) row.select();
                 });
             }
@@ -317,7 +317,7 @@
             async function saveData() {
                 if (!grid) return;
                 const changedRows = grid.getData().filter(function (d) {
-                    return d && (d.isNew || d.isUpdated || d.isDeleted);
+                    return window.AamsNewRow.isModified(d) && (d && (d.isNew || d.isUpdated || d.isDeleted));
                 });
                 if (changedRows.length === 0) {
                     if (typeof showToast === 'function') showToast('변경된 내역이 없습니다.', 'info');

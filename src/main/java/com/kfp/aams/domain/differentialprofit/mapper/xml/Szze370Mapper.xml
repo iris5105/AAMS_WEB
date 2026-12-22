@@ -86,7 +86,8 @@
           , PROC_STEP
           , FUND_CURRENCY
           , BIGO
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , TO_DATE(REGEXP_REPLACE(#{trYmd}, '[^0-9]', ''), 'YYYYMMDD')
           , #{workGb}
@@ -252,7 +253,8 @@
           , SONIK
           , GBFIL_AEK
           , GSONIK
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , TO_DATE(REGEXP_REPLACE(#{trYmd}, '[^0-9]', ''), 'YYYYMMDD')
           , #{fundCd}

@@ -59,17 +59,17 @@ public class Ja010eController {
         List<String> trDates = (corpGr != null && !corpGr.isBlank())
                 ? ja010eService.getDates(corpGr, paramDddw)
                 : Collections.emptyList();
+        String workYmd = workDateService.getWorkDate(corpGr);
         String initialYmd = (paramYmd != null && !paramYmd.isBlank())
                 ? paramYmd
-                : workDateService.getWorkDateOrDefault(corpGr);
+                : (workYmd == null || workYmd.isBlank() ? LocalDate.now().toString() : workYmd);
 
         model.addAttribute("corpGr", corpGr);
         model.addAttribute("ymd", initialYmd);
         model.addAttribute("dddw", paramDddw != null ? paramDddw : "%");
         model.addAttribute("trDates", trDates);
-        boolean isAdmin = principal != null && ("Y".equalsIgnoreCase(principal.getAdminYn())
-                || principal.getAuthorities().stream().anyMatch(authority -> authority.getAuthority().contains("ADMIN")));
-        model.addAttribute("isAdmin", isAdmin);
+        model.addAttribute("workYmd", workYmd);
+        model.addAttribute("isAdmin", admin(principal));
 
         return "views/dailyadvisory/w_ja010e";
     }
@@ -117,6 +117,38 @@ public class Ja010eController {
             return org.springframework.http.ResponseEntity.ok(java.util.Map.of("success", true, "message", "정상적으로 저장되었습니다."));
         } catch (Exception e) {
             return org.springframework.http.ResponseEntity.badRequest().body(java.util.Map.of("success", false, "message", e.getMessage()));
+        }
+    }
+
+    private boolean admin(UserPrincipal p) {
+        return p != null && ("Y".equalsIgnoreCase(p.getAdminYn())
+                || p.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ADMIN")));
+    }
+
+    @PostMapping("/api/daily/ja010e/new-trades")
+    @ResponseBody
+    public Map<String,Object> newTrades(@RequestParam String corpGr, @RequestParam LocalDate ymd,
+                                        @RequestParam String trCoCd, @RequestParam List<MultipartFile> files) {
+        try {
+            return ja010eService.newTrades(corpGr,ymd,trCoCd,files);
+        } catch (IllegalArgumentException e) {
+            return Map.of("success",false,"message",e.getMessage());
+        } catch (Exception e) {
+            return Map.of("success",false,"message","NEW체결 파일 형식 또는 저장 결과를 확인하세요.");
+        }
+    }
+
+    @PostMapping("/api/daily/ja010e/balance")
+    @ResponseBody
+    public Map<String,Object> balances(@AuthenticationPrincipal UserPrincipal principal, @RequestParam String corpGr,
+                                       @RequestParam LocalDate ymd, @RequestParam MultipartFile file) {
+        if (!admin(principal)) return Map.of("success",false,"message","관리자만 잔고를 LOAD할 수 있습니다.");
+        try {
+            return Map.of("success",true,"itemList",ja010eService.balances(corpGr,ymd,file));
+        } catch (IllegalArgumentException e) {
+            return Map.of("success",false,"message",e.getMessage());
+        } catch (Exception e) {
+            return Map.of("success",false,"message","잔고 파일 형식과 펀드 정보를 확인하세요.");
         }
     }
 

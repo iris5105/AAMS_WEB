@@ -152,7 +152,8 @@
           , MEDO_AEK
           , DAN_AEK
           , SUSU
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{mcCode}
           , #{jmCd}
@@ -211,7 +212,8 @@
           , FUND_ENM
           , YMD
           , FUND_PER
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{mcCode}
           , #{jmCd}

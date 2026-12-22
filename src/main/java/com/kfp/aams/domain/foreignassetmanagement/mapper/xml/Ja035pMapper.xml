@@ -119,7 +119,8 @@
           , AF_YMD
           , BIGO
           , GWAMOK
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr, jdbcType=VARCHAR}
           , TO_DATE(REPLACE(#{trYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
           , #{trCd, jdbcType=VARCHAR}
@@ -134,9 +135,18 @@
           , COALESCE(#{janAek, jdbcType=NUMERIC}, 0)
           , COALESCE(#{wonAek, jdbcType=NUMERIC}, 0)
           , COALESCE(#{wonJanAek, jdbcType=NUMERIC}, 0)
-          , CASE WHEN #{sanghwYmd, jdbcType=VARCHAR} IS NOT NULL AND #{sanghwYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{sanghwYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD') ELSE NULL END
-          , CASE WHEN #{bfYmd, jdbcType=VARCHAR} IS NOT NULL AND #{bfYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{bfYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD') ELSE NULL END
-          , CASE WHEN #{afYmd, jdbcType=VARCHAR} IS NOT NULL AND #{afYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{afYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD') ELSE NULL END
+          , CASE
+              WHEN #{sanghwYmd, jdbcType=VARCHAR} IS NOT NULL AND #{sanghwYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{sanghwYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
+              ELSE NULL
+          END
+          , CASE
+              WHEN #{bfYmd, jdbcType=VARCHAR} IS NOT NULL AND #{bfYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{bfYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
+              ELSE NULL
+          END
+          , CASE
+              WHEN #{afYmd, jdbcType=VARCHAR} IS NOT NULL AND #{afYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{afYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
+              ELSE NULL
+          END
           , #{bigo, jdbcType=VARCHAR}
           , #{gwamok, jdbcType=VARCHAR}
         )
@@ -158,9 +168,18 @@
              , JAN_AEK     = COALESCE(#{janAek, jdbcType=NUMERIC}, 0)
              , WON_AEK     = COALESCE(#{wonAek, jdbcType=NUMERIC}, 0)
              , WON_JAN_AEK = COALESCE(#{wonJanAek, jdbcType=NUMERIC}, 0)
-             , SANGHW_YMD  = CASE WHEN #{sanghwYmd, jdbcType=VARCHAR} IS NOT NULL AND #{sanghwYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{sanghwYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD') ELSE NULL END
-             , BF_YMD      = CASE WHEN #{bfYmd, jdbcType=VARCHAR} IS NOT NULL AND #{bfYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{bfYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD') ELSE NULL END
-             , AF_YMD      = CASE WHEN #{afYmd, jdbcType=VARCHAR} IS NOT NULL AND #{afYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{afYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD') ELSE NULL END
+             , SANGHW_YMD  = CASE
+                 WHEN #{sanghwYmd, jdbcType=VARCHAR} IS NOT NULL AND #{sanghwYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{sanghwYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
+                 ELSE NULL
+             END
+             , BF_YMD      = CASE
+                 WHEN #{bfYmd, jdbcType=VARCHAR} IS NOT NULL AND #{bfYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{bfYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
+                 ELSE NULL
+             END
+             , AF_YMD      = CASE
+                 WHEN #{afYmd, jdbcType=VARCHAR} IS NOT NULL AND #{afYmd, jdbcType=VARCHAR} != '' THEN TO_DATE(REPLACE(#{afYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
+                 ELSE NULL
+             END
              , BIGO        = #{bigo, jdbcType=VARCHAR}
              , GWAMOK      = #{gwamok, jdbcType=VARCHAR}
          WHERE CORP_GR = #{corpGr, jdbcType=VARCHAR}
@@ -206,7 +225,8 @@
           , FCUR_JAN_AEK
           , FCUR_HWAN_CHA
           , SANGHW_YMD
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr, jdbcType=VARCHAR}
           , TO_DATE(REPLACE(#{trYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
           , #{trCd, jdbcType=VARCHAR}

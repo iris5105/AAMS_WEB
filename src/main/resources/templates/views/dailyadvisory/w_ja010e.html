@@ -96,16 +96,16 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd_dddw :: filter(labelYmd='매매일자', labelDddw='매매증권사')}"></div>
-            <button type="button" id="btnNew" class="t-btn btn-action" style="background: #10b981; color: #ffffff; border-color: #059669;">
+            <button type="button" id="btnNew" disabled class="t-btn btn-action" style="background: #10b981; color: #ffffff; border-color: #059669;">
                 <i class="fa-solid fa-plus"></i> NEW체결
             </button>
-            <button type="button" id="btnLoad" class="t-btn btn-action" style="background: #2563eb; color: #ffffff; border-color: #1d4ed8;">
+            <button type="button" id="btnLoad" disabled class="t-btn btn-action" style="background: #2563eb; color: #ffffff; border-color: #1d4ed8;">
                 <i class="fa-solid fa-file-import"></i> 체결등록
             </button>
-            <button type="button" id="btnDel" class="t-btn btn-action" style="background: #ef4444; color: #ffffff; border-color: #dc2626;">
+            <button type="button" id="btnDel" disabled class="t-btn btn-action" style="background: #ef4444; color: #ffffff; border-color: #dc2626;">
                 <i class="fa-solid fa-trash-can"></i> 일괄삭제
             </button>
-            <button type="button" id="btn2402" class="t-btn btn-action" th:if="${corpGr == '2402' and isAdmin}" style="background: #6366f1; color: #ffffff; border-color: #4f46e5;">
+            <button type="button" id="btn2402" class="t-btn btn-action" th:if="${isAdmin}" hidden disabled style="background: #6366f1; color: #ffffff; border-color: #4f46e5;">
                 <i class="fa-solid fa-database"></i> 잔고LOAD
             </button>
         </div>
@@ -146,6 +146,108 @@
         (function() {
             const currentScript = document.currentScript;
             const pane = currentScript ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container')) : null;
+
+            let cudManager = null;
+            const admin = /*[[${isAdmin}]]*/ false;
+            let workYmd = /*[[${workYmd}]]*/ "";
+            let retrieved = false;
+            let busy = false;
+            let requestId = 0;
+            let importKey = "";
+            const formats = {
+                "2201": ["00010","00020","00030","00056"],
+                "2202": ["00010","00020","00030","00056"],
+                "2203": ["00002","00010","00021","00030"]
+            };
+
+            function selection() {
+                return {corpGr: resolveCorpGr(pane), ymd: getFilterYmd(pane),
+                    trCoCd: pane.querySelector("#filterDddw")?.value || "%"};
+            }
+
+            function selectionKey() {
+                return JSON.stringify(selection());
+            }
+
+            function syncActions() {
+                if (!pane) return;
+                const {corpGr, ymd, trCoCd} = selection();
+                const ready = !!corpGr && !!ymd && !busy;
+                pane.querySelector("#btnNew").disabled = !ready || !["00010","00020","00030"].includes(trCoCd);
+                pane.querySelector("#btnLoad").disabled = !ready || retrieved || !formats[corpGr]?.includes(trCoCd);
+                pane.querySelector("#btnDel").disabled = !ready || trCoCd === "%" || ymd !== workYmd;
+                const balance = pane.querySelector("#btn2402");
+                if (balance) {
+                    balance.hidden = !admin || corpGr !== "2402";
+                    balance.style.display = balance.hidden ? "none" : "";
+                    balance.disabled = balance.hidden || !ready;
+                }
+            }
+
+            function resetSelection() {
+                requestId++;
+                retrieved = false;
+                syncActions();
+            }
+
+            function bindUpload(buttonId, balance) {
+                const button = pane.querySelector(buttonId);
+                if (!button) return;
+                const input = document.createElement("input");
+                input.type = "file";
+                input.hidden = true;
+                input.multiple = !balance;
+                input.accept = balance ? ".xls,.xlsx,.xlsm" : ".xls,.xlsx,.xlsm,.csv";
+                pane.appendChild(input);
+                let key;
+                button.addEventListener("click", () => {
+                    syncActions();
+                    if (button.disabled) return;
+                    key = selectionKey();
+                    input.value = "";
+                    input.click();
+                });
+                input.addEventListener("change", async () => {
+                    if (!input.files.length || busy || key !== selectionKey()) return;
+                    const {corpGr, ymd, trCoCd} = selection();
+                    const data = new FormData();
+                    data.append("corpGr",corpGr);
+                    data.append("ymd",ymd);
+                    data.append("trCoCd",trCoCd);
+                    for (const file of input.files) data.append(balance ? "file" : "files",file);
+                    busy = true;
+                    syncActions();
+                    const request = ++requestId;
+                    try {
+                        const res = await fetch("/api/daily/ja010e/" + (balance ? "balance" : "new-trades"),
+                            {method:"POST", body:data});
+                        const result = await res.json();
+                        if (!res.ok || !result.success) throw new Error(result.message || "자료를 처리하지 못했습니다.");
+                        if (!balance) {
+                            if (result.errors.length) alert(result.errors.join("\n"));
+                            showToast("NEW체결 " + result.savedCount + "건 등록, 중복 " + result.duplicateCount
+                                + "건, 오류 " + result.errors.length + "건", result.savedCount ? "success" : "warning");
+                            if (key === selectionKey() && request === requestId) window.loadJa010eData();
+                            return;
+                        }
+                        if (key !== selectionKey() || request !== requestId) return;
+                        let last = gridJa010e.getData().reduce((n,r) => Math.max(n,Number(r.offerNo) || 0),0);
+                        const rows = result.itemList.map(item => {
+                            last = Math.max(last + 1, Number(item.offerNo));
+                            const row = {...item, isNew:true, offerNo:last};
+                            window.AamsNewRow.markCopied(row);
+                            return cudManager ? cudManager.createNewRow(row) : row;
+                        });
+                        await gridJa010e.addData(rows, false);
+                        showToast("주식 입고 " + rows.length + "건을 추가했습니다. 확인 후 저장하세요.", "info");
+                    } catch (e) {
+                        showToast(e.message || "파일 처리 중 오류가 발생했습니다.", "error");
+                    } finally {
+                        busy = false;
+                        syncActions();
+                    }
+                });
+            }
 
             let gridJa010e = null;
             let gridImportTrades = null;
@@ -503,7 +605,7 @@
 
                 // AAMS 전역 공통 CUD 버퍼 매니저 바인딩 (규칙 1, 2, 3, 4)
                 cudManager = (typeof AamsCudManager !== 'undefined' && typeof AamsCudManager.create === 'function')
-                    ? AamsCudManager.create(gridJa010e)
+                    ? AamsCudManager.create(gridJa010e, {allowedFields:["trYmd","jmCd","encAcctNo","dancGb","koscomCd","offerNo"]})
                     : null;
 
                 if (typeof setupTabulatorRowSelection === "function") {
@@ -513,6 +615,8 @@
 
             // 3. Load Data Function
             window.loadJa010eData = function() {
+                const request = ++requestId;
+                const key = selectionKey();
                 const corpGr = resolveCorpGr(pane);
                 const filterDddwSelect = pane ? pane.querySelector("#filterDddw") : document.getElementById("filterDddw");
 
@@ -527,9 +631,13 @@
 
                 const url = `/api/daily/ja010e/list?corpGr=${encodeURIComponent(corpGr)}&ymd=${encodeURIComponent(ymd)}&trCoCd=${encodeURIComponent(trCoCd || '%')}`;
 
-                fetch(url)
+                return fetch(url)
                     .then(res => res.json())
                     .then(data => {
+                        if (request !== requestId || key !== selectionKey()) return;
+                        if (!Array.isArray(data)) throw new Error("체결 조회 실패");
+                        retrieved = true;
+                        syncActions();
                         if (gridJa010e) {
                             if (cudManager) {
                                 gridJa010e.setData(cudManager.formatData(data)).then(() => {
@@ -716,7 +824,12 @@
                 }
                 if (!importPreviewRows.length) {
                     if (dialog && dialog.open) dialog.close();
-                    window.loadJa010eData();
+                    return Promise.resolve();
+                }
+                if (importKey !== selectionKey()) {
+                    dialog.close();
+                    importPreviewRows = [];
+                    showToast("조회 조건이 변경되어 체결 파일을 다시 선택해야 합니다.", "warning");
                     return Promise.resolve();
                 }
                 if (applyButton) applyButton.disabled = true;
@@ -776,7 +889,7 @@
                 };
 
                 pane.onSave = function() {
-                    if (!gridJa010e) return;
+                    if (!gridJa010e || busy) return;
                     const corpGr = resolveCorpGr(pane);
                     if (!corpGr) {
                         showToast("회사그룹을 선택해주세요.", "warning");
@@ -799,7 +912,7 @@
                         const allRows = gridJa010e.getRows();
                         for (let r of allRows) {
                             const d = r.getData();
-                            if (d.isNew || d.isUpdated) targetItems.push(d);
+                            if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated)) targetItems.push(d);
                         }
                         if (targetItems.length === 0) {
                             showToast("저장할 변경 내역이 없습니다.", "info");
@@ -808,6 +921,10 @@
                     }
 
                     for (let d of targetItems) {
+                        if (d.trYmd && d.trYmd !== ymd) {
+                            showToast("등록할 행의 매매일자와 조회 일자가 다릅니다.", "warning");
+                            return;
+                        }
                         if (!d.fundCd || !d.fundCd.trim()) {
                             showToast("펀드번호는 필수 입력 항목입니다.", "warning");
                             return;
@@ -846,13 +963,27 @@
 
                 // 공통버튼 지침: 새로고침은 조회 전 초기화 상태로 되돌린다.
                 pane.onRefresh = function() {
+                    resetSelection();
                     if (cudManager) cudManager.reset();
                     if (gridJa010e) gridJa010e.clearData();
                     if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
 
                 pane.onCorpGrChange = function() {
+                    const company = resolveCorpGr(pane);
+                    workYmd = "";
+                    if (cudManager) cudManager.reset();
+                    if (gridJa010e) gridJa010e.clearData();
+                    pane.querySelector("#filterDddw").value = "%";
+                    resetSelection();
+                    fetch("/api/common/workdate?corpGr=" + encodeURIComponent(company))
+                        .then(r => r.json()).then(result => {
+                            if (company !== resolveCorpGr(pane)) return;
+                            workYmd = result.workDate;
+                            syncActions();
+                        }).catch(() => showToast("작업일자를 조회하지 못했습니다.", "warning"));
                     initDddwOptions().then(() => {
+                        syncActions();
                         const corp = resolveCorpGr(pane);
                         if (typeof AamsCalendar !== 'undefined') {
                             const dddwSelect = pane ? pane.querySelector("#filterDddw") : null;
@@ -871,6 +1002,7 @@
                 const filterDddwSelect = pane.querySelector("#filterDddw");
                 if (filterDddwSelect) {
                     filterDddwSelect.addEventListener("change", () => {
+                        resetSelection();
                         const corp = resolveCorpGr(pane);
                         const trCo = filterDddwSelect.value;
                         const datesUrl = `/api/daily/ja010e/dates?trCoCd=${encodeURIComponent(trCo)}`;
@@ -894,6 +1026,7 @@
                         const dialog = pane.querySelector(".ja010e-import-dialog");
                         const fileInput = pane.querySelector(".ja010e-import-file");
                         if (!dialog || !fileInput) return;
+                        importKey = selectionKey();
                         resetImportTradeModal();
                         dialog.showModal();
                         fileInput.click();
@@ -935,12 +1068,10 @@
                     });
                 }
 
-                const btnNew = pane.querySelector("#btnNew");
-                if (btnNew) {
-                    btnNew.addEventListener("click", function() {
-                        showToast("NEW체결은 PowerBuilder의 통합 문서1.xlsm 매크로와 SJT1JG.txt 산출물을 사용하는 별도 처리입니다. 웹에서는 체결등록으로 증권사 원본 파일을 등록하거나 [입력]으로 수기 체결을 추가해 주세요.", "info");
-                    });
-                }
+                bindUpload("#btnNew", false);
+                bindUpload("#btn2402", true);
+                pane.querySelector("#filterYmd")?.addEventListener("change", resetSelection);
+                pane.querySelector("#filterYmd")?.addEventListener("input", syncActions);
 
                 const btnDel = pane.querySelector("#btnDel");
                 if (btnDel) {
@@ -948,13 +1079,16 @@
                         const corpGr = resolveCorpGr(pane);
                         const ymd = getFilterYmd(pane);
                         const trCoCd = (pane.querySelector("#filterDddw") || {}).value || "";
-                        if (!corpGr || !ymd || !trCoCd) {
+                        if (!corpGr || !ymd || !trCoCd || trCoCd === "%" || ymd !== workYmd || busy) {
                             showToast("회사그룹, 매매일자 및 매매증권사를 확인해주세요.", "warning");
                             return;
                         }
-                        if (!confirm("LOAD한 체결자료를 일괄 삭제하시겠습니까?\n입력한 자료는 삭제되지 않습니다.")) return;
+                        if (!confirm(ymd + " [" + trCoCd + "] LOAD한 체결자료를 일괄 삭제하시겠습니까?\n입력한 자료는 삭제되지 않습니다.")) return;
 
                         const params = new URLSearchParams({ corpGr: corpGr, ymd: ymd, trCoCd: trCoCd });
+                        const key = selectionKey();
+                        busy = true;
+                        syncActions();
                         fetch("/api/daily/ja010e/delete-loaded", {
                             method: "POST",
                             headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
@@ -964,19 +1098,13 @@
                             .then(function(res) {
                                 if (!res.success) throw new Error(res.message || "일괄삭제에 실패했습니다.");
                                 showToast((res.deletedCount || 0) + "건의 LOAD 자료를 삭제했습니다. 입력한 자료는 유지됩니다.", "success");
-                                window.loadJa010eData();
+                                if (key === selectionKey()) window.loadJa010eData();
                             })
                             .catch(function(err) {
                                 console.error("[W_JA010E] 일괄삭제 실패:", err);
                                 showToast(err.message || "일괄삭제 중 오류가 발생했습니다.", "error");
-                            });
-                    });
-                }
-
-                const btn2402 = pane.querySelector("#btn2402");
-                if (btn2402) {
-                    btn2402.addEventListener("click", function() {
-                        showToast("잔고LOAD는 PowerBuilder에서 현재 실행 중인 Excel의 모든 펀드 시트를 읽어 저장 전 그리드에 추가하는 관리자 전용 기능입니다. 웹 파일 업로드 화면으로 별도 이관이 필요합니다.", "info");
+                            })
+                            .finally(() => { busy = false; syncActions(); });
                     });
                 }
             }
@@ -989,7 +1117,7 @@
 
                 initCalendar();
                 initGrid();
-                initDddwOptions();
+                initDddwOptions().then(syncActions);
                 // 자동 조회 지침: boolean eb_direct_retrieve = true 가 없으므로 초기 자동 조회 없음
             }
 

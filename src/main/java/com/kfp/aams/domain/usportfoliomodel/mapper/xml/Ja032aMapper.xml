@@ -92,16 +92,16 @@
           FROM USPM t1
           LEFT JOIN SYM0YA ya
                  ON ya.CORP_GR = t1.CORP_GR
-                AND ya.JM_CD   = t1.JM_CD
+           AND ya.JM_CD   = t1.JM_CD
           LEFT JOIN SJM0JJ jj
                  ON jj.KOSCOM_CD = t1.JM_CD
-                AND jj.DANC_GB   IN ('A','C')
+           AND jj.DANC_GB   IN ('A','C')
           LEFT OUTER JOIN USPM_OPT opt
                        ON opt.CORP_GR = t1.CORP_GR
-                      AND opt.FUND_CD = t1.FUND_CD
-                      AND opt.YMD     = t1.YMD
-                      AND opt.JM_CD   = t1.JM_CD
-                      AND opt.PORT    = '(' || #{portNum} || ')'
+           AND opt.FUND_CD = t1.FUND_CD
+           AND opt.YMD     = t1.YMD
+           AND opt.JM_CD   = t1.JM_CD
+           AND opt.PORT    = '(' || #{portNum} || ')'
          WHERE t1.CORP_GR  = #{corpGr}
            AND t1.FUND_CD  = #{fundCd}
            AND t1.YMD      = #{ymd}
@@ -145,12 +145,12 @@
     </update>
 
     <!-- 8. 변동성재계산 프로시저 호출 (SR_JA032A) -->
-    <select id="callSrJa032a" statementType="CALLABLE">
+    <update id="callSrJa032a" statementType="CALLABLE">
         {CALL SR_JA032A(
             #{corpGr, mode=IN, jdbcType=VARCHAR},
             #{ymd, mode=IN, jdbcType=VARCHAR},
-            #{pMsg, mode=INOUT, jdbcType=VARCHAR}
+            #{pMsg, mode=OUT, jdbcType=VARCHAR}
         )}
-    </select>
+    </update>
 
 </mapper>

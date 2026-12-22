@@ -29,12 +29,12 @@
         FROM SZX2MM t1
         LEFT OUTER JOIN SZX0GR t2
           ON t2.GR_CD = 'FS'
-         AND t2.SEBU_CD = t1.FSS_TR_CO_CD
+           AND t2.SEBU_CD = t1.FSS_TR_CO_CD
         LEFT OUTER JOIN SJX0JB t3
           ON t3.BALH_CO = t1.COMP_CD
         LEFT OUTER JOIN KSDCODE t4
           ON t4.GR_CD = 'K02'
-         AND t4.SEBU_CD = t1.BANK_CD
+           AND t4.SEBU_CD = t1.BANK_CD
         WHERE t1.CORP_GR = #{corpGr}
         ORDER BY t1.USED DESC, t1.TR_GB ASC, t1.TR_CO_CD ASC
     </select>
@@ -52,7 +52,7 @@
              , su.TO_CHGYL_GA AS origToChgylGa
         FROM SZX0SU su
         WHERE su.CORP_GR = #{corpGr}
-          AND su.TR_CO_CD = #{trCoCd}
+           AND su.TR_CO_CD = #{trCoCd}
         ORDER BY su.FROM_CHGYL_GA ASC, su.TO_CHGYL_GA ASC
     </select>
 
@@ -68,10 +68,10 @@
         FROM SZX2MM t1
         LEFT OUTER JOIN SZX0GR t2
           ON t2.GR_CD = 'FS'
-         AND t2.SEBU_CD = t1.FSS_TR_CO_CD
+           AND t2.SEBU_CD = t1.FSS_TR_CO_CD
         WHERE t1.CORP_GR &lt;&gt; #{corpGr}
-          AND t1.USED = '1'
-          AND t1.TR_CO_CD NOT IN (
+           AND t1.USED = '1'
+           AND t1.TR_CO_CD NOT IN (
               SELECT ta.TR_CO_CD
               FROM SZX2MM ta
               WHERE ta.CORP_GR = #{corpGr}

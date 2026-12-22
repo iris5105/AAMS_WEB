@@ -906,17 +906,17 @@
             pane.isSearched = true;
             const isWebErr = activeTab === 'web-err';
             pane.ebSaveFalse = !isWebErr;
+            pane.toolbarReadOnly = !isWebErr;
+            const canWrite = !window.ButtonRole.isReadOnly(pane);
 
             const btnRefresh = q('.btn-refresh');
             if (btnRefresh) {
-                btnRefresh.style.removeProperty('display');
-                btnRefresh.classList.remove('btn-auth-hidden', 'disabled');
-                btnRefresh.disabled = false;
+                window.ButtonRole._setElementEnabled(btnRefresh, canWrite);
             }
 
             const btnSave = q('.btn-save');
             if (btnSave) {
-                if (isWebErr) {
+                if (canWrite) {
                     btnSave.style.removeProperty('display');
                     btnSave.classList.remove('btn-auth-hidden', 'disabled');
                     btnSave.disabled = false;

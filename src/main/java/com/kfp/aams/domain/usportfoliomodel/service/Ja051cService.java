@@ -11,11 +11,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.io.IOException;
-import java.nio.charset.Charset;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
@@ -29,7 +24,8 @@ import java.util.*;
 @Transactional(readOnly = true)
 public class Ja051cService {
 
-    private static final Charset EUC_KR = Charset.forName("EUC-KR");
+    @org.springframework.beans.factory.annotation.Value("${aams.exchange.upload-url:}")
+    private String uploadUrl;
 
     private final Ja051cMapper mapper;
     private final JdbcTemplate jdbcTemplate;
@@ -77,19 +73,26 @@ public class Ja051cService {
             targetDates = List.of(req.getYmd());
         }
 
+        if (uploadUrl == null || uploadUrl.isBlank()) {
+            throw new IllegalArgumentException("자료 업로드 주소(aams.exchange.upload-url)를 설정하세요.");
+        }
+        var copies = new HashMap<String, java.nio.file.Path>();
+        var targets = new HashMap<String, Ja051cMasterDto>();
+        for (var target : getMasterList(req.getYmd())) targets.put(target.getCorpGr(), target);
         String ts = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyyMMddHHmmss"));
         Map<String, String> itemBigoMap = new LinkedHashMap<>();
 
         for (Ja051cMasterDto company : companies) {
             String corpGr = company.getCorpGr();
-            String corpNm = company.getCompanyName() != null ? company.getCompanyName() : corpGr;
+            if (!targets.containsKey(corpGr)) throw new IllegalArgumentException("대상 회사를 다시 조회하세요.");
+            String corpNm = Objects.toString(targets.get(corpGr).getCompanyName(), corpGr);
             String lsKey = corpGr + ts;
 
             for (Ja051cDetailDto reqItem : selectedItems) {
                 String itemKey = reqItem.getTableNm() + "_" + reqItem.getTableSeq();
                 Ja051cDetailDto dbItem = dbItemMap.get(itemKey);
                 if (dbItem == null) {
-                    continue;
+                    throw new IllegalArgumentException("전송항목을 다시 조회하세요.");
                 }
 
                 for (String targetYmd : targetDates) {
@@ -100,10 +103,24 @@ public class Ja051cService {
                     String seq5 = String.format("%05d", dbItem.getTableSeq() != null ? dbItem.getTableSeq() : 0L);
                     String saveFile = "0" + corpGr + "_" + dbItem.getTableNm() + seq5 + "_" + ymd8 + ".txt";
 
-                    int rowCount = generateXmlFile(dbItem, corpGr, ymd8, ymdDot, saveFile);
+                    var file = ExchangeFile.file(ymd8, saveFile);
+                    String status;
+                    if ("1".equals(dbItem.getFileCopy()) && copies.containsKey(itemKey)) {
+                        try {
+                            java.nio.file.Files.createDirectories(file.getParent());
+                            java.nio.file.Files.copy(copies.get(itemKey), file, java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+                        } catch (java.io.IOException ex) {
+                            throw new java.io.UncheckedIOException("자료 파일 복사 실패", ex);
+                        }
+                        status = "filecopy";
+                    } else {
+                        status = "filewrite : " + generateXmlFile(dbItem, corpGr, ymd8, ymdDot, saveFile) + "건";
+                        copies.put(itemKey, file);
+                    }
 
                     String qkey = "s" + lsKey + ymd8 + seq5;
                     String remoteDir = "/data/" + ymd8;
+                    upload(file, remoteDir);
 
                     Map<String, Object> qlogParams = new HashMap<>();
                     qlogParams.put("qkey", qkey);
@@ -128,7 +145,7 @@ public class Ja051cService {
                     sftpParams.put("localDir", remoteDir);
                     mapper.insertSftpQ(sftpParams);
 
-                    itemBigoMap.put(itemKey, corpGr + " : " + ymdDot + " filewrite : " + rowCount + "건");
+                    itemBigoMap.put(itemKey, corpGr + " : " + ymdDot + " " + status);
                 }
             }
             mapper.updateSzx0aaH2o(corpGr);
@@ -141,41 +158,39 @@ public class Ja051cService {
         );
     }
 
+    void upload(java.nio.file.Path file, String directory) {
+        var form = new org.springframework.util.LinkedMultiValueMap<String, Object>();
+        form.add("filename", file.getFileName().toString());
+        form.add("subdir", directory);
+        form.add("overwrite", "true");
+        form.add("file1", new org.springframework.core.io.FileSystemResource(file));
+        var factory = new org.springframework.http.client.SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(10000);
+        factory.setReadTimeout(60000);
+        var response = new org.springframework.web.client.RestTemplate(factory)
+                .postForEntity(uploadUrl, form, String.class);
+        if (!response.getStatusCode().is2xxSuccessful() || response.getBody() == null
+                || !response.getBody().trim().startsWith("uploaded:")) {
+            throw new IllegalStateException("자료 업로드 실패 " + file.getFileName());
+        }
+    }
+
     private int generateXmlFile(Ja051cDetailDto item, String corpGr, String ymd8, String ymdDot, String saveFile) {
         String sql = item.getSelectSql();
         if (sql == null || sql.isBlank()) {
-            return 0;
+            throw new IllegalArgumentException("전송항목 SQL이 없습니다.");
         }
         String safeCorp = corpGr.replace("'", "''");
         String resolvedSql = sql
+                .replace("':corp_gr'", "'" + safeCorp + "'")
                 .replace(":corp_gr", "'" + safeCorp + "'")
                 .replace("2000.01.01", ymdDot)
                 .replace("2000.12.31", ymdDot);
 
-        String[] headers = item.getHeaderNm() != null ? item.getHeaderNm().split("@", -1) : new String[0];
+        String[] headers = item.getHeaderNm() != null ? item.getHeaderNm().split("@") : new String[0];
         List<Map<String, Object>> rows = jdbcTemplate.queryForList(resolvedSql);
 
-        StringBuilder sb = new StringBuilder();
-        sb.append("<?xml version='1.0'  encoding='euc-kr' ?>\r\n<RESULTS>\r\n");
-        for (Map<String, Object> row : rows) {
-            sb.append("    <ROW>\r\n");
-            List<Object> values = new ArrayList<>(row.values());
-            for (int i = 0; i < headers.length; i++) {
-                String colName = headers[i];
-                String val = (i < values.size() && values.get(i) != null) ? String.valueOf(values.get(i)) : "";
-                sb.append("        <COLUMN NAME=\"").append(colName).append("\"><![CDATA[").append(val).append("]]></COLUMN>\r\n");
-            }
-            sb.append("    </ROW>\r\n");
-        }
-        sb.append("</RESULTS>");
-
-        try {
-            Path dir = Paths.get("c:", "up", ymd8);
-            Files.createDirectories(dir);
-            Files.writeString(dir.resolve(saveFile), sb.toString(), EUC_KR);
-        } catch (IOException e) {
-            log.warn("Failed to write local XML file {}: {}", saveFile, e.getMessage());
-        }
+        ExchangeFile.write(ymd8, saveFile, Arrays.asList(headers), rows);
         return rows.size();
     }
 }

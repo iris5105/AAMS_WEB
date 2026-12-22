@@ -3,12 +3,10 @@ package com.kfp.aams.domain.dailyadvisory.repository;
 import com.kfp.aams.domain.dailyadvisory.entity.Szm0ia;
 import com.kfp.aams.domain.dailyadvisory.entity.Szm0iaId;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 import java.util.Optional;
 
-@Repository
 public interface Szm0iaRepository extends JpaRepository<Szm0ia, Szm0iaId> {
 
     Optional<Szm0ia> findByCorpGrAndFundCd(String corpGr, String fundCd);

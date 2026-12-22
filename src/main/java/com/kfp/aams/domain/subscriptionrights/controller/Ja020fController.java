@@ -55,8 +55,9 @@ public class Ja020fController {
                 ? menu.getFullpgm2()
                 : "사무관리 > 공모청약(권리) > 공모청약(권리)관리 > 권리보유 원장현황";
 
-        boolean directRetrieve = (paramRcd != null && !paramRcd.isBlank());
-        String initialRcd = directRetrieve ? paramRcd.trim() : "%";
+        String selectedRcd = (paramRcd != null && !paramRcd.isBlank()) ? paramRcd.trim() : null;
+        boolean directRetrieve = selectedRcd != null;
+        String initialRcd = selectedRcd != null ? selectedRcd : "%";
         String initialRcdNm = (paramRcdNm != null && !paramRcdNm.isBlank()) ? paramRcdNm.trim() : "전체";
 
         model.addAttribute("fullpgm2", fullpgm2);

@@ -116,6 +116,7 @@ public class Ja050bController {
             @AuthenticationPrincipal UserPrincipal principal) {
         try {
             String resolvedCorpGr = resolveCorpGr(request.getCorpGr(), cookieCorpGr, principal);
+            workDateService.requireInputDate(resolvedCorpGr, request.getTrYmd());
             int savedCount = ja050bService.save(
                     resolvedCorpGr,
                     request.getTrYmd(),

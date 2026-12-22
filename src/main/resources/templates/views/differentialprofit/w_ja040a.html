@@ -166,6 +166,7 @@
         <div class="ja040a-above-dialog">
             <div class="ja040a-above-header">
                 <span><i class="fa-solid fa-table-list text-primary"></i> 우선배당 동일분류 펀드현황</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa040aAbove', fileName='우선배당 동일분류 펀드현황', buttons='0010000000')}"></div>
                 <button type="button" id="btnCloseJa040aAbove" class="btn-sub-close" title="닫기">
                     <i class="fa-solid fa-xmark"></i> 닫기
                 </button>
@@ -915,6 +916,7 @@
                 ]);
                 const detData = detRes.ok ? await detRes.json() : [];
                 const preData = preRes.ok ? await preRes.json() : [];
+                if (lastLoadedMcKey !== key) return;
 
                 if (detailGrid) {
                     await detailGrid.setData(detData);
@@ -950,6 +952,12 @@
                 isNew: true,
                 rowStatus: 'C'
             };
+            lastLoadedMcKey = null;
+            detailGrid?.clearData();
+            detailCud?.reset();
+            currentMasterRowData = rowObj;
+            prepanGrid?.clearData();
+            prepanCud?.reset();
             if (masterCud) {
                 masterCud.addRow(rowObj, true);
             } else {
@@ -1019,9 +1027,9 @@
         }
 
         async function saveAll() {
-            const masterList = masterCud ? masterCud.getChangedRows() : [];
-            const detailList = detailCud ? detailCud.getChangedRows() : [];
-            const prepanList = prepanCud ? prepanCud.getChangedRows() : [];
+            const masterList = masterCud ? masterCud.getChangedRows().filter(window.AamsNewRow.isModified) : [];
+            const detailList = detailCud ? detailCud.getChangedRows().filter(window.AamsNewRow.isModified) : [];
+            const prepanList = prepanCud ? prepanCud.getChangedRows().filter(window.AamsNewRow.isModified) : [];
 
             if (masterList.length === 0 && detailList.length === 0 && prepanList.length === 0) {
                 notify('변경된 내역이 없습니다.', 'info');
@@ -1176,9 +1184,9 @@
                 origJekyoYmd: null
             });
             if (targetCud) {
-                targetCud.addRow(src, true);
+                targetCud.addRow(window.AamsNewRow.markCopied(src), true);
             } else {
-                targetGrid.addRow(src, true);
+                targetGrid.addRow(window.AamsNewRow.markCopied(src), true);
             }
             if (!isPrepan) syncToolbarState();
         };

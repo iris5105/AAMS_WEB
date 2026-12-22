@@ -1,20 +1,7 @@
 /**
- * AAMS 과거 일자(오늘 이전) 데이터 변조 잠금 검증 모듈 (past_date_lock.js)
- *
- * [적용 조건 - 두 조건을 모두 충족하는 화면]
- * 1. 공통버튼 권한에 입력(insert: inputAuthYn)이 활성화되어 있음
- * 2. 화면의 .filter-bar 내에 일자/기간 필터(ymd, fYmd/fymd, tYmd/tymd 등)가 존재함
- *
- * [동작 규칙]
- * - 화면 렌더링 후(권한/조회상태 적용 시) 및 필터 일자(ymd/fYmd/tYmd) 변경 시 검증 수행
- * - 설정된 필터 일자가 현재 일자보다 과거(date < 오늘)이면:
- *   1) 상단 공통 툴바 변조 버튼(.btn-input, .btn-copy, .btn-delete, .btn-save) 및
- *      상세 그리드 변조 버튼(.nav-add, .nav-copy, .nav-delete) 비활성화
- *   2) 화면 내 Tabulator 그리드 편집(editable/cellEditing/aamsCellEdit/셀 내부 입력·애드온) 및
- *      상세 입력 폼(필터 영역 제외) 수정 불가 처리
- *   3) 필터 일자를 오늘 이후로 되돌리면 잠금 자동 해제 및 원래 권한/조회상태 복원
- * - 모든 fetch 요청에 활성 탭의 필터 일자 헤더(X-AAMS-Filter-*)를 자동 부착하여
- *   서버 사이드 인터셉터(PastDateMutationLockInterceptor)와 이중 검증을 수행함
+ * Compare dw_c retrieval dates with the company work date (idt_workdate).
+ * Windows without a date use the PB initial value and existing role permissions.
+ * Apply the same retrieval fields to toolbar, detail editors and request headers.
  */
 (function(root, factory) {
     if (typeof module === 'object' && module.exports) {
@@ -27,10 +14,10 @@
 
     var LOCK_DAYS = 0;
     var LOCK_MESSAGE = '과거 일자 데이터는 입력/수정/삭제할 수 없습니다.';
-    var UNLOCK_MESSAGE = '기준일이 오늘 이후로 변경되어 편집 잠금이 해제되었습니다.';
+    var UNLOCK_MESSAGE = '편집 가능한 일자로 변경되어 잠금이 해제되었습니다.';
     var EXEMPT_PGM_IDS = ['W_HISTORY', 'FW_W_NOTICE'];
 
-    var TOOLBAR_MUTATION_SELECTOR = '.toolbar-buttons .btn-input, .toolbar-buttons .btn-copy, .toolbar-buttons .btn-delete, .toolbar-buttons .btn-save';
+    var TOOLBAR_MUTATION_SELECTOR = '.toolbar-buttons .btn-refresh, .toolbar-buttons .btn-input, .toolbar-buttons .btn-copy, .toolbar-buttons .btn-delete, .toolbar-buttons .btn-save';
     var DETAIL_MUTATION_SELECTOR = '.grid-nav-group .btn-grid-nav.nav-add, .grid-nav-group .btn-grid-nav.nav-copy, .grid-nav-group .btn-grid-nav.nav-delete, [data-aams-mutation-btn="true"]';
     var YMD_KEY_REGEX = /ymd/i;
 
@@ -174,7 +161,10 @@
      * 필터 내 일자 값들을 표준화하여 수집
      */
     function collectFilterDates(pane) {
-        var inputs = getFilterDateInputs(pane);
+        var inputs = getFilterDateInputs(pane).filter(function(el) {
+            // Only dw_c retrieval dates participate in authorization and request headers.
+            return /^(filter)?(tr|f|t)?ymd$/i.test(el.name || el.id || '');
+        });
         var entries = [];
         var ymd = null;
         var fYmd = null;
@@ -240,22 +230,127 @@
         return false;
     }
 
-    /**
-     * 화면(pane)에 대한 과거 일자 잠금 적용 여부 평가
-     */
+    function inputDateMarker(pane) {
+        return pane?.querySelector?.('.toolbar-button-group[data-edit-from]');
+    }
+
+    // PB window defaults. Includes inherited wt_listole/wt_vertole defaults.
+    var readOnlyWindows = new Set([
+        'w_ja030b', 'w_ja030b1', 'w_ja031e', 'w_ja031h', 'w_ja031h1', 'w_ja010h',
+        'w_ja010h1', 'w_ja010j', 'w_ja010m3', 'w_ja010p1', 'w_ja010q', 'w_skku051',
+        'w_ujnr200', 'w_ja050d', 'w_ja050e', 'w_ja020g', 'w_ja020k', 'w_ja020k1',
+        'w_ja020p', 'w_ja021d', 'w_ja032k', 'w_ja036h', 'w_ja050a', 'w_ja050c',
+        'w_ja030e', 'w_ja030j', 'w_ja031f', 'w_ja031g', 'w_ja010g', 'w_ja036a', 'w_ja051e',
+        'w_ja020e', 'w_ja020f', 'w_ja020q', 'w_ja032b_dd', 'w_ja032b_fund', 'w_ja032b_opt',
+        'w_ja032b_ya', 'w_ja032c', 'w_ja032d', 'w_ja032n', 'w_ja033e', 'w_srs_cd',
+        'w_ja031j', 'w_admin_index', 'w_admin_table', 'w_manual_report', 'w_weekly_report',
+        'w_ja991a', 'w_ja060b', 'w_ja020m', 'w_mon2task', 'w_plan4u', 'w_planuser',
+        'w_whlp00m_help_list', 'w_fostkcode', 'w_ja033a', 'w_ja033b', 'w_ja033c'
+    ]);
+    // w_winpage/w_response default TRUE. Leave unrelated window hierarchies to their own authorization.
+    var manageableWindows = new Set([
+        'w_ja030m', 'w_ja031b', 'w_ja990a', 'w_ja990b', 'w_ja990c', 'w_ja990d', 'w_ja990e',
+        'w_ja990f', 'w_ja990g', 'w_ja990h', 'w_ja990j', 'w_ja990k', 'w_ja990m', 'w_ja990z',
+        'w_ksdcode', 'w_manual', 'w_sjm0sc', 'w_sqlrun', 'w_syx2mm', 'w_szx0wa', 'w_szx0ym',
+        'w_wdcs01m_manage', 'w_wdddwctl_manage', 'w_wmsg01m_manage', 'w_ja010a', 'w_ja010b',
+        'w_ja010n', 'w_proposal', 'w_szx0se', 'w_ja040a', 'w_szze170', 'w_ja035', 'w_ja035a',
+        'w_ja035r', 'w_ja036', 'w_ja050f', 'w_ja051a', 'w_ja051b', 'w_ja051d', 'w_ja060c',
+        'w_ja021b', 'w_ja021c', 'w_ja021f', 'w_ja021g', 'w_ja021h', 'w_fw_user_mst',
+        'w_notice_file', 'w_pgm_mst_all', 'w_plan4calendar', 'w_wlog01m_log_table', 'w_cron_q',
+        'w_ja032f', 'w_ja032h', 'w_ja032j'
+    ]);
+
+    function windowId(pane) {
+        if (!pane) return '';
+        var id = String(pane.dataset?.pgmId || pane.querySelector?.('[data-pgm-id]')?.dataset?.pgmId || '').trim().toLowerCase();
+        return id && !id.startsWith('fw_') && !id.startsWith('w_') ? 'w_' + id : id;
+    }
+
+    var sameDayWindows = new Set(['w_ja032a', 'w_ja032e_call', 'w_ja032e_put', 'w_ja032o', 'w_ja036j']);
+
+    function workDateIso(pane) {
+        if (!pane) return null;
+        var corp = win?.resolveCorpGr?.(pane) || pane.dataset?.corpGr || '';
+        var synced = win?.WorkDateSyncManager?.getWorkDate?.(corp);
+        return parseYmd(synced || pane.dataset?.workDate || pane.querySelector?.('[data-work-date]')?.dataset?.workDate)?.iso;
+    }
+
+    function editCutoff(pane, editFrom) {
+        // PB ue_valid uses the company input date even when the work date is cached.
+        return editFrom === undefined ? workDateIso(pane) : parseYmd(editFrom)?.iso || null;
+    }
+
+    function outsideWorkDate(pane, iso, cutoff) {
+        return !iso || !cutoff || iso < cutoff ||
+            (!inputDateMarker(pane) && sameDayWindows.has(windowId(pane)) && iso !== cutoff);
+    }
+
+    function searchDateKey(dates) {
+        return dates.entries.map(function(entry) {
+            return entry.key + '=' + (entry.iso || entry.raw);
+        }).join('&');
+    }
+
+    // Called before ButtonRole enables any actions for a manual or automatic retrieval.
+    function setManageDataForSearch(pane, searched) {
+        if (!pane) return;
+        var dates = collectFilterDates(pane);
+        if (!dates.hasDateFilter) {
+            var id = windowId(pane);
+            if (pane.ibManageData === undefined && id) {
+                if (readOnlyWindows.has(id)) pane.ibManageData = false;
+                else if (manageableWindows.has(id)) pane.ibManageData = true;
+            }
+            if (readOnlyWindows.has(id) || manageableWindows.has(id)) {
+                applyToPane(pane, { notify: false, skipSearchStateRestore: true });
+            }
+            return;
+        }
+        var marker = inputDateMarker(pane);
+        if (readOnlyWindows.has(windowId(pane))) {
+            pane.ibManageData = false;
+            applyToPane(pane, { notify: false, skipSearchStateRestore: true });
+            return;
+        }
+        if (!marker && (!hasInsertButtonAuth(pane) || isExemptPane(pane))) return;
+        if (pane._aamsInitialManageData === undefined) pane._aamsInitialManageData = pane.ibManageData !== false;
+        pane._aamsSearchDateKey = searched ? searchDateKey(dates) : null;
+        var state = evaluatePane(pane);
+        pane.ibManageData = !!searched && !state.locked && pane._aamsInitialManageData
+            && (typeof pane.canManageSearch !== 'function' || !!pane.canManageSearch());
+        applyToPane(pane, { notify: false, skipSearchStateRestore: true });
+    }
+
+    function canManageDate(target, value) {
+        var pane = resolvePane(target) || target;
+        var date = parseYmd(value);
+        var from = inputDateMarker(pane)?.dataset.editFrom;
+        if (!date) return false;
+        if (from === 'admin') return true;
+        var cutoff = editCutoff(pane, from);
+        return !outsideWorkDate(pane, date.iso, cutoff);
+    }
+
     function evaluatePane(pane, nowDate, lockDays) {
         var resolved = resolvePane(pane) || pane;
         var cutoffIso = getCutoffIso(nowDate, lockDays);
         var exempt = isExemptPane(resolved);
         var hasInsert = hasInsertButtonAuth(resolved);
         var dates = collectFilterDates(resolved);
-        var applicable = !!(!exempt && hasInsert && dates.hasDateFilter);
+        var editFrom = inputDateMarker(resolved)?.dataset.editFrom;
+        if (editFrom === 'admin') exempt = true;
+        var customCutoff = editFrom !== undefined;
+        var cutoff = editCutoff(resolved, editFrom);
+        if (cutoff || customCutoff || windowId(resolved)) {
+            cutoffIso = cutoff || null;
+        }
+        var applicable = !!(!exempt && (hasInsert || customCutoff) && dates.hasDateFilter);
         var violatingDates = [];
 
         if (applicable) {
             for (var i = 0; i < dates.entries.length; i++) {
                 var entry = dates.entries[i];
-                if (entry.iso && entry.iso < cutoffIso) {
+                if (outsideWorkDate(resolved, entry.iso, cutoffIso)) {
                     violatingDates.push({ key: entry.key, iso: entry.iso });
                 }
             }
@@ -386,7 +481,7 @@
                 badge.innerHTML = '<i class="fa-solid fa-lock"></i> 과거 일자 조회 전용';
                 filterBar.appendChild(badge);
             }
-            badge.title = LOCK_MESSAGE + ' (기준일: ' + state.cutoffIso + ' 이후 편집 가능)';
+            badge.title = state.cutoffIso ? state.cutoffIso + '부터 편집 가능합니다.' : '입력 기준일을 확인할 수 없습니다.';
         } else if (badge && badge.parentNode) {
             badge.parentNode.removeChild(badge);
         }
@@ -402,7 +497,24 @@
 
         var prevLocked = resolved._aamsPastDateLocked === true;
         var state = evaluatePane(resolved, options.nowDate, options.lockDays);
+        if (resolved._aamsSearchDateKey !== undefined) {
+            var searched = resolved._aamsSearchDateKey !== null;
+            if (searched && (resolved._aamsSearchDateKey !== searchDateKey(state.dates) || options.invalidateSearch)) {
+                resolved._aamsSearchDateKey = null;
+                resolved.ibManageData = false;
+                if (win?.ButtonRole) win.ButtonRole.setSearchState(resolved, false);
+                searched = false;
+            }
+            if (searched && state.locked) resolved.ibManageData = false;
+            state.locked = searched && !resolved.ibManageData;
+            state.readOnlySearch = state.locked && state.violatingDates.length === 0;
+        }
 
+        if (resolved.ibManageData === false && (readOnlyWindows.has(windowId(resolved)) ||
+                (!state.hasDateFilter && manageableWindows.has(windowId(resolved))))) {
+            state.readOnlySearch = true;
+            state.locked = true;
+        }
         resolved._aamsPastDateLocked = state.locked;
         resolved._aamsPastDateLockState = state;
 
@@ -444,10 +556,10 @@
         toggleEditableControls(resolved, state.locked);
 
         // 4. 시각적 잠금 배지 갱신
-        updateLockBadge(resolved, state);
+        updateLockBadge(resolved, state.readOnlySearch ? null : state);
 
         // 5. 상태 전환 시 사용자 알림(필터 수정 트리거 등 notify=true일 때)
-        if (options.notify && win && typeof win.showToast === 'function') {
+        if (options.notify && resolved._aamsSearchDateKey === undefined && win && typeof win.showToast === 'function') {
             if (!prevLocked && state.locked) {
                 win.showToast(LOCK_MESSAGE, 'warning');
             } else if (prevLocked && !state.locked) {
@@ -472,6 +584,7 @@
     function isPaneLocked(target) {
         var resolved = resolvePane(target) || target;
         if (!resolved) return false;
+        if (resolved.ibManageData === false) return true;
         if (resolved._aamsPastDateLocked === true) return true;
         if (resolved.dataset && resolved.dataset.pastDateLocked === 'true') return true;
         return false;
@@ -483,9 +596,18 @@
     function guardMutation(target, silent) {
         var resolved = resolvePane(target) || target;
         if (!resolved) return false;
+        if (resolved.ibManageData === false) {
+            if (!silent && win?.showToast) win.showToast('조회 결과를 편집할 수 없습니다.', 'warning');
+            return true;
+        }
 
         // 최신 필터 값 기준으로 재평가하여 우회 방지
         var state = evaluatePane(resolved);
+        if (resolved._aamsSearchDateKey !== undefined && resolved._aamsSearchDateKey !== searchDateKey(state.dates)) {
+            applyToPane(resolved, { notify: false });
+            if (!silent && win?.showToast) win.showToast('변경된 조건으로 다시 조회하세요.', 'warning');
+            return true;
+        }
         if (state.locked && resolved._aamsPastDateLocked !== true) {
             applyToPane(resolved, { notify: false });
         }
@@ -537,6 +659,37 @@
     function initGlobalListeners() {
         if (_listenersBound || !doc || typeof doc.addEventListener !== 'function') return;
         _listenersBound = true;
+
+        doc.addEventListener('corpGrChanged', async function(e) {
+            var pane = resolvePane(e.target);
+            var marker = inputDateMarker(pane);
+            if (!pane || !collectFilterDates(pane).hasDateFilter) return;
+            if (!marker || marker.dataset.editFrom === 'admin') {
+                applyToPane(pane, { notify: false, invalidateSearch: true });
+                return;
+            }
+            var corpGr = e.detail?.corpGr || '';
+            marker.dataset.editCorp = corpGr;
+            marker.dataset.editFrom = 'unavailable';
+            applyToPane(pane, { notify: false, invalidateSearch: true });
+            if (!corpGr) return;
+            try {
+                var res = await win.fetch('/api/common/input-date?corpGr=' + encodeURIComponent(corpGr));
+                if (!res.ok) return;
+                var data = await res.json();
+                if (marker.dataset.editCorp !== corpGr || !marker.isConnected) return;
+                marker.dataset.editFrom = data.editFrom || 'unavailable';
+                // A search may have finished while the company cutoff was loading.
+                if (pane.isSearched && pane._aamsSearchDateKey === searchDateKey(collectFilterDates(pane))
+                        && win.ButtonRole?.setSearchState) {
+                    win.ButtonRole.setSearchState(pane, true);
+                } else {
+                    applyToPane(pane, { notify: false });
+                }
+            } catch (err) {
+                console.error('입력 기준일 조회 실패', err);
+            }
+        });
 
         // 1. 공통 버튼 권한 적용 직후 평가
         doc.addEventListener('buttonAuthApplied', function(e) {
@@ -640,6 +793,9 @@
         getFilterDateInputs: getFilterDateInputs,
         collectFilterDates: collectFilterDates,
         evaluatePane: evaluatePane,
+        setManageDataForSearch: setManageDataForSearch,
+        canManageDate: canManageDate,
+        workDateIso: workDateIso,
         applyToPane: applyToPane,
         isPaneLocked: isPaneLocked,
         guardMutation: guardMutation,

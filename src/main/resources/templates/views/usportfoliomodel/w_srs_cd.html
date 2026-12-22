@@ -42,6 +42,7 @@
         <div class="pane-right detail-section">
             <div class="pane-header">
                 <span class="panel-title"><i class="fa-solid fa-chart-line" style="margin-right: 6px;"></i> 해외옵션 일별 시세 내역 (SYT0LP)</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridDetail', fileName='해외옵션 일별 시세 내역', buttons='0011111001')}"></div>
             </div>
             <div class="pane-body">
                 <div id="gridDetail" class="tabulator-aams-grid" style="height: 100%;"></div>

@@ -11,6 +11,7 @@ public class Ja051cDetailDto {
     private String chk;
     private String tableNm;
     private Long tableSeq;
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String selectSql;
     private String headerNm;
     private String cmnt;
@@ -24,12 +25,15 @@ public class Ja051cDetailDto {
     private String ftpPort;
     private String ftpPassive;
     private String ftpUser;
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String ftpPw;
     private String ftpPath;
     private String hostIp;
     private String hostUser;
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String hostPw;
     private String hostPath;
     private String bigo;
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String shellCmd;
 }

@@ -779,7 +779,7 @@
                 return result;
             }
             function dirty(state) {
-                return state.master.getData().some(d => (d.isNew && d.isUpdated) || d.isUpdated || d.isDeleted)
+                return state.master.getData().some(window.AamsNewRow.isDirty)
                     || Array.from(state.details.values()).some(rows => rows.some(d => d.isUpdated));
             }
             function mark(row, patch={}) {
@@ -967,7 +967,7 @@
             pane.onSave=async()=>{
                 if(saving)return;
                 const tab=active,state=states[tab];
-                const master=state.master.getData().filter(d=>d.isUpdated||d.isDeleted);
+                const master=state.master.getData().filter(window.AamsNewRow.isDirty);
                 const detail=Array.from(state.details.values()).flat().filter(d=>d.isUpdated);
                 if(!master.length&&!detail.length)return notify('저장할 변경 내용이 없습니다.','info');
                 const headers={'Content-Type':'application/json'};

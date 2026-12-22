@@ -2,8 +2,6 @@ package com.kfp.aams.domain.foreignassetmanagement.service;
 
 import com.kfp.aams.domain.foreignassetmanagement.dto.Ja035rDto;
 import com.kfp.aams.domain.foreignassetmanagement.mapper.Ja035rMapper;
-import com.kfp.aams.domain.usportfoliomodel.entity.Szx0gr;
-import com.kfp.aams.domain.usportfoliomodel.entity.Szx0wa;
 import com.kfp.aams.domain.usportfoliomodel.repository.Szx0grRepository;
 import com.kfp.aams.domain.usportfoliomodel.repository.Szx0waRepository;
 import lombok.RequiredArgsConstructor;
@@ -40,7 +38,7 @@ public class Ja035rService {
             return "";
         }
         String cur = szx0waRepository.findFirstByNationCd(nationCd.trim().toUpperCase())
-                .map(Szx0wa::getCurrency)
+                .map(record -> record.getCurrency())
                 .orElse(null);
         return cur != null ? cur.trim() : "";
     }
@@ -51,7 +49,7 @@ public class Ja035rService {
             return "";
         }
         String nation = szx0waRepository.findFirstByCurrency(currency.trim().toUpperCase())
-                .map(Szx0wa::getNationCd)
+                .map(record -> record.getNationCd())
                 .orElse(null);
         return nation != null ? nation.trim() : "";
     }
@@ -65,7 +63,7 @@ public class Ja035rService {
             return result;
         }
         String nation = szx0grRepository.findFirstByGrCdAndSebuCd("Q0", stockGb.trim().toUpperCase())
-                .map(Szx0gr::getSebuCdEfnm)
+                .map(record -> record.getSebuCdEfnm())
                 .orElse(null);
         String resolvedNation = nation != null ? nation.trim() : "";
         String resolvedCurrency = "";

@@ -21,8 +21,9 @@
              , t1.bigo                             AS bigo
              , TO_DECRYPTS (t1.enc_acct_no)        AS acctNo
           FROM SHT0YE t1
-          JOIN SZM0IA ia  ON ia.corp_gr = t1.corp_gr
-                         AND ia.fund_cd = t1.fund_cd
+          JOIN SZM0IA ia
+            ON ia.corp_gr = t1.corp_gr
+           AND ia.fund_cd = t1.fund_cd
          WHERE t1.corp_gr = #{corpGr}
            AND TRUNC(t1.tr_ymd) = #{trYmd}
            <if test="trCoCd != null and trCoCd != ''">
@@ -39,4 +40,96 @@
          ORDER BY trYmd DESC
     </select>
 
+    <update id="mergeBalance">
+        <bind name="byBroker" value='corp == "2201" or corp == "2202"'/>
+        MERGE INTO SHT0YE t
+        USING (
+            SELECT corp_gr
+                 , fund_cd
+                 , mg_cd
+                 , enc_acct_no
+              FROM (
+                SELECT ia.corp_gr
+                     , ia.fund_cd
+                     , ia.mg_cd
+                     , ia.enc_acct_no
+                     , COUNT(*) OVER () matches_count
+                  FROM SZM0IA ia
+                 WHERE ia.corp_gr = #{corp}
+                <choose>
+                    <when test="byBroker">
+                       AND ia.mg_cd = #{broker}
+                       AND ia.enc_acct_no = TO_ENCRYPTS(#{row.account})
+                       AND ia.haeji_ymd IS NULL
+                    </when>
+                    <when test="row.account != ''">
+                       AND REPLACE(TO_DECRYPTS(ia.enc_acct_no), '-') = #{row.account}
+                    </when>
+                    <otherwise>
+                       AND ia.fund_cd = #{row.fund}
+                    </otherwise>
+                </choose>
+              )
+             WHERE matches_count = 1
+        ) s
+        ON (t.corp_gr = s.corp_gr AND t.tr_ymd = #{ymd} AND t.fund_cd = s.fund_cd
+            <if test="byBroker">
+                AND t.tr_co_cd = s.mg_cd AND t.enc_acct_no = s.enc_acct_no
+            </if>
+        )
+        WHEN MATCHED THEN UPDATE
+           SET
+            t.t0_aek = #{row.t0},
+               t.t2_aek = #{row.t2}
+            <choose>
+                <when test="byBroker">
+                    , t.t1_aek = #{row.t1},
+               t.stock_aek = #{row.stock},
+               t.rp_aek = #{row.rp}
+                    , t.tot_aek = #{row.total},
+               t.bigo = 'w_ja010f'
+                </when>
+                <when test='corp == "2203"'>
+                    , t.stock_aek = #{row.stock},
+               t.bond_aek = #{row.bond},
+               t.tot_aek = #{row.total}
+                </when>
+                <otherwise>,
+               t.bigo = 'w_ja010f'</otherwise>
+            </choose>
+        WHEN NOT MATCHED THEN INSERT
+            (corp_gr,
+             tr_ymd,
+             fund_cd,
+             tr_co_cd,
+             enc_acct_no,
+             t0_aek,
+             t1_aek,
+             t2_aek,
+             stock_aek,
+             bond_aek,
+             rp_aek,
+             cash_aek,
+             tot_aek,
+             bigo,
+             load_dt,
+             fund_aek)
+        VALUES
+            (s.corp_gr,
+             #{ymd},
+             s.fund_cd,
+             s.mg_cd,
+             s.enc_acct_no,
+             #{row.t0},
+             #{row.t1},
+             #{row.t2},
+             #{row.stock},
+             #{row.bond},
+             #{row.rp},
+             0,
+             #{row.total},
+             'w_ja010f',
+             SYSDATE,
+             0)
+    </update>
 </mapper>

@@ -245,13 +245,11 @@ public class RdReportService {
                 Paths.get("d:/work/java_aams_html_ver/lib")
             };
 
-            Path baseLib = null;
             File[] jarFiles = null;
             for (Path candidate : candidatePaths) {
                 if (Files.exists(candidate) && Files.isDirectory(candidate)) {
                     File[] files = candidate.toFile().listFiles((dir, name) -> name.toLowerCase().endsWith(".jar"));
                     if (files != null && files.length > 0) {
-                        baseLib = candidate;
                         jarFiles = files;
                         log.info("Crownix RD lib 디렉터리 발견: {} (JAR 개수: {})", candidate.toAbsolutePath(), files.length);
                         break;

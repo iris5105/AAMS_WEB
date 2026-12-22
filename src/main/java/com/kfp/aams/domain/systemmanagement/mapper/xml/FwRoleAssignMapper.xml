@@ -50,7 +50,8 @@
              , PGM_LV2
              , ROLE_NM
              , ROLE_DESC
-        ) VALUES (
+        )
+          VALUES (
                #{sysId}
              , #{roleNo}
              , NVL(#{pgmLv2,jdbcType=VARCHAR}, '00000')
@@ -123,30 +124,47 @@
                SYS_ID
              , ROLE_NO
              , MEMB_SEQ
-             , MEMB_CODE1, MEMB_NAME1
-             , MEMB_CODE2, MEMB_NAME2
-             , MEMB_CODE3, MEMB_NAME3
-             , MEMB_CODE4, MEMB_NAME4
-             , MEMB_CODE5, MEMB_NAME5
-             , MEMB_CODE6, MEMB_NAME6
-             , MEMB_CODE7, MEMB_NAME7
-             , MEMB_CODE8, MEMB_NAME8
+             , MEMB_CODE1,
+                                      MEMB_NAME1
+             , MEMB_CODE2,
+                                      MEMB_NAME2
+             , MEMB_CODE3,
+                                      MEMB_NAME3
+             , MEMB_CODE4,
+                                      MEMB_NAME4
+             , MEMB_CODE5,
+                                      MEMB_NAME5
+             , MEMB_CODE6,
+                                      MEMB_NAME6
+             , MEMB_CODE7,
+                                      MEMB_NAME7
+             , MEMB_CODE8,
+                                      MEMB_NAME8
              , VALID_DT_YN
              , VALID_DT_FROM
              , VALID_DT_TO
              , IO_TYPE
-        ) VALUES (
+        )
+          VALUES (
                #{sysId}
              , #{roleNo}
              , #{membSeq}
-             , #{membCode1,jdbcType=VARCHAR}, #{membName1,jdbcType=VARCHAR}
-             , #{membCode2,jdbcType=VARCHAR}, #{membName2,jdbcType=VARCHAR}
-             , #{membCode3,jdbcType=VARCHAR}, #{membName3,jdbcType=VARCHAR}
-             , #{membCode4,jdbcType=VARCHAR}, #{membName4,jdbcType=VARCHAR}
-             , #{membCode5,jdbcType=VARCHAR}, #{membName5,jdbcType=VARCHAR}
-             , #{membCode6,jdbcType=VARCHAR}, #{membName6,jdbcType=VARCHAR}
-             , #{membCode7,jdbcType=VARCHAR}, #{membName7,jdbcType=VARCHAR}
-             , #{membCode8,jdbcType=VARCHAR}, #{membName8,jdbcType=VARCHAR}
+             , #{membCode1,jdbcType=VARCHAR},
+                  #{membName1,jdbcType=VARCHAR}
+             , #{membCode2,jdbcType=VARCHAR},
+                  #{membName2,jdbcType=VARCHAR}
+             , #{membCode3,jdbcType=VARCHAR},
+                  #{membName3,jdbcType=VARCHAR}
+             , #{membCode4,jdbcType=VARCHAR},
+                  #{membName4,jdbcType=VARCHAR}
+             , #{membCode5,jdbcType=VARCHAR},
+                  #{membName5,jdbcType=VARCHAR}
+             , #{membCode6,jdbcType=VARCHAR},
+                  #{membName6,jdbcType=VARCHAR}
+             , #{membCode7,jdbcType=VARCHAR},
+                  #{membName7,jdbcType=VARCHAR}
+             , #{membCode8,jdbcType=VARCHAR},
+                  #{membName8,jdbcType=VARCHAR}
              , NVL(#{validDtYn,jdbcType=VARCHAR}, 'N')
              , #{validDtFrom,jdbcType=VARCHAR}
              , #{validDtTo,jdbcType=VARCHAR}
@@ -208,8 +226,10 @@
          WHERE a.SYS_ID      = #{sysId}
            AND a.PGM_USE_YN  = 'Y'
            AND a.MENU_USE_YN = 'Y'
-         START WITH a.PARENT_PGM = 'ROOT' AND a.SYS_ID = #{sysId}
-        CONNECT BY PRIOR a.PGM_NO = a.PARENT_PGM AND a.SYS_ID = #{sysId}
+         START WITH a.PARENT_PGM = 'ROOT'
+           AND a.SYS_ID = #{sysId}
+        CONNECT BY PRIOR a.PGM_NO = a.PARENT_PGM
+           AND a.SYS_ID = #{sysId}
          ORDER SIBLINGS BY NVL(a.SORT_ORDER, 9999), a.PGM_NO
     </select>
 
@@ -238,7 +258,8 @@
                  , EXCEL_AUTH_YN
                  , COMM_BTN_AUTH_YN
                  , EXT1_AUTH_YN
-            ) VALUES (
+            )
+              VALUES (
                    s.SYS_ID
                  , s.ROLE_NO
                  , s.PGM_NO

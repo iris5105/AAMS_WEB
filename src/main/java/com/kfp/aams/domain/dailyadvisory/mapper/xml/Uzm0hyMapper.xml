@@ -50,4 +50,44 @@
           FROM TABLE(F_GUGAN(#{corpGr}, #{fundCd}, #{ymd})) gu
     </select>
 
+    <!-- 3. W_JA020K1 JasperReports용 계좌(종목)별 운용현황 조회 (UZM0UI + UZM0UH) -->
+    <select id="selectJa020k1ReportRows" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja020k1ReportRowDto">
+        SELECT TO_CHAR(t1.YMD, 'YYYY.MM.DD') AS ymd
+             , t1.JM_GR                      AS jmGr
+             , CASE t1.JM_GR
+                    WHEN '1' THEN '주식'
+                    WHEN '2' THEN '채권'
+                    WHEN '3' THEN '현금/유동성'
+                    WHEN '4' THEN '수익증권'
+                    WHEN '5' THEN '파생상품'
+                    ELSE NVL(t1.JM_GR, '기타')
+               END                           AS jmGrNm
+             , t1.JM_CD                      AS jmCd
+             , t1.JM_NM                      AS jmNm
+             , CASE WHEN t1.JM_GR = '2' AND SUBSTR(t1.JM_CD, 8, 2) = '90' THEN 0
+                    ELSE NVL(t1.AEKM, 0)
+               END                           AS aekm
+             , NVL(t1.SISE, 0)               AS sise
+             , NVL(t1.SIGA_AEK, 0)           AS sigaAek
+             , CASE WHEN NVL(uh.REAL_JASAN_AEK, 0) = 0 THEN 0
+                    ELSE ROUND(NVL(t1.SIGA_AEK, 0) * 100 / uh.REAL_JASAN_AEK, 2)
+               END                           AS weightPer
+          FROM UZM0UI t1
+          LEFT OUTER JOIN UZM0UH uh
+            ON uh.CORP_GR = t1.CORP_GR
+           AND uh.FUND_CD = t1.FUND_CD
+           AND uh.YMD     = t1.YMD
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.FUND_CD = #{fundCd}
+           AND t1.YMD BETWEEN TO_DATE(#{fymd}, 'YYYYMMDD') AND TO_DATE(#{tymd}, 'YYYYMMDD')
+         ORDER BY t1.YMD DESC, t1.JM_GR ASC, t1.SIGA_AEK DESC, t1.JM_CD ASC
+    </select>
+
+    <!-- 4. 회사명 조회 (SZX0AA) -->
+    <select id="selectCompanyName" resultType="string">
+        SELECT MAX(COMPANY_NAME)
+          FROM SZX0AA
+         WHERE CORP_GR = #{corpGr}
+    </select>
+
 </mapper>

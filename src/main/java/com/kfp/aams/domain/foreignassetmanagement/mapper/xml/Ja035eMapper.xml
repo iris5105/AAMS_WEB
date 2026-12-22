@@ -228,7 +228,8 @@
              , ORG_WON_TAX_AEK
              , BS_TYPE
              , ORG_PYUNGA_JOIN
-        ) VALUES (
+        )
+          VALUES (
                #{corpGr, jdbcType=VARCHAR}
              , TO_DATE(REPLACE(#{trYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
              , #{trCd, jdbcType=VARCHAR}

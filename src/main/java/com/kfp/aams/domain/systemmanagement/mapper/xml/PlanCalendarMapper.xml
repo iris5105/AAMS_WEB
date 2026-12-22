@@ -102,7 +102,8 @@
               ) src
            ON (tgt.SYS_ID = src.SYS_ID AND tgt.YMD = src.YMD)
          WHEN MATCHED THEN
-              UPDATE SET DAY_TYPE    = #{dayType,jdbcType=VARCHAR}
+              UPDATE
+                 SET DAY_TYPE    = #{dayType,jdbcType=VARCHAR}
                        , REMARK      = #{remark,jdbcType=VARCHAR}
                        , APPROVED_YN = NVL(#{approvedYn,jdbcType=VARCHAR}, tgt.APPROVED_YN)
                        , UPD_ID      = #{updId,jdbcType=VARCHAR}
@@ -122,7 +123,8 @@
                    , REG_DT
                    , UPD_ID
                    , UPD_DT
-              ) VALUES (
+              )
+                VALUES (
                      #{sysId}
                    , #{ymd}
                    , #{ymdSeq,jdbcType=VARCHAR}
@@ -157,7 +159,8 @@
              , LUNAR
              , LUNAR_YUN
              , IU_DT
-        ) VALUES (
+        )
+          VALUES (
                'KR'
              , TO_DATE(#{holiYmd}, 'YYYYMMDD')
              , #{holiNm,jdbcType=VARCHAR}

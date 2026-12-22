@@ -60,7 +60,8 @@
              , BOOKMARK_START
              , ENC_E_MAIL
              , ENC_TEL_NO
-        ) VALUES (
+        )
+          VALUES (
                NVL(#{sysId,jdbcType=VARCHAR}, 'SY')
              , #{corpGr}
              , #{userId}

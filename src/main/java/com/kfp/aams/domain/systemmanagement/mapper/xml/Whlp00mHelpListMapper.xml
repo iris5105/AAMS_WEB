@@ -87,7 +87,8 @@
              , help_content
              , reg_id
              , reg_dt
-        ) VALUES (
+        )
+          VALUES (
                #{sysId}
              , #{pgmNo}
              , #{helpSeq}

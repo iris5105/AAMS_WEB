@@ -46,6 +46,7 @@
         <div class="pane-bottom detail-section">
             <div class="pane-header">
                 <span><i class="fa-solid fa-clock-rotate-left"></i> 변경이력 내역 (<span id="selected-balh-name" style="color: #2563eb;">선택된 기관 없음</span>)</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990c-detail-grid', fileName='변경이력 내역', buttons='0010011001')}"></div>
             </div>
             <div class="pane-body">
                 <div id="ja990c-detail-grid" class="tabulator-aams-grid" style="height: 100%;"></div>
@@ -431,9 +432,10 @@
                 fetch(url)
                     .then(res => res.json())
                     .then(data => {
-                        gridDetail.setData(data || []);
+                        if (lastLoadedMasterKey === balhCo) gridDetail.setData(data || []);
                     })
                     .catch(err => {
+                        if (lastLoadedMasterKey !== balhCo) return;
                         console.error("Failed to load detail history:", err);
                         gridDetail.clearData();
                     });
@@ -638,7 +640,7 @@
                 if (!gridMaster) return;
 
                 const masterRows = gridMaster.getData();
-                const insertedList = masterRows.filter(r => r.isNew);
+                const insertedList = masterRows.filter(window.AamsNewRow.isModified).filter(r => r.isNew);
                 const updatedList = masterRows.filter(r => !r.isNew && r.isUpdated);
 
                 if (insertedList.length === 0 && updatedList.length === 0 && deletedMasterList.length === 0) {

@@ -490,7 +490,7 @@
             const payload = [];
             rows.forEach(function (row) {
                 const d = row.getData() || {};
-                if (d.isNew || d.isUpdated) {
+                if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated)) {
                     payload.push(d);
                 }
             });

@@ -667,11 +667,16 @@
 
             function loadDetailList(masterRowData, forceReload) {
                 if (!masterRowData || !masterRowData.jmCd) {
+                    lastLoadedMasterKey = null;
                     if (gridDetail) gridDetail.setData([]);
                     return;
                 }
                 const corpGr = typeof resolveCorpGr === "function" ? resolveCorpGr(pane) : "";
-                if (!corpGr) return;
+                if (!corpGr) {
+                    lastLoadedMasterKey = null;
+                    if (gridDetail) gridDetail.setData([]);
+                    return;
+                }
 
                 const masterKey = `${corpGr}|${masterRowData.jmCd}`;
                 if (!forceReload && lastLoadedMasterKey === masterKey) return;
@@ -752,7 +757,7 @@
                     .filter(r => r && (r.isUpdated === true || r.rowStatus === "U"));
 
                 const detailRows = gridDetail ? gridDetail.getData() : [];
-                const detailChanged = detailRows.filter(r => r && (r.isNew === true || r.isUpdated === true || r.rowStatus === "C" || r.rowStatus === "U"));
+                const detailChanged = detailRows.filter(window.AamsNewRow.isModified).filter(r => r && (r.isNew === true || r.isUpdated === true || r.rowStatus === "C" || r.rowStatus === "U"));
                 const detailAll = [...deletedDetailList, ...detailChanged];
 
                 if (masterChanged.length === 0 && detailAll.length === 0) {

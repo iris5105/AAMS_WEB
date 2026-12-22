@@ -61,7 +61,9 @@
            AND t1.TR_CD = #{trCd}
                </when>
                <otherwise>
-           AND t1.TR_CD IN (SELECT ta.TR_CD FROM SZX1PT ta WHERE ta.OBJ_ID = 'W_JA035B3')
+           AND t1.TR_CD IN (SELECT ta.TR_CD
+                              FROM SZX1PT ta
+                             WHERE ta.OBJ_ID = 'W_JA035B3')
                </otherwise>
            </choose>
          ORDER BY tr_ymd
@@ -127,7 +129,8 @@
           , FCUR_GYULJE_AEK
           , FCUR_SONIK
           , FCUR_HWAN_CHA
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr, jdbcType=VARCHAR}
           , TO_DATE(REPLACE(#{trYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
           , #{trCd, jdbcType=VARCHAR}

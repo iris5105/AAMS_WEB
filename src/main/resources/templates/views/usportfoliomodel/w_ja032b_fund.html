@@ -7,7 +7,7 @@
       - dw_list: d_ja032a1 (마스터 펀드 목록)
       - dw_detail: d_ja032b_fund2 (펀드 기준정보 일별현황 상세)
 -->
-<div class="view-container layout-split ja032b-fund-container layout-mobile-stack-container" th:fragment="ja032bFundView">
+<div data-nation-cd="US" class="view-container layout-split ja032b-fund-container layout-mobile-stack-container" th:fragment="ja032bFundView">
 
     <!-- 1. Top Action Control Bar -->
     <div class="view-toolbar">
@@ -44,6 +44,7 @@
         <div class="pane-bottom detail-section">
             <div class="sub-grid-header">
                 <span class="sub-title" id="titleDetailSection"><i class="fa-solid fa-calendar-days"></i> 펀드 기준정보 일별현황</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032bFundDetail', fileName='펀드 기준정보 일별현황', buttons='0010001001')}"></div>
             </div>
             <div class="pane-body">
                 <div id="gridJa032bFundDetail" class="tabulator-aams-grid"></div>
@@ -539,7 +540,13 @@
             function syncDetail(row, masterRowData) {
                 if (!row) return;
                 var data = masterRowData || (row.getData ? row.getData() : null);
-                if (!data || !data.fundCd) return;
+                if (!data || !data.fundCd) {
+                    lastLoadedFundKey = null;
+                    currentMasterRowData = null;
+                    if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                    updateDetailTitle(null);
+                    return;
+                }
 
                 currentMasterRowData = data;
                 var corpGr = resolveCorpGr(currentPane);

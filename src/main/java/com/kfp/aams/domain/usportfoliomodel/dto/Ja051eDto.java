@@ -10,6 +10,7 @@ public class Ja051eDto {
     private String chk;
     private String tableNm;
     private Long tableSeq;
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private String selectSql;
     private String selectTable;
     private String fileCopy;

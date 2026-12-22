@@ -12,7 +12,7 @@
              , t1.GR_CD AS origGrCd
         FROM KSDCODE t1
         WHERE t1.GR_CD != 'RPT'
-          AND t1.SEBU_CD = '.'
+           AND t1.SEBU_CD = '.'
         ORDER BY t1.GR_CD ASC
     </select>
 
@@ -28,7 +28,7 @@
              , t1.SEBU_CD AS origSebuCd
         FROM KSDCODE t1
         WHERE t1.GR_CD = #{grCd}
-          AND t1.SEBU_CD != '.'
+           AND t1.SEBU_CD != '.'
         ORDER BY t1.SEBU_CD ASC
     </select>
 

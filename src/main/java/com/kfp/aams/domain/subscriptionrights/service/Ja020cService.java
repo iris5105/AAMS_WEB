@@ -50,14 +50,16 @@ public class Ja020cService {
      */
     @Transactional
     public Ja020cDataDto query(Ja020cFilterDto filter) {
-        require(filter != null && nonblank(filter.getCorpGr()) && filter.getYmd() != null && nonblank(filter.getDddw()),
-                "회사그룹, 영업일자, 거래코드를 확인하십시오.");
+        if (filter == null || !nonblank(filter.getCorpGr()) || filter.getYmd() == null || !nonblank(filter.getDddw())) {
+            throw new IllegalArgumentException("회사그룹, 영업일자, 거래코드를 확인하십시오.");
+        }
 
         String corpGr = filter.getCorpGr().trim();
         LocalDate ymd = filter.getYmd();
         String trCd = filter.getDddw().trim();
         LocalDate workDate = LocalDate.parse(workDateService.getWorkDateOrDefault(corpGr));
-        boolean canManage = !ymd.isBefore(workDate);
+        boolean canManage = workDateService.canManage(corpGr, ymd)
+                && ("F57".equalsIgnoreCase(trCd) || nonblank(filter.getKoscomCd()));
 
         String resolvedJmCd = nonblank(filter.getXxJmCd()) ? filter.getXxJmCd().trim() : "";
         if (resolvedJmCd.isEmpty() && nonblank(filter.getKoscomCd())) {
@@ -119,10 +121,14 @@ public class Ja020cService {
      */
     @Transactional
     public int save(Ja020cSaveDto saveDto, String userId) {
-        require(saveDto != null && saveDto.getFilter() != null && saveDto.getRows() != null,
-                "저장할 자료를 확인하십시오.");
+        if (saveDto == null || saveDto.getFilter() == null || saveDto.getRows() == null) {
+            throw new IllegalArgumentException("저장할 자료를 확인하십시오.");
+        }
 
         Ja020cFilterDto filter = saveDto.getFilter();
+        workDateService.requireInputDate(filter.getCorpGr(), filter.getYmd());
+        require("F57".equalsIgnoreCase(filter.getDddw()) || nonblank(filter.getKoscomCd()),
+                "KOSCOM 종목코드를 먼저 선택하십시오.");
         require(nonblank(filter.getCorpGr()) && filter.getYmd() != null && nonblank(filter.getDddw()),
                 "필수 조회 조건이 누락되었습니다.");
 
@@ -137,6 +143,7 @@ public class Ja020cService {
 
             String trCd = nonblank(dto.getTrCd()) ? dto.getTrCd().trim() : filter.getDddw().trim();
             LocalDate trYmd = dto.getTrYmd() != null ? dto.getTrYmd() : filter.getYmd();
+            require(trYmd.equals(filter.getYmd()), "조회 일자와 거래일자가 다릅니다.");
 
             String jmCd = nonblank(dto.getJmCd()) ? dto.getJmCd().trim() : "";
             if (jmCd.isEmpty()) {
@@ -193,7 +200,9 @@ public class Ja020cService {
                 jpaRepository.persist(entity);
                 count++;
             } else {
-                require(entity != null, "수정할 입금 내역을 찾을 수 없습니다. 다시 조회해 주십시오.");
+                if (entity == null) {
+                    throw new IllegalArgumentException("수정할 입금 내역을 찾을 수 없습니다. 다시 조회해 주십시오.");
+                }
                 boolean keyChanged = !originalFundCd.equals(fundCd) || !originalJmCd.equals(jmCd);
                 if (keyChanged) {
                     Sjt0fsId changedId = new Sjt0fsId(corpGr, trYmd, trCd, fundCd, jmCd, typeTrench, bsType);

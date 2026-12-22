@@ -37,10 +37,22 @@
              , t1.STOCK_WOOS_RT                                                       AS stockWoosRt
              , TO_CHAR(t1.BROK_YMD, 'YYYY-MM-DD')                                      AS brokYmd
              , TO_CHAR(t1.JUCHONG_YMD, 'YYYY-MM-DD')                                   AS juchongYmd
-             , CASE WHEN t1.stock_woos_rt = 0 THEN NULL ELSE t1.stock_woos_rt * 100 END   AS stockWoosPer
-             , CASE WHEN t1.stock_ilban_rt = 0 THEN NULL ELSE t1.stock_ilban_rt * 100 END  AS stockIlbanPer
-             , CASE WHEN t1.cash_woos_rt = 0 THEN NULL ELSE t1.cash_woos_rt * 100 END       AS cashWoosPer
-             , CASE WHEN t1.cash_ilban_rt = 0 THEN NULL ELSE t1.cash_ilban_rt * 100 END     AS cashIlbanPer
+             , CASE
+                 WHEN t1.stock_woos_rt = 0 THEN NULL
+                 ELSE t1.stock_woos_rt * 100
+             END   AS stockWoosPer
+             , CASE
+                 WHEN t1.stock_ilban_rt = 0 THEN NULL
+                 ELSE t1.stock_ilban_rt * 100
+             END  AS stockIlbanPer
+             , CASE
+                 WHEN t1.cash_woos_rt = 0 THEN NULL
+                 ELSE t1.cash_woos_rt * 100
+             END       AS cashWoosPer
+             , CASE
+                 WHEN t1.cash_ilban_rt = 0 THEN NULL
+                 ELSE t1.cash_ilban_rt * 100
+             END     AS cashIlbanPer
              , t1.ILBAN_AEK                                                           AS ilbanAek
              , t1.WOOS_AEK                                                            AS woosAek
           FROM SJT0BK t1
@@ -78,7 +90,9 @@
            AND t1.TR_YMD BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
                              AND LAST_DAY(TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM'))
            AND t1.TR_CD   = 'G10'
-           AND EXISTS (SELECT 1 FROM SZX0AA aa WHERE aa.customer_gr = #{customerGr})
+           AND EXISTS (SELECT 1
+                         FROM SZX0AA aa
+                        WHERE aa.customer_gr = #{customerGr})
          ORDER BY t1.balh_co ASC
     </select>
 
@@ -164,13 +178,15 @@
                     ELSE 0
                END                                                                    AS pVisible
           FROM SJT0BK bk
-          LEFT OUTER JOIN sjx0jb jb ON jb.BALH_CO = bk.BALH_CO
-          LEFT OUTER JOIN sjt0bk t1 ON t1.corp_gr  = #{corpGr}
-                                    AND t1.TR_YMD   = bk.tr_ymd
-                                    AND t1.TR_CD    = bk.tr_cd
-                                    AND t1.balh_co  = bk.balh_co
-                                    AND t1.baed_mth = bk.baed_mth
-                                    AND t1.baej_mth = bk.baej_mth
+          LEFT OUTER JOIN sjx0jb jb
+            ON jb.BALH_CO = bk.BALH_CO
+          LEFT OUTER JOIN sjt0bk t1
+            ON t1.corp_gr  = #{corpGr}
+           AND t1.TR_YMD   = bk.tr_ymd
+           AND t1.TR_CD    = bk.tr_cd
+           AND t1.balh_co  = bk.balh_co
+           AND t1.baed_mth = bk.baed_mth
+           AND t1.baej_mth = bk.baej_mth
          WHERE bk.corp_gr = '%'
            AND bk.TR_YMD  BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
                               AND LAST_DAY(TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM'))
@@ -272,7 +288,8 @@
                     ELSE '1'
                END                                                                    AS pSjt0bj
           FROM SJT0BK bk
-          LEFT OUTER JOIN SJX0JB jb ON jb.BALH_CO = bk.BALH_CO
+          LEFT OUTER JOIN SJX0JB jb
+            ON jb.BALH_CO = bk.BALH_CO
           LEFT OUTER JOIN (SELECT sub_t1.*
                              FROM (SELECT g1.*
                                         , ROW_NUMBER() OVER (PARTITION BY balh_co, brok_ymd, baed_mth, baej_mth
@@ -282,9 +299,9 @@
                                       AND g1.TR_CD   = 'G20') sub_t1
                             WHERE sub_t1.rnum = 1) t1
                        ON t1.balh_co  = bk.balh_co
-                      AND t1.brok_ymd = bk.brok_ymd
-                      AND t1.baed_mth = bk.baed_mth
-                      AND t1.baej_mth = bk.baej_mth
+           AND t1.brok_ymd = bk.brok_ymd
+           AND t1.baed_mth = bk.baed_mth
+           AND t1.baej_mth = bk.baej_mth
           LEFT OUTER JOIN (SELECT tr_ymd
                                 , balh_co
                                 , COUNT(*) AS jm_cnt
@@ -296,13 +313,14 @@
                               AND cash_rt &gt; 0
                             GROUP BY tr_ymd, balh_co) tt
                        ON tt.tr_ymd  = t1.tr_ymd
-                      AND tt.balh_co = t1.balh_co
+           AND tt.balh_co = t1.balh_co
          WHERE bk.corp_gr = '%'
            AND bk.TR_YMD  BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
                               AND LAST_DAY(TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM'))
            AND bk.balh_co IN (SELECT ta.balh_co
                                 FROM SJT0BM ta
-                                JOIN SZX0AA aa ON aa.corp_gr = ta.corp_gr
+                                JOIN SZX0AA aa
+                                  ON aa.corp_gr = ta.corp_gr
                                WHERE ta.ymd BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
                                                 AND LAST_DAY(TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM'))
                                  AND aa.customer_gr = #{customerGr}
@@ -339,7 +357,8 @@
              , TO_CHAR(t1.SURY_YMD, 'YYYY-MM-DD')                                    AS suryYmd
              , t1.SURY_JU_AEK                                                         AS suryJuAek
           FROM SJT0BM t1
-          JOIN SZX0AA aa ON aa.CORP_GR = t1.CORP_GR
+          JOIN SZX0AA aa
+            ON aa.CORP_GR = t1.CORP_GR
          WHERE 1=1
          <choose>
              <when test="corpGr != null and corpGr != '' and corpGr != &quot;%&quot;">
@@ -358,7 +377,9 @@
     <!-- 9. 탭 4: 주식확정배당(G20) 마스터 (d_ja021b_t41) -->
     <select id="selectT4MasterList" resultType="com.kfp.aams.domain.subscriptionrights.dto.Ja021bMasterDto">
         WITH with_bj AS (
-            SELECT tr_ymd, balh_co, COUNT(*) AS jm_cnt
+            SELECT tr_ymd
+                 , balh_co
+                 , COUNT(*) AS jm_cnt
               FROM sjt0bj p1
              WHERE corp_gr = '%'
                AND tr_ymd BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
@@ -423,15 +444,18 @@
                     ELSE '1'
                END                                                                    AS pSjt0bj
           FROM SJT0BK bk
-          LEFT OUTER JOIN sjx0jb jb ON jb.BALH_CO = bk.BALH_CO
-          LEFT OUTER JOIN sjt0bk t1 ON t1.corp_gr  = '%'
-                                    AND t1.TR_CD    = 'G20'
-                                    AND t1.balh_co  = bk.balh_co
-                                    AND t1.brok_ymd = bk.brok_ymd
-                                    AND t1.baed_mth = bk.baed_mth
-                                    AND t1.baej_mth = bk.baej_mth
-          LEFT OUTER JOIN with_bj tt ON tt.tr_ymd  = t1.tr_ymd
-                                     AND tt.balh_co = t1.balh_co
+          LEFT OUTER JOIN sjx0jb jb
+            ON jb.BALH_CO = bk.BALH_CO
+          LEFT OUTER JOIN sjt0bk t1
+            ON t1.corp_gr  = '%'
+           AND t1.TR_CD    = 'G20'
+           AND t1.balh_co  = bk.balh_co
+           AND t1.brok_ymd = bk.brok_ymd
+           AND t1.baed_mth = bk.baed_mth
+           AND t1.baej_mth = bk.baej_mth
+          LEFT OUTER JOIN with_bj tt
+            ON tt.tr_ymd  = t1.tr_ymd
+           AND tt.balh_co = t1.balh_co
          WHERE bk.corp_gr  = '%'
            AND bk.TR_YMD   BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
                                AND LAST_DAY(TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM'))
@@ -506,13 +530,15 @@
                     ELSE 0
                END                                                                    AS pVisible
           FROM SJT0BK bk
-          LEFT OUTER JOIN SJX0JB jb ON jb.BALH_CO = bk.BALH_CO
-          LEFT OUTER JOIN SJT0BK t1 ON t1.corp_gr  = '%'
-                                   AND t1.balh_co  = bk.balh_co
-                                   AND t1.TR_CD    = 'G25'
-                                   AND t1.brok_ymd = bk.brok_ymd
-                                   AND t1.baed_mth = bk.baed_mth
-                                   AND t1.baej_mth = bk.baej_mth
+          LEFT OUTER JOIN SJX0JB jb
+            ON jb.BALH_CO = bk.BALH_CO
+          LEFT OUTER JOIN SJT0BK t1
+            ON t1.corp_gr  = '%'
+           AND t1.balh_co  = bk.balh_co
+           AND t1.TR_CD    = 'G25'
+           AND t1.brok_ymd = bk.brok_ymd
+           AND t1.baed_mth = bk.baed_mth
+           AND t1.baej_mth = bk.baej_mth
              , SJT0BK b1
          WHERE bk.corp_gr  = '%'
            AND bk.TR_YMD   BETWEEN TO_DATE(REPLACE(#{ym}, '-', ''), 'YYYYMM')
@@ -542,28 +568,39 @@
     <!-- 12. 마스터(SJT0BK) CUD -->
     <insert id="insertMaster">
         INSERT INTO SJT0BK (
-            CORP_GR, TR_YMD, TR_CD, BALH_CO,
-            BAED_MTH, BAEJ_MTH,
-            CASH_ILBAN_RT, CASH_WOOS_RT, STOCK_ILBAN_RT, STOCK_WOOS_RT,
-            BROK_YMD, JUCHONG_YMD, ILBAN_AEK, WOOS_AEK
-        ) VALUES (
+            CORP_GR,
+                            TR_YMD,
+                            TR_CD,
+                            BALH_CO,
+                            BAED_MTH,
+                            BAEJ_MTH,
+                            CASH_ILBAN_RT,
+                            CASH_WOOS_RT,
+                            STOCK_ILBAN_RT,
+                            STOCK_WOOS_RT,
+                            BROK_YMD,
+                            JUCHONG_YMD,
+                            ILBAN_AEK,
+                            WOOS_AEK
+        )
+          VALUES (
             #{corpGr},
-            TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
-            #{trCd},
-            #{balhCo},
-            #{baedMth},
-            #{baejMth},
-            #{cashIlbanRt},
-            #{cashWoosRt},
-            #{stockIlbanRt},
-            #{stockWoosRt},
-            TO_DATE(REPLACE(#{brokYmd}, '-', ''), 'YYYYMMDD'),
-            CASE WHEN #{juchongYmd} IS NOT NULL AND #{juchongYmd} != ''
+                  TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
+                  #{trCd},
+                  #{balhCo},
+                  #{baedMth},
+                  #{baejMth},
+                  #{cashIlbanRt},
+                  #{cashWoosRt},
+                  #{stockIlbanRt},
+                  #{stockWoosRt},
+                  TO_DATE(REPLACE(#{brokYmd}, '-', ''), 'YYYYMMDD'),
+                  CASE WHEN #{juchongYmd} IS NOT NULL AND #{juchongYmd} != ''
                  THEN TO_DATE(REPLACE(#{juchongYmd}, '-', ''), 'YYYYMMDD')
                  ELSE NULL
             END,
-            #{ilbanAek},
-            #{woosAek}
+                  #{ilbanAek},
+                  #{woosAek}
         )
     </insert>
 
@@ -599,17 +636,24 @@
     <!-- 13. 종목별 상세(SJT0BJ) CUD -->
     <insert id="insertItem">
         INSERT INTO SJT0BJ (
-            CORP_GR, TR_YMD, TR_CD, BALH_CO, JM_CD,
-            CASH_RT, STOCK_RT, BAED_AEK
-        ) VALUES (
+            CORP_GR,
+                            TR_YMD,
+                            TR_CD,
+                            BALH_CO,
+                            JM_CD,
+                            CASH_RT,
+                            STOCK_RT,
+                            BAED_AEK
+        )
+          VALUES (
             #{corpGr},
-            TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
-            #{trCd},
-            #{balhCo},
-            #{jjCd},
-            #{cashRt},
-            #{stockRt},
-            #{baedAek}
+                  TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
+                  #{trCd},
+                  #{balhCo},
+                  #{jjCd},
+                  #{cashRt},
+                  #{stockRt},
+                  #{baedAek}
         )
     </insert>
 

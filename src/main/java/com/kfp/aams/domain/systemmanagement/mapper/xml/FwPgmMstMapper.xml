@@ -29,7 +29,7 @@
           FROM KFP.FW_PGM_MST a
          START WITH a.PARENT_PGM = 'ROOT'
         CONNECT BY PRIOR a.PGM_NO = a.PARENT_PGM
-               AND PRIOR a.SYS_ID = a.SYS_ID
+           AND PRIOR a.SYS_ID = a.SYS_ID
          ORDER SIBLINGS BY NVL(a.SORT_ORDER, 0), a.PGM_NO
     </select>
 
@@ -70,7 +70,8 @@
     </select>
 
     <select id="selectNewPgmNo" resultType="string">
-        SELECT f_pgm_no FROM DUAL
+        SELECT f_pgm_no
+          FROM DUAL
     </select>
 
     <select id="countChildren" resultType="int">
@@ -105,7 +106,8 @@
              , PARAMETER3
              , TREE_LEVEL
              , TREE_LINE
-        ) VALUES (
+        )
+          VALUES (
                #{sysId}
              , #{pgmNo}
              , #{pgmId,jdbcType=VARCHAR}
@@ -193,15 +195,42 @@
 
     <insert id="insertRolePgmDefault">
         INSERT INTO KFP.FW_ROLE_PGM (
-               SYS_ID, ROLE_NO, PGM_NO, VALID_DT_YN, COMM_BTN_AUTH_YN,
-               RETRIEVE_AUTH_YN, INPUT_AUTH_YN, EXT1_AUTH_YN, DELETE_AUTH_YN, UPDATE_AUTH_YN,
-               PRINT_AUTH_YN, EXECUTE_AUTH_YN, CANCEL_AUTH_YN, EXCEL_AUTH_YN, INDIV_BTN_AUTH_YN,
-               REG_DT, REG_ID
-        ) VALUES (
-               #{sysId}, '00001', #{pgmNo}, 'N', 'N',
-               'N', 'N', 'N', 'N', 'N',
-               'N', 'N', 'N', 'N', 'N',
-               #{regDt}, #{regId}
+               SYS_ID,
+                                     ROLE_NO,
+                                     PGM_NO,
+                                     VALID_DT_YN,
+                                     COMM_BTN_AUTH_YN,
+                                     RETRIEVE_AUTH_YN,
+                                     INPUT_AUTH_YN,
+                                     EXT1_AUTH_YN,
+                                     DELETE_AUTH_YN,
+                                     UPDATE_AUTH_YN,
+                                     PRINT_AUTH_YN,
+                                     EXECUTE_AUTH_YN,
+                                     CANCEL_AUTH_YN,
+                                     EXCEL_AUTH_YN,
+                                     INDIV_BTN_AUTH_YN,
+                                     REG_DT,
+                                     REG_ID
+        )
+          VALUES (
+               #{sysId},
+                  '00001',
+                  #{pgmNo},
+                  'N',
+                  'N',
+                  'N',
+                  'N',
+                  'N',
+                  'N',
+                  'N',
+                  'N',
+                  'N',
+                  'N',
+                  'N',
+                  'N',
+                  #{regDt},
+                  #{regId}
         )
     </insert>
 

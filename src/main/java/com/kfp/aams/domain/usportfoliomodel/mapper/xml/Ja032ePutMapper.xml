@@ -255,14 +255,4 @@
            AND ROWNUM      = 1
     </insert>
 
-    <!-- 11. 변동성재계산 오라클 프로시저 호출 (SR_JA032A) -->
-    <select id="callSrJa032a" statementType="CALLABLE">
-        { call SR_JA032A(
-            #{corpGr, mode=IN, jdbcType=VARCHAR},
-            #{ymd, mode=IN, jdbcType=VARCHAR},
-            #{mode, mode=IN, jdbcType=VARCHAR},
-            #{outMsg, mode=OUT, jdbcType=VARCHAR}
-        ) }
-    </select>
-
 </mapper>

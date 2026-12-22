@@ -1,9 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <div class="view-container layout-split proposal-container layout-mobile-stack-container" th:fragment="proposalView">
 
     <style>
-
         .proposal-container .proposal-left-split {
             height: 100%;
             min-height: 0;
@@ -11,14 +10,14 @@
             background: transparent;
         }
 
-        .proposal-container .proposal-left-split > .pane-top {
+        .proposal-container .proposal-left-split>.pane-top {
             flex-basis: calc(66% - 3px);
             min-height: 180px;
             border-radius: 0;
             box-shadow: none;
         }
 
-        .proposal-container .proposal-left-split > .pane-bottom {
+        .proposal-container .proposal-left-split>.pane-bottom {
             min-height: 120px;
             border-radius: 0;
             box-shadow: none;
@@ -40,6 +39,28 @@
 
         .proposal-container .quick-comment-textarea {
             flex: 1;
+        }
+
+        .proposal-container .proposal-file-icon {
+            border: 0;
+            background: transparent;
+            color: #64748b;
+            cursor: pointer;
+            font-size: 15px;
+            padding: 3px 6px;
+        }
+
+        .proposal-container .proposal-file-icon.has-file {
+            color: #2563eb;
+        }
+
+        .proposal-container .proposal-file-icon.no-file {
+            color: #16a34a;
+        }
+
+        .proposal-container .proposal-file-icon:disabled {
+            color: #cbd5e1;
+            cursor: default;
         }
 
         .proposal-container .proposal-right-pane .right-section {
@@ -121,7 +142,6 @@
             font-weight: 700;
             color: #0f172a;
         }
-
     </style>
 
     <!-- Top Action Control Bar (Row 1) -->
@@ -137,13 +157,16 @@
     <div class="proposal-filter-bar">
         <div class="filter-bar">
             <div class="filter-left">
-                <div th:replace="~{fragments/filter/corp_filter :: corpFilter(dddwId='CORP_GR', seq=1,label ='자산운용(자문)사')}"></div>
+                <div
+                    th:replace="~{fragments/filter/corp_filter :: corpFilter(dddwId='CORP_GR', seq=1,label ='자산운용(자문)사')}">
+                </div>
             </div>
         </div>
     </div>
 
     <!-- Main Left/Right Split Layout Container -->
-    <div class="layout-split-h split-body proposal-main-content layout-mobile-stack" data-split-key="W_PROPOSAL" data-default-ratio="46:54">
+    <div class="layout-split-h split-body proposal-main-content layout-mobile-stack" data-split-key="W_PROPOSAL"
+        data-default-ratio="46:54">
 
         <!-- LEFT COLUMN: Master Grid + Quick Comment -->
         <div class="pane-left proposal-left-pane master-section aams-nested-pane-host">
@@ -155,7 +178,8 @@
                 </div>
                 <div class="split-gutter-v"></div>
                 <div class="pane-bottom">
-                    <textarea id="proposalQuickComment" class="quick-comment-textarea" placeholder="기타 의견이나 전달사항이 있으면 입력하십시오.&#10;입력 완료 후 Enter를 치면 댓글로 등록됩니다."></textarea>
+                    <textarea id="proposalQuickComment" class="quick-comment-textarea"
+                        placeholder="기타 의견이나 전달사항이 있으면 입력하십시오.&#10;입력 완료 후 Enter를 치면 댓글로 등록됩니다."></textarea>
                 </div>
             </div>
         </div>
@@ -168,7 +192,8 @@
             <!-- Top Right Section: 개발 의뢰내용 (Matter) -->
             <div class="right-section matter-section">
                 <div class="section-header-bar">
-                    <span class="header-help-text">머리글 수준 <span class="kbd">Ctrl</span> 증가[->], 감소[<-], 모양변경(최근사용분부터) <span class="kbd">Ctrl</span> [Home, ↑]/[↓, End] 선택줄이동-SPACE</span>
+                    <span class="header-help-text">머리글 수준 <span class="kbd">Ctrl</span> 증가[->], 감소[<-], 모양변경(최근사용분부터)
+                            <span class="kbd">Ctrl</span> [Home, ↑]/[↓, End] 선택줄이동-SPACE</span>
                 </div>
                 <textarea id="proposalMatter" class="proposal-textarea" placeholder="개발 의뢰 내용을 입력하십시오."></textarea>
             </div>
@@ -185,7 +210,9 @@
             <div class="right-section comment-section">
                 <div class="comment-grid-header">
                     <span class="grid-title">■ 댓글현황</span>
-                    <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#grid-proposal-comment', fileName='댓글현황', buttons='0010011001')}"></div>
+                    <div
+                        th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#grid-proposal-comment', fileName='댓글현황', buttons='0010011001')}">
+                    </div>
                 </div>
                 <div class="grid-table-wrapper">
                     <div id="grid-proposal-comment" class="tabulator-aams-grid"></div>
@@ -196,7 +223,7 @@
 
     <!-- Inline Script for Proposal View with Tabulator Grids -->
     <script th:inline="javascript">
-        (function() {
+        (function () {
             let gridMaster = null;
             let gridComment = null;
             let cudManagerMaster = null;
@@ -215,7 +242,7 @@
                 if (cVal && String(cVal).trim()) {
                     try {
                         return decodeURIComponent(cVal).trim();
-                    } catch(e) {
+                    } catch (e) {
                         return String(cVal).trim();
                     }
                 }
@@ -224,7 +251,7 @@
                 try {
                     const lsUserNm = localStorage.getItem("userNm");
                     if (lsUserNm && lsUserNm.trim()) return lsUserNm.trim();
-                } catch(e) {}
+                } catch (e) { }
 
                 // 4. Fallback to DOM top header user name element (e.g. "김태현 님")
                 const userEl = document.querySelector(".user-info .user-name");
@@ -244,13 +271,17 @@
                 if (data.isNew) return true;
                 const currentNm = resolveCurrentUserNm();
                 const proposer = (data.proposer || '').trim();
-                return Boolean(currentNm && proposer && (currentNm === proposer || proposer.includes(currentNm) || currentNm.includes(proposer)));
+                return Boolean(currentNm && proposer && currentNm === proposer);
             }
 
             // Master grid title conditional edit check (Only allows edit if current user is proposer or new row)
             function isProposalEditable(cell) {
                 if (!cell) return false;
-                return isCurrentUserProposer(cell);
+                const row = typeof cell.getRow === 'function' ? cell.getRow() : cell;
+                const data = typeof row.getData === 'function' ? row.getData() : row;
+                if (!data) return false;
+                if (data.isNew) return true;
+                return isCurrentUserProposer(data) && Number(data.saveVisible) === 1;
             }
 
             // Comment grid appending conditional edit check (Only author or new row)
@@ -262,10 +293,13 @@
                 if (!data) return false;
 
                 const currentNm = resolveCurrentUserNm();
-                return Boolean(data.isNew || !data.sbNm || !currentNm || data.sbNm === currentNm);
+                return Boolean(data.isNew || (currentNm && data.sbNm === currentNm));
             }
 
-            // formatDateVal은 common.js 전역 함수 사용
+            function formatProposalDateTime(cell) {
+                const value = formatDateTimeVal(cell.getValue());
+                return value === '-' ? value : value.replace(/-/g, '.');
+            }
 
 
             // 1. Initialize Master Tabulator Grid (d_proposal_list / PROPOSAL)
@@ -284,20 +318,20 @@
                     columnDefaults: { vertAlign: "middle", headerSortTristate: true },
                     columns: [
                         { title: "No.", headerSort: false, formatter: "rownum", hozAlign: "center", width: 40, resizable: false, widthGrow: 0 },
-                        { title: "의뢰일시", field: "ymd", hozAlign: "center", width: 125, formatter: cell => formatDateVal(cell.getValue()) },
-                        { 
-                            title: "개발 의뢰내용", 
-                            field: "title", 
-                            hozAlign: "left", 
-                            minWidth: 200, 
+                        { title: "의뢰일시", field: "ymd", hozAlign: "center", width: 145, formatter: formatProposalDateTime },
+                        {
+                            title: "개발 의뢰내용",
+                            field: "title",
+                            hozAlign: "left",
+                            minWidth: 200,
                             editor: "input",
                             editable: isProposalEditable,
                             cellClick: aamsCellEdit
                         },
-                        { 
-                            title: "의뢰자", 
-                            field: "proposer", 
-                            hozAlign: "center", 
+                        {
+                            title: "의뢰자",
+                            field: "proposer",
+                            hozAlign: "center",
                             width: 80,
                             formatter: cell => {
                                 let val = cell.getValue();
@@ -307,30 +341,51 @@
                                 return `<span class="cell-text-blue">${val || ''}</span>`;
                             }
                         },
-                        { title: "완료일시", field: "contentYmd", hozAlign: "center", width: 125, formatter: cell => formatDateVal(cell.getValue()) },
-                        { 
-                            title: "첨부파일", 
-                            field: "fexp", 
-                            hozAlign: "center", 
-                            width: 75, 
-                            formatter: function(cell) {
-                                const val = cell.getValue();
-                                if (!val || val === '-') return '';
-                                const ext = String(val).toUpperCase();
-                                if (ext === 'PNG' || ext === 'JPG' || ext === 'GIF') {
-                                    return `<span class="file-badge badge-img"><i class="fa-solid fa-file-image"></i> ${ext}</span>`;
-                                } else if (ext === 'XLSX' || ext === 'XLS' || ext === 'CSV') {
-                                    return `<span class="file-badge badge-excel"><i class="fa-solid fa-file-excel"></i> ${ext}</span>`;
-                                } else {
-                                    return `<span class="file-badge badge-file"><i class="fa-solid fa-folder-open"></i> ${ext}</span>`;
+                        { title: "완료일시", field: "contentYmd", hozAlign: "center", width: 145, formatter: formatProposalDateTime },
+                        {
+                            title: "첨부파일",
+                            field: "fexp",
+                            hozAlign: "center",
+                            width: 78,
+                            formatter: function (cell) {
+                                const data = cell.getRow().getData();
+                                const extension = data.fexp?.trim();
+                                const hasFile = data.orgFname?.trim() || (extension && extension !== '-');
+                                const editable = isProposalEditable(cell);
+                                function button(action, title, icon, color, disabled = false) {
+                                    return `<button type="button" class="proposal-file-icon ${color}" data-proposal-file="${action}" title="${title}" aria-label="${title}" ${disabled ? 'disabled' : ''}><i class="fa-solid fa-${icon}"></i></button>`;
                                 }
+                                if (!hasFile) {
+                                    return button('save', '파일 첨부', 'paperclip', 'no-file', !editable);
+                                }
+                                return button('open', '첨부파일 열기', 'folder-open', 'has-file')
+                                    + button('delete', '파일 삭제', 'trash', '', !editable);
+                            },
+                            cellClick: async function (event, cell) {
+                                const button = event.target.closest('[data-proposal-file]');
+                                if (!button || button.disabled) return;
+                                event.stopPropagation();
+                                const row = cell.getRow();
+                                const data = row.getData();
+                                const action = button.dataset.proposalFile;
+                                if (action === 'open') {
+                                    await openProposalFile(new URLSearchParams({ corpGr: data.corpGr, ymd: data.ymd, proposer: data.proposer }), button);
+                                    return;
+                                }
+                                if (!isProposalEditable(cell)) return;
+                                if (action === 'delete') return deleteProposalFile(data, row);
+                                if (!row.isSelected()) {
+                                    gridMaster.deselectRow();
+                                    row.select();
+                                }
+                                await chooseProposalFile(data, row);
                             }
                         }
                     ]
                 });
 
                 // 1. AAMS Standard: Register global row selection callback (표준 2대 정책에 따라 첫 행 자동 선택)
-                setupTabulatorRowSelection(gridMaster, function(row, data) {
+                setupTabulatorRowSelection(gridMaster, function (row, data) {
                     updateDetailPanel(data);
                 }, { keyField: 'ymd' });
 
@@ -339,13 +394,13 @@
                 });
 
                 // 2. Tabulator standard rowClick fallback
-                gridMaster.on("rowClick", function(e, row) {
+                gridMaster.on("rowClick", function (e, row) {
                     const data = row ? row.getData() : null;
                     if (data) updateDetailPanel(data);
                 });
 
                 // 3. Tabulator rowSelectionChanged fallback
-                gridMaster.on("rowSelectionChanged", function(data, rows) {
+                gridMaster.on("rowSelectionChanged", function (data, rows) {
                     if (rows && rows.length > 0) {
                         updateDetailPanel(rows[0].getData());
                     }
@@ -353,11 +408,115 @@
 
                 // 4. eb_direct_retrieve = true 명세: 마스터 그리드 빌드 완료 즉시 자동 조회
                 let initialAutoLoaded = false;
-                gridMaster.on("tableBuilt", function() {
+                gridMaster.on("tableBuilt", function () {
                     if (initialAutoLoaded) return;
                     initialAutoLoaded = true;
                     window.loadProposalMaster();
                 });
+            }
+
+            async function openProposalFile(params, button) {
+                if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
+                    window.open('/api/proposal/file?' + params.toString(), '_blank', 'noopener');
+                    return;
+                }
+                button.disabled = true;
+                try {
+                    const response = await fetch('/api/proposal/file/open', { method: 'POST', body: params });
+                    if (response.status !== 204) throw new Error();
+                } catch {
+                    showToast('첨부파일 열기에 실패했습니다. 파일과 Windows 연결 프로그램을 확인해 주세요.', 'error');
+                } finally {
+                    button.disabled = false;
+                }
+            }
+
+            async function chooseProposalFile(data, row) {
+                if (data._savingAttachment) return;
+                data._savingAttachment = true;
+                try {
+                    if (!await saveProposalBeforeUpload(data, row)) return;
+                } finally {
+                    delete data._savingAttachment;
+                }
+                if (navigator.userActivation && !navigator.userActivation.isActive) {
+                    showToast('저장되었습니다. 첨부 버튼을 다시 눌러 파일을 선택해 주세요.', 'info');
+                    return;
+                }
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.pdf,.doc,.docx,.hwp,.xls,.xlsx';
+                input.onchange = async function () {
+                    const file = input.files && input.files[0];
+                    if (!file) return;
+                    await uploadProposalFile(data, row, file);
+                };
+                input.click();
+            }
+
+            async function uploadProposalFile(data, row, file) {
+                const form = new FormData();
+                form.append('corpGr', data.corpGr);
+                form.append('ymd', data.ymd);
+                form.append('proposer', data.proposer);
+                form.append('file', file);
+                try {
+                    const response = await fetch('/api/proposal/file', { method: 'POST', body: form });
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || '파일 첨부 실패');
+                    row.update({ fexp: result.extension, orgFname: result.fileName });
+                    if (typeof showToast === 'function') showToast(result.message || '파일이 첨부되었습니다.', 'success');
+                } catch (error) {
+                    if (typeof showToast === 'function') showToast(error.message || '파일 첨부 중 오류가 발생했습니다.', 'error');
+                }
+            }
+
+            async function saveProposalBeforeUpload(data, row) {
+                const title = data.title?.trim() ? data.title : '... 의뢰내용을 간략하게 기재하십시오 ...';
+                if (!data.isNew && !data.isUpdated && !cudManagerMaster?.updateMap?.has(data._rowId) && title === data.title) return true;
+                const originalTitle = data.title || '';
+                const master = { ...data, title, isUpdated: !data.isNew };
+                const payload = {
+                    corpGr: data.corpGr,
+                    masterList: [master],
+                    deletedMasterList: [],
+                    commentList: [],
+                    deletedCommentList: []
+                };
+                try {
+                    const response = await fetch('/api/proposal/save', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !result.success || result.count !== 1) throw new Error(result.message || '건의사항 저장 실패');
+                    cudManagerMaster?.insertMap?.delete(data._rowId);
+                    cudManagerMaster?.updateMap?.delete(data._rowId);
+                    const edited = data.matter !== master.matter || data.content !== master.content || (data.title || '') !== originalTitle;
+                    await row.update({ isNew: false, isUpdated: edited, title: edited && data.title ? data.title : title,
+                        contentYmd: result.contentYmd || null, saveVisible: 1 });
+                    if (edited) cudManagerMaster.trackChange(row);
+                    row.reformat();
+                    return true;
+                } catch (error) {
+                    if (typeof showToast === 'function') showToast(error.message || '건의사항 저장 중 오류가 발생했습니다.', 'error');
+                    return false;
+                }
+            }
+
+            async function deleteProposalFile(data, row) {
+                if (!window.confirm('첨부파일을 삭제하시겠습니까?')) return;
+                const params = new URLSearchParams({ corpGr: data.corpGr, ymd: data.ymd, proposer: data.proposer });
+                try {
+                    const response = await fetch('/api/proposal/file?' + params.toString(), { method: 'DELETE' });
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || '파일 삭제 실패');
+                    row.update({ fexp: '', orgFname: '' });
+                    if (typeof showToast === 'function') showToast(result.message || '첨부파일이 삭제되었습니다.', 'success');
+                } catch (error) {
+                    if (typeof showToast === 'function') showToast(error.message || '파일 삭제 중 오류가 발생했습니다.', 'error');
+                }
             }
 
             // 2. Initialize Comment Grid (d_proposal_2 / PROPOSAL_APPEND)
@@ -376,10 +535,10 @@
                     columns: [
                         { title: "No.", headerSort: false, formatter: "rownum", hozAlign: "center", width: 40, resizable: false, widthGrow: 0 },
                         { title: "댓글입력일시", field: "ymd", hozAlign: "center", width: 135, formatter: cell => formatDateVal(cell.getValue()) },
-                        { 
-                            title: "입력자", 
-                            field: "sbNm", 
-                            hozAlign: "left", 
+                        {
+                            title: "입력자",
+                            field: "sbNm",
+                            hozAlign: "left",
                             width: 85,
                             formatter: cell => {
                                 const row = cell.getRow().getData();
@@ -389,11 +548,11 @@
                                 return cell.getValue() || '';
                             }
                         },
-                        { 
-                            title: "댓  글  내  용", 
-                            field: "appending", 
-                            hozAlign: "left", 
-                            minWidth: 200, 
+                        {
+                            title: "댓  글  내  용",
+                            field: "appending",
+                            hozAlign: "left",
+                            minWidth: 200,
                             editor: "input",
                             editable: isCommentEditable,
                             cellClick: aamsCellEdit,
@@ -422,32 +581,48 @@
                 lastLoadedProposalKey = null;
             }
 
+            function clearComments() {
+                lastLoadedProposalKey = null;
+                cudManagerComment?.reset();
+                gridComment?.clearData();
+            }
+
             function updateDetailPanel(data) {
                 const matterEl = pane ? pane.querySelector("#proposalMatter") : document.getElementById("proposalMatter");
                 const contentEl = pane ? pane.querySelector("#proposalContent") : document.getElementById("proposalContent");
+                const quickCommentEl = pane ? pane.querySelector("#proposalQuickComment") : document.getElementById("proposalQuickComment");
 
                 if (!data) {
                     if (matterEl) matterEl.value = "";
                     if (contentEl) contentEl.value = "";
-                    if (gridComment) gridComment.setData([]);
+                    if (quickCommentEl) quickCommentEl.value = "기타 의견이나 전달사항이 있으면 입력하십시오.\n입력 완료 후 Enter를 치면 댓글로 등록됩니다.";
+                    clearComments();
                     return;
                 }
 
                 if (matterEl) {
                     matterEl.value = data.matter || "";
-                    const canEditMatter = isCurrentUserProposer(data);
+                    const isAamsUser = String(/*[[${adminYn}]]*/ 'N').toUpperCase() === 'Y';
+                    const canEditMatter = isCurrentUserProposer(data) && (isAamsUser || Number(data.saveVisible) === 1);
                     matterEl.readOnly = !canEditMatter;
-                    matterEl.style.backgroundColor = canEditMatter ? "#ffffff" : "#f8fafc";
+                    matterEl.style.backgroundColor = canEditMatter ? "#f0ffff" : "#f8fafc";
                 }
-                if (contentEl) contentEl.value = data.content || "";
+                if (contentEl) {
+                    const canEditContent = String(/*[[${adminYn}]]*/ 'N').toUpperCase() === 'Y';
+                    contentEl.value = data.content || "";
+                    contentEl.readOnly = !canEditContent;
+                    contentEl.style.backgroundColor = canEditContent ? "#f0ffff" : "#f8fafc";
+                }
+                if (quickCommentEl) quickCommentEl.value = "기타 의견이나 전달사항이 있으면 입력하십시오.\n입력 완료 후 Enter를 치면 댓글로 등록됩니다.";
+                if (quickCommentEl) quickCommentEl.value = "기타 의견이나 전달사항이 있으면 입력하십시오.\n입력 완료 후 Enter를 치면 댓글로 등록됩니다.";
 
                 const filterSelect = pane ? pane.querySelector('select[name="corpGr"]') : document.getElementById("filterCorpGr");
                 const corpGr = data.corpGr || (filterSelect && filterSelect.value ? filterSelect.value : (getCookieVal("savedCorpGr") || getCookieVal("corpGr")));
 
-                if (corpGr && data.ymd && data.proposer) {
+                if (!data.isNew && corpGr && data.ymd && data.proposer) {
                     fetchProposalComments(corpGr, data.ymd, data.proposer);
                 } else {
-                    if (gridComment) gridComment.setData([]);
+                    clearComments();
                 }
             }
 
@@ -456,24 +631,24 @@
             const pane = currentScript ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container')) : null;
 
             // getCookieVal 및 resolveCorpGr은 common.js 전역 함수 사용
-            window.loadProposalMaster = function(targetCorpGr) {
+            window.loadProposalMaster = function (targetCorpGr) {
                 lastLoadedProposalKey = null;
                 const corpGr = (targetCorpGr != null && String(targetCorpGr).trim() !== "")
-                    ? targetCorpGr 
+                    ? targetCorpGr
                     : resolveCorpGr(pane);
 
                 // Reset detail panels
                 resetDetailPanel();
                 if (cudManagerMaster) cudManagerMaster.reset();
                 if (cudManagerComment) cudManagerComment.reset();
-                
+
                 fetch(`/api/proposal/master?corpGr=${encodeURIComponent(corpGr)}`)
                     .then(res => res.json())
                     .then(data => {
                         const list = Array.isArray(data) ? data : [];
                         const formatted = cudManagerMaster ? cudManagerMaster.formatData(list) : list;
                         if (gridMaster) {
-                            gridMaster.setData(formatted).then(function() {
+                            gridMaster.setData(formatted).then(function () {
                                 if (list.length > 0) {
                                     setTimeout(() => {
                                         const rows = gridMaster.getRows();
@@ -516,6 +691,7 @@
                 fetch(url)
                     .then(res => res.json())
                     .then(data => {
+                        if (lastLoadedProposalKey !== key) return;
                         if (gridComment) {
                             const formatted = cudManagerComment ? cudManagerComment.formatData(data || []) : (data || []);
                             gridComment.setData(formatted);
@@ -530,10 +706,10 @@
             // Register standard contracts on current tab pane (Guideline 8)
             if (pane) {
                 // Provide default initial data when [입력] toolbar button is clicked
-                pane.getNewRowData = function() {
+                pane.getNewRowData = function () {
                     const now = new Date();
                     const pad = n => String(n).padStart(2, '0');
-                    const nowYmd = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+                    const nowYmd = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
                     const userNm = resolveCurrentUserNm();
                     const filterSelect = pane ? pane.querySelector('select[name="corpGr"]') : document.getElementById("filterCorpGr");
                     const corpGr = filterSelect ? filterSelect.value : (getCookieVal("savedCorpGr") || getCookieVal("corpGr") || "");
@@ -552,7 +728,7 @@
                     };
                 };
 
-                pane.addEventListener("masterRowInserted", function(e) {
+                pane.addEventListener("masterRowInserted", function (e) {
                     if (e.detail && e.detail.data) {
                         updateDetailPanel(e.detail.data);
                     }
@@ -562,10 +738,13 @@
             // Sync Matter / Content textarea inputs to selected row in gridMaster
             const matterEl = document.getElementById("proposalMatter");
             if (matterEl) {
-                matterEl.addEventListener("input", function() {
+                matterEl.addEventListener("input", function () {
                     if (gridMaster) {
                         const selectedRows = gridMaster.getSelectedRows();
                         if (selectedRows && selectedRows.length > 0) {
+                            const data = selectedRows[0].getData();
+                            const isAamsUser = String(/*[[${adminYn}]]*/ 'N').toUpperCase() === 'Y';
+                            if (!isCurrentUserProposer(data) || (!isAamsUser && Number(data.saveVisible) !== 1)) return;
                             selectedRows[0].update({ matter: matterEl.value, isUpdated: true });
                             if (cudManagerMaster) {
                                 cudManagerMaster.trackChange(selectedRows[0]);
@@ -577,10 +756,11 @@
 
             const contentEl = document.getElementById("proposalContent");
             if (contentEl) {
-                contentEl.addEventListener("input", function() {
+                contentEl.addEventListener("input", function () {
                     if (gridMaster) {
                         const selectedRows = gridMaster.getSelectedRows();
                         if (selectedRows && selectedRows.length > 0) {
+                            if (String(/*[[${adminYn}]]*/ 'N').toUpperCase() !== 'Y') return;
                             selectedRows[0].update({ content: contentEl.value, isUpdated: true });
                             if (cudManagerMaster) {
                                 cudManagerMaster.trackChange(selectedRows[0]);
@@ -602,7 +782,7 @@
                 const masterData = selectedMaster[0].getData();
                 const now = new Date();
                 const pad = n => String(n).padStart(2, '0');
-                const nowYmd = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+                const nowYmd = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 
                 return cudManagerComment.addRow({
                     corpGr: masterData.corpGr,
@@ -620,14 +800,14 @@
                 const input = pane ? pane.querySelector("#proposalQuickComment") : document.getElementById("proposalQuickComment");
                 if (!input) return;
 
-                input.addEventListener("keydown", function(e) {
+                input.addEventListener("keydown", function (e) {
                     if (e.key !== "Enter" || e.shiftKey || e.isComposing) return;
                     e.preventDefault();
 
                     const appending = input.value.trim();
                     if (!appending) return;
 
-                    addQuickComment(appending).then(function(row) {
+                    addQuickComment(appending).then(function (row) {
                         if (!row) return;
                         input.value = "";
                         gridComment.deselectRow();
@@ -644,7 +824,7 @@
                 const btnNext = pane ? pane.querySelector("#btnNextComment") : document.getElementById("btnNextComment");
 
                 if (btnAdd) {
-                    btnAdd.onclick = function() {
+                    btnAdd.onclick = function () {
                         if (!gridMaster || !gridComment) return;
                         const selectedMaster = gridMaster.getSelectedRows();
                         if (!selectedMaster || selectedMaster.length === 0) {
@@ -655,7 +835,7 @@
 
                         const now = new Date();
                         const pad = n => String(n).padStart(2, '0');
-                        const nowYmd = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+                        const nowYmd = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
                         const currentUser = resolveCurrentUserNm();
 
                         const newRowData = {
@@ -670,7 +850,7 @@
                         };
 
                         if (cudManagerComment) {
-                            cudManagerComment.addRow(newRowData, false).then(function(newRow) {
+                            cudManagerComment.addRow(newRowData, false).then(function (newRow) {
                                 gridComment.deselectRow();
                                 newRow.select();
                                 newRow.scrollTo();
@@ -684,7 +864,7 @@
                 }
 
                 if (btnDel) {
-                    btnDel.onclick = function() {
+                    btnDel.onclick = function () {
                         if (!gridComment) return;
                         const selectedRows = gridComment.getSelectedRows();
                         if (!selectedRows || selectedRows.length === 0) {
@@ -711,7 +891,7 @@
                 }
 
                 if (btnPrev) {
-                    btnPrev.onclick = function() {
+                    btnPrev.onclick = function () {
                         if (!gridComment) return;
                         const selectedRows = gridComment.getSelectedRows();
                         if (!selectedRows || selectedRows.length === 0) {
@@ -732,7 +912,7 @@
                 }
 
                 if (btnNext) {
-                    btnNext.onclick = function() {
+                    btnNext.onclick = function () {
                         if (!gridComment) return;
                         const selectedRows = gridComment.getSelectedRows();
                         if (!selectedRows || selectedRows.length === 0) {
@@ -755,10 +935,10 @@
 
             // Register standard toolbar & CorpGr contracts (Guideline 8, 9)
             if (pane) {
-                pane.onSearch = function() { loadProposalMaster(); };
-                pane.onRetrieve = function() { loadProposalMaster(); };
+                pane.onSearch = function () { loadProposalMaster(); };
+                pane.onRetrieve = function () { loadProposalMaster(); };
                 // 공통버튼 지침: 새로고침은 조회 전 초기화 상태로 되돌린다.
-                pane.onRefresh = function() {
+                pane.onRefresh = function () {
                     if (gridMaster) gridMaster.clearData();
                     if (gridComment) gridComment.clearData();
                     if (cudManagerMaster) cudManagerMaster.reset();
@@ -766,19 +946,19 @@
                     resetDetailPanel();
                     if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
-                pane.onCorpGrChange = function(val) {
+                pane.onCorpGrChange = function (val) {
                     lastLoadedProposalKey = null;
                 };
-                pane.addEventListener("corpGrChanged", function(e) {
+                pane.addEventListener("corpGrChanged", function (e) {
                     lastLoadedProposalKey = null;
                 });
 
                 // [입력] 버튼 핸들러
-                pane.onInput = function() {
+                pane.onInput = function () {
                     if (!gridMaster) return;
                     const now = new Date();
                     const pad = n => String(n).padStart(2, '0');
-                    const nowYmd = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
+                    const nowYmd = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
                     const currentUser = resolveCurrentUserNm();
                     const filterSelect = pane ? pane.querySelector('select[name="corpGr"]') : document.getElementById("filterCorpGr");
                     const corpGr = filterSelect && filterSelect.value ? filterSelect.value : (getCookieVal("savedCorpGr") || getCookieVal("corpGr") || "");
@@ -793,11 +973,12 @@
                         matter: "",
                         content: "",
                         contentYmd: null,
+                        saveVisible: 1,
                         color: 16711680
                     };
 
                     if (cudManagerMaster) {
-                        cudManagerMaster.addRow(newRow, true).then(function(row) {
+                        cudManagerMaster.addRow(newRow, true).then(function (row) {
                             gridMaster.deselectRow();
                             row.select();
                             updateDetailPanel(newRow);
@@ -811,7 +992,7 @@
                 };
 
                 // [삭제] 버튼 핸들러 (마스터 건의사항 삭제)
-                pane.onDelete = function() {
+                pane.onDelete = function () {
                     if (!gridMaster) return;
                     const selected = gridMaster.getSelectedRows();
                     if (!selected || selected.length === 0) {
@@ -821,8 +1002,8 @@
 
                     const row = selected[0];
                     const data = row.getData();
-                    if (!isCurrentUserProposer(data)) {
-                        if (typeof showToast === "function") showToast("본인이 작성한 건의사항만 삭제할 수 있습니다.", "warning");
+                    if (String(/*[[${adminYn}]]*/ 'N').toUpperCase() !== 'Y') {
+                        if (typeof showToast === "function") showToast("관리자만 건의사항을 삭제할 수 있습니다.", "warning");
                         return;
                     }
 
@@ -838,7 +1019,7 @@
                 };
 
                 // [저장] 버튼 핸들러
-                pane.onSave = function() {
+                pane.onSave = function () {
                     if (!gridMaster) return;
 
                     const masterChanges = cudManagerMaster ? cudManagerMaster.getChanges() : { inserts: [], updates: [], deletes: [], hasChanges: false };
@@ -849,6 +1030,11 @@
                     const targetComments = commentChanges.inserts.concat(commentChanges.updates);
                     const deletedCommentList = commentChanges.deletes;
 
+                    if (deletedMasterList.length > 0 && String(/*[[${adminYn}]]*/ 'N').toUpperCase() !== 'Y') {
+                        if (typeof showToast === "function") showToast("관리자만 건의사항을 삭제할 수 있습니다.", "warning");
+                        return;
+                    }
+
                     if (!masterChanges.hasChanges && !commentChanges.hasChanges) {
                         if (typeof showToast === "function") showToast("저장할 변경 내역이 없습니다.", "warning");
                         return;
@@ -857,9 +1043,8 @@
                     // 필수값 검증
                     for (let i = 0; i < targetMasters.length; i++) {
                         const m = targetMasters[i];
-                        if (!m.title || m.title.trim() === "") {
-                            if (typeof showToast === "function") showToast("개발 의뢰내용(제목)을 입력해주세요.", "warning");
-                            return;
+                        if ((!m.title || m.title.trim() === "") && m.isNew) {
+                            m.title = "... 의뢰내용을 간략하게 기재하십시오 ...";
                         }
                     }
 
@@ -879,27 +1064,27 @@
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(payload)
                     })
-                    .then(res => res.json())
-                    .then(res => {
-                        if (res && res.success) {
-                            if (cudManagerMaster) cudManagerMaster.reset();
-                            if (cudManagerComment) cudManagerComment.reset();
-                            if (typeof showToast === "function") {
-                                showToast(`건의사항 정보가 저장되었습니다. (${res.count}건)`, "success");
+                        .then(res => res.json())
+                        .then(res => {
+                            if (res && res.success) {
+                                if (cudManagerMaster) cudManagerMaster.reset();
+                                if (cudManagerComment) cudManagerComment.reset();
+                                if (typeof showToast === "function") {
+                                    showToast(`건의사항 정보가 저장되었습니다. (${res.count}건)`, "success");
+                                }
+                                loadProposalMaster();
+                            } else {
+                                if (typeof showToast === "function") {
+                                    showToast(res.message || "저장 중 오류가 발생했습니다.", "error");
+                                }
                             }
-                            loadProposalMaster();
-                        } else {
+                        })
+                        .catch(err => {
+                            console.error("Save error:", err);
                             if (typeof showToast === "function") {
-                                showToast(res.message || "저장 중 오류가 발생했습니다.", "error");
+                                showToast("저장 처리 중 네트워크 오류가 발생했습니다.", "error");
                             }
-                        }
-                    })
-                    .catch(err => {
-                        console.error("Save error:", err);
-                        if (typeof showToast === "function") {
-                            showToast("저장 처리 중 네트워크 오류가 발생했습니다.", "error");
-                        }
-                    });
+                        });
                 };
             }
 
@@ -919,11 +1104,11 @@
 
                 // 모바일/데스크톱 화면 전환 및 윈도우 리사이즈 대응 그리드 리드로우 (공통 AamsResponsive 연동: 탭 닫힘 시 자동 파기 및 활성 탭 가드)
                 if (window.AamsResponsive && typeof window.AamsResponsive.bindGridResize === 'function') {
-                    AamsResponsive.bindGridResize(pane, [function() { return gridMaster; }, function() { return gridComment; }]);
+                    AamsResponsive.bindGridResize(pane, [function () { return gridMaster; }, function () { return gridComment; }]);
                 }
 
                 // PB w_proposal.srw: eb_direct_retrieve = true (화면 진입 시 자동 조회)
-                setTimeout(function() {
+                setTimeout(function () {
                     if (pane && typeof pane.onSearch === 'function') {
                         pane.onSearch();
                     } else if (typeof loadProposalMaster === 'function') {
@@ -939,4 +1124,5 @@
         })();
     </script>
 </div>
+
 </html>

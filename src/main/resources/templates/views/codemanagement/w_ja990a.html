@@ -580,6 +580,7 @@
                     return;
                 }
                 const list = await fetchJson('/api/codemanagement/ja990a/t1/detail?grCd=' + encodeURIComponent(selectedT1GrCd));
+                if (selectedT1GrCd !== grCd) return;
                 await t1DetailGrid.replaceData(Array.isArray(list) ? list : []);
             }
 
@@ -611,6 +612,7 @@
                     return;
                 }
                 const list = await fetchJson('/api/codemanagement/ja990a/t2/detail?grCd=' + encodeURIComponent(selectedT2GrCd));
+                if (selectedT2GrCd !== grCd) return;
                 await t2DetailGrid.replaceData(Array.isArray(list) ? list : []);
             }
 
@@ -677,25 +679,27 @@
                 });
             }
 
-            function addRowForType(type) {
+            function addRowForType(type, first = false) {
                 if (type === 'T1_MASTER') {
-                    t1MasterGrid.addRow({ corpGr: '0000', grCd: '', sebuCd: '.', sebuCdNm: '', sebuCdEfnm: '', sebuCdEnm: '', isNew: true, rowStatus: 'C' }, false);
+                    loadT1Detail(null);
+                    t1MasterGrid.addRow({ corpGr: '0000', grCd: '', sebuCd: '.', sebuCdNm: '', sebuCdEfnm: '', sebuCdEnm: '', isNew: true, rowStatus: 'C' }, first);
                 } else if (type === 'T1_DETAIL') {
                     if (!selectedT1GrCd) {
                         notify('먼저 대분류를 선택해 주세요.', 'warning');
                         return;
                     }
-                    t1DetailGrid.addRow({ corpGr: corpGr || '', grCd: selectedT1GrCd, sebuCd: '', sebuCdNm: '', sebuNum: null, sebuCdEfnm: '', sebuCdEnm: '', isNew: true, rowStatus: 'C' }, false);
+                    t1DetailGrid.addRow({ corpGr: corpGr || '', grCd: selectedT1GrCd, sebuCd: '', sebuCdNm: '', sebuNum: null, sebuCdEfnm: '', sebuCdEnm: '', isNew: true, rowStatus: 'C' }, first);
                 } else if (type === 'T2_MASTER') {
-                    t2MasterGrid.addRow({ grCd: '', sebuCd: '.', sebuCdNm: '', sebuCdEfnm: '', sebuCdEnm: '', isNew: true, rowStatus: 'C' }, false);
+                    loadT2Detail(null);
+                    t2MasterGrid.addRow({ grCd: '', sebuCd: '.', sebuCdNm: '', sebuCdEfnm: '', sebuCdEnm: '', isNew: true, rowStatus: 'C' }, first);
                 } else if (type === 'T2_DETAIL') {
                     if (!selectedT2GrCd) {
                         notify('먼저 대분류를 선택해 주세요.', 'warning');
                         return;
                     }
-                    t2DetailGrid.addRow({ grCd: selectedT2GrCd, sebuCd: '', sebuCdNm: '', sebuNum: null, sebuCdEfnm: '', sebuCdEnm: '', isNew: true, rowStatus: 'C' }, false);
+                    t2DetailGrid.addRow({ grCd: selectedT2GrCd, sebuCd: '', sebuCdNm: '', sebuNum: null, sebuCdEfnm: '', sebuCdEnm: '', isNew: true, rowStatus: 'C' }, first);
                 } else if (type === 'T3') {
-                    t3Grid.addRow({ upjCd: '', upjFnm: '', upjNm: '', upjGb: '1', lgUpjCd: '', isNew: true, rowStatus: 'C' }, false);
+                    t3Grid.addRow({ upjCd: '', upjFnm: '', upjNm: '', upjGb: '1', lgUpjCd: '', isNew: true, rowStatus: 'C' }, first);
                 }
             }
 
@@ -716,7 +720,7 @@
                 src.isUpdated = false;
                 src.isDeleted = false;
                 src.rowStatus = 'C';
-                info.grid.addRow(src, false);
+                info.grid.addRow(window.AamsNewRow.markCopied(src), false);
             }
 
             function deleteRowForType(type) {
@@ -749,7 +753,7 @@
 
             function collectChanges(grid, deletedArr) {
                 const rows = grid ? grid.getData() : [];
-                const changed = rows.filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U'));
+                const changed = rows.filter(window.AamsNewRow.isModified).filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U'));
                 return (deletedArr || []).concat(changed);
             }
 
@@ -840,7 +844,7 @@
 
             function bindToolbar() {
                 pane.onSearch = () => retrieveActiveTab();
-                pane.onInput = () => addRowForType(getActiveGridInfo().type);
+                pane.onInput = () => addRowForType(getActiveGridInfo().type, true);
                 pane.onCopy = () => copyRowForType(getActiveGridInfo().type);
                 pane.onDelete = () => deleteRowForType(getActiveGridInfo().type);
                 pane.onSave = () => saveActiveTab();

@@ -7,7 +7,7 @@
       - dw_list: d_ja035d (SYT0YG)
       - popup: w_ja035d_code / d_ja035d_code (G16, G17 권리락 처리현황)
 -->
-<div class="view-container layout-single ja035d-container layout-mobile-stack-container" th:fragment="ja035dView">
+<div data-nation-cd="US" class="view-container layout-single ja035d-container layout-mobile-stack-container" th:fragment="ja035dView">
 
     <div class="view-toolbar">
         <div class="toolbar-left">
@@ -876,8 +876,7 @@
                 rowStatus: 'C'
             };
 
-            const summaryRow = grid.getRows().find(r => r.getData().isSummaryRow);
-            const added = summaryRow ? await grid.addRow(newRowData, true, summaryRow) : await grid.addRow(newRowData, false);
+            const added = await grid.addRow(newRowData, true);
             if (added) {
                 if (cudManager) cudManager.markNew(added);
                 added.select();
@@ -922,7 +921,7 @@
             src.rowStatus = 'C';
 
             const summaryRow = grid.getRows().find(r => r.getData().isSummaryRow);
-            const added = summaryRow ? await grid.addRow(src, true, summaryRow) : await grid.addRow(src, false);
+            const added = summaryRow ? await grid.addRow(window.AamsNewRow.markCopied(src), true, summaryRow) : await grid.addRow(window.AamsNewRow.markCopied(src), false);
             if (added) {
                 if (cudManager) cudManager.markNew(added);
                 added.select();
@@ -960,10 +959,10 @@
 
             let changes = [];
             if (window.getAamsGridChanges) {
-                changes = window.getAamsGridChanges(grid, cudManager).filter(d => !d.isSummaryRow);
+                changes = window.getAamsGridChanges(grid, cudManager).filter(window.AamsNewRow.isModified).filter(d => !d.isSummaryRow);
             } else {
                 grid.getData().forEach(d => {
-                    if (d && !d.isSummaryRow && (d.isNew || d.isUpdated || d.isDeleted)) {
+                    if (window.AamsNewRow.isModified(d) && (d && !d.isSummaryRow && (d.isNew || d.isUpdated || d.isDeleted))) {
                         changes.push(d);
                     }
                 });

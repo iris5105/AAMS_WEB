@@ -37,7 +37,8 @@
              , INSERT_YN
              , UPDATE_YN
              , DELETE_YN
-        ) VALUES (
+        )
+          VALUES (
                #{tableId}
              , #{xxTableId,jdbcType=VARCHAR}
              , #{insertYn,jdbcType=VARCHAR}

@@ -2,6 +2,12 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.kfp.aams.domain.dailyadvisory.mapper.Ja010dMapper">
+    <!-- w_winpage.open: uf_initdate('inputdate') -->
+    <select id="selectInputDate" resultType="java.time.LocalDate">
+        SELECT F_TRADE_YMD(HYUN_YMD, '-7')
+          FROM SZX0AA
+         WHERE CORP_GR = #{corpGr}
+    </select>
 
     <!-- Select Daily IO Transaction List (d_ja010d1.srd) -->
     <select id="selectJa010dList" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010dDto">

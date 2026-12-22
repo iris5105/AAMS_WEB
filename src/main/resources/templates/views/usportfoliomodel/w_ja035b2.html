@@ -6,7 +6,7 @@
       - dw_c: dc_ymd (영업일자)
       - dw_list: d_ja035b2 (해외파생 매매내역)
 -->
-<div class="view-container layout-single ja035b2-container layout-mobile-stack-container" th:fragment="ja035b2View" style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background: #fff; position: relative;">
+<div data-nation-cd="US" class="view-container layout-single ja035b2-container layout-mobile-stack-container" th:fragment="ja035b2View" style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background: #fff; position: relative;">
 
     <!-- 1. Top Action Control Bar -->
     <div class="view-toolbar">
@@ -955,18 +955,7 @@
                 pVisible: 1
             };
 
-            var rows = gridList.getRows();
-            var summaryRow = rows.find(function (r) {
-                var d = r.getData();
-                return d && d.isSummaryRow;
-            });
-
-            var addPromise;
-            if (summaryRow) {
-                addPromise = gridList.addRow(newRowData, true, summaryRow);
-            } else {
-                addPromise = gridList.addRow(newRowData, false);
-            }
+            var addPromise = gridList.addRow(newRowData, true);
 
             addPromise.then(function (row) {
                 row.select();
@@ -1025,7 +1014,7 @@
 
             allData.forEach(function (d) {
                 if (d.isSummaryRow) return; // 합계 행 배제 (Zero-Summary-Leakage)
-                if (d.isNew || d.isUpdated || d.isDeleted || d.rowStatus) {
+                if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted || d.rowStatus)) {
                     changeList.push(d);
                 }
             });

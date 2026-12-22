@@ -16,8 +16,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -143,8 +141,8 @@ public class Ja010h1Controller {
         } catch (Exception e) {
             log.error("평잔 재계산 오류: ", e);
             result.put("success", false);
-            result.put("message", e.getMessage());
-            return ResponseEntity.internalServerError().body(result);
+            result.put("message", e instanceof IllegalArgumentException ? "회사, 조회일자와 선택 계좌를 확인해주세요." : "평잔 재계산에 실패했습니다.");
+            return ResponseEntity.status(e instanceof IllegalArgumentException ? 400 : 500).body(result);
         }
     }
 
@@ -159,9 +157,6 @@ public class Ja010h1Controller {
             String ymdStr = (ymd != null) ? ymd.toString() : "";
             RdReportService.ExportResult exportResult = rdReportService.generateJa010h1Report(
                     corpGr, ymdStr, fundCd, fundNm, format);
-
-            String encodedFileName = URLEncoder.encode(exportResult.getFilename(), StandardCharsets.UTF_8)
-                    .replaceAll("\\+", "%20");
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(exportResult.getContentType()))

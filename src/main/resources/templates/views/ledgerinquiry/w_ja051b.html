@@ -390,7 +390,12 @@
             async function syncDetail(row) {
                 if (!row || !detailGrid) return;
                 const data = row.getData ? row.getData() : null;
-                if (!data || !data.corpGr) return;
+                if (!data || !data.corpGr) {
+                    lastLoadedMasterKey = null;
+                    currentMasterRowData = null;
+                    detailGrid.clearData();
+                    return;
+                }
 
                 if (lastLoadedMasterKey === data.corpGr) return;
                 lastLoadedMasterKey = data.corpGr;
@@ -456,7 +461,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                detailGrid.addRow(newRow, false).then(function (row) {
+                detailGrid.addRow(newRow, true).then(function (row) {
                     if (row) row.select();
                 });
             }
@@ -476,7 +481,7 @@
                 src.isUpdated = false;
                 src.isDeleted = false;
                 src.rowStatus = 'C';
-                detailGrid.addRow(src, false).then(function (row) {
+                detailGrid.addRow(window.AamsNewRow.markCopied(src), false).then(function (row) {
                     if (row) row.select();
                 });
             }
@@ -502,7 +507,7 @@
             async function saveDetailData() {
                 if (!detailGrid || !currentMasterRowData) return;
                 const changedRows = detailGrid.getData().filter(function (d) {
-                    return d && (d.isNew || d.isUpdated || d.isDeleted);
+                    return window.AamsNewRow.isModified(d) && (d && (d.isNew || d.isUpdated || d.isDeleted));
                 });
                 if (changedRows.length === 0) {
                     if (typeof showToast === 'function') showToast('변경된 내역이 없습니다.', 'info');

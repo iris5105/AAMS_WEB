@@ -39,39 +39,61 @@
              , s03.INDIV_BTN_AUTH_YN                                   AS indivBtnAuthYn
           FROM KFP.FW_PGM_MST s01
              , (
-                SELECT 0 AS SORT_ORDER, a.PGM_NO
+                SELECT 0 AS SORT_ORDER
+                     , a.PGM_NO
                   FROM KFP.FW_PGM_MST a
-                 WHERE a.SYS_ID = #{sysId} AND a.PARENT_PGM = 'ROOT'
+                 WHERE a.SYS_ID = #{sysId}
+                   AND a.PARENT_PGM = 'ROOT'
                 UNION ALL
-                SELECT a.SORT_ORDER * 1000000000000 AS SORT_ORDER, a.PGM_NO
+                SELECT a.SORT_ORDER * 1000000000000 AS SORT_ORDER
+                     , a.PGM_NO
                   FROM KFP.FW_PGM_MST a
-                 WHERE a.SYS_ID = #{sysId} AND a.TREE_LEVEL = 2
+                 WHERE a.SYS_ID = #{sysId}
+                   AND a.TREE_LEVEL = 2
                 UNION ALL
-                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 AS SORT_ORDER, b.PGM_NO
+                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 AS SORT_ORDER
+                     , b.PGM_NO
                   FROM KFP.FW_PGM_MST a, KFP.FW_PGM_MST b
-                 WHERE b.SYS_ID = #{sysId} AND b.TREE_LEVEL = 3
-                   AND a.SYS_ID = b.SYS_ID AND a.PGM_NO = b.PARENT_PGM
+                 WHERE b.SYS_ID = #{sysId}
+                   AND b.TREE_LEVEL = 3
+                   AND a.SYS_ID = b.SYS_ID
+                   AND a.PGM_NO = b.PARENT_PGM
                 UNION ALL
-                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 + c.SORT_ORDER * 1000000 AS SORT_ORDER, c.PGM_NO
+                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 + c.SORT_ORDER * 1000000 AS SORT_ORDER
+                     , c.PGM_NO
                   FROM KFP.FW_PGM_MST a, KFP.FW_PGM_MST b, KFP.FW_PGM_MST c
-                 WHERE c.SYS_ID = #{sysId} AND c.TREE_LEVEL = 4
-                   AND b.SYS_ID = c.SYS_ID AND b.PGM_NO = c.PARENT_PGM
-                   AND a.SYS_ID = b.SYS_ID AND a.PGM_NO = b.PARENT_PGM
+                 WHERE c.SYS_ID = #{sysId}
+                   AND c.TREE_LEVEL = 4
+                   AND b.SYS_ID = c.SYS_ID
+                   AND b.PGM_NO = c.PARENT_PGM
+                   AND a.SYS_ID = b.SYS_ID
+                   AND a.PGM_NO = b.PARENT_PGM
                 UNION ALL
-                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 + c.SORT_ORDER * 1000000 + d.SORT_ORDER * 1000 AS SORT_ORDER, d.PGM_NO
+                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 + c.SORT_ORDER * 1000000 + d.SORT_ORDER * 1000 AS SORT_ORDER
+                     , d.PGM_NO
                   FROM KFP.FW_PGM_MST a, KFP.FW_PGM_MST b, KFP.FW_PGM_MST c, KFP.FW_PGM_MST d
-                 WHERE d.SYS_ID = #{sysId} AND d.TREE_LEVEL = 5
-                   AND c.SYS_ID = d.SYS_ID AND c.PGM_NO = d.PARENT_PGM
-                   AND b.SYS_ID = c.SYS_ID AND b.PGM_NO = c.PARENT_PGM
-                   AND a.SYS_ID = b.SYS_ID AND a.PGM_NO = b.PARENT_PGM
+                 WHERE d.SYS_ID = #{sysId}
+                   AND d.TREE_LEVEL = 5
+                   AND c.SYS_ID = d.SYS_ID
+                   AND c.PGM_NO = d.PARENT_PGM
+                   AND b.SYS_ID = c.SYS_ID
+                   AND b.PGM_NO = c.PARENT_PGM
+                   AND a.SYS_ID = b.SYS_ID
+                   AND a.PGM_NO = b.PARENT_PGM
                 UNION ALL
-                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 + c.SORT_ORDER * 1000000 + d.SORT_ORDER * 1000 + e.SORT_ORDER AS SORT_ORDER, e.PGM_NO
+                SELECT a.SORT_ORDER * 1000000000000 + b.SORT_ORDER * 1000000000 + c.SORT_ORDER * 1000000 + d.SORT_ORDER * 1000 + e.SORT_ORDER AS SORT_ORDER
+                     , e.PGM_NO
                   FROM KFP.FW_PGM_MST a, KFP.FW_PGM_MST b, KFP.FW_PGM_MST c, KFP.FW_PGM_MST d, KFP.FW_PGM_MST e
-                 WHERE e.SYS_ID = #{sysId} AND e.TREE_LEVEL = 6
-                   AND d.SYS_ID = e.SYS_ID AND d.PGM_NO = e.PARENT_PGM
-                   AND c.SYS_ID = d.SYS_ID AND c.PGM_NO = d.PARENT_PGM
-                   AND b.SYS_ID = c.SYS_ID AND b.PGM_NO = c.PARENT_PGM
-                   AND a.SYS_ID = b.SYS_ID AND a.PGM_NO = b.PARENT_PGM
+                 WHERE e.SYS_ID = #{sysId}
+                   AND e.TREE_LEVEL = 6
+                   AND d.SYS_ID = e.SYS_ID
+                   AND d.PGM_NO = e.PARENT_PGM
+                   AND c.SYS_ID = d.SYS_ID
+                   AND c.PGM_NO = d.PARENT_PGM
+                   AND b.SYS_ID = c.SYS_ID
+                   AND b.PGM_NO = c.PARENT_PGM
+                   AND a.SYS_ID = b.SYS_ID
+                   AND a.PGM_NO = b.PARENT_PGM
                ) s02
              , KFP.FW_ROLE_PGM s03
          WHERE s01.PGM_NO     = s02.PGM_NO

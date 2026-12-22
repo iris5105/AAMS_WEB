@@ -3437,7 +3437,7 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
             return (val !== undefined && val !== null) ? String(val) : "";
         }
 
-        // 2. cellEditing Hook: Active Editor Tracking & DDDW/List 기존 값 표시 보존
+        // 2. cellEditing Hook: Active Editor Tracking & DDDW/List 기존 값 표시 보존 & 입력 자동 선택
         table.on("cellEditing", function(cell) {
             if (!cell) return;
             const r = (typeof cell.getRow === 'function') ? cell.getRow() : null;
@@ -3456,6 +3456,9 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
                 }
 
                 if (isListEditor) {
+                    if (input) {
+                        input.setAttribute("data-aams-list-editor", "1");
+                    }
                     const displayLabel = getCellDisplayLabel(cell);
                     const rawVal = cell.getValue();
                     const isMobilePreserve = !!(window.matchMedia
@@ -3514,6 +3517,19 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
                             }
                         }
                     });
+                } else if (input) {
+                    // DDDW/list 외 일반/숫자 입력 에디터: 최초 진입 시 값 자동 selected 처리
+                    if (!input._aamsAutoSelectBound) {
+                        input._aamsAutoSelectBound = true;
+                        const markTyped = function() { input._aamsUserTyped = true; };
+                        input.addEventListener("keydown", markTyped, { once: true });
+                        input.addEventListener("input", markTyped, { once: true });
+                    }
+                    if (!input._aamsUserTyped && !input._aamsInitialSelected) {
+                        if (typeof window.aamsSelectInputContents === 'function' && window.aamsSelectInputContents(input)) {
+                            input._aamsInitialSelected = true;
+                        }
+                    }
                 }
             }
 
@@ -3712,6 +3728,143 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
 }
 
 /**
+ * Auto-select helper for editable text/number inputs and textareas.
+ * Skips disabled, readOnly, list/DDDW editors, and elements with `.aams-no-auto-select`.
+ */
+function isAamsAutoSelectableInput(el) {
+    if (!el || el.disabled || el.readOnly) return false;
+    if (el.classList && el.classList.contains('aams-no-auto-select')) return false;
+    if (el.getAttribute && el.getAttribute('data-aams-list-editor') === '1') return false;
+    const tag = (el.tagName || '').toUpperCase();
+    if (tag === 'TEXTAREA') return true;
+    if (tag !== 'INPUT') return false;
+    const type = (el.getAttribute('type') || el.type || 'text').toLowerCase();
+    return (
+        type === 'text' ||
+        type === 'number' ||
+        type === 'search' ||
+        type === 'tel' ||
+        type === 'email' ||
+        type === 'url'
+    );
+}
+window.isAamsAutoSelectableInput = isAamsAutoSelectableInput;
+
+function aamsSelectInputContents(el) {
+    if (!isAamsAutoSelectableInput(el)) return false;
+    if (el.value === undefined || el.value === null || String(el.value) === '') return false;
+    try {
+        if (typeof el.select === 'function') {
+            el.select();
+            return true;
+        }
+    } catch (err) {}
+    return false;
+}
+window.aamsSelectInputContents = aamsSelectInputContents;
+
+function isAamsListEditorColumn(cell) {
+    try {
+        const col = (cell && typeof cell.getColumn === 'function') ? cell.getColumn() : null;
+        const colDef = (col && typeof col.getDefinition === 'function') ? col.getDefinition() : null;
+        if (!colDef) return false;
+        return !!(
+            colDef.editor === 'list' ||
+            (typeof colDef.editor === 'string' && colDef.editor.includes('list')) ||
+            (colDef.editorParams && typeof colDef.editorParams === 'object' && (colDef.editorParams.values || colDef.editorParams.valuesLookup))
+        );
+    } catch (err) {
+        return false;
+    }
+}
+
+(function initAamsAutoSelectInputs() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (window._aamsAutoSelectInitialized) return;
+    window._aamsAutoSelectInitialized = true;
+
+    let pendingPointerEl = null;
+    let pendingMouseUpEl = null;
+    let isPointerDown = false;
+    let clearPendingTimer = null;
+
+    function shouldSkipGlobalAutoSelect(el) {
+        if (!isAamsAutoSelectableInput(el)) return true;
+        // 편집 셀은 focusin에서 별도로 처리한다.
+        if (el.closest && el.closest('.tabulator-cell.tabulator-editing')) return true;
+        if (el.closest && el.closest('.tabulator-edit-list')) return true;
+        return false;
+    }
+
+    document.addEventListener('pointerdown', function(e) {
+        isPointerDown = true;
+        const target = e.target;
+        if (shouldSkipGlobalAutoSelect(target)) {
+            pendingPointerEl = null;
+            return;
+        }
+        pendingPointerEl = target;
+        if (clearPendingTimer) clearTimeout(clearPendingTimer);
+        clearPendingTimer = setTimeout(function() {
+            pendingPointerEl = null;
+        }, 500);
+    }, true);
+
+    document.addEventListener('pointerup', function() {
+        isPointerDown = false;
+    }, true);
+
+    document.addEventListener('pointercancel', function() {
+        isPointerDown = false;
+        pendingPointerEl = null;
+        pendingMouseUpEl = null;
+    }, true);
+
+    document.addEventListener('focusin', function(e) {
+        const target = e.target;
+        if (target && target.closest && target.closest('.tabulator-cell.tabulator-editing')) {
+            pendingMouseUpEl = null;
+            if (!target._aamsUserTyped && !target.closest('.tabulator-edit-list') &&
+                aamsSelectInputContents(target)) {
+                target._aamsInitialSelected = true;
+                if (isPointerDown) pendingMouseUpEl = target;
+            }
+            return;
+        }
+        if (shouldSkipGlobalAutoSelect(target)) {
+            pendingMouseUpEl = null;
+            return;
+        }
+        const selected = aamsSelectInputContents(target);
+        if (selected && pendingPointerEl === target) {
+            pendingMouseUpEl = target;
+            pendingPointerEl = null;
+        } else {
+            pendingMouseUpEl = null;
+        }
+    }, true);
+
+    document.addEventListener('mouseup', function(e) {
+        if (pendingMouseUpEl) {
+            if (e.target === pendingMouseUpEl && document.activeElement === pendingMouseUpEl &&
+                !pendingMouseUpEl._aamsUserTyped &&
+                (pendingMouseUpEl.selectionStart == null ||
+                 pendingMouseUpEl.selectionStart === pendingMouseUpEl.selectionEnd)) {
+                e.preventDefault();
+                aamsSelectInputContents(pendingMouseUpEl);
+            }
+            pendingMouseUpEl = null;
+        }
+    }, true);
+
+    document.addEventListener('focusout', function(e) {
+        if (pendingMouseUpEl === e.target) {
+            pendingMouseUpEl = null;
+        }
+    }, true);
+})();
+
+/**
  * Safe Cell Edit Invoker: Ensures row selection before opening cell editor
  * Can be directly assigned to column's cellClick handler:
  * { ... cellClick: aamsCellEdit }
@@ -3768,6 +3921,9 @@ function aamsCellEdit(e, cell) {
                             if (input) {
                                 AamsFocusManager.markActive(table, null, cell.getField(), row, input);
                                 input.focus();
+                                if (!isAamsListEditorColumn(cell) && !input._aamsUserTyped) {
+                                    aamsSelectInputContents(input);
+                                }
                             }
                         }
                     }
@@ -3793,6 +3949,9 @@ function aamsCellEdit(e, cell) {
                     const row = cell.getRow();
                     AamsFocusManager.markActive(table, null, cell.getField(), row, input);
                     input.focus();
+                    if (!isAamsListEditorColumn(cell) && !input._aamsUserTyped) {
+                        aamsSelectInputContents(input);
+                    }
                 }
             }
         } catch(e) {}
@@ -4071,6 +4230,49 @@ function aamsCellEdit(e, cell) {
         return null;
     }
 
+    function addDatePicker(col) {
+        const isDate = col.editor === window.aamsDateEditor ||
+            (col.editor === 'input' && /(?:ymd|Date)$/i.test(col.field || '') && !/update$/i.test(col.field));
+        const original = col.formatter;
+        if (!isDate || col.editable === false || original === window.aamsDatePickerFormatter ||
+            original?._hasDatePicker || col._openCalendar) return;
+
+        function canPick(cell) {
+            const row = cell.getRow();
+            if (row.getData()?.isSummaryRow || window.isAamsSummaryRow?.(row)) return false;
+            const editable = col.editable;
+            return typeof editable === 'function' ? !!editable(cell) : editable !== false;
+        }
+
+        function pick(e, cell) {
+            if (!canPick(cell)) return;
+            const anchorEl = cell.getElement();
+            const value = String(cell.getValue() ?? '');
+            const separator = col.editorParams?.separator;
+            const format = separator === '.' ? 'dot' : separator === '-' ? 'dash' :
+                col.editor === window.aamsDateEditor ? 'dash' :
+                value.includes('.') ? 'dot' : /^\d{8}$/.test(value) ? 'raw' : 'dash';
+            window.AamsCalendar.openDatePicker({
+                anchorEl, initialYmd: value, format,
+                onSelect(selected) {
+                    if (anchorEl.isConnected && canPick(cell)) cell.setValue(selected);
+                }
+            });
+        }
+
+        col.formatter = function(cell, params, onRendered) {
+            const content = typeof original === 'function'
+                ? original.call(this, cell, params, onRendered) : cell.getValue();
+            if (!canPick(cell) || content?.querySelector?.('.btn-cal, .fa-calendar, .fa-calendar-days') ||
+                (typeof content === 'string' && /btn-cal|fa-calendar/.test(content))) return content;
+            return buildCodeAddonCell({
+                cell, content, isHtml: typeof original === 'function', addonType: 'cal', onClick: pick
+            });
+        };
+        col.formatter._hasDatePicker = true;
+        if (typeof col.width === 'number') col.width = Math.max(118, col.width);
+    }
+
     function processColumnsMergeSearchAddon(columns) {
         if (!Array.isArray(columns)) return;
         for (let i = 0; i < columns.length; i++) {
@@ -4157,6 +4359,7 @@ function aamsCellEdit(e, cell) {
                     });
                 };
 
+                if (addonType === 'cal') prev.formatter._hasDatePicker = true;
                 columns.splice(i + 1, 1);
             }
             sanitizeCustomAddonProps(col);
@@ -4239,6 +4442,55 @@ function aamsCellEdit(e, cell) {
 
             if (col.columns && Array.isArray(col.columns)) {
                 processColumnsListEditor(col.columns);
+            }
+        });
+    }
+
+    // Tabulator 편집기(number/input/textarea/date/time/datetime) 진입 시 자동 전체 선택(selectContents) 기본 활성화
+    function processColumnsSelectContents(columns) {
+        if (!Array.isArray(columns)) return;
+        columns.forEach(col => {
+            if (!col) return;
+            const ed = col.editor;
+            const isTextOrNumberEditor = (
+                ed === "input" ||
+                ed === "number" ||
+                ed === "textarea" ||
+                ed === "date" ||
+                ed === "time" ||
+                ed === "datetime"
+            );
+            const isDynamicEditorFn = (typeof ed === "function" && ed !== window.aamsDateEditor);
+            const isListLike = (
+                ed === "list" ||
+                (typeof ed === "string" && ed.includes("list")) ||
+                (col.editorParams && typeof col.editorParams === "object" && (col.editorParams.values || col.editorParams.valuesLookup))
+            );
+            if ((isTextOrNumberEditor || isDynamicEditorFn) && !isListLike) {
+                const rawParams = col.editorParams;
+                if (typeof rawParams === "function") {
+                    if (!rawParams._aamsSelectContentsWrapped) {
+                        const wrapped = function(cell) {
+                            const params = rawParams.call(this, cell);
+                            const out = (params && typeof params === "object") ? Object.assign({}, params) : {};
+                            if (out.selectContents === undefined && !out.values && !out.valuesLookup) {
+                                out.selectContents = true;
+                            }
+                            return out;
+                        };
+                        wrapped._aamsSelectContentsWrapped = true;
+                        col.editorParams = wrapped;
+                    }
+                } else {
+                    const out = (rawParams && typeof rawParams === "object") ? Object.assign({}, rawParams) : {};
+                    if (out.selectContents === undefined) {
+                        out.selectContents = true;
+                    }
+                    col.editorParams = out;
+                }
+            }
+            if (col.columns && Array.isArray(col.columns)) {
+                processColumnsSelectContents(col.columns);
             }
         });
     }
@@ -4768,6 +5020,7 @@ function aamsCellEdit(e, cell) {
                     if (Array.isArray(col.columns)) {
                         processColumnsPastDateLock(col.columns);
                     }
+                    if (col.editor) addDatePicker(col);
                     if (col.editor && !(typeof col.editable === 'function' && col.editable._aamsPastDateWrapped)) {
                         const origEditable = col.editable;
                         const wrappedEditable = function(cell) {
@@ -4817,6 +5070,7 @@ function aamsCellEdit(e, cell) {
                 processColumnsHeaderCss(options.columns);
                 processColumnsMergeSearchAddon(options.columns);
                 processColumnsListEditor(options.columns);
+                processColumnsSelectContents(options.columns);
                 processColumnsSuppressRepeating(options.columns, options, container);
                 processColumnsFixedWidth(options.columns, options);
                 processColumnsPastDateLock(options.columns);
@@ -4862,6 +5116,7 @@ function aamsCellEdit(e, cell) {
 
             // Instantiate original Tabulator
             const table = new OriginalTabulator(container, options);
+            window.AamsNewRow.bind(table);
             table._aamsPreserveEditorFocusOnMobile = aamsRowSelectionOptions.preserveEditorFocusOnMobile;
             table._aamsTabulatorOnlyOnMobile = aamsRowSelectionOptions.tabulatorOnlyOnMobile;
 
@@ -4877,6 +5132,7 @@ function aamsCellEdit(e, cell) {
                     processColumnsHeaderCss(cols);
                     processColumnsMergeSearchAddon(cols);
                     processColumnsListEditor(cols);
+                    processColumnsSelectContents(cols);
                     processColumnsSuppressRepeating(cols, options, container);
                     processColumnsFixedWidth(cols, options);
                     processColumnsPastDateLock(cols);
@@ -4888,6 +5144,7 @@ function aamsCellEdit(e, cell) {
                 if (col) {
                     processColumnsHeaderCss([col]);
                     processColumnsListEditor([col]);
+                    processColumnsSelectContents([col]);
                     processColumnsSuppressRepeating([col], options, container);
                     processColumnsFixedWidth([col], options);
                     processColumnsPastDateLock([col]);
@@ -5127,6 +5384,66 @@ window.isMobileView = function(root) {
  * 3. update를 한 행을 delete하는 경우 update 큐에서 지우고 delete 큐에만 넣는다.
  * 4. 새로고침을 하거나 재조회를 할 경우 이 큐를 reset해서 초기 상태로 되돌린다.
  */
+window.AamsNewRow = (function() {
+    // New! 초기값은 전송 데이터와 분리하고 자동 순번과 상태 플래그는 비교하지 않는다.
+    const originals = new WeakMap();
+    const copies = new WeakSet();
+    function markCopied(row) {
+        originals.delete(row);
+        copies.add(row);
+        return row;
+    }
+    const ignored = new Set(['_rowId', 'isNew', '_isNew', 'isUpdated', '_isUpdated',
+        'isDeleted', '_isDeleted', 'rowStatus', 'isFirstInGroup', 'no', 'fseq']);
+    function isNew(row) {
+        return row.isNew || row._isNew || row.rowStatus === 'C';
+    }
+    function finish(row, fields) {
+        if (isNew(row) && !copies.has(row)) {
+            originals.set(row, {values: {...row}, fields, modified: false});
+        }
+    }
+    function capture(row) {
+        if (!originals.has(row)) finish(row);
+    }
+    function bind(table) {
+        table.on('rowAdded', row => capture(row.getData()));
+        // 저장 검사 전에 값을 되돌려도 첫 변경을 기억한다. 코드검색과 달력은 row.update를 사용한다.
+        table.on('cellEdited', cell => isModified(cell.getRow().getData()));
+        table.on('rowUpdated', row => isModified(row.getData()));
+        // Tabulator의 getData는 접근자를 적용한 복사본을 반환한다.
+        // 동일 범위의 행 순서로 초기값을 연결하고 저장 데이터에는 메타 필드를 추가하지 않는다.
+        const getData = table.getData.bind(table);
+        table.getData = function(range) {
+            const data = getData(range);
+            let rows;
+            data.forEach((item, index) => {
+                if (!isNew(item) || originals.has(item)) return;
+                if (!rows) rows = table.getRows(range);
+                if (rows.length !== data.length) return;
+                const initial = originals.get(rows[index].getData());
+                if (initial) originals.set(item, initial);
+            });
+            return data;
+        };
+    }
+    function isModified(row) {
+        const initial = originals.get(row);
+        if (!initial || !isNew(row) || initial.modified) return true;
+        const fields = initial.fields || Object.keys({...initial.values, ...row});
+        initial.modified = fields.some(field =>
+            !ignored.has(field) && String(initial.values[field] ?? '') !== String(row[field] ?? ''));
+        return initial.modified;
+    }
+    function isDirty(row) {
+        if (!row || row.isSummaryRow || row.isGroupSummaryRow) return false;
+        if (isNew(row)) return isModified(row);
+        return !!(row.isUpdated || row._isUpdated || row.isDeleted || row._isDeleted ||
+            row.rowStatus === 'U' || row.rowStatus === 'D');
+    }
+    return {bind, capture, finish, isModified, isDirty, markCopied, isCopy: row => copies.has(row)};
+})();
+
 window.AamsCudManager = {
     create: function(grid, options) {
         options = options || {};
@@ -5160,6 +5477,8 @@ window.AamsCudManager = {
 
         function createNewRow(initialValues) {
             const rowData = assignRowId(Object.assign({}, initialValues || {}), true);
+            if (window.AamsNewRow.isCopy(initialValues)) window.AamsNewRow.markCopied(rowData);
+            else window.AamsNewRow.capture(rowData);
             insertMap.set(rowData[keyField], rowData);
             return rowData;
         }
@@ -5169,6 +5488,7 @@ window.AamsCudManager = {
             if (!data || !data[keyField]) return;
 
             if (data.isNew) {
+                window.AamsNewRow.isModified(data);
                 insertMap.set(data[keyField], data);
             } else {
                 data.isUpdated = true;
@@ -5208,10 +5528,10 @@ window.AamsCudManager = {
             deleteMap.clear();
         }
 
-        function addRow(initialValues, position) {
+        function addRow(initialValues, position, index) {
             const rowData = createNewRow(initialValues);
             if (grid && typeof grid.addRow === 'function') {
-                return grid.addRow(rowData, position !== undefined ? position : true);
+                return grid.addRow(rowData, position !== undefined ? position : true, index);
             }
             return Promise.resolve(null);
         }
@@ -5221,7 +5541,7 @@ window.AamsCudManager = {
             const clean = opts.clean !== false; // 기본값: true (화이트리스트 정제 적용)
             const extraFields = opts.extraAllowedFields || options.allowedFields;
 
-            const rawInserts = Array.from(insertMap.values());
+            const rawInserts = Array.from(insertMap.values()).filter(window.AamsNewRow.isModified);
             const rawUpdates = Array.from(updateMap.values());
             const rawDeletes = Array.from(deleteMap.values());
 
@@ -5260,10 +5580,24 @@ window.AamsCudManager = {
             assignRowId: assignRowId,
             formatData: formatData,
             createNewRow: createNewRow,
+            finishInsertStart: function(row, fields) {
+                const data = row.getData();
+                if (!data.isNew || !data[keyField]) return;
+                window.AamsNewRow.finish(data, fields);
+                insertMap.set(data[keyField], data);
+            },
             addRow: addRow,
             trackChange: trackChange,
             deleteRow: deleteRow,
             reset: reset,
+            getChangedRows: function() {
+                const changes = getChanges();
+                return [
+                    ...changes.inserts.map(row => ({...row, rowStatus: 'C'})),
+                    ...changes.updates.map(row => ({...row, rowStatus: 'U'})),
+                    ...changes.deletes.map(row => ({...row, isDeleted: true, rowStatus: 'D'}))
+                ];
+            },
             getChanges: getChanges
         };
 
@@ -6098,3 +6432,59 @@ window.sanitizeGridData = function(grid, dataList, extraAllowedFields) {
     window.safeClearGrid = safeClearGrid;
 
 })(window);
+
+// US 포트폴리오 화면의 개별 실행 버튼. 공통 툴바가 필터 버튼을 갱신한 뒤에도 조건을 유지한다.
+window.bindPortfolioAction = function (pane, selector, allowed) {
+    const button = pane.querySelector(selector);
+    let busy = false;
+    function sync() {
+        const auth = pane.buttonAuth || {};
+        const enabled = !!button && !busy && auth.commBtnAuthYn !== false &&
+            auth.indivBtnAuthYn !== false && (!allowed || !!allowed());
+        if (button && window.ButtonRole?._setElementEnabled) window.ButtonRole._setElementEnabled(button, enabled);
+        else if (button) button.disabled = !enabled;
+        return enabled;
+    }
+    async function run(task) {
+        if (!sync()) return;
+        busy = true;
+        sync();
+        try { await task(); }
+        catch (err) { showToast(err.message || '처리 중 오류가 발생했습니다.', 'error'); }
+        finally { busy = false; sync(); }
+    }
+    pane.addEventListener('buttonSearchStateChanged', sync);
+    pane.addEventListener('buttonAuthApplied', sync);
+    pane.addEventListener('pastDateLockChanged', sync);
+    sync();
+    return {sync, run};
+};
+
+window.bindPortfolioFile = function (pane, buttonId, inputId, endpoint, reload, options = {}) {
+    const button = pane.querySelector(buttonId), input = pane.querySelector(inputId);
+    if (!button || !input) return;
+    const action = window.bindPortfolioAction(pane, buttonId, options.allowed);
+    let selectedKey;
+    const key = options.key || (() => '');
+    button.addEventListener('click', () => {
+        if (!action.sync()) return;
+        selectedKey = key();
+        input.value = '';
+        input.click();
+    });
+    input.addEventListener('change', () => action.run(async () => {
+        const file = input.files[0];
+        if (!file || selectedKey !== key()) return;
+        if (options.confirm && !options.confirm(file)) return;
+        const form = new FormData();
+        form.append('file', file);
+        const url = typeof endpoint === 'function' ? endpoint() : endpoint;
+        const res = await fetch(url, {method: 'POST', body: form});
+        const result = await res.json();
+        if (!res.ok || !result.success) throw new Error(result.message || '파일 등록에 실패했습니다.');
+        showToast(result.message || '등록 완료', 'success');
+        if (selectedKey === key()) await reload();
+    }));
+    return action;
+};
+

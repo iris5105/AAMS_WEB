@@ -696,7 +696,7 @@
                 rowStatus: 'C'
             };
 
-            gridApiParams.addRow(newRowData, false).then(function (row) {
+            gridApiParams.addRow(newRowData, true).then(function (row) {
                 if (row) {
                     currentActiveRow = null;
                     syncParamsDetail(row, newRowData);
@@ -738,7 +738,7 @@
 
             for (var i = 0; i < allData.length; i++) {
                 var d = allData[i];
-                if (d.isNew || d.isUpdated || d.isDeleted) {
+                if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted)) {
                     changedList.push(d);
                 }
             }

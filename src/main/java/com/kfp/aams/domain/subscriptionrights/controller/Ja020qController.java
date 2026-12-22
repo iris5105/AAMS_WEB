@@ -17,6 +17,10 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import com.kfp.aams.common.service.ButtonAuthService;
+import com.kfp.aams.domain.subscriptionrights.service.Ja020qImportService;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * W_JA020Q (수요예측 참여자료) 컨트롤러
@@ -28,6 +32,38 @@ public class Ja020qController {
 
     private final Ja020qService ja020qService;
     private final MenuService menuService;
+    private final Ja020qImportService importService;
+    private final ButtonAuthService buttonAuth;
+
+    @PostMapping("/api/subscriptionrights/ja020q/import")
+    @ResponseBody
+    public ResponseEntity<?> importExcel(@AuthenticationPrincipal UserPrincipal user,
+            @RequestParam("corpGr") String corpGr,
+            @RequestParam("ymd") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ymd,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam(value = "confirmedFund", required = false) String confirmedFund) {
+        var menu = menuService.getMenuByPgmId("W_JA020Q");
+        if (menu == null) menu = menuService.getMenuByPgmId("w_ja020q");
+        if (user == null || menu == null || menu.getPgmNo() == null || menu.getPgmNo().isBlank()
+                || !buttonAuth.getButtonAuth(user.getUserId(), user.getCorpGr(), user.getAdminYn(),
+                        user.getUserNm(), menu.getPgmNo()).isIndivBtnAuthYn()) {
+            return ResponseEntity.status(403).body(Map.of("message", "기존엑셀 IMPORT 권한이 없습니다."));
+        }
+        try {
+            return ResponseEntity.ok(importService.process(corpGr, ymd, file, confirmedFund));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (Exception e) {
+            log.error("JA020Q IMPORT 실패", e);
+            return ResponseEntity.internalServerError().body(Map.of("message", "IMPORT 처리에 실패했습니다."));
+        }
+    }
+
+    @GetMapping("/api/subscriptionrights/ja020q/initial-date")
+    @ResponseBody
+    public Map<String, String> initialDate(@RequestParam("corpGr") String corpGr) {
+        return Map.of("ymd", LocalDate.parse(ja020qService.getWorkDate(corpGr)).minusDays(1).toString());
+    }
 
     /**
      * 화면 뷰 렌더링
@@ -51,12 +87,10 @@ public class Ja020qController {
                 ? menuDto.getFullpgm2()
                 : "사무관리 > 공모청약(권리) > 공모청약(권리)관리 > 수요예측 참여자료";
 
-        // 파워빌더 w_ja020q.srw wue_lastopen 규격: idt_workdate - 1 (전영업일자)
+        // PB wue_lastopen: idt_workdate - 1
         String workDate = ja020qService.getWorkDate(corpGr);
-        String junyongDate = ja020qService.getJunyongDate(corpGr);
         String initialYmd = (paramYmd != null && !paramYmd.isBlank())
-                ? paramYmd
-                : ((junyongDate != null && !junyongDate.isBlank()) ? junyongDate : workDate);
+                ? paramYmd : LocalDate.parse(workDate).minusDays(1).toString();
 
         model.addAttribute("fullpgm2", fullpgm2);
         model.addAttribute("corpGr", corpGr);

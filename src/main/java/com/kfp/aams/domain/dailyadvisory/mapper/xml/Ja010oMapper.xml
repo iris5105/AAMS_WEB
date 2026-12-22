@@ -6,20 +6,20 @@
 
     <!-- 1. 주식 신용/대출잔고 내역 조회 (d_ja010o1.srd) -->
     <select id="selectJa010oList" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010oMasterDto">
-        SELECT t1.corp_gr                                       AS corpGr
-             , t1.ymd                                           AS ymd
-             , t1.fund_cd                                       AS fundCd
-             , t1.jm_cd                                         AS jmCd
+        SELECT jm.corp_gr                                       AS corpGr
+             , jm.ymd                                           AS ymd
+             , jm.fund_cd                                       AS fundCd
+             , jm.jm_cd                                         AS jmCd
              , t1.coll_jusu                                     AS collJusu
              , t1.collateral                                    AS collateral
-             , t1.coll_start                                    AS collStart
-             , t1.coll_end                                      AS collEnd
+             , CASE WHEN t1.jm_cd IS NULL THEN jm.coll_start ELSE t1.coll_start END AS collStart
+             , CASE WHEN t1.jm_cd IS NULL THEN jm.coll_end ELSE t1.coll_end END AS collEnd
              , jm.fund_cd                                       AS jmFundCd
              , jm.jm_cd                                         AS jmJmCd
              , jm.bfil_boyu_jusu                                AS bfilBoyuJusu
              , jm.up_jusu                                       AS upJusu
              , jm.dw_jusu                                       AS dwJusu
-             , jm.koscom_cd                                     AS koscom_cd
+             , jm.koscom_cd                                     AS koscomCd
              , jm.balh_co                                       AS balhCo
              , jm.coll_start                                    AS jmStart
              , jm.coll_end                                      AS jmEnd
@@ -31,10 +31,11 @@
                     ELSE 'jango'
                END                                              AS collStatus
           FROM SJM0JM jm
-          LEFT OUTER JOIN SJM0JM_COLL t1 ON t1.corp_gr = jm.corp_gr
-                                        AND t1.fund_cd = jm.fund_cd
-                                        AND t1.ymd     = jm.ymd
-                                        AND t1.jm_cd   = jm.jm_cd
+          LEFT OUTER JOIN SJM0JM_COLL t1
+            ON t1.corp_gr = jm.corp_gr
+           AND t1.fund_cd = jm.fund_cd
+           AND t1.ymd     = jm.ymd
+           AND t1.jm_cd   = jm.jm_cd
              , SJM0JJ jj
          WHERE jm.corp_gr = #{corpGr}
            AND jm.fund_cd = #{fundCd}

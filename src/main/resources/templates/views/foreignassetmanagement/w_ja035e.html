@@ -7,7 +7,7 @@
       - dw_list: d_ja035e (기본) / d_ja035e_g92 (G92 분할비율)
       - popup: w_ja035e_code / d_ja035e_code (G32, G36 권리락 처리현황)
 -->
-<div class="view-container layout-single ja035e-container layout-mobile-stack-container" th:fragment="ja035eView">
+<div data-nation-cd="US" class="view-container layout-single ja035e-container layout-mobile-stack-container" th:fragment="ja035eView">
 
     <div class="view-toolbar">
         <div class="toolbar-left">
@@ -854,8 +854,7 @@
                 rowStatus: 'C'
             };
 
-            const summaryRow = grid.getRows().find(r => r.getData().isSummaryRow);
-            const added = summaryRow ? await grid.addRow(newRowData, true, summaryRow) : await grid.addRow(newRowData, false);
+            const added = await grid.addRow(newRowData, true);
             if (added) {
                 if (cudManager) cudManager.markNew(added);
                 added.select();
@@ -900,7 +899,7 @@
             src.rowStatus = 'C';
 
             const summaryRow = grid.getRows().find(r => r.getData().isSummaryRow);
-            const added = summaryRow ? await grid.addRow(src, true, summaryRow) : await grid.addRow(src, false);
+            const added = summaryRow ? await grid.addRow(window.AamsNewRow.markCopied(src), true, summaryRow) : await grid.addRow(window.AamsNewRow.markCopied(src), false);
             if (added) {
                 if (cudManager) cudManager.markNew(added);
                 added.select();
@@ -938,10 +937,10 @@
 
             let changes = [];
             if (window.getAamsGridChanges) {
-                changes = window.getAamsGridChanges(grid, cudManager).filter(d => !d.isSummaryRow);
+                changes = window.getAamsGridChanges(grid, cudManager).filter(window.AamsNewRow.isModified).filter(d => !d.isSummaryRow);
             } else {
                 grid.getData().forEach(d => {
-                    if (d && !d.isSummaryRow && (d.isNew || d.isUpdated || d.isDeleted)) {
+                    if (window.AamsNewRow.isModified(d) && (d && !d.isSummaryRow && (d.isNew || d.isUpdated || d.isDeleted))) {
                         changes.push(d);
                     }
                 });

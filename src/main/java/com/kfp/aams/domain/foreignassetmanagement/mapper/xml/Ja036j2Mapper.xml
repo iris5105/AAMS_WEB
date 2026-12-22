@@ -39,7 +39,8 @@
            ON (target.GIJUN_YMD = #{gijunYmd}
            AND target.CURRENCY = #{currency})
         WHEN MATCHED THEN
-            UPDATE SET target.GIJUN_RT = #{gijunRt, jdbcType=NUMERIC}
+            UPDATE
+               SET target.GIJUN_RT = #{gijunRt, jdbcType=NUMERIC}
                      , target.TRANS_RT = #{transRt, jdbcType=NUMERIC}
                      , target.CROSS_RATE = #{crossRate, jdbcType=NUMERIC}
                      , target.CROSS_CURRENCY = #{crossCurrency, jdbcType=VARCHAR}

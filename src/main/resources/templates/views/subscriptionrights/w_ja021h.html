@@ -1165,7 +1165,7 @@
                         if (!window.aamsValidateGridDates(state.master, ymdFields)) return;
                     }
                     const dirtyRows = state.master.getData().filter(function (r) {
-                        return (r.isNew && r.isUpdated) || r.isUpdated || r.isDeleted;
+                        return window.AamsNewRow.isDirty(r);
                     });
                     if (dirtyRows.length === 0) {
                         notify('저장할 변경 내용이 없습니다.', 'info');

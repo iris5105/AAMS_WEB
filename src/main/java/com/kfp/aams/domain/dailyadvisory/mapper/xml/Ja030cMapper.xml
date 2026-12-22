@@ -29,7 +29,9 @@
              , ia.FUND_NM                       AS fundNm
              , 1                                AS pVisible
           FROM SCT0CG cg
-          LEFT OUTER JOIN SZM0IA ia ON ia.CORP_GR = cg.CORP_GR AND ia.FUND_CD = cg.FUND_CD
+          LEFT OUTER JOIN SZM0IA ia
+            ON ia.CORP_GR = cg.CORP_GR
+           AND ia.FUND_CD = cg.FUND_CD
              , SCM0CJ cj
          WHERE cg.CORP_GR = #{corpGr}
            AND (TRUNC(cg.TR_YMD) >= #{trYmd} 

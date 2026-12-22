@@ -479,7 +479,7 @@
                 return;
             }
             const src = selected[0].getData() || {};
-            const newRow = await grid.addRow({
+            const newRow = await grid.addRow(window.AamsNewRow.markCopied({
                 tableId: '',
                 origTableId: '',
                 xxTableId: src.xxTableId || '',
@@ -490,7 +490,7 @@
                 isUpdated: false,
                 isDeleted: false,
                 rowStatus: 'C'
-            }, true);
+            }), true);
             grid.deselectRow();
             newRow.select();
             updateCounts();
@@ -538,7 +538,7 @@
                 }
                 seenIds.add(tid);
 
-                if (r.isNew || r.isUpdated) {
+                if (window.AamsNewRow.isModified(r) && (r.isNew || r.isUpdated)) {
                     payload.push({
                         tableId: tid,
                         origTableId: r.origTableId || tid,

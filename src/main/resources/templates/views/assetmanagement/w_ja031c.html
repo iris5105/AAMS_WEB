@@ -143,7 +143,7 @@
                     const response = await fetch(api + '/next-sequence?' + new URLSearchParams({ corpGr: corpGr(), ymd: ymd, trCd: trCd }));
                     if (!response.ok) throw new Error('순번을 조회하지 못했습니다.');
                     const next = await response.json();
-                    const row = await grid.addRow({ corpGr: corpGr(), trYmd: ymd, trCd: trCd, trSeqNo: next.trSeqNo, trustee: 'KRW', currency: 'KRW', trAek: 0, fcurTrAek: 0, isNew: true, rowStatus: 'C' }, false);
+                    const row = await grid.addRow({ corpGr: corpGr(), trYmd: ymd, trCd: trCd, trSeqNo: next.trSeqNo, trustee: 'KRW', currency: 'KRW', trAek: 0, fcurTrAek: 0, isNew: true, rowStatus: 'C' }, true);
                     grid.deselectRow(); row.select();
                     setTimeout(function () { const cell = row.getCell('fundCd'); if (cell) cell.edit(true); }, 30);
                 } catch (error) { message(error.message, 'error'); }
@@ -160,7 +160,7 @@
 
             async function save() {
                 if (!grid || saving || !manageable()) return message('과거 영업일자는 저장할 수 없습니다.', 'warning');
-                const rows = grid.getData().filter(function (row) { return row.isNew || row.isUpdated; });
+                const rows = grid.getData().filter(row => window.AamsNewRow.isModified(row) && (row.isNew || row.isUpdated));
                 if (!rows.length && !deletedRows.length) return message('저장할 변경사항이 없습니다.', 'info');
                 saving = true;
                 try {

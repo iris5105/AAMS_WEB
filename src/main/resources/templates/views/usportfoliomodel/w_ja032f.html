@@ -7,7 +7,7 @@
       - dw_list: d_ja032f1 (해외주식 마스터 및 USPM 등록 목록)
       - dw_detail: d_ja032f2 (종목 일별 시세 내역)
 -->
-<div class="view-container layout-split ja032f-container layout-mobile-stack-container" th:fragment="mainView">
+<div data-nation-cd="US" class="view-container layout-split ja032f-container layout-mobile-stack-container" th:fragment="mainView">
 
     <!-- 1. 상단 공통 툴바 (Row 1) -->
     <div class="view-toolbar">
@@ -816,7 +816,7 @@
 
                 for (var i = 0; i < allData.length; i++) {
                     var d = allData[i];
-                    if (d.isNew || d.isUpdated) {
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated)) {
                         saveList.push(d);
                     }
                 }

@@ -20,6 +20,18 @@ import java.util.List;
 public class Ja010fService {
 
     private final Ja010fMapper ja010fMapper;
+
+    @Transactional
+    public Ja010fImport.Result importBalances(Ja010fImport request) {
+        var rows = request.parse();
+        var skipped = new java.util.ArrayList<Integer>();
+        for (var row : rows) {
+            int count = ja010fMapper.mergeBalance(request.corpGr(), request.ymd(), request.trCoCd(), row);
+            if (count == 0) skipped.add(row.line());
+            else if (count != 1) throw new IllegalArgumentException(row.line() + "행의 기존 예수금 자료가 중복됩니다.");
+        }
+        return new Ja010fImport.Result(rows.size() - skipped.size(), skipped);
+    }
     private final com.kfp.aams.domain.dailyadvisory.mapper.querydsl.Ja010fQueryDslRepository ja010fQueryDslRepository;
 
     /**

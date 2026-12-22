@@ -8,6 +8,7 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -134,6 +135,9 @@ public class RdReportController {
                     .contentType(MediaType.APPLICATION_PDF)
                     .header(HttpHeaders.CONTENT_DISPOSITION, buildContentDisposition("inline", result.getFilename()))
                     .body(result.getData());
+        } catch (AsyncRequestNotUsableException e) {
+            log.debug("RD 미리보기 응답 전송 중단: mrdName={}, error={}", effectiveMrd, e.getMessage());
+            return null;
         } catch (Exception e) {
             log.error("RD 공통 미리보기 실패: mrdName={}, error={}", mrdName, e.getMessage(), e);
             return ResponseEntity.internalServerError().build();

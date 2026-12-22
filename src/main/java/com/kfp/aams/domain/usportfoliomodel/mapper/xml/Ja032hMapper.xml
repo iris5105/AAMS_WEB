@@ -8,22 +8,23 @@
     <insert id="insert" parameterType="com.kfp.aams.domain.usportfoliomodel.dto.Ja032hDto">
         INSERT INTO API_FRGNCODE (
             FRID,
-            FRGN,
-            ENAM,
-            KNAM,
-            SYMB,
-            EXID,
-            MKCD,
-            MKID
-        ) VALUES (
+                                  FRGN,
+                                  ENAM,
+                                  KNAM,
+                                  SYMB,
+                                  EXID,
+                                  MKCD,
+                                  MKID
+        )
+          VALUES (
             TRIM(#{frid}),
-            TRIM(#{frgn}),
-            TRIM(#{enam, jdbcType=VARCHAR}),
-            TRIM(#{knam, jdbcType=VARCHAR}),
-            TRIM(#{symb, jdbcType=VARCHAR}),
-            TRIM(#{exid, jdbcType=VARCHAR}),
-            TRIM(#{mkcd, jdbcType=VARCHAR}),
-            TRIM(#{mkid, jdbcType=VARCHAR})
+                  TRIM(#{frgn}),
+                  TRIM(#{enam, jdbcType=VARCHAR}),
+                  TRIM(#{knam, jdbcType=VARCHAR}),
+                  TRIM(#{symb, jdbcType=VARCHAR}),
+                  TRIM(#{exid, jdbcType=VARCHAR}),
+                  TRIM(#{mkcd, jdbcType=VARCHAR}),
+                  TRIM(#{mkid, jdbcType=VARCHAR})
         )
     </insert>
 

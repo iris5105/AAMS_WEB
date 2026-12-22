@@ -120,6 +120,9 @@ public class Ja032bYaService {
             return result;
         }
 
+        if (!ja032bYaMapper.selectPortList(corpGr, fundCd, ymd).contains(portNum)) {
+            return Map.of("success", false, "message", "작업일자에 해당 펀드와 포트가 없습니다.");
+        }
         Integer maxCol = ja032bYaMapper.selectMaxCol(corpGr, fundCd, ymd, portNum);
         int currentCol = (maxCol != null) ? maxCol : 0;
 
@@ -141,7 +144,9 @@ public class Ja032bYaService {
             }
 
             currentCol++;
-            ja032bYaMapper.insertUspm(corpGr, ymd, fundCd, portNum, jmCd, currentCol, ovrsExcgCd);
+            if (ja032bYaMapper.insertUspm(corpGr, ymd, fundCd, portNum, jmCd, currentCol, ovrsExcgCd) != 1) {
+                throw new IllegalStateException("선택종목 저장 실패");
+            }
             insertedCount++;
         }
 

@@ -97,7 +97,10 @@ public class Ja035mController {
                                                     @RequestParam String ymd,
                                                     @RequestParam String trCd,
                                                     @RequestBody List<Ja035mDto> rows) {
-        int count = service.save(resolveCorpGr(principal, corpGr, savedCorpGr), ymd, trCd, rows);
+        String group = resolveCorpGr(principal, corpGr, savedCorpGr);
+        workDateService.requireInputDate(group, ymd);
+        rows.forEach(row -> WorkDateService.checkRowDate(ymd, row.getTrYmd()));
+        int count = service.save(group, ymd, trCd, rows);
         return ResponseEntity.ok(Map.of("success", true, "count", count, "message", "저장되었습니다."));
     }
 

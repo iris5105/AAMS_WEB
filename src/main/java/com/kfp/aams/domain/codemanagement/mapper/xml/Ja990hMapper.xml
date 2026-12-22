@@ -236,13 +236,25 @@
                     ELSE NULL END                                                                 AS bond_cd
              , SUBSTR(t1.PDNO, 7, 2)                                                              AS balh_seq
              , t2.ISSU_AMT                                                                        AS balh_aek
-             , CASE t1.PNIA_INT_CALC_UNPR WHEN 0 THEN 9 ELSE t1.PNIA_INT_CALC_UNPR END            AS balh_ga
+             , CASE t1.PNIA_INT_CALC_UNPR
+                 WHEN 0 THEN 9
+                 ELSE t1.PNIA_INT_CALC_UNPR
+             END            AS balh_ga
              , TO_DATE(t1.ISSU_DT, 'YYYYMMDD')                                                    AS balh_ymd
              , TO_DATE(t1.RVNU_DT, 'YYYYMMDD')                                                    AS medo_ymd
              , TO_DATE(t1.RDPT_DT, 'YYYYMMDD')                                                    AS sanghw_ymd
-             , CASE t1.BOND_INT_DFRM_MTHD_CD WHEN '07' THEN '1' ELSE '2' END                      AS bunhal_gb
-             , CASE WHEN t2.ASST_RQDI_DVSN_CD IS NULL THEN '2' ELSE '1' END                       AS ydong_gb
-             , CASE WHEN t1.LSTG_DT = '00000000' THEN 'B' ELSE 'A' END                            AS sangj_gb
+             , CASE t1.BOND_INT_DFRM_MTHD_CD
+                 WHEN '07' THEN '1'
+                 ELSE '2'
+             END                      AS bunhal_gb
+             , CASE
+                 WHEN t2.ASST_RQDI_DVSN_CD IS NULL THEN '2'
+                 ELSE '1'
+             END                       AS ydong_gb
+             , CASE
+                 WHEN t1.LSTG_DT = '00000000' THEN 'B'
+                 ELSE 'A'
+             END                            AS sangj_gb
              , '2'                                                                                AS sunhu_gb
              , '2'                                                                                AS halin_gb
              , CASE SUBSTR(t1.PDNO, 3, 1)
@@ -273,16 +285,25 @@
                            WHEN '05' THEN 4
                            ELSE 1 END                                                             AS tot_ija_hoicha
              , t2.SRFC_INRT / 100                                                                 AS pyom_iyul
-             , CASE t1.BOND_INT_DFRM_MTHD_CD WHEN '01' THEN t2.DSCT_EC_RT / 100 ELSE 0 END       AS halin_iyul
+             , CASE t1.BOND_INT_DFRM_MTHD_CD
+                 WHEN '01' THEN t2.DSCT_EC_RT / 100
+                 ELSE 0
+             END       AS halin_iyul
              , NULL                                                                               AS now_gugan_no
              , NULL                                                                               AS sunme_ija_ymd
              , NULL                                                                               AS bf_ija_ymd
              , NULL                                                                               AS af_ija_ymd
              , NULL                                                                               AS budo_ymd
              , NULL                                                                               AS bojng_cd
-             , CASE WHEN SUBSTR(t1.PDNO, 3, 1) = '2' THEN SUBSTR(t1.PDNO, 4, 3) ELSE NULL END    AS jach_cd
+             , CASE
+                 WHEN SUBSTR(t1.PDNO, 3, 1) = '2' THEN SUBSTR(t1.PDNO, 4, 3)
+                 ELSE NULL
+             END    AS jach_cd
              , t2.ISSU_ISTT_CD                                                                    AS balh_co
-             , CASE t1.BOND_INT_DFRM_MTHD_CD WHEN '01' THEN 0 ELSE t2.DSCT_EC_RT / 100 END       AS halj_iyul
+             , CASE t1.BOND_INT_DFRM_MTHD_CD
+                 WHEN '01' THEN 0
+                 ELSE t2.DSCT_EC_RT / 100
+             END       AS halj_iyul
              , SYSDATE                                                                            AS JM_CRE_DT
              , t1.PDNO                                                                            AS as_cj_cd
              , CASE WHEN SUBSTR(t1.PDNO, 3, 1) = 'C' THEN '1'

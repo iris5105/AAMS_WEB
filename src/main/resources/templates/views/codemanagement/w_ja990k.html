@@ -425,7 +425,7 @@
                     isDeleted: false,
                     rowStatus: "C"
                 });
-                gridMaster.addRow(src, true);
+                gridMaster.addRow(window.AamsNewRow.markCopied(src), true);
             }
 
             function handleDelete() {
@@ -452,7 +452,7 @@
                 }
 
                 const rows = gridMaster ? gridMaster.getData() : [];
-                const changed = rows.filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === "C" || r.rowStatus === "U"));
+                const changed = rows.filter(window.AamsNewRow.isModified).filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === "C" || r.rowStatus === "U"));
                 const all = [...deletedList, ...changed];
 
                 if (all.length === 0) {

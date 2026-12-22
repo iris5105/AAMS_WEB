@@ -44,6 +44,7 @@ public class Szze370Service {
         List<Szze370Dto> rows = req.getRows();
 
         for (Szze370Dto row : rows) {
+            com.kfp.aams.common.service.WorkDateService.checkRowDate(req.getTrYmd(), row.getTrYmd());
             if (isDeleted(row)) {
                 Integer rowNo = row.getOrigRowNo() != null ? row.getOrigRowNo() : row.getRowNo();
                 if (rowNo != null) {

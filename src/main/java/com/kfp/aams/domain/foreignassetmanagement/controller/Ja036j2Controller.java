@@ -37,6 +37,7 @@ public class Ja036j2Controller {
 
     private final Ja036j2Service ja036j2Service;
     private final MenuService menuService;
+    private final com.kfp.aams.domain.usportfoliomodel.controller.PortfolioActions actions;
     private final WorkDateService workDateService;
 
     @GetMapping({"/views/w_ja036j2", "/views/foreignassetmanagement/w_ja036j2"})
@@ -70,6 +71,19 @@ public class Ja036j2Controller {
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ymd,
             @RequestParam String currency) {
         return ja036j2Service.getHistory(ymd, currency);
+    }
+
+    @PostMapping("/api/usportfoliomodel/ja036j2/update")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> updateRates(@AuthenticationPrincipal Object principal, @RequestBody Ja036j2SaveRequest request) {
+        if (!actions.allowed(principal, "W_JA036J2")) return ResponseEntity.status(403)
+                .body(Map.of("success", false, "message", "개별버튼 권한이 없습니다."));
+        try {
+            if (principal instanceof UserPrincipal user) workDateService.requireInputDate(user.getCorpGr(), request.getYmd());
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", ex.getMessage()));
+        }
+        return save(request);
     }
 
     @PostMapping("/api/usportfoliomodel/ja036j2/save")

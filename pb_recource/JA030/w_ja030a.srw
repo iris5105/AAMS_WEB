@@ -10,6 +10,8 @@ global w_ja030a w_ja030a
 
 event wue_lastopen;call super::wue_lastopen;dw_c.object.tr_ymd [1] = idt_workdate
 dw_c.object.dddw [1] = ia_value [1]
+
+dw_c.object.danc_gb [1] = F_DDDWCTL (dw_c, 'danc_gb', gaa.corp_gr, '', 1, "szx0gd.tr_cd='" + dw_c.object.dddw [1] + "'")
 end event
 
 event wue_retrieve;call super::wue_retrieve;ia_value [1] = dw_c.object.dddw [1]

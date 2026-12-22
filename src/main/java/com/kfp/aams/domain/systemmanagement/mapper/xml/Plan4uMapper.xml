@@ -69,7 +69,8 @@
                AND tgt.USER_ID = src.USER_ID
                AND tgt.YMD     = src.YMD)
          WHEN MATCHED THEN
-              UPDATE SET DESCRIPTION = #{description,jdbcType=VARCHAR}
+              UPDATE
+                 SET DESCRIPTION = #{description,jdbcType=VARCHAR}
                        , IMPORTANCE  = #{importance,jdbcType=VARCHAR}
                        , UPD_ID      = #{updId,jdbcType=VARCHAR}
                        , UPD_DT      = TO_CHAR(SYSDATE, 'YYYYMMDDHH24MISS')
@@ -85,7 +86,8 @@
                    , REG_DT
                    , UPD_ID
                    , UPD_DT
-              ) VALUES (
+              )
+                VALUES (
                      #{corpGr}
                    , #{sysId}
                    , #{userId}

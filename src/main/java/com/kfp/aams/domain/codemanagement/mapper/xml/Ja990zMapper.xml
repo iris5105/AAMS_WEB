@@ -18,7 +18,8 @@
                PROC_SEQ
              , PGM_ID
              , PGM_NM
-        ) VALUES (
+        )
+          VALUES (
                #{procSeq,jdbcType=NUMERIC}
              , #{pgmId}
              , #{pgmNm,jdbcType=VARCHAR}

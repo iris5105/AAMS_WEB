@@ -7,7 +7,7 @@
       - dw_list: d_ja032b_ya (관심종목 변동성 추이)
       - dw_detail: d_ja032b_dd / d_ja032b_dd_krx (종목 일별현황)
 -->
-<div class="view-container layout-split ja032b-ya-container layout-mobile-stack-container" id="wJa032bYaView" data-pgm-id="W_JA032B_YA" data-pgm-no="00191" th:fragment="ja032bYaView">
+<div data-nation-cd="US" class="view-container layout-split ja032b-ya-container layout-mobile-stack-container" id="wJa032bYaView" data-pgm-id="W_JA032B_YA" data-pgm-no="00191" th:fragment="ja032bYaView">
 
     <!-- 1. Top Action Control Bar (규정 08: 상단 공통 툴바 및 Breadcrumb) -->
     <div class="view-toolbar">
@@ -25,7 +25,7 @@
 
 
             <!-- 필터 인접 액션 버튼: 선택종목일괄등록 (규정 08: 인접 배치) -->
-            <button type="button" class="t-btn btn-action" id="btnBulkRegisterJa032bYa" title="선택한 관심종목을 USPM 포트에 일괄 등록">
+            <button type="button" class="t-btn btn-action" id="btnBulkRegisterJa032bYa" disabled title="선택한 관심종목을 USPM 포트에 일괄 등록">
                 <i class="fa-solid fa-cloud-arrow-up"></i> 선택종목일괄등록
             </button>
 
@@ -57,6 +57,7 @@
         <div class="pane-bottom detail-section" style="height: 52%; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
             <div class="sub-grid-header">
                 <span class="sub-title"><i class="fa-solid fa-calendar-days"></i> 종목 일별현황</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridDetailJa032bYa', fileName='종목 일별현황', buttons='0010001001')}"></div>
             </div>
             <div class="pane-body" style="flex: 1; min-height: 0; overflow: hidden;">
                 <div id="gridDetailJa032bYa" class="tabulator-aams-grid" style="height: 100%; width: 100%;"></div>
@@ -82,6 +83,24 @@
             var currentDetailGridMode = null; // 'KRX' or 'OVERSEAS'
 
             var isInitialized = false;
+            let registrationDate = /*[[${actualWorkDate}]]*/ '';
+            let company = /*[[${corpGr}]]*/ '';
+            let listSeq = 0, fundSeq = 0, portSeq = 0, companySeq = 0, loaded = '';
+            const fund = currentPane.querySelector('#filterDddw1');
+            const port = currentPane.querySelector('#filterDddw2');
+            const tuja = currentPane.querySelector('#chkTujaYnJa032bYa');
+            const key = () => [company, getSelectedYmd(), fund.value, port.value].join('/');
+            const checked = d => !!d.yjCd && ['1', 1, true].includes(d.chk);
+            const bulk = window.bindPortfolioAction(currentPane, '#btnBulkRegisterJa032bYa', () =>
+                loaded === key() && registrationDate && company && fund.value && port.value && gridStock?.getData().some(checked));
+            function invalidateStocks() {
+                listSeq++;
+                loaded = '';
+                tuja.disabled = true;
+                bulk.sync();
+            }
+            currentPane.addEventListener('buttonSearchStateChanged', () => { tuja.disabled = loaded !== key(); });
+            tuja.disabled = true;
 
             // 등락율 포매터 헬퍼 (양수 빨강, 음수 파랑, 보합 회색)
             function percentFormatter(cell) {
@@ -152,7 +171,7 @@
                                 e.stopPropagation();
                                 var curVal = cell.getValue();
                                 var newVal = (curVal === '1' || curVal === 1 || curVal === true) ? '0' : '1';
-                                cell.getRow().update({ chk: newVal });
+                                cell.getRow().update({ chk: newVal }).then(bulk.sync);
                             }
                         },
                         {
@@ -358,7 +377,7 @@
                             var checkedVal = this.checked ? "1" : "0";
                             var rows = gridStock.getRows();
                             rows.forEach(function (r) {
-                                r.update({ chk: checkedVal });
+                                r.update({ chk: checkedVal }).then(bulk.sync);
                             });
                         });
                     }
@@ -691,14 +710,18 @@
 
             // 3. 펀드 목록 로드 (f_dddwctl 2열 커스텀 DDDW 규격 적용)
             function loadFundList() {
-                var corpGr = window.resolveCorpGr ? window.resolveCorpGr(currentPane) : (currentPane.getAttribute('data-corp-gr') || '');
+                const request = ++fundSeq;
+                portSeq++;
+                invalidateStocks();
+                var corpGr = company;
                 var ymd = getSelectedYmd();
                 var fundSelect = currentPane.querySelector("#filterDddw1, #selectFundJa032bYa");
                 if (!fundSelect) return;
 
-                fetch('/api/usportfoliomodel/ja032b-ya/fund-list?corpGr=' + encodeURIComponent(corpGr) + '&ymd=' + encodeURIComponent(ymd))
+                return fetch('/api/usportfoliomodel/ja032b-ya/fund-list?corpGr=' + encodeURIComponent(corpGr) + '&ymd=' + encodeURIComponent(ymd))
                     .then(function (res) { return res.json(); })
                     .then(function (list) {
+                        if (request !== fundSeq) return;
                         var options = [];
                         if (Array.isArray(list) && list.length > 0) {
                             options = list.map(function (f) {
@@ -719,7 +742,7 @@
                                     loadPortList(val);
                                 }
                             });
-                            loadPortList(options.length > 0 ? options[0].code : "");
+                            return loadPortList(options.length > 0 ? options[0].code : "");
                         } else {
                             fundSelect.innerHTML = '<option value="">-- 펀드 선택 --</option>';
                             if (options.length > 0) {
@@ -730,7 +753,7 @@
                                     fundSelect.appendChild(opt);
                                 });
                                 fundSelect.selectedIndex = 1;
-                                loadPortList(fundSelect.value);
+                                return loadPortList(fundSelect.value);
                             } else {
                                 loadPortList("");
                             }
@@ -743,8 +766,10 @@
 
             // 4. 포트 목록 로드 (f_dddwctl 2열 커스텀 DDDW 규격 적용)
             function loadPortList(fundCd) {
-                var corpGr = window.resolveCorpGr ? window.resolveCorpGr(currentPane) : '';
-                var ymd = getSelectedYmd();
+                const request = ++portSeq;
+                invalidateStocks();
+                var corpGr = company;
+                var ymd = registrationDate;
                 var portSelect = currentPane.querySelector("#filterDddw2, #selectPortJa032bYa");
                 if (!portSelect) return;
 
@@ -763,9 +788,10 @@
                     return;
                 }
 
-                fetch('/api/usportfoliomodel/ja032b-ya/port-list?corpGr=' + encodeURIComponent(corpGr) + '&fundCd=' + encodeURIComponent(fundCd) + '&ymd=' + encodeURIComponent(ymd))
+                return fetch('/api/usportfoliomodel/ja032b-ya/port-list?corpGr=' + encodeURIComponent(corpGr) + '&fundCd=' + encodeURIComponent(fundCd) + '&ymd=' + encodeURIComponent(ymd))
                     .then(function (res) { return res.json(); })
                     .then(function (list) {
+                        if (request !== portSeq) return;
                         var options = [];
                         if (Array.isArray(list) && list.length > 0) {
                             options = list.map(function (p) {
@@ -796,6 +822,7 @@
                         }
                     })
                     .catch(function () {
+                        if (request !== portSeq) return;
                         var fallbackOpts = [{ code: "1", name: "1포트" }];
                         if (window.f_dddwctl && typeof window.f_dddwctl.get2ColItemFormatter === 'function') {
                             window.f_dddwctl.get2ColItemFormatter(portSelect, fallbackOpts, {
@@ -812,7 +839,9 @@
 
             // 5. 관심종목 목록 로드 (상단 [조회] 클릭 시 단독 실행)
             function loadStockList() {
-                var corpGr = window.resolveCorpGr ? window.resolveCorpGr(currentPane) : '';
+                invalidateStocks();
+                const request = listSeq, target = key();
+                var corpGr = company;
                 var ymd = getSelectedYmd();
                 var fundSelect = currentPane.querySelector("#filterDddw1, #selectFundJa032bYa");
                 var portSelect = currentPane.querySelector("#filterDddw2, #selectPortJa032bYa");
@@ -845,18 +874,24 @@
                     '&ymd=' + encodeURIComponent(ymd))
                     .then(function (res) { return res.json(); })
                     .then(function (info) {
+                        if (request !== listSeq) return;
                         currentPortFymd = (info && info.FYMD) ? info.FYMD : ymd;
                     })
                     .catch(function () {
                         currentPortFymd = ymd;
                     });
 
-                fetch(url)
-                    .then(function (res) { return res.json(); })
+                return fetch(url)
+                    .then(function (res) { if (!res.ok) throw new Error('조회 실패'); return res.json(); })
                     .then(function (data) {
-                        var list = Array.isArray(data) ? data : [];
+                        if (request !== listSeq || target !== key() || !Array.isArray(data)) return;
+                        var list = data;
                         if (gridStock) {
-                            gridStock.setData(list).then(function () {
+                            return gridStock.setData(list).then(function () {
+                                if (request !== listSeq || target !== key()) return;
+                                loaded = target;
+                                tuja.disabled = false;
+                                bulk.sync();
                                 // 헤더 체크박스 초기화
                                 var chkAll = currentPane.querySelector("#chkAllStockJa032bYa");
                                 if (chkAll) chkAll.checked = false;
@@ -908,9 +943,14 @@
                 if (!data) return;
 
                 var jmCd = data.yjCd || data.jmCd;
-                if (!jmCd) return;
+                if (!jmCd) {
+                    lastLoadedStockKey = null;
+                    currentSelectedStock = null;
+                    if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                    return;
+                }
 
-                var corpGr = window.resolveCorpGr ? window.resolveCorpGr(currentPane) : '';
+                var corpGr = company;
                 var tymd = getSelectedYmd();
                 var fymd = currentPortFymd || tymd;
 
@@ -944,79 +984,18 @@
             }
 
             // 7. 선택종목 일괄등록 (cb_1 로직)
-            function bulkRegister() {
-                if (!gridStock) return;
-                var allData = gridStock.getData();
-                var selectedItems = [];
-
-                allData.forEach(function (d) {
-                    if (d.chk === '1' || d.chk === 1 || d.chk === true) {
-                        selectedItems.push({
-                            jmCd: d.yjCd,
-                            ovrsExcgCd: d.ovrsExcgCd || ''
-                        });
-                    }
+            async function bulkRegister() {
+                const token = listSeq;
+                const items = gridStock.getData().filter(checked).map(d => ({jmCd:d.yjCd, ovrsExcgCd:d.ovrsExcgCd || ''}));
+                const payload = {corpGr:company, ymd:registrationDate, fundCd:fund.value, portNum:port.value, items};
+                if (!confirm(registrationDate + ' 기준 ' + fund.value + ' 펀드 포트 ' + port.value + '에 선택한 ' + items.length + '개 종목을 등록하시겠습니까?')) return;
+                const res = await fetch('/api/usportfoliomodel/ja032b-ya/bulk-register', {
+                    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
                 });
-
-                if (selectedItems.length === 0) {
-                    if (typeof showToast === 'function') {
-                        showToast("종목을 선택 후 일괄등록 처리 하십시오.", "warning");
-                    }
-                    return;
-                }
-
-                var corpGr = window.resolveCorpGr ? window.resolveCorpGr(currentPane) : '';
-                var ymd = getSelectedYmd();
-                var fundSelect = currentPane.querySelector("#filterDddw1, #selectFundJa032bYa");
-                var portSelect = currentPane.querySelector("#filterDddw2, #selectPortJa032bYa");
-                var fundCd = fundSelect ? fundSelect.value : "";
-                var portNum = portSelect ? portSelect.value : "1";
-
-                if (!fundCd) {
-                    if (typeof showToast === 'function') showToast("상단 필터에서 일괄등록할 펀드를 선택해주세요.", "warning");
-                    return;
-                }
-
-                var confirmMsg = fundCd + " 펀드 포트 " + portNum + " 에 선택한 " + selectedItems.length + "개 종목을 등록 하시겠습니까?";
-                var doRegister = function () {
-                    var payload = {
-                        corpGr: corpGr,
-                        ymd: ymd,
-                        fundCd: fundCd,
-                        portNum: portNum,
-                        items: selectedItems
-                    };
-
-                    fetch('/api/usportfoliomodel/ja032b-ya/bulk-register', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify(payload)
-                    })
-                        .then(function (res) { return res.json(); })
-                        .then(function (resData) {
-                            if (resData.success) {
-                                if (typeof showToast === 'function') {
-                                    showToast(resData.message || "선택한 종목을 일괄등록 했습니다.", "success");
-                                }
-                                // 체크박스 해제 및 마스터 재조회
-                                loadStockList();
-                            } else {
-                                if (typeof showToast === 'function') {
-                                    showToast(resData.message || "일괄등록 처리에 실패했습니다.", "error");
-                                }
-                            }
-                        })
-                        .catch(function (err) {
-                            console.error("일괄등록 에러:", err);
-                            if (typeof showToast === 'function') showToast("일괄등록 중 서버 오류가 발생했습니다.", "error");
-                        });
-                };
-
-                if (window.showAlert) {
-                    showAlert(confirmMsg, doRegister);
-                } else if (confirm(confirmMsg)) {
-                    doRegister();
-                }
+                const data = await res.json();
+                if (!res.ok || !data.success) throw new Error(data.message || '일괄등록 실패');
+                showToast(data.message, 'success');
+                if (token === listSeq && loaded === key()) await loadStockList();
             }
 
             // 날짜 추출 헬퍼 (common.js getFilterYmd 표준 사용)
@@ -1060,6 +1039,9 @@
                 };
 
                 currentPane.onRefresh = function () {
+                    fundSeq++;
+                    portSeq++;
+                    invalidateStocks();
                     if (gridStock) {
                         gridStock.clearFilter();
                         gridStock.clearData();
@@ -1081,13 +1063,31 @@
                     }
                 };
 
-                currentPane.onCorpGrChange = function (newCorpGr) {
-                    loadFundList();
+                currentPane.onCorpGrChange = async function (newCorpGr) {
+                    const token = ++companySeq;
+                    company = newCorpGr || resolveCorpGr(currentPane);
+                    registrationDate = '';
+                    fundSeq++;
+                    portSeq++;
+                    invalidateStocks();
+                    gridStock.clearData();
+                    gridDetail.clearData();
+                    if (!company) return;
+                    try {
+                        const res = await fetch('/api/usportfoliomodel/ja032a/workdate?' + new URLSearchParams({corpGr:company}));
+                        const data = await res.json();
+                        if (token !== companySeq) return;
+                        if (!res.ok || !data.workDate) throw new Error();
+                        registrationDate = currentPane.querySelector('#filterYmd').value = data.workDate;
+                        loadFundList();
+                    } catch (err) { showToast('작업일자 조회 실패', 'error'); }
                 };
             }
 
             // 필터 및 버튼 이벤트 바인딩
             function bindEvents() {
+                port.addEventListener('change', invalidateStocks);
+                currentPane.querySelector('#filterYmd').addEventListener('input', invalidateStocks);
                 // 펀드 변경 시 포트 목록 갱신 (규정 08: 필터 변경 시 자동 조회는 안 함)
                 var fundSelect = currentPane.querySelector("#filterDddw1, #selectFundJa032bYa");
                 if (fundSelect) {
@@ -1100,7 +1100,7 @@
                 var btnBulk = currentPane.querySelector("#btnBulkRegisterJa032bYa");
                 if (btnBulk) {
                     btnBulk.addEventListener("click", function () {
-                        bulkRegister();
+                        return bulk.run(bulkRegister);
                     });
                 }
 
@@ -1125,13 +1125,11 @@
                 bindToolbar();
                 bindEvents();
 
-                // 펀드 목록 초기 로드
-                loadFundList();
-
-                // pb 소스의 eb_direct_retrieve = true에 따른 초기 1회 조회 (규정 08-2.4)
-                setTimeout(function () {
-                    loadStockList();
-                }, 300);
+                const ready = loadFundList();
+                const token = fundSeq;
+                Promise.resolve(ready).then(() => {
+                    if (token === fundSeq && !loaded && fund.value && port.value) loadStockList();
+                });
             }
 
             if (document.readyState === "loading") {

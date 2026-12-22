@@ -25,6 +25,25 @@ import java.util.Map;
 @Controller
 @RequiredArgsConstructor
 public class Ja035bController {
+    private final PortfolioActions actions;
+    private final com.kfp.aams.domain.usportfoliomodel.service.Ja035bExcelService excel;
+
+    @PostMapping("/api/usportfoliomodel/ja035b/excel")
+    @ResponseBody
+    public ResponseEntity<Map<String,Object>> excel(@AuthenticationPrincipal Object principal,
+            @RequestParam("corpGr") String corp, @RequestParam("ymd") @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") java.time.LocalDate date,
+            @RequestParam("file") org.springframework.web.multipart.MultipartFile file) {
+        if (!actions.allowed(principal, "W_JA035B"))
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "엑셀 LOAD 권한이 없습니다."));
+        try {
+            int count = excel.load(corp, date, file);
+            return ResponseEntity.ok(Map.of("success", true, "count", count, "message", "매매내역 " + count + "건을 저장했습니다."));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", String.valueOf(ex.getMessage())));
+        } catch (Exception ex) {
+            return ResponseEntity.internalServerError().body(Map.of("success", false, "message", "엑셀 파일을 읽거나 매매내역을 저장하지 못했습니다."));
+        }
+    }
 
     private final Ja035bService ja035bService;
     private final MenuService menuService;
@@ -80,6 +99,7 @@ public class Ja035bController {
         model.addAttribute("ymd", workDate);
         model.addAttribute("trDates", ja035bService.getHighlightDates(corpGr, "W_JA035B"));
 
+        model.addAttribute("actualWorkDate", workDateService.getWorkDate(corpGr));
         return "views/usportfoliomodel/w_ja035b";
     }
 
@@ -200,6 +220,7 @@ public class Ja035bController {
         if (corpGr == null || corpGr.isBlank()) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", "회사그룹(corpGr) 정보가 누락되었습니다."));
         }
+        workDateService.requireRowDates(corpGr, dtoList, row -> row.getTrYmd());
         Map<String, Object> result = ja035bService.saveList(corpGr, dtoList);
         return ResponseEntity.ok(result);
     }

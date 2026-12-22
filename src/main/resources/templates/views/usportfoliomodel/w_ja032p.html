@@ -8,7 +8,7 @@
       - dw_detail: d_ja032p2 (옵션종목 보유현황)
       - dw_day: d_ja032p3 (옵션종목 일별추이 현황)
 -->
-<div class="view-container layout-split ja032p-container layout-mobile-stack-container" id="wJa032pView" data-pgm-id="W_JA032P" data-pgm-no="00193" th:fragment="ja032pView">
+<div data-nation-cd="US" class="view-container layout-split ja032p-container layout-mobile-stack-container" id="wJa032pView" data-pgm-id="W_JA032P" data-pgm-no="00193" th:fragment="ja032pView">
 
     <!-- 1. Top Action Control Bar (규정 08: 상단 공통 툴바 및 Breadcrumb) -->
     <div class="view-toolbar">
@@ -49,6 +49,7 @@
                 <div class="pane-top" style="height: 48%; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
                     <div class="sub-grid-header">
                         <span class="sub-title" id="titleDetailSection"><i class="fa-solid fa-layer-group"></i> 옵션종목 보유현황</span>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridDetailJa032p', fileName='옵션종목 보유현황', buttons='0010001001')}"></div>
                     </div>
                     <div class="pane-body" style="flex: 1; min-height: 0; overflow: hidden;">
                         <div id="gridDetailJa032p" class="tabulator-aams-grid" style="height: 100%; width: 100%;"></div>
@@ -810,7 +811,19 @@
             function syncFundDetail(row, rowData) {
                 if (!row) return;
                 var data = rowData || (row.getData ? row.getData() : null);
-                if (!data || !data.fundCd) return;
+                if (!data || !data.fundCd) {
+                    lastFundKey = null;
+                    currentFundRowData = null;
+                    lastDetailKey = null;
+                    currentDetailRowData = null;
+                    if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                    if (gridDay && typeof gridDay.clearData === 'function') gridDay.clearData();
+                    var titleDetailEmpty = currentPane.querySelector("#titleDetailSection");
+                    if (titleDetailEmpty) titleDetailEmpty.innerHTML = '<i class="fa-solid fa-layer-group"></i> 옵션종목 보유현황';
+                    var titleDayEmpty = currentPane.querySelector("#titleDaySection");
+                    if (titleDayEmpty) titleDayEmpty.innerHTML = '<i class="fa-solid fa-chart-line"></i> 옵션종목 일별추이';
+                    return;
+                }
 
                 var corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(currentPane) : (typeof getFilterCorpGr === 'function' ? getFilterCorpGr(currentPane) : '');
                 var ymd = (typeof getFilterYmd === 'function') ? getFilterYmd(currentPane) : '';
@@ -877,7 +890,14 @@
                 var jmCd = data.sym0yzJmCd || data.jmCd;
                 var trustee = data.trustee;
 
-                if (!jmCd || !trustee) return;
+                if (!jmCd || !trustee) {
+                    lastDetailKey = null;
+                    currentDetailRowData = null;
+                    if (gridDay && typeof gridDay.clearData === 'function') gridDay.clearData();
+                    var titleDayClear = currentPane.querySelector("#titleDaySection");
+                    if (titleDayClear) titleDayClear.innerHTML = '<i class="fa-solid fa-chart-line"></i> 옵션종목 일별추이';
+                    return;
+                }
 
                 var currentKey = corpGr + "_" + ymd + "_" + fundCd + "_" + jmCd + "_" + trustee;
                 if (lastDetailKey === currentKey) return;

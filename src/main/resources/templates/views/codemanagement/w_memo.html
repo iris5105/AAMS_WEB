@@ -223,7 +223,7 @@
 
         async function saveAll() {
             if (saving) return;
-            const changes = grid.getData().filter(r => r.isNew || r.isUpdated).concat(deletedRows);
+            const changes = grid.getData().filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated).concat(deletedRows);
             if (!changes.length) return notify('저장할 변경사항이 없습니다.', 'info');
             saving = true;
             try {

@@ -24,7 +24,9 @@
              , F_JM_NM ('', t1.cy_jm_cd)  AS xx_cy_jm_cd
              , F_JM_NM ('', t1.sj_jm_cd)  AS xx_sj_jm_cd
           FROM SJG1JC t1
-         WHERE t1.ymd >= (SELECT ADD_MONTHS(h1.hyun_ymd, -3) FROM SZX0AA h1 WHERE h1.corp_gr = #{corpGr})
+         WHERE t1.ymd >= (SELECT ADD_MONTHS(h1.hyun_ymd, -3)
+                            FROM SZX0AA h1
+                           WHERE h1.corp_gr = #{corpGr})
          ORDER BY t1.ymd DESC, t1.JM_NM ASC, t1.balh_co ASC
     </select>
 
@@ -58,8 +60,9 @@
              , t1.start_ymd          AS startYmd
              , t1.end_ymd            AS endYmd
           FROM SJG1JC t1
-          LEFT OUTER JOIN sjg1jc_tr tr ON tr.corp_gr = #{corpGr}
-                                      AND tr.JC_JOIN = t1.JC_JOIN
+          LEFT OUTER JOIN sjg1jc_tr tr
+            ON tr.corp_gr = #{corpGr}
+           AND tr.JC_JOIN = t1.JC_JOIN
          WHERE t1.balh_co IS NOT NULL
            AND (t1.nabib_ymd >= (SELECT ADD_MONTHS(h1.hyun_ymd, -1)
                                                          FROM SZX0AA h1
@@ -76,8 +79,9 @@
              , ia.fund_nm     AS fundNm
              , TO_CHAR(CURRENT_DATE, 'YYYY-MM-DD') AS titleYmd
           FROM SZM0GI t1
-          JOIN SZM0IA ia ON ia.corp_gr = t1.corp_gr 
-                        AND ia.fund_cd = t1.fund_cd
+          JOIN SZM0IA ia
+            ON ia.corp_gr = t1.corp_gr
+           AND ia.fund_cd = t1.fund_cd
          WHERE t1.corp_gr = #{corpGr}
            AND t1.af_gyul_ymd Between TRUNC(CURRENT_DATE, 'MM') And LAST_DAY(CURRENT_DATE)
            AND NVL(ia.haeji_ymd, CURRENT_DATE) >= CURRENT_DATE
@@ -154,7 +158,15 @@
              , la.ontop_yn      AS ontopYn
              , la.writer_name   AS writerName
              , la.linked_pgm_no AS linkedPgmNo
-             , CASE WHEN (SELECT COUNT(*) FROM fw_docu_log ta WHERE ta.sys_id = la.sys_id AND ta.board_no = la.board_no AND ta.docu_no = la.docu_no AND ta.read_user = #{userId}) > 0 THEN 'Y' ELSE 'N' END AS readYn
+             , CASE
+                 WHEN (SELECT COUNT(*)
+                         FROM fw_docu_log ta
+                        WHERE ta.sys_id = la.sys_id
+                          AND ta.board_no = la.board_no
+                          AND ta.docu_no = la.docu_no
+                          AND ta.read_user = #{userId}) > 0 THEN 'Y'
+                 ELSE 'N'
+             END AS readYn
           FROM fw_docu_mst la
          ORDER BY la.docu_no DESC
     </select>

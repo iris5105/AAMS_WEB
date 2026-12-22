@@ -1,11 +1,8 @@
 package com.kfp.aams.domain.foreignassetmanagement.service;
 
 import com.kfp.aams.domain.foreignassetmanagement.dto.Ja035b3Dto;
-import com.kfp.aams.domain.foreignassetmanagement.entity.Szx2mm;
 import com.kfp.aams.domain.foreignassetmanagement.mapper.Ja035b3Mapper;
 import com.kfp.aams.domain.foreignassetmanagement.repository.Szx2mmRepository;
-import com.kfp.aams.domain.usportfoliomodel.entity.Sym0ya;
-import com.kfp.aams.domain.usportfoliomodel.entity.Szx0gr;
 import com.kfp.aams.domain.usportfoliomodel.repository.Sym0yaRepository;
 import com.kfp.aams.domain.usportfoliomodel.repository.Szx0grRepository;
 import lombok.RequiredArgsConstructor;
@@ -42,7 +39,7 @@ public class Ja035b3Service {
     @Transactional(readOnly = true)
     public BigDecimal getUnitAek(String corpGr, String jmCd) {
         return sym0yaRepository.findFirstByCorpGrAndJmCd(corpGr, jmCd)
-                .map(Sym0ya::getUnitAek)
+                .map(record -> record.getUnitAek())
                 .orElse(BigDecimal.ONE);
     }
 
@@ -55,14 +52,14 @@ public class Ja035b3Service {
     @Transactional(readOnly = true)
     public String getTrusteeBankCd(String corpGr, String trustee) {
         return szx2mmRepository.findFirstByCorpGrAndTrCoCd(corpGr, trustee)
-                .map(Szx2mm::getBankCd)
+                .map(record -> record.getBankCd())
                 .orElse(null);
     }
 
     @Transactional(readOnly = true)
     public String getSjGb(String trCd) {
         return szx0grRepository.findFirstByGrCdAndSebuCd("B4", trCd)
-                .map(Szx0gr::getSebuCdEfnm)
+                .map(record -> record.getSebuCdEfnm())
                 .orElse(null);
     }
 

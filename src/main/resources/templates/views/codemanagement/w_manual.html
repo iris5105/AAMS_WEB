@@ -17,7 +17,7 @@
         <div class="split-pane pane-left master-section aams-nested-pane-host"><div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_MANUAL_LEFT" data-default-ratio="60:40">
             <div class="split-pane pane-top master-section"><div class="pane-header"><span><i class="fa-solid fa-list"></i> 업무 목록</span></div><div class="pane-body"><div class="manual-master manual-grid tabulator-aams-grid"></div></div></div>
             <div class="split-gutter-v"></div>
-            <div class="split-pane pane-bottom detail-section"><div class="pane-header"><span><i class="fa-solid fa-list-check"></i> 업무 세부사항</span><div class="panel-actions"><div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='.manual-detail', fileName='업무세부사항', buttons='0011011111')}"></div></div></div><div class="pane-body"><div class="manual-detail manual-grid tabulator-aams-grid"></div></div></div>
+            <div class="split-pane pane-bottom detail-section"><div class="pane-header"><span><i class="fa-solid fa-list-check"></i> 업무 세부사항</span><div class="panel-actions"><div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='.manual-detail', fileName='업무세부사항', buttons='0011001001')}"></div></div></div><div class="pane-body"><div class="manual-detail manual-grid tabulator-aams-grid"></div></div></div>
         </div></div>
         <div class="split-gutter-h"></div>
         <div class="split-pane pane-right detail-section aams-nested-pane-host"><div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_MANUAL_RIGHT" data-default-ratio="60:40">
@@ -323,8 +323,8 @@
 
         async function saveAll() {
             if (saving || !pane.ibManageData) return;
-            const masters = master.getData().filter(r => r.isNew || r.isUpdated).concat(deletedMasters);
-            const details = detail.getData().filter(r => r.isNew || r.isUpdated).concat(deletedDetails);
+            const masters = master.getData().filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated).concat(deletedMasters);
+            const details = detail.getData().filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated).concat(deletedDetails);
             if (!masters.length && !details.length) return notify('변경된 자료가 없습니다.', 'info');
             saving = true;
             try {

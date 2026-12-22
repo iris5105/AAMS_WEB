@@ -175,9 +175,9 @@
         <div class="split-pane pane-bottom">
             <div class="pane-header">
                 <span><i class="fa-solid fa-table"></i> 실행 결과</span>
-                <div class="pane-header-actions">
+                <div class="pane-header-actions grid-nav-group" data-buttons="0010000000" data-target-grid=".sqlrun-result-grid">
                     <span class="pane-count sqlrun-result-count">0건</span>
-                    <button type="button" class="t-btn btn-action btn-result-excel">
+                    <button type="button" class="t-btn btn-action btn-result-excel nav-excel">
                         <i class="fa-solid fa-file-excel"></i> 엑셀
                     </button>
                 </div>
@@ -573,7 +573,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                const addedRow = await listGrid.addRow(copied, false, target);
+                const addedRow = await listGrid.addRow(window.AamsNewRow.markCopied(copied), false, target);
                 listGrid.deselectRow();
                 addedRow.select();
                 bindEditorFromRow(addedRow);
@@ -614,7 +614,7 @@
             deletedRows.forEach(function(d) { payload.push(d); });
             listGrid.getRows().forEach(function(r) {
                 const d = r.getData();
-                if (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U') {
+                if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U')) {
                     payload.push(d);
                 }
             });

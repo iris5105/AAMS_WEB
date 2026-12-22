@@ -157,7 +157,14 @@
 
             let grid = null;
             let isInitialized = false;
-            let canCreate = true;
+            let canCreate = false, generation = 0, loadedKey = '', create;
+            const filterKey = () => [getCorpGr(), getYm(), mgSelect?.value].join('/');
+            function invalidate() {
+                canCreate = false;
+                loadedKey = '';
+                create.sync();
+                return ++generation;
+            }
             let mgMap = {};
 
             const fetchJson = (url, options) => (typeof window.safeFetchJson === 'function')
@@ -221,7 +228,7 @@
             }
 
             function toggleAllCheckboxes() {
-                if (!grid || !canCreate) return;
+                if (!grid || !create.sync()) return;
                 const rows = grid.getRows();
                 if (rows.length === 0) return;
 
@@ -268,7 +275,7 @@
                             },
                             cellClick: function (e, cell) {
                                 e.stopPropagation();
-                                if (!canCreate) return;
+                                if (!create.sync()) return;
                                 const d = cell.getRow().getData() || {};
                                 const next = String(d.chk || '0') === '1' ? '0' : '1';
                                 cell.getRow().update({ chk: next });
@@ -346,6 +353,7 @@
             }
 
             function loadData() {
+                const current = invalidate(), key = filterKey();
                 const ym = getYm();
                 if (!ym) {
                     if (typeof window.showToast === 'function') window.showToast('보고서생성년월을 선택하세요.', 'warning');
@@ -355,13 +363,15 @@
 
                 fetchJson(`${apiBase}/list?corpGr=${encodeURIComponent(getCorpGr())}&ym=${encodeURIComponent(ym)}&mgCd=${encodeURIComponent(mgCd)}`)
                     .then(function (data) {
+                        if (generation !== current || key !== filterKey()) return;
                         if (!data) {
                             if (typeof window.showToast === 'function') window.showToast('조회 중 오류가 발생했습니다.', 'error');
                             return;
                         }
                         if (rangeInfoEl) rangeInfoEl.textContent = data.infoText || '';
-                        canCreate = (data.canCreate !== false);
-                        if (btnCreate) btnCreate.disabled = !canCreate;
+                        loadedKey = key;
+                        canCreate = data.canCreate === true && !!data.list?.length;
+                        create.sync();
 
                         const list = Array.isArray(data.list) ? data.list : [];
                         const okCnt = list.filter(item => item && item.createDt).length;
@@ -399,9 +409,8 @@
                 else if (label === '점검재생성') mode = 'check';
 
                 const fundCds = targetRows.map(r => (r.getData() || {}).fundCd).filter(Boolean);
-                if (btnCreate) btnCreate.disabled = true;
-
-                fetchJson(`${apiBase}/generate?corpGr=${encodeURIComponent(getCorpGr())}`, {
+                const current = generation;
+                return fetchJson(`${apiBase}/generate?corpGr=${encodeURIComponent(getCorpGr())}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -414,6 +423,7 @@
                         if (typeof window.showToast === 'function') window.showToast((res && res.error) || '생성에 실패했습니다.', 'error');
                         return;
                     }
+                    if (generation !== current || loadedKey !== filterKey()) return;
                     const nowStr = getNowTimestamp();
                     const resMap = {};
                     (Array.isArray(res.results) ? res.results : []).forEach(it => {
@@ -433,8 +443,6 @@
                     });
 
                     if (typeof window.showToast === 'function') window.showToast(res.message || '운용보고서 생성을 완료 했습니다.', 'success');
-                }).finally(function () {
-                    if (btnCreate) btnCreate.disabled = !canCreate;
                 });
             }
 
@@ -455,9 +463,11 @@
                 }
 
                 initGrid();
-                loadDropdowns();
+                const dropdowns = loadDropdowns();
 
-                if (btnCreate) btnCreate.addEventListener('click', runGenerate);
+                create = window.bindPortfolioAction(pane, '#btnJa060bCreate', () => canCreate && loadedKey === filterKey());
+                pane.addEventListener('change', create.sync);
+                if (btnCreate) btnCreate.addEventListener('click', () => create.run(runGenerate));
 
                 pane.onRetrieve = pane.onSearch = loadData;
                 pane.onExcel = function () {
@@ -466,6 +476,7 @@
                     }
                 };
                 pane.onClear = pane.onRefresh = function () {
+                    invalidate();
                     if (grid) grid.clearData();
                     if (ymInput && initialYm) ymInput.value = initialYm.replace(/-/g, '.');
                     if (mgSelect) mgSelect.value = '%';
@@ -478,9 +489,7 @@
                 };
 
                 // PB eb_direct_retrieve = true
-                setTimeout(function () {
-                    loadData();
-                }, 150);
+                dropdowns.then(() => { if (!generation) loadData(); });
             }
 
             if (document.readyState === 'loading') {

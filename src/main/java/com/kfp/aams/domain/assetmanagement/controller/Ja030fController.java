@@ -70,9 +70,9 @@ public class Ja030fController {
                                     @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr,
                                     @RequestBody Ja030fSaveRequest request) {
         String resolvedCorpGr = resolveCorpGr(principal, corpGr, savedCorpGr);
-        if (!"Y".equalsIgnoreCase(principal.getAdminYn()) && request != null && request.getTrYmd() != null
-                && request.getTrYmd().isBefore(LocalDate.parse(workDateService.getWorkDateOrDefault(resolvedCorpGr)))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "기준일 이전 거래는 수정할 수 없습니다.");
+        if (!workDateService.canManage(resolvedCorpGr, request.getTrYmd())) {
+            // The cutoff is inclusive, based on the company work date.
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "입력 기준일 이전 거래는 수정할 수 없습니다.");
         }
         int count = service.save(resolvedCorpGr, request);
         return Map.of("success", true, "count", count, "message", "저장되었습니다.");

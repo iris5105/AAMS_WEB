@@ -29,7 +29,7 @@
                     <div class="sub-grid-header">
                         <span class="panel-title">펀드별 상세</span>
                         <div class="sub-grid-actions"
-                             th:with="detailButtons=${(tab == 't2' or tab == 't4') ? '0010001001' : '0010011001'}">
+                             th:with="detailButtons=${(tab == 't2' or tab == 't4') ? '0011111001' : '0010001001'}">
                             <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid=${'#ja021f-detail-' + tab}, fileName='증자 상세', buttons=${detailButtons})}"></div>
                         </div>
                     </div>
@@ -461,7 +461,11 @@
             }
             function retrieveDetail(tabId, rowData) {
                 const current = grids[tabId];
-                if (!current || !rowData) return;
+                if (!current) return;
+                if (!rowData || rowData.isNew || !rowData.balhCo || !dateValue(rowData.trYmd)) {
+                    if (current.detail) current.detail.clearData();
+                    return;
+                }
                 const detailMth = rowData.jeungjMth || (tabId === 't1' ? '1' : tabId === 't3' ? '2' : '');
                 const params = new URLSearchParams({
                     corpGr: detailCorpGr,
@@ -541,7 +545,7 @@
                     return;
                 }
                 const copiedData = {...selectedRows[0].getData(), isNew: true, rowStatus: 'C', isDeleted: false, pVisible: 1};
-                addMasterRow(tabId, copiedData);
+                addMasterRow(tabId, window.AamsNewRow.markCopied(copiedData));
                 notify('현재 탭의 선택 행을 복사했습니다.', 'info');
             };
             pane.onDelete = () => {
@@ -570,7 +574,7 @@
                 const tabId = getActiveTabId();
                 const current = grids[tabId];
                 const dirtyRows = current && current.master && current.master.getData
-                    ? current.master.getData().filter(row => row.isNew || row.isDeleted || row.rowStatus) : [];
+                    ? current.master.getData().filter(window.AamsNewRow.isModified).filter(row => row.isNew || row.isDeleted || row.rowStatus) : [];
                 if (dirtyRows.length) {
                     notify('W_JA021F는 현재 조회 API만 제공되어 저장할 수 없습니다. 변경 내용은 화면에만 반영됩니다.', 'warning');
                 } else {

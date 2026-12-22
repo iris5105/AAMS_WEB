@@ -8,7 +8,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Date;
+import com.kfp.aams.common.service.WorkDateService;
+import com.kfp.aams.security.SecurityPrincipalResolver;
 import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
@@ -20,6 +21,7 @@ import java.util.Map;
 public class Ja031aService {
 
     private final Ja031aMapper mapper;
+    private final WorkDateService workDateService;
 
     /**
      * W_JA031A 선물매매 거래 목록 조회
@@ -80,7 +82,14 @@ public class Ja031aService {
 
         Map<String, Object> params = new HashMap<>();
         params.put("corpGr", corpGr.trim());
-        params.put("ymd", Date.valueOf(ymd));
+        String workDate = workDateService.getWorkDate(corpGr.trim());
+        if (workDate == null || workDate.isBlank()) {
+            throw new IllegalArgumentException("회사 작업일자를 확인할 수 없습니다.");
+        }
+        if (ymd.isBefore(LocalDate.parse(workDate)) && !SecurityPrincipalResolver.isAdmin()) {
+            throw new IllegalArgumentException("과거 영업일자는 만기거래생성을 실행할 수 없습니다.");
+        }
+        params.put("ymd", ymd.toString().replace('-', '.'));
         params.put("pMsg", null);
 
         mapper.callSrJa031a(params);
@@ -88,13 +97,10 @@ public class Ja031aService {
         Object outMsg = params.get("pMsg");
         String msgStr = (outMsg != null) ? outMsg.toString().trim() : "";
 
-        if ("Y".equalsIgnoreCase(msgStr)) {
-            return "거래내역 생성처리를 완료 했습니다.";
-        } else if (!msgStr.isEmpty()) {
-            throw new IllegalArgumentException(msgStr);
-        } else {
-            throw new IllegalArgumentException("만기거래생성 중 응답 메시지가 없습니다.");
+        if (!"Y".equals(msgStr)) {
+            throw new IllegalArgumentException(msgStr.isEmpty() ? "N" : msgStr);
         }
+        return "거래내역 생성처리를 완료 했습니다.";
     }
 
     /**

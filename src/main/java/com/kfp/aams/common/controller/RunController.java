@@ -30,6 +30,7 @@ public class RunController {
     private static final DateTimeFormatter YMD_FORMATTER = DateTimeFormatter.ISO_LOCAL_DATE;
 
     private final RunService runService;
+    private final com.kfp.aams.common.service.WorkDateService workDates;
 
     @GetMapping({
         "/views/w_run",
@@ -99,6 +100,9 @@ public class RunController {
         String userId = (String) session.getAttribute("userId");
         if (userId == null || userId.isBlank()) {
             userId = "ADMIN";
+        }
+        if (!workDates.canManage(req.getCorpGr(), com.kfp.aams.config.WebConfig.parseLocalDate(req.getYmd()))) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "작업일 7영업일 전부터 실행할 수 있습니다."));
         }
         Map<String, Object> result = runService.executeSingleProgram(
             req.getCorpGr(), req.getYmd(), req.getPgmId(), userId);

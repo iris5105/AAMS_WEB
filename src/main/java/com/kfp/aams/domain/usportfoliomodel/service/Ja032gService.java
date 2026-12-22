@@ -2,8 +2,6 @@ package com.kfp.aams.domain.usportfoliomodel.service;
 
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja032gDetailDto;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja032gMasterDto;
-import com.kfp.aams.domain.usportfoliomodel.entity.Szx0gr;
-import com.kfp.aams.domain.usportfoliomodel.entity.Szx0wa;
 import com.kfp.aams.domain.usportfoliomodel.mapper.Ja032gMapper;
 import com.kfp.aams.domain.usportfoliomodel.repository.Szx0grRepository;
 import com.kfp.aams.domain.usportfoliomodel.repository.Szx0waRepository;
@@ -137,23 +135,23 @@ public class Ja032gService {
         Map<String, String> res = new HashMap<>();
         if (stockGb != null && !stockGb.isBlank()) {
             String nation = szx0grRepository.findFirstByGrCdAndSebuCd("Q0", stockGb)
-                    .map(Szx0gr::getSebuCdEfnm)
+                    .map(record -> record.getSebuCdEfnm())
                     .orElse(null);
             res.put("balhNation", nation != null ? nation : "");
             if (nation != null && !nation.isBlank()) {
                 String curr = szx0waRepository.findFirstByNationCd(nation)
-                        .map(Szx0wa::getCurrency)
+                        .map(record -> record.getCurrency())
                         .orElse(null);
                 res.put("currency", curr != null ? curr : "");
             }
         } else if (balhNation != null && !balhNation.isBlank()) {
             String curr = szx0waRepository.findFirstByNationCd(balhNation)
-                    .map(Szx0wa::getCurrency)
+                    .map(record -> record.getCurrency())
                     .orElse(null);
             res.put("currency", curr != null ? curr : "");
         } else if (currency != null && !currency.isBlank()) {
             String nation = szx0waRepository.findFirstByCurrency(currency)
-                    .map(Szx0wa::getNationCd)
+                    .map(record -> record.getNationCd())
                     .orElse(null);
             res.put("balhNation", nation != null ? nation : "");
         }

@@ -15,6 +15,12 @@ import java.util.List;
 @Mapper
 public interface Ja010eMapper {
 
+    int insertImportedTrade(Ja010eDto row);
+
+    LocalDate settlement(@Param("ymd") LocalDate ymd);
+
+    Ja010eDto balanceFund(@Param("corpGr") String corpGr, @Param("fundCd") String fundCd);
+
     List<Ja010eDto> selectJa010eList(@Param("corpGr") String corpGr,
                                      @Param("trYmd") LocalDate trYmd,
                                      @Param("trCoCd") String trCoCd);

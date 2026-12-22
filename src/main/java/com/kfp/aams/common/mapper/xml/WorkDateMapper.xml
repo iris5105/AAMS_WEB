@@ -2,6 +2,11 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.kfp.aams.common.mapper.WorkDateMapper">
+    <select id="selectInputDate" resultType="java.time.LocalDate">
+        SELECT F_TRADE_YMD(HYUN_YMD, '-7')
+          FROM SZX0AA
+         WHERE CORP_GR = #{corpGr}
+    </select>
 
     <!-- 공통 작업일자: 각 회사의 HYUN_YMD (파워빌더 idt_workdate 기본 명세) -->
     <select id="selectWorkDate" resultType="java.lang.String">

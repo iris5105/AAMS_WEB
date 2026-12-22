@@ -358,7 +358,9 @@
             }
 
             // Data Retrieval Function (REST API by Mode)
+            let retrieval = 0;
             window.loadJa020nData = function() {
+                const request = ++retrieval;
                 const corpGr = resolveCorpGr(pane);
                 const ymd = getFilterYmd(pane);
 
@@ -377,8 +379,12 @@
                 }
 
                 fetch(apiUrl)
-                    .then(res => res.json())
+                    .then(res => {
+                        if (!res.ok) throw new Error("HTTP " + res.status);
+                        return res.json();
+                    })
                     .then(data => {
+                        if (request !== retrieval || corpGr !== resolveCorpGr(pane) || ymd !== getFilterYmd(pane)) return;
                         if (gridJa020n) {
                             gridJa020n.setData(Array.isArray(data) ? data : []).then(() => {
                                 const rows = gridJa020n.getRows();
@@ -390,6 +396,9 @@
                         }
                     })
                     .catch(err => {
+                        if (request !== retrieval) return;
+                        gridJa020n?.clearData();
+                        showToast("LOAD 내역을 조회하지 못했습니다.", "error");
                         console.error(`Error loading ja020n [${currentMode}]:`, err);
                     });
             };
@@ -411,9 +420,8 @@
 
                 // Reconfigure Grid Columns and Reload Data
                 if (gridJa020n) {
-                    gridJa020n.setColumns(columnsByMode[newMode]).then(() => {
-                        window.loadJa020nData();
-                    });
+                    gridJa020n.setColumns(columnsByMode[newMode]);
+                    window.loadJa020nData();
                 }
             }
 
@@ -421,6 +429,7 @@
             function addFilesToList(files) {
                 const lbList = pane ? pane.querySelector('#ja020nLbList') : document.getElementById('ja020nLbList');
                 if (!lbList || !files) return;
+                lbList.replaceChildren();
                 for (let i = 0; i < files.length; i++) {
                     const div = document.createElement('div');
                     div.className = 'lb-item';
@@ -430,50 +439,94 @@
                 lbList.scrollTop = lbList.scrollHeight;
             }
 
-            // Bind Events
+            async function readSheets(file) {
+                const buffer = await file.arrayBuffer();
+                let book;
+                if (/\.csv$/i.test(file.name)) {
+                    let csv;
+                    try {
+                        csv = new TextDecoder("utf-8", {fatal:true}).decode(buffer);
+                    } catch {
+                        csv = new TextDecoder("euc-kr").decode(buffer);
+                    }
+                    book = XLSX.read(csv, {type:"string", raw:true});
+                } else {
+                    book = XLSX.read(buffer, {type:"array", cellDates:true});
+                }
+                const names = file.name.includes("#0885") ? book.SheetNames.slice(0, 1) : book.SheetNames;
+                return names.map(name => {
+                    const sheet = book.Sheets[name];
+                    for (const key of Object.keys(sheet)) {
+                        const cell = sheet[key];
+                        if (cell.t === "d") cell.w = XLSX.SSF.format("yyyymmdd", cell.v);
+                        if (cell.t === "n" && !/^0\d+$/.test(cell.w || "")) {
+                            cell.w = String(cell.v);
+                        }
+                    }
+                    const rows = XLSX.utils.sheet_to_json(sheet, {header:1, raw:false, defval:"", blankrows:true});
+                    while (rows.length && rows[rows.length - 1].every(v => !String(v).trim())) rows.pop();
+                    return {file:file.name, name, single:book.SheetNames.length === 1, rows};
+                }).filter(sheet => sheet.rows.length);
+            }
+
+            let loading = false;
+            async function loadFiles(input, mode) {
+                const files = Array.from(input.files);
+                input.value = "";
+                if (loading || !files.length) return;
+                const corpGr = resolveCorpGr(pane);
+                const ymd = getFilterYmd(pane);
+                if (corpGr !== "2402" || !ymd) return showToast("회사와 LOAD기준일을 확인하세요.", "warning");
+                loading = true;
+                const buttons = pane.querySelectorAll("#btnBalanceSelect, #btnTradeSelect");
+                buttons.forEach(btn => btn.disabled = true);
+                try {
+                    addFilesToList(files);
+                    const sheets = [];
+                    for (const file of files) sheets.push(...await readSheets(file));
+                    if (!sheets.length) throw new Error("처리할 자료가 없습니다.");
+                    const payload = {sheets, replace:[], skip:[]};
+                    const url = "/api/daily/ja020n/execute?" + new URLSearchParams({corpGr, ymd, mode});
+                    if (mode === "tr" && !confirm(ymd + " 체결자료를 LOAD하시겠습니까?\n해당 관리번호의 기존 JA020N 체결자료가 교체됩니다.")) return;
+                    while (true) {
+                        if (corpGr !== resolveCorpGr(pane) || ymd !== getFilterYmd(pane)) throw new Error("조회 조건이 변경되었습니다.");
+                        const response = await fetch(url, {
+                            method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)
+                        });
+                        const result = await response.json().catch(() => null);
+                        if (!response.ok || !Array.isArray(result?.existing)) {
+                            throw new Error(result?.message || "LOAD 결과를 확인할 수 없습니다. 처리결과를 조회하세요.");
+                        }
+                        if (!result.existing.length) {
+                            if (!result.count) return showToast("선택한 자료를 모두 건너뛰었습니다.", "info");
+                            showToast(ymd + " " + (mode === "tr" ? "체결" : "잔고") + " " + result.count
+                                + "건 LOAD 완료. 원장생성처리 후 고객별 자산현황을 확인하세요.", "info");
+                            if (corpGr === resolveCorpGr(pane) && ymd === getFilterYmd(pane)) switchMode(mode);
+                            return;
+                        }
+                        for (const fund of result.existing) {
+                            const replace = confirm(ymd + " [" + fund + "] 기존 잔고를 삭제하고 다시 LOAD하시겠습니까?\n취소하면 이 관리번호를 건너뜁니다.");
+                            (replace ? payload.replace : payload.skip).push(fund);
+                        }
+                    }
+                } catch (error) {
+                    showToast(error.message, "error");
+                } finally {
+                    loading = false;
+                    buttons.forEach(btn => btn.disabled = false);
+                }
+            }
+
             function bindEvents() {
                 if (!pane) return;
-
-                // 1. 잔고엑셀선택 버튼 (cb_1)
-                const btnBalanceSelect = pane.querySelector('#btnBalanceSelect');
-                const fileInputBalance = pane.querySelector('#ja020nBalanceFileInput');
-                if (btnBalanceSelect && fileInputBalance) {
-                    btnBalanceSelect.addEventListener('click', () => {
-                        fileInputBalance.click();
+                for (const [type, mode] of Object.entries({Balance:"siga", Trade:"tr"})) {
+                    const button = pane.querySelector("#btn" + type + "Select");
+                    const input = pane.querySelector("#ja020n" + type + "FileInput");
+                    button.addEventListener("click", () => {
+                        if (resolveCorpGr(pane) !== "2402") return showToast("이 회사에 등록된 엑셀 처리 함수가 없습니다.", "warning");
+                        input.click();
                     });
-                    fileInputBalance.addEventListener('change', (e) => {
-                        const files = e.target.files;
-                        if (!files || files.length === 0) return;
-                        addFilesToList(files);
-                        if (typeof showToast === "function") {
-                            showToast("국내 유가증권잔고 엑셀자료 LOAD를 완료했습니다.", "info");
-                        } else {
-                            alert("국내 유가증권잔고 엑셀자료 LOAD를 완료했습니다.\n자문일임에서 원장생성처리 후 고객별 자산현황을 확인하십시오.");
-                        }
-                        switchMode('siga');
-                        fileInputBalance.value = '';
-                    });
-                }
-
-                // 2. 체결엑셀선택 버튼 (cb_2)
-                const btnTradeSelect = pane.querySelector('#btnTradeSelect');
-                const fileInputTrade = pane.querySelector('#ja020nTradeFileInput');
-                if (btnTradeSelect && fileInputTrade) {
-                    btnTradeSelect.addEventListener('click', () => {
-                        fileInputTrade.click();
-                    });
-                    fileInputTrade.addEventListener('change', (e) => {
-                        const files = e.target.files;
-                        if (!files || files.length === 0) return;
-                        addFilesToList(files);
-                        if (typeof showToast === "function") {
-                            showToast("국내 유가증권 매매 엑셀자료 LOAD를 완료했습니다.", "info");
-                        } else {
-                            alert("국내 유가증권 매매 엑셀자료 LOAD를 완료했습니다.\n자문일임에서 원장생성처리 후 고객별 자산현황을 확인하십시오.");
-                        }
-                        switchMode('tr');
-                        fileInputTrade.value = '';
-                    });
+                    input.addEventListener("change", () => loadFiles(input, mode));
                 }
 
                 // 3. LOAD잔고내역 버튼 (cb_siga)

@@ -3,12 +3,17 @@ package com.kfp.aams.domain.dailyadvisory.service;
 import com.kfp.aams.domain.dailyadvisory.dto.ProposalCommentDto;
 import com.kfp.aams.domain.dailyadvisory.dto.ProposalMasterDto;
 import com.kfp.aams.domain.dailyadvisory.mapper.querydsl.ProposalQueryDslRepository;
+import com.kfp.aams.home.entity.Proposal;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collections;
 import java.util.List;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.util.Locale;
+import org.springframework.web.multipart.MultipartFile;
 
 /**
  * Service for w_proposal (건의사항 및 개선요청)
@@ -36,11 +41,69 @@ public class ProposalService {
         return proposalQueryDslRepository.findProposalCommentList(corpGr.trim(), ymd.trim(), proposer.trim(), gsUser);
     }
 
+    @Transactional
+    public String uploadProposalFile(String corpGr, String ymd, String proposer, MultipartFile file, String username, boolean admin) throws java.io.IOException {
+        LocalDateTime keyYmd = proposalQueryDslRepository.parseDateTime(ymd);
+        if (corpGr == null || corpGr.isBlank() || keyYmd == null || proposer == null || proposer.isBlank()) {
+            throw new IllegalArgumentException("파일을 첨부할 건의사항 정보가 없습니다.");
+        }
+        if (file == null || file.isEmpty() || file.getOriginalFilename() == null) {
+            throw new IllegalArgumentException("첨부할 파일을 선택해주세요.");
+        }
+        String fileName = java.nio.file.Paths.get(file.getOriginalFilename()).getFileName().toString();
+        String extension = org.springframework.util.StringUtils.getFilenameExtension(fileName);
+        extension = extension == null ? "" : extension.toLowerCase(Locale.ROOT);
+        if (!List.of("pdf", "doc", "docx", "hwp", "xls", "xlsx").contains(extension)) {
+            throw new IllegalArgumentException("PDF, Word, HWP, Excel 파일만 첨부할 수 있습니다.");
+        }
+        if (!admin && (!proposer.equals(username) || !keyYmd.toLocalDate().equals(LocalDate.now()))) {
+            throw new org.springframework.security.access.AccessDeniedException("당일 본인이 작성한 건의사항만 파일을 첨부할 수 있습니다.");
+        }
+        byte[] archive;
+        try (var source = file.getInputStream()) {
+            archive = ProposalArchive.packTemporary(fileName, source);
+        } catch (java.io.IOException ex) {
+            throw new IllegalArgumentException("압축 실패! 파일이 열려 있다면 닫고 다시 선택해 주세요.", ex);
+        }
+        if (proposalQueryDslRepository.updateAttachment(corpGr, keyYmd, proposer, archive, fileName, extension) != 1) {
+            throw new IllegalArgumentException("건의사항을 먼저 저장한 후 파일을 첨부해주세요.");
+        }
+        return extension;
+    }
+
+    public Proposal getProposalFile(String corpGr, String ymd, String proposer) {
+        LocalDateTime keyYmd = proposalQueryDslRepository.parseDateTime(ymd);
+        Proposal proposal = proposalQueryDslRepository.findProposal(corpGr, keyYmd, proposer);
+        if (proposal == null || proposal.getData() == null || proposal.getData().length == 0) {
+            throw new IllegalArgumentException("첨부파일이 없습니다.");
+        }
+        return proposal;
+    }
+
+    @Transactional
+    public void deleteProposalFile(String corpGr, String ymd, String proposer, String username, boolean admin) {
+        LocalDateTime keyYmd = proposalQueryDslRepository.parseDateTime(ymd);
+        Proposal proposal = proposalQueryDslRepository.findProposal(corpGr, keyYmd, proposer);
+        if (proposal == null) throw new IllegalArgumentException("건의사항을 찾을 수 없습니다.");
+        if (!admin && (!proposer.equals(username) || !keyYmd.toLocalDate().equals(LocalDate.now()))) {
+            throw new org.springframework.security.access.AccessDeniedException("당일 본인이 작성한 건의사항의 파일만 삭제할 수 있습니다.");
+        }
+        proposal.setData(null);
+        proposal.setOrgFname(null);
+        proposal.setFexp(null);
+        proposalQueryDslRepository.saveProposal(proposal);
+    }
+
     /**
      * 건의사항 및 댓글 저장 (신규 INSERT, 수정 UPDATE, 댓글 DELETE)
      */
     @Transactional
     public int saveProposal(com.kfp.aams.domain.dailyadvisory.dto.ProposalSaveRequestDto requestDto, String username) {
+        return saveProposal(requestDto, username, false);
+    }
+
+    @Transactional
+    public int saveProposal(com.kfp.aams.domain.dailyadvisory.dto.ProposalSaveRequestDto requestDto, String username, boolean admin) {
         if (requestDto == null) return 0;
         int count = 0;
 
@@ -55,8 +118,19 @@ public class ProposalService {
                 String proposer = (m.getProposer() != null && !m.getProposer().isBlank()) ? m.getProposer() : username;
 
                 if (Boolean.TRUE.equals(m.getIsNew()) || Boolean.TRUE.equals(m.getIsUpdated())) {
-                    java.time.LocalDateTime cYmd = m.getContentYmd();
-                    if (m.getContent() != null && !m.getContent().isBlank() && cYmd == null) {
+                    com.kfp.aams.home.entity.Proposal existing = proposalQueryDslRepository.findProposal(cGr, ymd, proposer);
+                    if (Boolean.TRUE.equals(m.getIsNew()) && existing != null) {
+                        throw new IllegalArgumentException("이미 등록된 건의사항입니다.");
+                    }
+                    if (!Boolean.TRUE.equals(m.getIsNew())
+                            && (existing == null || (!admin
+                            && (!proposer.equals(username) || !ymd.toLocalDate().equals(LocalDate.now()))))) {
+                        throw new org.springframework.security.access.AccessDeniedException("당일 본인이 작성한 건의사항만 수정할 수 있습니다.");
+                    }
+                    LocalDateTime cYmd = existing == null ? null : existing.getContentYmd();
+                    if (m.getContent() == null || m.getContent().isBlank()) {
+                        cYmd = null;
+                    } else if (existing == null || !m.getContent().equals(existing.getContent())) {
                         cYmd = now;
                     }
 
@@ -68,11 +142,13 @@ public class ProposalService {
                             .matter(m.getMatter())
                             .content(m.getContent())
                             .contentYmd(cYmd)
-                            .fexp(m.getFexp())
-                            .orgFname(m.getOrgFname())
+                            .fexp(existing == null ? null : existing.getFexp())
+                            .orgFname(existing == null ? null : existing.getOrgFname())
+                            .data(existing != null ? existing.getData() : null)
                             .build();
 
                     proposalQueryDslRepository.saveProposal(entity);
+                    m.setContentYmd(cYmd);
                     count++;
                 }
             }
@@ -85,6 +161,11 @@ public class ProposalService {
                 java.time.LocalDateTime pYmd = c.getPYmd();
                 java.time.LocalDateTime ymd = c.getYmd();
                 if (cGr != null && pYmd != null && ymd != null && c.getPProposer() != null) {
+                    com.kfp.aams.domain.dailyadvisory.entity.ProposalAppend existing =
+                            proposalQueryDslRepository.findProposalAppend(cGr, pYmd, c.getPProposer(), ymd);
+                    if (existing == null || (!admin && !username.equals(existing.getSbNm()))) {
+                        throw new org.springframework.security.access.AccessDeniedException("본인이 작성한 댓글만 삭제할 수 있습니다.");
+                    }
                     proposalQueryDslRepository.deleteProposalAppend(cGr, pYmd, c.getPProposer(), ymd, c.getSbNm());
                     count++;
                 }
@@ -97,6 +178,9 @@ public class ProposalService {
                 String cGr = (m.getCorpGr() != null && !m.getCorpGr().isBlank()) ? m.getCorpGr() : corpGr;
                 java.time.LocalDateTime ymd = m.getYmd();
                 if (cGr != null && ymd != null && m.getProposer() != null) {
+                    if (!admin) {
+                        throw new org.springframework.security.access.AccessDeniedException("본인이 작성한 건의사항만 삭제할 수 있습니다.");
+                    }
                     proposalQueryDslRepository.deleteProposal(cGr, ymd, m.getProposer());
                     count++;
                 }
@@ -110,14 +194,30 @@ public class ProposalService {
                     String cGr = (c.getCorpGr() != null && !c.getCorpGr().isBlank()) ? c.getCorpGr() : corpGr;
                     java.time.LocalDateTime pYmd = c.getPYmd();
                     java.time.LocalDateTime ymd = c.getYmd() != null ? c.getYmd() : now;
-                    String sbNm = (c.getSbNm() != null && !c.getSbNm().isBlank()) ? c.getSbNm() : username;
+                    com.kfp.aams.domain.dailyadvisory.entity.ProposalAppend existing =
+                            proposalQueryDslRepository.findProposalAppend(cGr, pYmd, c.getPProposer(), ymd);
+                    String author;
+                    if (Boolean.TRUE.equals(c.getIsNew())) {
+                        if (existing != null) {
+                            throw new IllegalArgumentException("이미 등록된 댓글입니다.");
+                        }
+                        author = username;
+                    } else {
+                        if (existing == null) {
+                            throw new org.springframework.security.access.AccessDeniedException("수정할 댓글을 찾을 수 없습니다.");
+                        }
+                        author = existing.getSbNm();
+                        if (!admin && !username.equals(author)) {
+                            throw new org.springframework.security.access.AccessDeniedException("본인이 작성한 댓글만 수정할 수 있습니다.");
+                        }
+                    }
 
                     com.kfp.aams.domain.dailyadvisory.entity.ProposalAppend append = com.kfp.aams.domain.dailyadvisory.entity.ProposalAppend.builder()
                             .corpGr(cGr)
                             .pYmd(pYmd)
                             .pProposer(c.getPProposer())
                             .ymd(ymd)
-                            .sbNm(sbNm)
+                            .sbNm(author)
                             .appending(c.getAppending())
                             .build();
 

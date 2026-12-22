@@ -39,6 +39,7 @@ class Ja021eServiceTests {
         when(codes.getDddwList(anyString(),eq(1),anyString(),anyString(),isNull(),isNull()))
                 .thenAnswer(call -> List.of(new DddwDto("dddw".equals(call.getArgument(0)) ? "F55" : "1","code","")));
         when(dates.getWorkDateOrDefault("2402")).thenReturn(date.toString());
+        when(dates.canManage("2402",date)).thenReturn(true);
         when(mapper.selectSystemDate()).thenReturn(date);
         when(mapper.selectClose(date,"KOSCOM")).thenReturn(new BigDecimal("900"));
         var bond=new Ja021eBondDto(); bond.setChgGa(new BigDecimal("1000")); bond.setChgJmCd("STOCK"); bond.setLockEnd(date);
@@ -109,8 +110,8 @@ class Ja021eServiceTests {
         verify(ledgers).remove(ledger); verify(ledgers).remove(receipt);
     }
     @Test
-    void pastWorkDateCannotBeSaved() {
-        when(dates.getWorkDateOrDefault("2402")).thenReturn(date.plusDays(1).toString());
+    void beforeInputDateCannotBeSaved() {
+        when(dates.canManage("2402",date)).thenReturn(false);
         assertThrows(IllegalArgumentException.class,()->service.save(request(row())));
         verify(trades,never()).findForUpdate(any());
     }

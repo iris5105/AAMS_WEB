@@ -26,6 +26,7 @@ import java.util.Map;
 @Controller
 @RequiredArgsConstructor
 public class Ja032hController {
+    private final PortfolioActions actions;
 
     private final Ja032hService ja032hService;
     private final MenuService menuService;
@@ -57,6 +58,7 @@ public class Ja032hController {
                 ? paramYmd
                 : workDateService.getWorkDateOrDefault(corpGr);
 
+        model.addAttribute("isAdmin", PortfolioActions.admin(principalObj));
         model.addAttribute("fullpgm2", fullpgm2);
         model.addAttribute("corpGr", corpGr);
         model.addAttribute("workDate", workDate);
@@ -104,7 +106,11 @@ public class Ja032hController {
      */
     @PostMapping("/api/usportfoliomodel/ja032h/upload-mst")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> uploadMstFile(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<Map<String, Object>> uploadMstFile(@RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal Object principal) {
+        if (!PortfolioActions.admin(principal) || !actions.allowed(principal, "W_JA032H")) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "종목 LOAD 권한이 없습니다."));
+        }
         try {
             Map<String, Object> result = ja032hService.loadMstFile(file);
             return ResponseEntity.ok(result);

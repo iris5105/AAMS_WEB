@@ -1061,12 +1061,15 @@
             function syncT1Detail(row, rowData) {
                 if (!row) {
                     selectedT1MasterRow = null;
+                    lastLoadedT1Key = null;
+                    if (gridT1Detail) gridT1Detail.clearData();
                     updateDetailNavButtons("t1");
                     return;
                 }
                 const data = rowData || (row.getData ? row.getData() : null);
                 if (!data || data.isSummaryRow || !data.balhCo || !data.trYmd) {
                     selectedT1MasterRow = null;
+                    lastLoadedT1Key = null;
                     if (gridT1Detail) gridT1Detail.clearData();
                     updateDetailNavButtons("t1");
                     return;
@@ -1080,8 +1083,10 @@
                 fetch(`/api/subscriptionrights/ja021c/t1/detail?ymd=${encodeURIComponent(data.trYmd)}&balhCo=${encodeURIComponent(data.balhCo)}`)
                     .then(res => res.json())
                     .then(list => {
+                        if (lastLoadedT1Key !== key) return;
                         if (gridT1Detail) gridT1Detail.setData(list || []);
                     }).catch(err => {
+                        if (lastLoadedT1Key !== key) return;
                         console.error("탭1 디테일 조회 실패:", err);
                         if (gridT1Detail) gridT1Detail.clearData();
                     });
@@ -1091,12 +1096,15 @@
             function syncT2Detail(row, rowData) {
                 if (!row) {
                     selectedT2MasterRow = null;
+                    lastLoadedT2Key = null;
+                    if (gridT2Detail) gridT2Detail.clearData();
                     updateDetailNavButtons("t2");
                     return;
                 }
                 const data = rowData || (row.getData ? row.getData() : null);
                 if (!data || data.isSummaryRow || !data.balhCo) {
                     selectedT2MasterRow = null;
+                    lastLoadedT2Key = null;
                     if (gridT2Detail) gridT2Detail.clearData();
                     updateDetailNavButtons("t2");
                     return;
@@ -1104,6 +1112,7 @@
                 const targetYmd = data.trYmd || data.brokYmd || data.bkTrYmd;
                 if (!targetYmd) {
                     selectedT2MasterRow = null;
+                    lastLoadedT2Key = null;
                     if (gridT2Detail) gridT2Detail.clearData();
                     updateDetailNavButtons("t2");
                     return;
@@ -1117,8 +1126,10 @@
                 fetch(`/api/subscriptionrights/ja021c/t2/detail?ymd=${encodeURIComponent(targetYmd)}&balhCo=${encodeURIComponent(data.balhCo)}`)
                     .then(res => res.json())
                     .then(list => {
+                        if (lastLoadedT2Key !== key) return;
                         if (gridT2Detail) gridT2Detail.setData(list || []);
                     }).catch(err => {
+                        if (lastLoadedT2Key !== key) return;
                         console.error("탭2 디테일 조회 실패:", err);
                         if (gridT2Detail) gridT2Detail.clearData();
                     });
@@ -1128,12 +1139,15 @@
             function syncT3Detail(row, rowData) {
                 if (!row) {
                     selectedT3MasterRow = null;
+                    lastLoadedT3Key = null;
+                    if (gridT3Detail) gridT3Detail.clearData();
                     updateDetailNavButtons("t3");
                     return;
                 }
                 const data = rowData || (row.getData ? row.getData() : null);
                 if (!data || data.isSummaryRow || !data.balhCo) {
                     selectedT3MasterRow = null;
+                    lastLoadedT3Key = null;
                     if (gridT3Detail) gridT3Detail.clearData();
                     updateDetailNavButtons("t3");
                     return;
@@ -1142,6 +1156,7 @@
                 const brokYmd = data.brokYmd || targetYmd;
                 if (!targetYmd) {
                     selectedT3MasterRow = null;
+                    lastLoadedT3Key = null;
                     if (gridT3Detail) gridT3Detail.clearData();
                     updateDetailNavButtons("t3");
                     return;
@@ -1155,8 +1170,10 @@
                 fetch(`/api/subscriptionrights/ja021c/t3/detail?ymd=${encodeURIComponent(targetYmd)}&brokYmd=${encodeURIComponent(brokYmd)}&balhCo=${encodeURIComponent(data.balhCo)}`)
                     .then(res => res.json())
                     .then(list => {
+                        if (lastLoadedT3Key !== key) return;
                         if (gridT3Detail) gridT3Detail.setData(list || []);
                     }).catch(err => {
+                        if (lastLoadedT3Key !== key) return;
                         console.error("탭3 디테일 조회 실패:", err);
                         if (gridT3Detail) gridT3Detail.clearData();
                     });
@@ -1421,7 +1438,7 @@
                     if (!activeGrid) return;
 
                     const rows = activeGrid.getData();
-                    const changedMasters = rows.filter(d => d.isNew || d.isUpdated || d.isDeleted);
+                    const changedMasters = rows.filter(window.AamsNewRow.isModified).filter(d => d.isNew || d.isUpdated || d.isDeleted);
                     if (changedMasters.length === 0) {
                         if (typeof showToast === 'function') showToast("변경된 데이터가 없습니다.", "info");
                         return;

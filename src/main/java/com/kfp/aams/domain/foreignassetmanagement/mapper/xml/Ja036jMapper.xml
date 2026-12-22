@@ -23,7 +23,9 @@
              , F_YJONGA(lp.CORP_GR, lp.JM_CD, lp.YMD - 1) AS junJonga
              , F_YDANGA(lp.CORP_GR, lp.JM_CD, lp.YMD - 1) AS junDanga
           FROM SYT0LP lp
-          JOIN SYM0YA ya ON ya.CORP_GR = lp.CORP_GR AND ya.JM_CD = lp.JM_CD
+          JOIN SYM0YA ya
+            ON ya.CORP_GR = lp.CORP_GR
+           AND ya.JM_CD = lp.JM_CD
          WHERE lp.CORP_GR = #{corpGr}
            AND lp.YMD = TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD')
            AND ya.JASAN_GB = #{jasanGb}
@@ -34,16 +36,28 @@
     <update id="mergeClose">
         MERGE INTO SYT0LP target
         USING DUAL ON (target.CORP_GR = #{corpGr} AND target.YMD = TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD') AND target.JM_CD = #{yjCd})
-        WHEN MATCHED THEN UPDATE SET target.JONGA = #{jonga, jdbcType=NUMERIC}
+        WHEN MATCHED THEN UPDATE
+           SET target.JONGA = #{jonga, jdbcType=NUMERIC}
                                    , target.DANGA = #{danga, jdbcType=NUMERIC}
                                    , target.LOAD_TIME = SYSDATE
-        WHEN NOT MATCHED THEN INSERT (CORP_GR, YMD, JM_CD, JONGA, DANGA, LOAD_TIME)
-             VALUES (#{corpGr}, TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD'), #{yjCd},
-                     #{jonga, jdbcType=NUMERIC}, #{danga, jdbcType=NUMERIC}, SYSDATE)
+        WHEN NOT MATCHED THEN INSERT (CORP_GR,
+                                      YMD,
+                                      JM_CD,
+                                      JONGA,
+                                      DANGA,
+                                      LOAD_TIME)
+             VALUES (#{corpGr},
+                     TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD'),
+                     #{yjCd},
+                     #{jonga, jdbcType=NUMERIC},
+                     #{danga, jdbcType=NUMERIC},
+                     SYSDATE)
     </update>
 
     <delete id="deleteClose">
-        DELETE FROM SYT0LP WHERE CORP_GR = #{corpGr}
-          AND YMD = TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD') AND JM_CD = #{yjCd}
+        DELETE FROM SYT0LP
+         WHERE CORP_GR = #{corpGr}
+           AND YMD = TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD')
+           AND JM_CD = #{yjCd}
     </delete>
 </mapper>

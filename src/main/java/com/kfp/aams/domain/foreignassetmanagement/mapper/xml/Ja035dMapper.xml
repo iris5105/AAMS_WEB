@@ -195,7 +195,8 @@
              , BS_TYPE
              , ORG_PYUNGA_JOIN
              , UPD_USER
-        ) VALUES (
+        )
+          VALUES (
                #{corpGr, jdbcType=VARCHAR}
              , TO_DATE(REPLACE(#{trYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
              , #{trCd, jdbcType=VARCHAR}

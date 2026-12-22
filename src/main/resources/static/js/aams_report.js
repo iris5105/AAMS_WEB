@@ -239,7 +239,10 @@
             }
 
             function load(data, statusText, isForce) {
-                if (!data) return;
+                if (!data) {
+                    clear();
+                    return;
+                }
                 selectedData = data;
                 
                 var dataKey = resolveDataKey(data);
@@ -280,7 +283,10 @@
                         isMobile: isMobile,
                         rootPane: root
                     }) : null);
-                if (!previewUrl) return;
+                if (!previewUrl) {
+                    clear();
+                    return;
+                }
                 
                 showLoading(true);
                 if (iframe) {

@@ -22,7 +22,11 @@
              , t1.PUT_Z                                      AS put_z
           FROM USPM_PORT t1
              , SZM0IA    ia
-             , (SELECT sebu_cd, sebu_cd_nm FROM SZX0GR WHERE gr_cd = 'TT' AND sebu_cd != '.') gr
+             , (SELECT sebu_cd
+                     , sebu_cd_nm
+                  FROM SZX0GR
+                 WHERE gr_cd = 'TT'
+                   AND sebu_cd != '.') gr
          WHERE t1.CORP_GR    = #{corpGr}
            AND t1.TYMD       = TO_DATE(#{ymd}, 'YYYY-MM-DD')
            AND t1.MANGI     &gt;= TO_DATE(#{ymd}, 'YYYY-MM-DD')
@@ -258,7 +262,8 @@
 
     <!-- 9. 내재변동성 단일 계산 (F_IMP_VOLATILITY) -->
     <select id="selectImpVolatility" resultType="java.math.BigDecimal">
-        SELECT F_IMP_VOLATILITY(#{s}, #{k}, #{t}, #{r}, #{marketPrice}) FROM DUAL
+        SELECT F_IMP_VOLATILITY(#{s}, #{k}, #{t}, #{r}, #{marketPrice})
+          FROM DUAL
     </select>
 
     <!-- 10. 그릭스(Delta, Gamma, Vega, Theta, Rho) 단일 계산 (F_DGTVR_COM) -->

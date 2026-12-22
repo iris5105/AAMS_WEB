@@ -20,8 +20,9 @@
              , t1.dang_ggijun_ga                  AS dangGgijunGa
              , t1.gyul_ggijun_ga                  AS gyulGgijunGa
           FROM SJT0SC t1
-          LEFT OUTER JOIN sjm0sc t2  ON t2.corp_gr    = t1.corp_gr
-                                    AND t2.tasa_jm_cd = t1.jm_cd
+          LEFT OUTER JOIN sjm0sc t2
+            ON t2.corp_gr    = t1.corp_gr
+           AND t2.tasa_jm_cd = t1.jm_cd
          WHERE t1.corp_gr LIKE #{corpGr}
            AND t1.ymd     = #{ymd}
          ORDER BY t1.corp_gr ASC, t1.jm_cd ASC

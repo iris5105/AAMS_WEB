@@ -26,6 +26,7 @@ public class Ja050Controller {
 
     private final Ja050Service service;
     private final MenuService menuService;
+    private final com.kfp.aams.domain.usportfoliomodel.controller.PortfolioActions actions;
     private final WorkDateService workDateService;
 
     @GetMapping({"/views/w_ja050", "/views/usportfoliomodel/w_ja050", "/views/ledgerinquiry/w_ja050", "/views/systemmanagement/w_ja050"})
@@ -109,7 +110,9 @@ public class Ja050Controller {
     public ResponseEntity<Map<String, Object>> diagnose(@AuthenticationPrincipal UserPrincipal principal,
                                                         @RequestBody Map<String, Object> payload,
                                                         @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr) {
-        String resolvedCorpGr = resolveCorpGr(principal, payload != null ? String.valueOf(payload.getOrDefault("corpGr", "")) : null, savedCorpGr);
+        if (!actions.allowed(principal, "W_JA050")) return ResponseEntity.status(403)
+                .body(Map.of("success", false, "message", "개별버튼 권한이 없습니다."));
+        String resolvedCorpGr = principal.getCorpGr();
         String ymd = payload != null ? String.valueOf(payload.getOrDefault("ymd", "")) : "";
         boolean adjustYn = payload != null && Boolean.TRUE.equals(payload.get("adjustYn"));
         return ResponseEntity.ok(service.diagnose(resolvedCorpGr, ymd, adjustYn));

@@ -133,7 +133,8 @@
              , HAEJI_T
              , HAEJI_G3
              , HAEJI_T3
-        ) VALUES (
+        )
+          VALUES (
                #{corpGr, jdbcType=VARCHAR}
              , #{fundCd, jdbcType=VARCHAR}
              , #{fundNm, jdbcType=VARCHAR}
@@ -304,7 +305,8 @@
         INSERT INTO aams.SZM1FD (
                CORP_GR
              , FUND_CD
-        ) VALUES (
+        )
+          VALUES (
                #{corpGr, jdbcType=VARCHAR}
              , #{fundCd, jdbcType=VARCHAR}
         )
@@ -315,7 +317,8 @@
                CORP_GR
              , FUND_CD
              , MG_UY_YN
-        ) VALUES (
+        )
+          VALUES (
                #{corpGr, jdbcType=VARCHAR}
              , #{fundCd, jdbcType=VARCHAR}
              , 'Y'
@@ -325,19 +328,49 @@
     <!-- 10. 삭제/코드변경 시 연관 테이블 정리 -->
     <delete id="deleteCascadeTable">
         <choose>
-            <when test="tableName == 'SZM0GI'">DELETE FROM aams.SZM0GI WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SKT0BN'">DELETE FROM aams.SKT0BN WHERE CORP_GR = #{corpGr} AND TR_CD = 'A11' AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SKT5BN'">DELETE FROM aams.SKT5BN WHERE CORP_GR = #{corpGr} AND TR_CD = 'A11' AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SZX0BS'">DELETE FROM aams.SZX0BS WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SKM0BT'">DELETE FROM aams.SKM0BT WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd} AND YMD = TO_DATE(REGEXP_REPLACE(#{ymd}, '[^0-9]', ''), 'YYYYMMDD')</when>
-            <when test="tableName == 'SKM5BT'">DELETE FROM aams.SKM5BT WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd} AND YMD = TO_DATE(REGEXP_REPLACE(#{ymd}, '[^0-9]', ''), 'YYYYMMDD')</when>
-            <when test="tableName == 'SZT0FD'">DELETE FROM aams.SZT0FD WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SZM0FD_EXCODE'">DELETE FROM aams.SZM0FD_EXCODE WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SZM1FD'">DELETE FROM aams.SZM1FD WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SZM0FD_JA'">DELETE FROM aams.SZM0FD_JA WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SAT0BN'">DELETE FROM aams.SAT0BN WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SJM0SM_MC'">DELETE FROM aams.SJM0SM_MC WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd}</when>
-            <when test="tableName == 'SJX0PF'">DELETE FROM aams.SJX0PF WHERE CORP_GR = #{corpGr} AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SZM0GI'">DELETE FROM aams.SZM0GI
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SKT0BN'">DELETE FROM aams.SKT0BN
+             WHERE CORP_GR = #{corpGr}
+                AND TR_CD = 'A11'
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SKT5BN'">DELETE FROM aams.SKT5BN
+             WHERE CORP_GR = #{corpGr}
+                AND TR_CD = 'A11'
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SZX0BS'">DELETE FROM aams.SZX0BS
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SKM0BT'">DELETE FROM aams.SKM0BT
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}
+                AND YMD = TO_DATE(REGEXP_REPLACE(#{ymd}, '[^0-9]', ''), 'YYYYMMDD')</when>
+            <when test="tableName == 'SKM5BT'">DELETE FROM aams.SKM5BT
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}
+                AND YMD = TO_DATE(REGEXP_REPLACE(#{ymd}, '[^0-9]', ''), 'YYYYMMDD')</when>
+            <when test="tableName == 'SZT0FD'">DELETE FROM aams.SZT0FD
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SZM0FD_EXCODE'">DELETE FROM aams.SZM0FD_EXCODE
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SZM1FD'">DELETE FROM aams.SZM1FD
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SZM0FD_JA'">DELETE FROM aams.SZM0FD_JA
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SAT0BN'">DELETE FROM aams.SAT0BN
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SJM0SM_MC'">DELETE FROM aams.SJM0SM_MC
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}</when>
+            <when test="tableName == 'SJX0PF'">DELETE FROM aams.SJX0PF
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{fundCd}</when>
         </choose>
     </delete>
 
@@ -349,16 +382,36 @@
 
     <update id="updateChildFundCd">
         <choose>
-            <when test="tableName == 'SZM0GI'">UPDATE aams.SZM0GI SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
-            <when test="tableName == 'SZM0FD_EXCODE'">UPDATE aams.SZM0FD_EXCODE SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
-            <when test="tableName == 'SZM1FD'">UPDATE aams.SZM1FD SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
-            <when test="tableName == 'SZM0FD_JA'">UPDATE aams.SZM0FD_JA SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
-            <when test="tableName == 'SZX0BS'">UPDATE aams.SZX0BS SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
-            <when test="tableName == 'SKM5BT'">UPDATE aams.SKM5BT SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
-            <when test="tableName == 'SKM0BT'">UPDATE aams.SKM0BT SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
-            <when test="tableName == 'SKT5BN'">UPDATE aams.SKT5BN SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
-            <when test="tableName == 'SKT0BN'">UPDATE aams.SKT0BN SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
-            <when test="tableName == 'SJM0SM_MC'">UPDATE aams.SJM0SM_MC SET FUND_CD = #{newFundCd} WHERE CORP_GR = #{corpGr} AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SZM0GI'">UPDATE aams.SZM0GI SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SZM0FD_EXCODE'">UPDATE aams.SZM0FD_EXCODE SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SZM1FD'">UPDATE aams.SZM1FD SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SZM0FD_JA'">UPDATE aams.SZM0FD_JA SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SZX0BS'">UPDATE aams.SZX0BS SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SKM5BT'">UPDATE aams.SKM5BT SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SKM0BT'">UPDATE aams.SKM0BT SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SKT5BN'">UPDATE aams.SKT5BN SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SKT0BN'">UPDATE aams.SKT0BN SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
+            <when test="tableName == 'SJM0SM_MC'">UPDATE aams.SJM0SM_MC SET FUND_CD = #{newFundCd}
+             WHERE CORP_GR = #{corpGr}
+                AND FUND_CD = #{oldFundCd}</when>
         </choose>
     </update>
 

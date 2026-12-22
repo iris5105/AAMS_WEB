@@ -4,7 +4,7 @@ header(height=156 color="80269524" transparency="0" gradient.color="8421504" gra
 summary(height=0 color="536870912" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
 footer(height=0 color="536870912" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
 detail(height=104 color="536870912" transparency="0" gradient.color="8421504" gradient.transparency="0" gradient.angle="0" brushmode="0" gradient.repetition.mode="0" gradient.repetition.count="0" gradient.repetition.length="100" gradient.focus="0" gradient.scale="100" gradient.spread="100" )
-table(column=(type=char(2) update=yes updatewhereclause=yes key=yes name=gr_cd dbname="SZX0GR.GR_CD" )
+table(column=(type=char(10) update=yes updatewhereclause=yes key=yes name=gr_cd dbname="SZX0GR.GR_CD" )
  column=(type=char(7) update=yes updatewhereclause=yes key=yes name=sebu_cd dbname="SZX0GR.SEBU_CD" )
  column=(type=char(80) update=yes updatewhereclause=yes name=sebu_cd_nm dbname="SZX0GR.SEBU_CD_NM" )
  column=(type=char(80) update=yes updatewhereclause=yes name=sebu_cd_efnm dbname="SZX0GR.SEBU_CD_EFNM" )

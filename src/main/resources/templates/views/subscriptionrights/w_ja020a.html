@@ -643,6 +643,7 @@
                                 <label class="form-label" style="width: 100px; min-width: 100px; font-weight: 600; color: #334155; font-size: 12px; background: #f1f5f9; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 3px; text-align: center;">수요예측일</label>
                                 <div class="ja020a-t1-date-range" style="display: flex; align-items: center; gap: 4px; flex: 1;">
                                     <input type="text" id="t1StartYmd" name="startYmd" class="form-input" placeholder="시작일자" style="flex: 1; height: 26px; border: 1px solid #cbd5e1; border-radius: 3px; padding: 0 6px; font-size: 12px;" />
+                                    <button type="button" class="btn-grid-addon btn-cal" id="btnT1StartYmdCal" title="시작일자 선택" aria-label="시작일자 선택" style="height:26px;width:28px;border:1px solid #cbd5e1;background:#f8fafc;border-radius:3px;cursor:pointer"><i class="fa-regular fa-calendar-days"></i></button>
                                     <span>~</span>
                                     <input type="text" id="t1EndYmd" name="endYmd" class="form-input" placeholder="마감일자" style="flex: 1; height: 26px; border: 1px solid #cbd5e1; border-radius: 3px; padding: 0 6px; font-size: 12px; color: #dc2626;" />
                                     <button type="button" class="btn-grid-addon btn-cal" id="btnT1EndYmdCal" title="달력" style="height: 26px; width: 28px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 3px; cursor: pointer;"><i class="fa-regular fa-calendar-days"></i></button>
@@ -1838,7 +1839,7 @@
                 });
 
                 // 파워빌더 u_ja020a_t4 dw_pagedetail (detail) 공통버튼 연동
-                pane.onDetailInput = pane.onDetailAdd = function () {
+                pane.onDetailInput = pane.onDetailAdd = function (btn, first = false) {
                     if (!selectedT4aRowData || !selectedT4aRowData.jcJoin) {
                         if (typeof showToast === "function") showToast("상단 청약종목을 먼저 선택해주세요.", "warning");
                         return;
@@ -1866,11 +1867,11 @@
                             columnNm: "fund_cd",
                             seq: 1,
                             onSelect: function (code, name) {
-                                addFundToT4b(code, name);
+                                addFundToT4b(code, name, first);
                             }
                         });
                     } else {
-                        addFundToT4b("", "");
+                        addFundToT4b("", "", first);
                     }
                 };
 
@@ -1939,7 +1940,7 @@
                 }
             }
 
-            function addFundToT4b(code, name) {
+            function addFundToT4b(code, name, first) {
                 if (!gridT4b || !selectedT4aRowData) return;
 
                 if (code) {
@@ -1959,7 +1960,7 @@
                 var newRowData = {
                     isNew: true,
                     _isNew: true,
-                    isUpdated: true,
+                    isUpdated: false,
                     corpGr: corpGr,
                     jcJoin: selectedT4aRowData.jcJoin || "",
                     jgTrCoCd: selectedT4aRowData.jgTrCoCd || "",
@@ -1981,31 +1982,26 @@
                     return d && d.isSummaryRow;
                 });
 
-                if (summaryRow) {
-                    gridT4b.addRow(newRowData, true, summaryRow).then(function (newRow) {
-                        if (newRow) {
-                            gridT4b.deselectRow();
-                            newRow.select();
-                            newRow.scrollTo();
-                        }
-                        recalcT4bSummary();
-                    });
-                } else {
-                    gridT4b.addRow(newRowData, false).then(function (newRow) {
-                        if (newRow) {
-                            gridT4b.deselectRow();
-                            newRow.select();
-                            newRow.scrollTo();
-                        }
-                        recalcT4bSummary();
-                    });
-                }
+                gridT4b.addRow(newRowData, first || !!summaryRow, first ? undefined : summaryRow).then(function (newRow) {
+                    if (newRow) {
+                        gridT4b.deselectRow();
+                        newRow.select();
+                        newRow.scrollTo();
+                    }
+                    recalcT4bSummary();
+                });
             }
 
             function syncT4Detail(data) {
-                if (!data) {
-                    selectedT4aRowData = null;
-                    updateT4bAddButtonState(null);
+                if (!data || !data.jcJoin || !data.jgTrCoCd) {
+                    selectedT4aRowData = data || null;
+                    currentJcJoin = data ? (data.jcJoin || "") : "";
+                    lastLoadedT4Key = null;
+                    if (gridT4b && typeof gridT4b.clearData === "function") {
+                        gridT4b.clearData();
+                        if (typeof recalcT4bSummary === "function") recalcT4bSummary();
+                    }
+                    updateT4bAddButtonState(data || null);
                     return;
                 }
                 selectedT4aRowData = data;
@@ -2124,7 +2120,7 @@
                     var rows = gridT4b.getData();
                     rows.forEach(function (d) {
                         if (d.isSummaryRow) return;
-                        if (d.isUpdated || d.isNew || d.isDeleted) {
+                        if (window.AamsNewRow.isModified(d) && (d.isUpdated || d.isNew || d.isDeleted)) {
                             changedList.push(d);
                         }
                     });
@@ -2307,7 +2303,7 @@
                         setT1NewMode();
                     } else if (activeTabId === "t4") {
                         if (typeof pane.onDetailInput === "function") {
-                            pane.onDetailInput();
+                            pane.onDetailInput(null, true);
                         }
                     }
                 };

@@ -309,7 +309,7 @@
                     fundCurrency: 'N',
                     isNew: true,
                     rowStatus: 'C'
-                }, false);
+                }, true);
             }
 
             function copyRow() {
@@ -326,7 +326,7 @@
                 src.isUpdated = false;
                 src.isDeleted = false;
                 src.rowStatus = 'C';
-                masterGrid.addRow(src, false);
+                masterGrid.addRow(window.AamsNewRow.markCopied(src), false);
             }
 
             function deleteRow() {
@@ -349,7 +349,7 @@
             async function saveAll() {
                 const corp = getCurrentCorpGr();
                 const rows = masterGrid.getData();
-                const changed = rows.filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U'));
+                const changed = rows.filter(window.AamsNewRow.isModified).filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U'));
                 const payloadRows = deletedList.concat(changed);
                 if (payloadRows.length === 0) {
                     notify('저장할 변경 내역이 없습니다.', 'info');

@@ -187,7 +187,8 @@
              , LINKED_PGM_NO
              , REG_DT
              , REG_ID
-        ) VALUES (
+        )
+          VALUES (
                #{sysId}
              , #{corpGr}
              , #{boardNo}
@@ -334,7 +335,8 @@
              , REG_DT
              , REG_ID
              , COMPRESSION
-        ) VALUES (
+        )
+          VALUES (
                #{sysId}
              , #{corpGr}
              , #{boardNo}

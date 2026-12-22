@@ -82,6 +82,24 @@ class PastDateMutationLockInterceptorTests {
     }
 
     @Test
+    void blocksTodayWhenCompanyWorkDateIsLater() {
+        var dates = org.mockito.Mockito.mock(com.kfp.aams.common.service.WorkDateService.class);
+        when(dates.getWorkDate("2402")).thenReturn("2026-12-18");
+        interceptor = new PastDateMutationLockInterceptor(
+                new PastDateMutationLockService(buttonAuthService, menuService, FIXED_CLOCK, dates));
+        MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/assetmanagement/ja030a/save");
+        request.addHeader(PastDateMutationLockService.HEADER_PGM_NO, "00156");
+        request.addHeader(PastDateMutationLockService.HEADER_FILTER_YMD, "2026-12-17");
+
+        when(buttonAuthService.getButtonAuth("tester", "2402", "N", "테스터", "00156"))
+                .thenReturn(ButtonAuthDto.builder().commBtnAuthYn(true).inputAuthYn(true).updateAuthYn(true).build());
+
+        assertThatThrownBy(() -> interceptor.preHandle(request, new MockHttpServletResponse(), new Object()))
+                .isInstanceOf(AccessDeniedException.class)
+                .hasMessageContaining("과거 일자");
+    }
+
+    @Test
     void allowsMutationOnToday() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/assetmanagement/ja030a/save");
         request.addHeader(PastDateMutationLockService.HEADER_PGM_NO, "00156");

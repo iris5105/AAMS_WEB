@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<div class="view-container layout-single layout-mobile-stack-container ja035k-container"
+<div data-nation-cd="US" class="view-container layout-single layout-mobile-stack-container ja035k-container"
      th:fragment="mainView"
      th:attr="data-pgm-id='W_JA035K',data-corp-gr=${corpGr}">
     <style>
@@ -96,7 +96,7 @@
         const workDate = /*[[${workDate}]]*/ '';
         const initialYmd = /*[[${initialYmd}]]*/ '';
         const initialTrDates = /*[[${trDates}]]*/ [];
-        const canManage = () => !!ymd() && (!workDate || ymd() >= workDate);
+        const canManage = () => AamsPastDateLock.canManageDate(pane, ymd());
 
         let grid;
         let cudManager = null;
@@ -516,7 +516,7 @@
         async function loadFilter() {
             if (!window.initFilterDddw) return;
             const date = ymd();
-            const oldDate = date && workDate && date < workDate;
+            const oldDate = date && !AamsPastDateLock.canManageDate(pane, date);
             const filterCorpGr = corpGr().replaceAll("'", "''");
             const where = "szx1pt.obj_id='W_JA035K'" +
                 (oldDate
@@ -573,7 +573,7 @@
 
         async function save() {
             if (!canManage()) {
-                return showToast('과거 영업일자는 수정할 수 없습니다.', 'warning');
+                return showToast('입력 기준일 이전 일자는 수정할 수 없습니다.', 'warning');
             }
             if (window.aamsValidateGridDates && !aamsValidateGridDates(grid, ['gyuljeYmd'])) return;
 
@@ -611,7 +611,7 @@
             });
             pane.onInput = async () => {
                 if (ymd() && workDate && !canManage()) {
-                    return showToast('과거 영업일자는 수정할 수 없습니다.', 'warning');
+                    return showToast('입력 기준일 이전 일자는 수정할 수 없습니다.', 'warning');
                 }
                 if (!canManage() || !corpGr() || !trCd()) {
                     return showToast('영업일자와 거래코드를 확인하세요.', 'warning');
@@ -636,8 +636,8 @@
                     rowStatus: 'C'
                 };
                 const row = cudManager
-                    ? await cudManager.addRow(newRowData, false)
-                    : await grid.addRow(newRowData, false);
+                    ? await cudManager.addRow(newRowData, true)
+                    : await grid.addRow(newRowData, true);
                 if (row) {
                     grid.getRows().filter(r => !isSummary(r)).forEach(r => r.reformat());
                     grid.deselectRow();
@@ -649,7 +649,7 @@
             };
             pane.onDelete = async () => {
                 if (!canManage()) {
-                    return showToast('과거 영업일자는 수정할 수 없습니다.', 'warning');
+                    return showToast('입력 기준일 이전 일자는 수정할 수 없습니다.', 'warning');
                 }
                 const selectedRows = grid.getSelectedRows().filter(r => !isSummary(r));
                 if (!selectedRows.length) return showToast('삭제할 행을 먼저 선택해주세요.', 'warning');

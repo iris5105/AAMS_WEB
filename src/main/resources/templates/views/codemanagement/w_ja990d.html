@@ -526,6 +526,13 @@
             <div class="pane-body">
                 <div id="ja990d-right-grid" class="tabulator-aams-grid" style="height: 100%;"></div>
             </div>
+            <div class="pane-header" style="justify-content: space-between;">
+                <span><i class="fa-solid fa-clock-rotate-left"></i> 종목 변경이력</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990d-history-grid', fileName='종목 변경이력', buttons='0010001001')}"></div>
+            </div>
+            <div class="pane-body detail-section" style="flex: 0 1 32%;">
+                <div id="ja990d-history-grid" class="tabulator-aams-grid" style="height: 100%;"></div>
+            </div>
         </div>
 
     </div>
@@ -539,6 +546,8 @@
 
             let gridStock = null;
             let gridRight = null;
+            let gridHistory = null;
+            let historyRequest = 0;
             let currentTab = "stock";
             let isInitialized = false;
 
@@ -1138,6 +1147,7 @@
 
                     if (pnlStock) pnlStock.style.display = "none";
                     if (pnlRight) pnlRight.style.display = "flex";
+                    if (gridHistory) gridHistory.redraw(true);
                     if (gridRight) {
                         gridRight.redraw(true);
                         applyQuickFilter("right");
@@ -1232,6 +1242,9 @@
                                 }
                             }, 80);
                         }
+                    } else {
+                        gridRight.deselectRow();
+                        loadRightHistory(null);
                     }
                 }
             }
@@ -1256,7 +1269,24 @@
                     });
             }
 
+            async function loadRightHistory(data) {
+                const request = ++historyRequest;
+                gridHistory.clearData();
+                if (!data || data.isNew || !data.jmCd) return;
+                try {
+                    const response = await fetch('/api/daily/ja990d/rights/history?jmCd=' + encodeURIComponent(data.jmCd));
+                    if (!response.ok) throw new Error(String(response.status));
+                    const rows = await response.json();
+                    if (request === historyRequest) await gridHistory.setData(rows);
+                } catch (error) {
+                    if (request === historyRequest && typeof showToast === 'function') {
+                        showToast('종목 변경이력을 조회하지 못했습니다.', 'warning');
+                    }
+                }
+            }
+
             function loadRightList() {
+                if (gridHistory) loadRightHistory(null);
 
                 fetch(`/api/daily/ja990d/rights`)
                     .then(r => r.json())
@@ -1322,10 +1352,23 @@
                 }
 
                 if (rightEl) {
+                    gridHistory = new Tabulator(rightEl.closest('#panel-right').querySelector('#ja990d-history-grid'), {
+                        layout: "fitDataFill", height: "100%", selectableRows: 1,
+                        placeholder: "조회된 변경이력이 없습니다.",
+                        columnDefaults: {formatter: "plaintext"},
+                        columns: [
+                            {title: "No.", formatter: "rownum", width: 45, hozAlign: "center", headerSort: false},
+                            {title: "변경컬럼", field: "chgColumn", width: 145},
+                            {title: "변경일시", field: "ymd", width: 166, hozAlign: "center"},
+                            {title: "변경전자료", field: "bfData", minWidth: 160},
+                            {title: "변경후자료", field: "afData", minWidth: 160},
+                            {title: "작업자", field: "updUser", width: 105}
+                        ]
+                    });
                     gridRight = new Tabulator(rightEl, {
                         data: [],
                         layout: "fitDataFill",
-                        selectable: 1,
+                        selectableRows: 1,
                         editTriggerEvent: "click",
                         columns: rightColumns,
                         height: "100%",
@@ -1343,6 +1386,9 @@
                             }
                             cell.getRow().update({ isUpdated: true });
                         }
+                    });
+                    gridRight.on('rowSelectionChanged', data => {
+                        if (currentTab === 'right') loadRightHistory(data[0]);
                     });
                     if (typeof setupTabulatorRowSelection === 'function') {
                         setupTabulatorRowSelection(gridRight, null, { autoSelectFirst: false });
@@ -1482,7 +1528,7 @@
                 if (!targetGrid) return;
 
                 const rows = targetGrid.getData();
-                const inserted = rows.filter(r => r.isNew);
+                const inserted = rows.filter(window.AamsNewRow.isModified).filter(r => r.isNew);
                 const updated = rows.filter(r => !r.isNew && r.isUpdated);
 
                 if (inserted.length === 0 && updated.length === 0 && delList.length === 0) {
@@ -1558,6 +1604,7 @@
                 };
                 pane.onRefresh = function() {
                     closeStockModal();
+                    if (gridHistory) loadRightHistory(null);
                     if (gridStock) {
                         gridStock.clearFilter();
                         gridStock.clearData();
@@ -1609,6 +1656,7 @@
                     ja990dResizeTimer = setTimeout(function() {
                         if (gridStock) gridStock.redraw();
                         if (gridRight) gridRight.redraw();
+                        if (gridHistory && currentTab === 'right') gridHistory.redraw();
                         if (!isMobileView()) {
                             closeStockModal();
                         }

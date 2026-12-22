@@ -20,7 +20,7 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd_dddw :: filter(labelYmd='영업일자', labelDddw='매매구분')}"></div>
-            <button type="button" class="t-btn btn-action" id="btnCreateExpiryTr" title="선물/옵션 만기거래생성 실행" style="margin-left: 8px;">
+            <button type="button" class="t-btn btn-action" id="btnCreateExpiryTr" disabled title="선물/옵션 만기거래생성 실행" style="margin-left: 8px;">
                 <i class="fa-solid fa-calendar-check"></i> 만기거래생성
             </button>
         </div>
@@ -49,6 +49,12 @@
 
             let isInitialized = false;
             let dataRequest = 0;
+            const expiryAdmin = /*[[${expiryAdmin}]]*/ false;
+            let expiryLocked = false;
+            let creatingExpiry = false;
+            let companyRequest = 0;
+            let workCorp = initialCorpGr;
+            const currentCorp = () => companyRequest ? workCorp : ((typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr);
             let codeRequest = 0;
             let gridList = null;
             let saving = false;
@@ -74,19 +80,37 @@
                 return s.length === 8 ? `${s.slice(0, 4)}.${s.slice(4, 6)}.${s.slice(6, 8)}` : String(val || '');
             };
 
+            function validDate(value) {
+                if (!/^\d{4}[-.]?\d{2}[-.]?\d{2}$/.test(String(value || '').trim())) return '';
+                const ymd = toDashYmd(value);
+                const date = new Date(ymd);
+                return !isNaN(date) && date.toISOString().slice(0, 10) === ymd ? ymd : '';
+            }
+
             function isManageableDate() {
-                const ymd = toDashYmd(field('filterYmd') ? field('filterYmd').value : initialYmd);
-                const wDate = toDashYmd(workDate || initialYmd);
-                return !ymd || !wDate || ymd >= wDate;
+                const ymd = validDate(field('filterYmd').value);
+                const base = validDate(workDate);
+                return !!ymd && !!base && workCorp === currentCorp() && (expiryAdmin || ymd >= base);
             }
 
             function updateExpiryButtonState() {
                 const btn = field('btnCreateExpiryTr');
-                if (!btn) return;
-                const manageable = isManageableDate();
-                btn.disabled = !manageable;
-                btn.style.opacity = manageable ? '1' : '0.5';
-                btn.style.cursor = manageable ? 'pointer' : 'not-allowed';
+                if (!btn) return false;
+                const auth = pane.buttonAuth || {};
+                const enabled = !!currentCorp() && isManageableDate() && !expiryLocked && !creatingExpiry
+                    && !saving && !loading && !pane.toolbarReadOnly
+                    && auth.commBtnAuthYn !== false && auth.indivBtnAuthYn !== false;
+                if (window.ButtonRole && window.ButtonRole._setElementEnabled) window.ButtonRole._setElementEnabled(btn, enabled);
+                else btn.disabled = !enabled;
+                return enabled;
+            }
+
+            function dateChanged() {
+                dataRequest++;
+                loading = false;
+                expiryLocked = false;
+                updateExpiryButtonState();
+                if (validDate(field('filterYmd').value) && workDate) refreshDddwSelect();
             }
 
             function canEditCell(cell) {
@@ -141,7 +165,7 @@
                     window.DynamicCodeSearch.openModal({
                         columnNm: 'sj_cd',
                         seq: 1,
-                        corpGr: (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr,
+                        corpGr: currentCorp(),
                         initialKeyword: data.sjCd || '',
                         onSelect: function (code, name, rowData) {
                             const unitAek = (rowData && rowData.unitAek) ? Number(rowData.unitAek) : (rowData && rowData.unit_aek ? Number(rowData.unit_aek) : 1);
@@ -167,7 +191,7 @@
                     window.DynamicCodeSearch.openModal({
                         columnNm: 'fund_cd',
                         seq: 1,
-                        corpGr: (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr,
+                        corpGr: currentCorp(),
                         initialKeyword: data.fundCd || '',
                         onSelect: function (code, name, rowData) {
                             row.update({
@@ -185,7 +209,7 @@
             function openSusuTrCoCdModal(row) {
                 const data = row.getData();
                 if (!data) return;
-                const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr;
+                const corpGr = currentCorp();
                 const addWhere = `used='1' and tr_co_cd in (select tr_co_cd from ssm0ss where corp_gr='${corpGr}')`;
 
                 if (window.DynamicCodeSearch && typeof window.DynamicCodeSearch.openModal === 'function') {
@@ -231,7 +255,7 @@
 
                 // 단위승수 동적 조회
                 if (val) {
-                    const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr;
+                    const corpGr = currentCorp();
                     fetch(`${api}/unit-aek?` + new URLSearchParams({ corpGr: corpGr, sjCd: val }))
                         .then(r => r.json())
                         .then(res => {
@@ -550,21 +574,24 @@
 
             // 조회 실행 (w_ja031a.srw wue_retrieve)
             async function loadData() {
+                if (creatingExpiry) return;
                 if (saving) {
                     if (typeof showToast === 'function') showToast('저장 중입니다.', 'info');
                     return;
                 }
-                const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr;
+                const corpGr = currentCorp();
                 const ymd = toDashYmd(field('filterYmd') ? field('filterYmd').value : initialYmd);
                 const trCd = (field('filterDddw') && field('filterDddw').value) ? field('filterDddw').value : 'S10';
 
-                if (!corpGr || !ymd || !trCd) {
+                if (!corpGr || !validDate(field("filterYmd").value) || !trCd) {
                     if (typeof showToast === 'function') showToast('영업일자와 매매구분을 확인하십시오.', 'warning');
                     return;
                 }
 
                 const reqId = ++dataRequest;
                 loading = true;
+                expiryLocked = true;
+                updateExpiryButtonState();
                 try {
                     const res = await fetch(`${api}/list?` + new URLSearchParams({ corpGr: corpGr, ymd: ymd, trCd: trCd }));
                     if (!res.ok) throw new Error('데이터 조회 중 오류가 발생했습니다.');
@@ -593,7 +620,10 @@
                         showToast(err.message, 'error');
                     }
                 } finally {
-                    if (reqId === dataRequest) loading = false;
+                    if (reqId === dataRequest) {
+                        loading = false;
+                        updateExpiryButtonState();
+                    }
                 }
             }
 
@@ -605,7 +635,7 @@
                     return;
                 }
 
-                const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr;
+                const corpGr = currentCorp();
                 const ymd = toDashYmd(field('filterYmd') ? field('filterYmd').value : initialYmd);
                 const trCd = (field('filterDddw') && field('filterDddw').value) ? field('filterDddw').value : 'S10';
 
@@ -639,7 +669,7 @@
                     rowStatus: 'C'
                 };
 
-                const addedRow = await gridList.addRow(newRowData, false);
+                const addedRow = await gridList.addRow(newRowData, true);
 
                 if (addedRow) {
                     gridList.deselectRow();
@@ -688,20 +718,20 @@
 
             // 저장 실행 (w_ja031a.srw updatestart)
             async function saveData() {
-                if (!gridList || saving || loading) return;
+                if (!gridList || saving || loading || creatingExpiry) return;
                 if (!isManageableDate()) {
                     if (typeof showToast === 'function') showToast('과거 영업일자의 거래내역은 저장할 수 없습니다.', 'warning');
                     return;
                 }
 
-                const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr;
+                const corpGr = currentCorp();
                 const ymd = toDashYmd(field('filterYmd') ? field('filterYmd').value : initialYmd);
                 const trCd = (field('filterDddw') && field('filterDddw').value) ? field('filterDddw').value : 'S10';
 
                 const changedRows = [];
                 gridList.getData().forEach(d => {
                     if (!d) return;
-                    if (d.isNew || d.isUpdated || d.isDeleted) {
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted)) {
                         changedRows.push(d);
                     }
                 });
@@ -712,6 +742,7 @@
                 }
 
                 saving = true;
+                updateExpiryButtonState();
                 try {
                     const payload = {
                         corpGr: corpGr,
@@ -743,56 +774,41 @@
                     }
                 } finally {
                     saving = false;
+                    updateExpiryButtonState();
                 }
             }
 
             // 만기거래생성 (cb_other clicked -> KFP.SR_JA031A)
             async function createExpiryTr() {
-                if (saving || loading) return;
-                if (!isManageableDate()) {
-                    if (typeof showToast === 'function') showToast('과거 영업일자는 만기거래생성을 실행할 수 없습니다.', 'warning');
-                    return;
-                }
+                if (!updateExpiryButtonState()) return;
+                const corpGr = currentCorp();
+                const ymd = validDate(field('filterYmd').value);
+                if (!confirm('[' + ymd + '] 만기거래생성을 실행하시겠습니까?')) return;
 
-                const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr;
-                const ymd = toDashYmd(field('filterYmd') ? field('filterYmd').value : initialYmd);
-
-                if (!confirm(`[${ymd}] 만기거래생성을 실행하시겠습니까?`)) {
-                    return;
-                }
-
-                loading = true;
+                creatingExpiry = true;
+                updateExpiryButtonState();
                 try {
-                    const res = await fetch(`${api}/create-expiry?corpGr=${encodeURIComponent(corpGr)}&ymd=${encodeURIComponent(ymd)}`, {
-                        method: 'POST'
-                    });
-                    const resData = await res.json();
-                    if (!res.ok || resData.success === false) {
-                        throw new Error(resData.message || '만기거래생성 중 오류가 발생했습니다.');
-                    }
-
-                    if (typeof showToast === 'function') {
-                        showToast(resData.message || '거래내역 생성처리를 완료 했습니다.', 'success');
-                    }
-                    await loadData();
-                    await updateHighlightDates();
+                    const res = await fetch(api + '/create-expiry?' + new URLSearchParams({corpGr, ymd}), {method: 'POST'});
+                    const result = await res.json();
+                    if (!res.ok || result.success !== true) throw new Error(result.message || '만기거래생성 중 오류가 발생했습니다.');
+                    showToast(result.message || '거래내역 생성처리를 완료 했습니다.', 'success');
+                    if (corpGr === currentCorp()) await updateHighlightDates();
                 } catch (err) {
-                    if (typeof showToast === 'function') {
-                        showToast(err.message, 'error');
-                    }
+                    showToast(err.message, 'error');
                 } finally {
-                    loading = false;
+                    creatingExpiry = false;
+                    updateExpiryButtonState();
                 }
             }
 
             // 달력 하이라이트 일자 갱신 (규칙 09 준수)
             async function updateHighlightDates() {
-                const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr;
+                const corpGr = currentCorp();
                 try {
                     const res = await fetch(`${api}/dates?corpGr=${encodeURIComponent(corpGr)}`);
                     if (res.ok) {
                         const dates = await res.json();
-                        if (Array.isArray(dates) && window.AamsCalendar && typeof window.AamsCalendar.setHighlightDates === 'function') {
+                        if (corpGr === currentCorp() && Array.isArray(dates) && window.AamsCalendar && typeof window.AamsCalendar.setHighlightDates === 'function') {
                             window.AamsCalendar.setHighlightDates('filterYmd', dates);
                         }
                     }
@@ -804,7 +820,7 @@
             // 매매구분(dddw) 드롭다운 갱신 (w_ja031a.srw dw_c::itemchanged)
             async function refreshDddwSelect() {
                 const reqId = ++codeRequest;
-                const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr;
+                const corpGr = currentCorp();
                 const curYmd = toDashYmd(field('filterYmd') ? field('filterYmd').value : initialYmd);
 
                 const manageable = isManageableDate();
@@ -850,17 +866,25 @@
                         pane: pane,
                         initialYmd: initialYmd,
                         datesApiUrl: api + '/dates',
-                        corpGr: (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : initialCorpGr,
+                        corpGr: currentCorp(),
                         historyTitle: '선물거래일',
-                        onSelect: function (dateStr) {
-                            updateExpiryButtonState();
-                            refreshDddwSelect();
-                        }
+                        onSelect: dateChanged
                     });
                 }
                 updateHighlightDates();
                 refreshDddwSelect();
                 updateExpiryButtonState();
+
+                field('filterYmd').addEventListener('change', dateChanged);
+                field('filterYmd').addEventListener('input', () => {
+                    expiryLocked = false;
+                    updateExpiryButtonState();
+                });
+                pane.addEventListener('buttonSearchStateChanged', event => {
+                    if (event.detail && event.detail.isSearched) expiryLocked = true;
+                    updateExpiryButtonState();
+                });
+                pane.addEventListener('pastDateLockChanged', updateExpiryButtonState);
 
                 // 만기거래생성 버튼 이벤트 바인딩
                 const btnExpiry = field('btnCreateExpiryTr');
@@ -890,6 +914,8 @@
 
                 pane.onRefresh = pane.onClear = async function () {
                     dataRequest++;
+                    loading = false;
+                    expiryLocked = false;
                     if (gridList) await gridList.clearData();
                     deletedList.length = 0;
                     if (field('filterYmd')) field('filterYmd').value = initialYmd;
@@ -902,11 +928,29 @@
                 };
 
                 pane.onCorpGrChange = async function (newCorpGr) {
+                    const token = ++companyRequest;
                     pane.dataset.corpGr = newCorpGr || '';
+                    const corpGr = newCorpGr || resolveCorpGr(pane);
+                    dataRequest++;
+                    loading = false;
+                    expiryLocked = false;
+                    workCorp = corpGr;
+                    initialYmd = workDate = field('filterYmd').value = '';
+                    updateExpiryButtonState();
                     deletedList.length = 0;
                     if (gridList) await gridList.clearData();
-                    await refreshDddwSelect();
-                    await updateHighlightDates();
+                    if (!corpGr || token !== companyRequest) return;
+                    try {
+                        const response = await fetch(api + '/workdate?' + new URLSearchParams({corpGr}));
+                        const result = await response.json();
+                        if (token !== companyRequest) return;
+                        if (!response.ok || !validDate(result.workDate)) throw new Error();
+                        initialYmd = workDate = field('filterYmd').value = validDate(result.workDate);
+                        updateExpiryButtonState();
+                        await Promise.all([refreshDddwSelect(), updateHighlightDates()]);
+                    } catch (err) {
+                        if (token === companyRequest) showToast('회사 작업일자 조회에 실패했습니다.', 'error');
+                    }
                 };
             }
 

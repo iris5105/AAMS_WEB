@@ -559,7 +559,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                grid.addRow(copied, true).then(function (row) {
+                grid.addRow(window.AamsNewRow.markCopied(copied), true).then(function (row) {
                     if (row) {
                         grid.deselectRow();
                         row.select();
@@ -586,7 +586,7 @@
             function saveData() {
                 if (!grid) return;
                 const allRows = grid.getData();
-                const changed = allRows.filter(d => d && (d.isNew || d.isUpdated || d.isDeleted));
+                const changed = allRows.filter(window.AamsNewRow.isModified).filter(d => d && (d.isNew || d.isUpdated || d.isDeleted));
                 if (changed.length === 0) {
                     if (typeof window.showToast === 'function') window.showToast('변경된 내역이 없습니다.', 'info');
                     return;

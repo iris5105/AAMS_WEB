@@ -23,7 +23,8 @@
              , DDL_SYNTAX
              , TITLE_TABLE
              , KEY_COLUMN
-        ) VALUES (
+        )
+          VALUES (
                #{sqlKey}
              , #{sqlTitle,jdbcType=VARCHAR}
              , #{runSql,jdbcType=CLOB}
@@ -49,7 +50,8 @@
     </delete>
 
     <select id="selectNewSqlKey" resultType="string">
-        SELECT TO_CHAR(SYSTIMESTAMP, 'YYYYMMDDHH24MISSFF5') FROM DUAL
+        SELECT TO_CHAR(SYSTIMESTAMP, 'YYYYMMDDHH24MISSFF5')
+          FROM DUAL
     </select>
 
     <select id="selectPkColumns" resultType="string">

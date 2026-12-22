@@ -122,7 +122,8 @@
           , Y365
           , HAEJI_FIX_AEK
           , SEOLJ_AEK
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{fundCd}
           , #{mcCode}
@@ -180,7 +181,8 @@
           , BASE_PER2
           , HANDO_PER1
           , HANDO_PER2
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{mcCode}
           , TO_DATE(REGEXP_REPLACE(#{jekyoYmd}, '[^0-9]', ''), 'YYYYMMDD')
@@ -228,7 +230,8 @@
           , MC_CODE
           , JEKYO_YMD
           , PREPAN_SUSU
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{fundCd}
           , #{mcCode}

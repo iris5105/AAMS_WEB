@@ -228,9 +228,17 @@
             const canUseFilter = filter => !!(filter.corpGr && filter.ymd && filter.trCd && filter.balhCo && filter.jmCd);
             const isPastWorkDate = () => {
                 const selected = filterYmd('YYYYMMDD');
-                const workDate = compactYmd(pane.dataset.workDate);
+                const workDate = compactYmd(AamsPastDateLock.workDateIso(pane));
                 return !!(selected && workDate && selected < workDate);
             };
+            // PB w_ja030a: dw_c.tr_ymd >= idt_workdate이면 입력 관리 가능.
+            pane.canManageSearch = () => AamsPastDateLock.canManageDate(pane, filterYmd());
+
+            async function clearListForMissingRetrieve() {
+                if (grid) await grid.clearData();
+                deletedList = [];
+                setReadOnlyValues(null);
+            }
 
             function setReadOnlyValues(source) {
                 const data = source || {};
@@ -387,8 +395,8 @@
 
             async function retrieve() {
                 const filter = filterValue();
-                if (dddwLoading) { showMessage('거래코드를 불러오는 중입니다.', 'info'); return; }
-                if (!canUseFilter(filter)) { showMessage('영업일자, 거래코드, 발행처, 종목코드를 선택하십시오.', 'warning'); return; }
+                if (dddwLoading) { await clearListForMissingRetrieve(); showMessage('거래코드를 불러오는 중입니다.', 'info'); return; }
+                if (!canUseFilter(filter)) { await clearListForMissingRetrieve(); showMessage('영업일자, 거래코드, 발행처, 종목코드를 선택하십시오.', 'warning'); return; }
                 dataLoading = true;
                 try {
                     const rows = await responseJson(api + '/list?' + new URLSearchParams({
@@ -410,7 +418,13 @@
 
             async function insert() {
                 const filter = filterValue();
-                if (!canUseFilter(filter)) { showMessage('조회조건을 모두 선택한 후 입력하십시오.', 'warning'); return; }
+                // 조회조건이 불완전해 하위 DataWindow 조회를 수행할 수 없을 때만 기존 결과를 비운다.
+                if (!canUseFilter(filter)) {
+                    await clearListForMissingRetrieve();
+                    showMessage('조회조건을 모두 선택한 후 입력하십시오.', 'warning');
+                    return;
+                }
+                // 과거일은 PB와 같이 조회된 행을 기준으로 신규 거래를 입력한다.
                 const last = grid.getData().slice(-1)[0] || {};
                 const row = {
                     corpGr: filter.corpGr, trYmd: filter.ymd, trCd: filter.trCd, jmCd: filter.jmCd, balhCo: filter.balhCo,
@@ -438,7 +452,7 @@
                 if (saving || dataLoading) return;
                 const filter = filterValue();
                 if (!canUseFilter(filter)) { showMessage('조회조건을 모두 선택하십시오.', 'warning'); return; }
-                const items = grid.getData().filter(row => row.isNew || row.isUpdated);
+                const items = grid.getData().filter(window.AamsNewRow.isModified).filter(row => row.isNew || row.isUpdated);
                 if (!items.length && !deletedList.length) { showMessage('변경된 자료가 없습니다.', 'info'); return; }
                 saving = true;
                 try {
@@ -481,6 +495,7 @@
                 buildGrid();
                 bindCodeSearches();
                 field('filterYmd').addEventListener('change', async () => {
+                    await clearListForMissingRetrieve();
                     clearCodeSelection(balhSearch, 'filterBalhCo', 'textBalhName');
                     clearCodeSelection(jmSearch, 'filterJmCd', 'textJmName');
                     setReadOnlyValues(null);
@@ -508,6 +523,7 @@
                 };
                 pane.onCorpGrChange = async corpGr => {
                     pane.dataset.corpGr = corpGr || '';
+                    await clearListForMissingRetrieve();
                     deletedList = [];
                     setReadOnlyValues(null);
                     clearCodeSelection(balhSearch, 'filterBalhCo', 'textBalhName');

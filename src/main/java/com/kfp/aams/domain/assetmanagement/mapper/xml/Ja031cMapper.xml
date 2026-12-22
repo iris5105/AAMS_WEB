@@ -31,7 +31,9 @@
           FROM SST0WC t1
          WHERE t1.CORP_GR = #{corpGr}
            AND t1.CURRENCY = 'KRW'
-           AND t1.TR_CD IN (SELECT tr_cd FROM SZX1PT WHERE obj_id = 'W_JA031C')
+           AND t1.TR_CD IN (SELECT tr_cd
+                              FROM SZX1PT
+                             WHERE obj_id = 'W_JA031C')
          ORDER BY 1
     </select>
 
@@ -48,11 +50,28 @@
 
     <insert id="insert">
         INSERT INTO SST0WC (
-            CORP_GR, FUND_CD, TR_CO_CD, TR_SEQ_NO, TR_AEK,
-            TR_YMD, TR_CD, TRUSTEE, CURRENCY, FCUR_TR_AEK
-        ) VALUES (
-            #{corpGr}, #{fundCd}, #{trCoCd, jdbcType=VARCHAR}, #{trSeqNo}, NVL(#{trAek, jdbcType=NUMERIC}, 0),
-            #{trYmd}, #{trCd}, 'KRW', 'KRW', NVL(#{fcurTrAek, jdbcType=NUMERIC}, 0)
+            CORP_GR,
+                            FUND_CD,
+                            TR_CO_CD,
+                            TR_SEQ_NO,
+                            TR_AEK,
+                            TR_YMD,
+                            TR_CD,
+                            TRUSTEE,
+                            CURRENCY,
+                            FCUR_TR_AEK
+        )
+          VALUES (
+            #{corpGr},
+                  #{fundCd},
+                  #{trCoCd, jdbcType=VARCHAR},
+                  #{trSeqNo},
+                  NVL(#{trAek, jdbcType=NUMERIC}, 0),
+                  #{trYmd},
+                  #{trCd},
+                  'KRW',
+                  'KRW',
+                  NVL(#{fcurTrAek, jdbcType=NUMERIC}, 0)
         )
     </insert>
 

@@ -271,7 +271,8 @@
 
                 currentMasterRowData = data;
                 const chkNo = (data.sebuCd || '').trim();
-                if (!chkNo) {
+                if (!chkNo || data.isNew) {
+                    detailCud?.reset();
                     if (detailGrid) detailGrid.setData([]);
                     lastLoadedMasterKey = null;
                     return;
@@ -286,6 +287,7 @@
                     })
                     .then(list => {
                         const arr = Array.isArray(list) ? list : [];
+                        if (lastLoadedMasterKey !== chkNo) return;
                         const formatted = detailCud ? detailCud.formatData(arr) : arr;
                         if (detailGrid) detailGrid.setData(formatted);
                     })
@@ -340,7 +342,7 @@
                     const chg = cud.getChanges();
                     return [...(chg.inserts || []), ...(chg.updates || []), ...(chg.deletes || [])];
                 }
-                return grid.getData().filter(d => d && (d.isNew || d.isUpdated || d.isDeleted));
+                return grid.getData().filter(window.AamsNewRow.isModified).filter(d => d && (d.isNew || d.isUpdated || d.isDeleted));
             }
 
             function saveData() {
@@ -375,6 +377,10 @@
             }
 
             function addMasterRow() {
+                lastLoadedMasterKey = null;
+                currentMasterRowData = null;
+                detailCud?.reset();
+                detailGrid?.clearData();
                 if (!masterGrid) return;
                 const newRow = {
                     grCd: '90',
@@ -437,8 +443,8 @@
                         isDeleted: false,
                         rowStatus: 'C'
                     });
-                    if (masterCud && typeof masterCud.addRow === 'function') masterCud.addRow(src, true);
-                    else masterGrid.addRow(src, true);
+                    if (masterCud && typeof masterCud.addRow === 'function') masterCud.addRow(window.AamsNewRow.markCopied(src), true);
+                    else masterGrid.addRow(window.AamsNewRow.markCopied(src), true);
                 };
                 pane.onDelete = function () {
                     if (!masterGrid) return;
@@ -461,8 +467,8 @@
                         isDeleted: false,
                         rowStatus: 'C'
                     });
-                    if (detailCud && typeof detailCud.addRow === 'function') detailCud.addRow(src, true);
-                    else detailGrid.addRow(src, true);
+                    if (detailCud && typeof detailCud.addRow === 'function') detailCud.addRow(window.AamsNewRow.markCopied(src), true);
+                    else detailGrid.addRow(window.AamsNewRow.markCopied(src), true);
                 };
                 pane.onDetailDelete = function () {
                     if (!detailGrid) return;

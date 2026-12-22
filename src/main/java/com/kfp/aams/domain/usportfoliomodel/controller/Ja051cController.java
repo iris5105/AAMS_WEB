@@ -30,6 +30,7 @@ public class Ja051cController {
 
     private final Ja051cService service;
     private final MenuService menuService;
+    private final com.kfp.aams.domain.usportfoliomodel.controller.PortfolioActions actions;
     private final WorkDateService workDateService;
 
     @GetMapping({"/views/w_ja051c", "/views/usportfoliomodel/w_ja051c", "/views/ledgerinquiry/w_ja051c", "/views/systemmanagement/w_ja051c"})
@@ -73,9 +74,15 @@ public class Ja051cController {
     public ResponseEntity<Map<String, Object>> send(@AuthenticationPrincipal UserPrincipal principal,
                                                     @RequestBody Ja051cSendRequestDto req,
                                                     HttpServletRequest request) {
-        String userNm = principal != null ? principal.getUsername() : "";
+        if (!actions.allowed(principal, "W_JA051C")) return ResponseEntity.status(403)
+                .body(Map.of("success", false, "message", "개별버튼 권한이 없습니다."));
+        String userNm = principal != null ? principal.getUserNm() : "";
         String clientIp = request != null ? request.getRemoteAddr() : "";
-        return ResponseEntity.ok(service.send(req, userNm, clientIp));
+        try {
+            return ResponseEntity.ok(service.send(req, userNm, clientIp));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", ex.getMessage()));
+        }
     }
 
     private String resolveCorpGr(UserPrincipal principal, String paramCorpGr, String savedCorpGr) {

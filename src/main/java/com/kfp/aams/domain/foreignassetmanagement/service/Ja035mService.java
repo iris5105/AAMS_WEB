@@ -3,7 +3,6 @@ package com.kfp.aams.domain.foreignassetmanagement.service;
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.domain.foreignassetmanagement.dto.Ja035mDto;
 import com.kfp.aams.domain.foreignassetmanagement.mapper.Ja035mMapper;
-import com.kfp.aams.domain.usportfoliomodel.entity.Syx2mm;
 import com.kfp.aams.domain.usportfoliomodel.repository.Syx2mmRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -34,7 +33,7 @@ public class Ja035mService {
 
         // w_ja035m.srw dw_list::retrieveend: 조회 0건 && ymd >= workDate && trCd != 'E72' 시 당일 SYT0MC 기준 자동생성
         String workDate = workDateService.getWorkDateOrDefault(corpGr);
-        boolean canManage = workDate == null || workDate.isBlank() || ymd.compareTo(workDate) >= 0;
+        boolean canManage = workDateService.canManage(corpGr, com.kfp.aams.config.WebConfig.parseLocalDate(ymd));
         if (!canManage || "E72".equalsIgnoreCase(trCd)) {
             return rows != null ? rows : List.of();
         }
@@ -86,7 +85,7 @@ public class Ja035mService {
             return "";
         }
         String currency = syx2mmRepository.findFirstByCorpGrAndTrustee(corpGr, trustee)
-                .map(Syx2mm::getCurrency)
+                .map(record -> record.getCurrency())
                 .orElse(null);
         return currency != null ? currency.trim() : "";
     }

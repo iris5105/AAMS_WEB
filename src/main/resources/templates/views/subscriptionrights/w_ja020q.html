@@ -64,10 +64,11 @@
         <div class="toolbar-left" style="display: flex; align-items: center; gap: 12px;">
             <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
             <!-- 파워빌더 cb_1 "기존엑셀IMPORT" 버튼 -->
-            <button type="button" class="t-btn btn-action" id="btnExcelImport"
+            <button type="button" class="t-btn btn-action" id="btnExcelImport" disabled
                     style="border: 1px solid #2563eb; color: #2563eb; font-weight: 600; padding: 2px 14px; background: #ffffff; border-radius: 4px; font-size: 12px; cursor: pointer;">
                 기존엑셀IMPORT
             </button>
+            <input id="ja020qImportFile" type="file" accept=".xls,.xlsx,.xlsm" hidden>
         </div>
         <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
     </div>
@@ -165,6 +166,72 @@
             let currentSelectedRowData = null;
             let activeTabId = "tab1"; // "tab1" | "tab2" | "tab3" | "tab4"
             let reportRequestSeq = 0;
+            let listSeq = 0, contextSeq = 0, companySeq = 0;
+            let importing = false, changingCompany = false;
+
+            function importDate() {
+                const raw = pane.querySelector('#filterYmd').value.trim();
+                const ymd = raw.replace(/^(\d{4})[-.]?(\d{2})[-.]?(\d{2})$/, '$1-$2-$3');
+                if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '';
+                const date = new Date(ymd);
+                return !isNaN(date) && date.toISOString().slice(0, 10) === ymd ? ymd : '';
+            }
+
+            function canImport() {
+                const auth = pane.buttonAuth || {};
+                return !changingCompany && !!resolveCorpGr(pane) && !!importDate()
+                    && auth.commBtnAuthYn !== false && auth.indivBtnAuthYn !== false;
+            }
+
+            function updateImportButton() {
+                const btn = pane.querySelector('#btnExcelImport');
+                const enabled = !importing && canImport();
+                if (window.ButtonRole && window.ButtonRole._setElementEnabled) window.ButtonRole._setElementEnabled(btn, enabled);
+                else btn.disabled = !enabled;
+                btn.textContent = importing ? 'IMPORT 처리 중…' : '기존엑셀IMPORT';
+            }
+
+            function invalidateContext() {
+                contextSeq++;
+                listSeq++;
+                reportRequestSeq++;
+                updateImportButton();
+            }
+
+            async function importWorkbook(file, token) {
+                if (!file || importing || !canImport() || token !== contextSeq) return;
+                const corpGr = resolveCorpGr(pane), ymd = importDate();
+                const current = () => token === contextSeq && corpGr === resolveCorpGr(pane) && ymd === importDate() && canImport();
+                async function upload(fund) {
+                    const form = new FormData();
+                    form.append('file', file);
+                    if (fund) form.append('confirmedFund', fund);
+                    const query = new URLSearchParams({corpGr, ymd});
+                    const response = await fetch('/api/subscriptionrights/ja020q/import?' + query, {method:'POST', body:form});
+                    const result = await response.json();
+                    if (!response.ok || !result.count) throw new Error(result.message || 'IMPORT 처리에 실패했습니다.');
+                    return result;
+                }
+                importing = true;
+                updateImportButton();
+                try {
+                    const info = await upload();
+                    if (!current()) return;
+                    const warning = info.missing.length ? '\n누락 항목은 0으로 저장됩니다. ' + info.missing.join(', ') : '';
+                    if (!confirm('회사 ' + corpGr + ' / 관리번호(활성 시트) ' + info.fundCd +
+                            '\n기준일자 ' + ymd + ' / ' + info.first + ' ~ ' + info.last + ' (' + info.count + '건)' +
+                            warning + '\n해당 회사와 관리번호의 기존 전체 자료를 삭제하고 교체하시겠습니까?')) return;
+                    if (!current()) return;
+                    const saved = await upload(info.fundCd);
+                    showToast(corpGr + ' / ' + saved.fundCd + ' IMPORT 완료 (' + saved.count + '건)', 'success');
+                    if (current()) loadFundList();
+                } catch (err) {
+                    showToast(err.message || 'IMPORT 처리에 실패했습니다.', 'error');
+                } finally {
+                    importing = false;
+                    updateImportButton();
+                }
+            }
 
             function isMobileView() {
                 return window.matchMedia("(max-width: 876px)").matches;
@@ -241,7 +308,7 @@
                     window.initFilterCalendar(pane, {
                         initialYmd: initYmd,
                         onSelect: function (selectedDate) {
-                            // 규칙 08 준수: 필터 변경 시 자동 조회를 절대 실행하지 않음
+                            invalidateContext();
                         }
                     });
                 }
@@ -371,7 +438,12 @@
 
             // [5. 현재 활성 서브 탭에 맞게 리포트 로드]
             function loadReportForActiveTab(rowData, isUserClick) {
-                if (!rowData || !rowData.fundCd) return;
+                if (!rowData || !rowData.fundCd) {
+                    if (reportViewer && typeof reportViewer.clear === "function") {
+                        reportViewer.clear();
+                    }
+                    return;
+                }
                 var requestSeq = ++reportRequestSeq;
                 var requestedTabId = activeTabId;
 
@@ -529,6 +601,8 @@
 
             // [9. 펀드 목록 데이터 조회 (d_uzm0hy)]
             function loadFundList() {
+                const request = ++listSeq;
+                if (changingCompany) return;
                 reportRequestSeq++;
                 currentSelectedRowData = null;
                 if (reportViewer) reportViewer.clear();
@@ -550,6 +624,7 @@
                         return res.json();
                     })
                     .then(function (list) {
+                        if (request !== listSeq) return;
                         if (gridFund) {
                             var processedList = processDataRows(list || []);
                             gridFund.setData(processedList);
@@ -558,6 +633,7 @@
                             if (processedList && processedList.length > 0) {
                                 if (window.innerWidth > 876) {
                                     setTimeout(function () {
+                                        if (request !== listSeq) return;
                                         var rows = gridFund.getRows();
                                         if (rows && rows.length > 0) {
                                             gridFund.deselectRow();
@@ -587,6 +663,7 @@
 
                 // 상단 [새로고침] (Zero-Stale-Key 원칙: 완전 초기화 및 자동 재조회 절대 금지)
                 pane.onRefresh = function () {
+                    invalidateContext();
                     reportRequestSeq++;
                     if (reportViewer) reportViewer.clear();
                     if (gridFund) gridFund.clearData();
@@ -605,8 +682,31 @@
                 };
 
                 // 상단 회사그룹 변경
-                pane.onCorpGrChange = function (newCorpGr) {
+                pane.onCorpGrChange = async function () {
+                    const token = ++companySeq;
+                    const corpGr = resolveCorpGr(pane);
+                    changingCompany = true;
+                    const input = pane.querySelector('#filterYmd');
+                    input.value = '';
+                    invalidateContext();
+                    if (gridFund) gridFund.clearData();
+                    if (reportViewer) reportViewer.clear();
+                    currentSelectedRowData = lastLoadedMasterKey = null;
                     loadDddwOptions();
+                    try {
+                        if (!corpGr) return;
+                        const res = await fetch('/api/subscriptionrights/ja020q/initial-date?corpGr=' + encodeURIComponent(corpGr));
+                        if (!res.ok) throw new Error();
+                        const dates = await res.json();
+                        if (token === companySeq && !input.value) input.value = dates.ymd;
+                    } catch (err) {
+                        if (token === companySeq) showToast('기준일자 조회 실패', 'error');
+                    } finally {
+                        if (token === companySeq) {
+                            changingCompany = false;
+                            updateImportButton();
+                        }
+                    }
                 };
 
                 // 상단 [엑셀] 내보내기: 현재 선택된 탭의 MRD 리포트 엑셀 내보내기 우선 실행
@@ -619,14 +719,21 @@
                 };
 
                 // 파워빌더 cb_1 "기존엑셀IMPORT" 버튼 연동
-                var btnExcelImport = pane.querySelector("#btnExcelImport");
-                if (btnExcelImport) {
-                    btnExcelImport.addEventListener("click", function () {
-                        if (typeof showToast === "function") {
-                            showToast("기존엑셀 IMPORT 기능은 파일 업로드 모달을 통해 제공될 예정입니다.", "info");
-                        }
-                    });
-                }
+                const picker = pane.querySelector('#ja020qImportFile');
+                const input = pane.querySelector('#filterYmd');
+                let token;
+                pane.querySelector('#btnExcelImport').addEventListener('click', function () {
+                    if (importing || !canImport()) return;
+                    token = contextSeq;
+                    picker.value = '';
+                    picker.click();
+                });
+                picker.addEventListener('change', () => importWorkbook(picker.files[0], token));
+                input.addEventListener('change', invalidateContext);
+                input.addEventListener('input', invalidateContext);
+                pane.addEventListener('buttonSearchStateChanged', updateImportButton);
+                pane.addEventListener('pastDateLockChanged', updateImportButton);
+                updateImportButton();
             }
 
             // [MDI 단일 진입점 초기화]
@@ -644,7 +751,7 @@
                 // DDDW 옵션 로드 후 파워빌더 eb_direct_retrieve = true 규격 반영 (최초 1회 자동 조회)
                 loadDddwOptions().then(function () {
                     setTimeout(function () {
-                        loadFundList();
+                        if (!listSeq) loadFundList();
                     }, 100);
                 });
             }

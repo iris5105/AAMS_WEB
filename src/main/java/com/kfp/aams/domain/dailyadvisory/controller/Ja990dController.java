@@ -1,6 +1,7 @@
 package com.kfp.aams.domain.dailyadvisory.controller;
 
 import com.kfp.aams.domain.dailyadvisory.dto.Ja990dDto;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja990dHistoryDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja990dSaveDto;
 import com.kfp.aams.domain.dailyadvisory.service.Ja990dService;
 import com.kfp.aams.menu.service.MenuService;
@@ -62,6 +63,12 @@ public class Ja990dController {
             @RequestParam(name = "searchKeyword", required = false) String searchKeyword) {
         List<Ja990dDto> list = ja990dService.getRightList(searchKeyword);
         return ResponseEntity.ok(list);
+    }
+
+    @GetMapping("/api/daily/ja990d/rights/history")
+    @ResponseBody
+    public List<Ja990dHistoryDto> getRightHistory(@RequestParam("jmCd") String jmCd) {
+        return ja990dService.getRightHistory(jmCd);
     }
 
     @PostMapping("/api/daily/ja990d/save")

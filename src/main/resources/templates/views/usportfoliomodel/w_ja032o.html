@@ -7,7 +7,7 @@
       - dw_list: d_ja032o1 (펀드/포트 만기별 목록)
       - dw_detail: d_ja032o2 (파생상품 보유 내역 및 환매수 주문 생성)
 -->
-<div class="view-container layout-split ja032o-container layout-mobile-stack-container" th:fragment="ja032oView" data-pgm-id="W_JA032O">
+<div data-nation-cd="US" class="view-container layout-split ja032o-container layout-mobile-stack-container" th:fragment="ja032oView" data-pgm-id="W_JA032O">
 
     <!-- 1. Top Action Control Bar -->
     <div class="view-toolbar">
@@ -20,8 +20,8 @@
     <!-- 2. Sub Filter Bar: 기준일자 -->
     <div class="filter-bar">
         <div class="filter-left">
-            <div th:replace="~{fragments/filter/dc_ymd:: filter(labelYmd='기준일자')}"></div>
-            <button type="button" class="t-btn btn-action btn-primary" id="btnJa032oCreateOrders" title="환매수 주문생성 실행" style="padding: 2px 10px; font-size: 12px;">
+            <div th:replace="~{fragments/filter/dc_ymd_dddw :: filter(labelYmd='기준일자', labelDddw='매매처')}"></div>
+            <button type="button" class="t-btn btn-action btn-primary" id="btnJa032oCreateOrders" disabled title="환매수 주문생성 실행" style="padding: 2px 10px; font-size: 12px;">
                 <i class="fa-solid fa-cart-shopping"></i> 주문생성
             </button>
         </div>
@@ -47,6 +47,7 @@
         <div class="pane-bottom detail-section" style="display: flex; flex-direction: column; overflow: hidden;">
             <div class="sub-grid-header">
                 <span class="sub-title"><i class="fa-solid fa-layer-group"></i> 파생상품 보유 내역 및 환매수 주문 생성</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032oDetail', fileName='파생상품 보유 내역 및 환매수 주문 생성', buttons='0011111001')}"></div>
             </div>
             <div class="pane-body" style="flex: 1; min-height: 0; overflow: hidden;">
                 <div id="gridJa032oDetail" class="tabulator-aams-grid" style="height: 100%; width: 100%;"></div>
@@ -80,7 +81,58 @@
         // 선택된 마스터 행 데이터 캐시
         var currentFundRowData = null;
 
+        let actionDate = /*[[${actualWorkDate}]]*/ '';
+        let actionCorp = /*[[${corpGr}]]*/ '';
+        let companySeq = 0;
+        const businessDate = () => {
+            const value = currentPane.querySelector('#filterYmd').value.trim();
+            const date = value.replace(/^(\d{4})[-.]?(\d{2})[-.]?(\d{2})$/, '$1-$2-$3');
+            return /^\d{4}-\d{2}-\d{2}$/.test(date) && !isNaN(Date.parse(date)) &&
+                new Date(date).toISOString().slice(0,10) === date ? date : '';
+        };
+        async function changeActionCorp(corp, action) {
+            const token = ++companySeq;
+            actionCorp = corp || resolveCorpGr(currentPane);
+            const input = currentPane.querySelector('#filterYmd');
+            actionDate = input.value = '';
+            action.sync();
+            if (!actionCorp) return;
+            try {
+                const res = await fetch('/api/usportfoliomodel/ja032a/workdate?' + new URLSearchParams({corpGr:actionCorp}));
+                const data = await res.json();
+                if (token !== companySeq) return;
+                if (!res.ok || !data.workDate) throw new Error();
+                actionDate = input.value = data.workDate;
+                action.sync();
+            } catch (err) {
+                if (token === companySeq) showToast('작업일자 조회 실패', 'error');
+            }
+        }
+        let fundSeq = 0, detailSeq = 0, orderKey = '';
+        const broker = currentPane.querySelector('#filterDddw');
+        const orderContext = () => [actionCorp, businessDate(), currentFundRowData?.fundCd, currentFundRowData?.portNum].join('/');
+        const eligible = d => !!(d.orderGb ?? d.trCd) && !!d.trCd && !!d.jmCd && Number(d.orderSu) > 0 && Number(d.orderAek) > 0;
+        const orders = window.bindPortfolioAction(currentPane, '#btnJa032oCreateOrders', () =>
+            actionCorp && actionDate && businessDate() === actionDate && broker.value &&
+            orderKey === orderContext() && gridDetail?.getData().some(eligible));
+        function invalidateOrders() {
+            fundSeq++;
+            detailSeq++;
+            orderKey = '';
+            orders.sync();
+        }
+        async function loadBroker() {
+            broker.replaceChildren();
+            orders.sync();
+            if (!actionCorp || !window.f_dddwctl) return;
+            await window.f_dddwctl(broker, 'tr_co_cd', actionCorp, '', 1, '', {
+                codeTitle:'코드', nameTitle:'매매처명', onSelect: orders.sync
+            });
+            orders.sync();
+        }
+
         function markRowUpdated(cell) {
+            orders.sync();
             var row = cell.getRow();
             var data = row.getData();
             if (!data.isNew) {
@@ -406,7 +458,7 @@
                                 var d = row.getData();
                                 var jusu = parseFloat(d.trJusu) || 0;
                                 if (jusu > 0) {
-                                    row.update({ orderSu: jusu, isUpdated: true });
+                                    row.update({ orderSu: jusu, isUpdated: true }).then(orders.sync);
                                 }
                             }
                         },
@@ -448,7 +500,9 @@
 
         // 5. API 데이터 로드 함수들
         function loadFundList() {
-            var corpGr = resolveCorpGr(currentPane);
+            invalidateOrders();
+            const request = fundSeq;
+            var corpGr = actionCorp;
             var ymd = getFilterYmd(currentPane, 'YYYY-MM-DD');
 
             if (!corpGr) {
@@ -464,6 +518,7 @@
             fetch(url)
                 .then(function (res) { return res.json(); })
                 .then(function (data) {
+                    if (request !== fundSeq) return;
                     lastLoadedFundKey = null;
                     currentFundRowData = null;
 
@@ -474,6 +529,7 @@
 
                     if (gridFund) {
                         gridFund.setData(list).then(function () {
+                            if (request !== fundSeq) return;
                             if (list.length > 0) {
                                 var rows = gridFund.getRows();
                                 if (rows.length > 0) {
@@ -491,12 +547,15 @@
         }
 
         function loadDetailList(fundData) {
-            var corpGr = fundData.corpGr || resolveCorpGr(currentPane);
+            const request = ++detailSeq;
+            orderKey = '';
+            orders.sync();
+            var corpGr = fundData.corpGr || actionCorp;
             var ymd = fundData.trYmd || getFilterYmd(currentPane, 'YYYY-MM-DD');
             var fundCd = fundData.fundCd;
             var portNum = fundData.portNum;
 
-            if (!fundCd || !portNum) {
+            if (!fundCd || !portNum || corpGr !== actionCorp || ymd !== businessDate()) {
                 safeClearGrid(gridDetail);
                 return;
             }
@@ -511,7 +570,12 @@
                 .then(function (data) {
                     var list = Array.isArray(data) ? data : [];
                     if (gridDetail) {
-                        gridDetail.setData(list);
+                        if (request !== detailSeq || corpGr !== actionCorp || ymd !== businessDate()) return;
+                        gridDetail.setData(list).then(() => {
+                            if (request !== detailSeq) return;
+                            orderKey = orderContext();
+                            orders.sync();
+                        });
                     }
                 })
                 .catch(function (err) {
@@ -521,73 +585,27 @@
         }
 
         // 6. 환매수 주문생성 실행 (cb_syt0mg)
-        function executeCreateRepurchaseOrders() {
-            if (!gridDetail || !currentFundRowData) {
-                if (typeof showToast === 'function') showToast("상단에서 펀드/포트를 먼저 선택하세요.", "warning");
-                return;
-            }
-
-            var orderItems = [];
-            gridDetail.getData().forEach(function (d) {
-                var su = parseFloat(d.orderSu) || 0;
-                var aek = parseFloat(d.orderAek) || 0;
-                if (su > 0 && aek > 0) {
-                    orderItems.push({
-                        jmCd: d.jmCd,
-                        yjCd: d.yjCd,
-                        currency: d.currency || "USD",
-                        trCd: d.trCd || "S71",
-                        orderSu: su,
-                        orderAek: aek
-                    });
-                }
-            });
-
-            if (orderItems.length === 0) {
-                if (typeof showToast === 'function') showToast("주문수량과 주문단가가 입력된 행이 없습니다.", "warning");
-                return;
-            }
-
-            // 파워빌더 cb_syt0mg 원본: dw_c는 dc_ymd(기준일자만 존재)
-            var trCoCd = '';
-
-            if (!confirm("선택된 " + orderItems.length + "건에 대해 환매수 주문생성을 실행하시겠습니까?")) {
-                return;
-            }
-
-            var payload = {
-                corpGr: resolveCorpGr(currentPane),
-                ymd: getFilterYmd(currentPane, 'YYYY-MM-DD'),
-                trCoCd: trCoCd,
-                fundCd: currentFundRowData.fundCd,
-                portNum: currentFundRowData.portNum,
-                items: orderItems
+        async function executeCreateRepurchaseOrders() {
+            const token = detailSeq;
+            const rows = gridDetail.getData().filter(eligible);
+            const payload = {
+                corpGr: actionCorp, ymd: businessDate(), trCoCd: broker.value,
+                fundCd: currentFundRowData.fundCd, portNum: currentFundRowData.portNum,
+                items: rows.map(({jmCd,yjCd,currency,trCd,orderSu,orderAek}) =>
+                    ({jmCd,yjCd,currency,trCd,orderSu:Number(orderSu),orderAek:Number(orderAek)}))
             };
-
-            fetch('/api/usportfoliomodel/ja032o/create-orders', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            })
-            .then(function (res) { return res.json(); })
-            .then(function (resData) {
-                if (resData && resData.success) {
-                    if (typeof showToast === 'function') showToast(resData.message || "환매수 생성을 완료 했습니다.", "success");
-                    gridDetail.getRows().forEach(function (r) {
-                        var d = r.getData();
-                        if (parseFloat(d.orderSu) > 0) {
-                            r.update({ orderSu: 0, orderAek: 0, isUpdated: false });
-                        }
-                    });
-                } else {
-                    var msg = (resData && resData.message) ? resData.message : "환매수 생성에 실패했습니다.";
-                    if (typeof showToast === 'function') showToast(msg, "error");
-                }
-            })
-            .catch(function (err) {
-                console.error("환매수 주문생성 통신 오류:", err);
-                if (typeof showToast === 'function') showToast("주문생성 중 오류가 발생했습니다.", "error");
+            if (!confirm(payload.fundCd + ' 펀드 / 포트 ' + payload.portNum + ' / 매매처 ' + payload.trCoCd +
+                    ' 환매수 주문 ' + rows.length + '건을 생성하시겠습니까?')) return;
+            const res = await fetch('/api/usportfoliomodel/ja032o/create-orders', {
+                method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(payload)
             });
+            const result = await res.json();
+            if (!res.ok || !result.success) throw new Error(result.message || '환매수 주문생성 실패');
+            if (token === detailSeq) {
+                await Promise.all(gridDetail.getRows().filter(r => rows.includes(r.getData()))
+                    .map(r => r.update({orderSu:0, orderAek:0, isUpdated:false})));
+            }
+            showToast(result.message, 'success');
         }
 
         // 7. 상단 공통 툴바 표준 계약 이벤트 바인딩
@@ -604,6 +622,7 @@
 
                 // [새로고침]
                 t.onClear = t.onRefresh = function () {
+                    invalidateOrders();
                     safeClearGrid(gridFund);
                     safeClearGrid(gridDetail);
 
@@ -614,7 +633,13 @@
                 };
 
                 // [회사그룹 변경]
-                t.onCorpGrChange = function () {
+                t.onCorpGrChange = async function (corp) {
+                    invalidateOrders();
+                    currentFundRowData = lastLoadedFundKey = null;
+                    safeClearGrid(gridFund);
+                    safeClearGrid(gridDetail);
+                    await changeActionCorp(corp, orders);
+                    await loadBroker();
                 };
 
                 // [엑셀]
@@ -631,7 +656,12 @@
             // 화면 전용 버튼 바인딩
             var btnCreate = currentPane.querySelector('#btnJa032oCreateOrders');
             if (btnCreate) {
-                btnCreate.addEventListener('click', executeCreateRepurchaseOrders);
+                btnCreate.addEventListener('click', () => orders.run(executeCreateRepurchaseOrders));
+                broker.addEventListener('change', orders.sync);
+                const input = currentPane.querySelector('#filterYmd');
+                input.addEventListener('input', invalidateOrders);
+                input.addEventListener('change', invalidateOrders);
+                loadBroker();
             }
         }
 
@@ -643,7 +673,7 @@
 
             initEvents();
             if (typeof window.initFilterCalendar === 'function') {
-                window.initFilterCalendar(currentPane);
+                window.initFilterCalendar(currentPane, {onSelect: invalidateOrders});
             }
 
             initFundGrid();
@@ -675,7 +705,7 @@
             });
 
             Promise.race([Promise.all(builtPromises), fallbackTimer]).then(function () {
-                loadFundList();
+                if (!fundSeq) loadFundList();
             });
         }
 

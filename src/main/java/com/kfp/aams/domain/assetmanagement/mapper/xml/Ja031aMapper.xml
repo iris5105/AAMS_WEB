@@ -75,13 +75,13 @@
     </select>
 
     <!-- 5. 만기거래생성 프로시저 호출 (KFP.SR_JA031A) -->
-    <select id="callSrJa031a" statementType="CALLABLE">
+    <update id="callSrJa031a" statementType="CALLABLE">
         { CALL KFP.SR_JA031A(
             #{corpGr, mode=IN, jdbcType=VARCHAR},
-            #{ymd, mode=IN, jdbcType=DATE},
+            #{ymd, mode=IN, jdbcType=VARCHAR},
             #{pMsg, mode=OUT, jdbcType=VARCHAR}
         ) }
-    </select>
+    </update>
 
     <!-- 6. SST1KT 신규 등록 -->
     <insert id="insertSst1kt">
@@ -100,7 +100,8 @@
           , GYEY_AEK
           , IP_USER
           , CUTOFF_GB
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{trYmd}
           , #{fundCd}

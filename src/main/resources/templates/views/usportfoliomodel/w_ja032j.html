@@ -6,7 +6,7 @@
   - dw_list: d_ja032j1 (종가일자 및 주차 목록)
   - dw_detail: d_ja032j2 (해외주식 종가 및 거래정보 상세)
 -->
-<div class="view-container layout-split-h layout-mobile-stack-container" th:fragment="mainView"
+<div data-nation-cd="US" class="view-container layout-split-h layout-mobile-stack-container" th:fragment="mainView"
      style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background-color: #ffffff; position: relative;">
 
     <!-- 0. 데이터 로딩 오버레이 (마스터/디테일 조회 및 저장 시 사용) -->
@@ -461,7 +461,16 @@
             function syncDetail(row, masterRowData) {
                 if (!row) return;
                 var data = masterRowData || (row.getData ? row.getData() : null);
-                if (!data || !data.ymd) return;
+                if (!data || !data.ymd) {
+                    lastLoadedMasterKey = null;
+                    currentSelectedYmd = null;
+                    if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                    const badge = pane.querySelector('#textSelectedDateBadge');
+                    const txt = pane.querySelector('#textSelectedYmd');
+                    if (txt) txt.textContent = '';
+                    if (badge) badge.style.display = 'none';
+                    return;
+                }
 
                 var currentKey = data.ymd;
                 if (lastLoadedMasterKey === currentKey) return; // 중복 호출 방지 가드
@@ -515,6 +524,7 @@
             // [조회 2] 디테일 해외주식 종가 목록 로드
             function loadDetailData(ymd) {
                 if (!ymd) {
+                    if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
                     showLoading(false);
                     return;
                 }
@@ -620,7 +630,7 @@
                     jmNm: ""
                 });
 
-                gridDetail.addRow(copiedRow, true).then(function (row) {
+                gridDetail.addRow(window.AamsNewRow.markCopied(copiedRow), true).then(function (row) {
                     row.select();
                     if (typeof showToast === 'function') showToast("행이 복사되었습니다. 종목코드를 입력하세요.", "info");
                 });
@@ -638,7 +648,7 @@
 
                 for (var i = 0; i < allData.length; i++) {
                     var d = allData[i];
-                    if (d.isNew || d.isUpdated || d.isDeleted) {
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted)) {
                         if ((d.isNew || d.isUpdated) && !d.isDeleted) {
                             var code = (d.yjCd || d.jmCd || '').trim();
                             if (!code) {

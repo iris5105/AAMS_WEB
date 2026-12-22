@@ -9,6 +9,30 @@ window.AamsCalendar = (function() {
     let calPaneSeq = 0;
     let outsideClickBound = false;
 
+    // PB dw_c::ue_getdate returns 0 or 1 in these windows. The inherited -1 uses a plain Today button.
+    const getDateWindows = new Set([
+        'w_ja010d', 'w_ja010e', 'w_ja010f', 'w_ja020b', 'w_ja020c',
+        'w_ja020d', 'w_ja021a', 'w_ja021e', 'w_ja021j', 'w_ja030a',
+        'w_ja030c', 'w_ja030c_un', 'w_ja030d', 'w_ja030d_un', 'w_ja030f',
+        'w_ja030h', 'w_ja031a', 'w_ja031c', 'w_ja031d', 'w_ja031m',
+        'w_ja035b', 'w_ja035b1', 'w_ja035b2', 'w_ja035b3', 'w_ja035c',
+        'w_ja035d', 'w_ja035e', 'w_ja035f', 'w_ja035g', 'w_ja035h',
+        'w_ja035j', 'w_ja035k', 'w_ja035m', 'w_ja035n', 'w_ja035q',
+        'w_ja036b', 'w_ja036c', 'w_ja036d', 'w_ja040c', 'w_ja040d',
+        'w_ja050b', 'w_skkr040', 'w_skkr056_mc', 'w_skkr057', 'w_sonik_flow',
+        'w_szze370', 'w_uznr041'
+    ]);
+
+    function todayButtonStyle(anchor) {
+        // PB ue_getdate belongs to dw_c (search criteria), not the detail or grid editors.
+        const owner = anchor.closest('.filter-bar')?.closest('[data-pgm-id]');
+        const id = owner?.getAttribute('data-pgm-id')?.trim().toLowerCase() || '';
+        const enabled = getDateWindows.has(id.startsWith('w_') ? id : 'w_' + id);
+        const color = enabled ? '#16a34a' : '#475569';
+        // Range calendar styles also set important colors on mobile.
+        return `border: 1px solid ${color} !important; color: ${color} !important;`;
+    }
+
     function getPaneId(pane) {
         if (!pane || !pane.dataset) return null;
         if (!pane.dataset.aamsCalPaneId) {
@@ -501,7 +525,7 @@ window.AamsCalendar = (function() {
                             <button type="button" class="cal-nav-btn" onclick="AamsCalendar.nextMonth('${inputId}', event)" title="${locale.nextMonthTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">›</button>
                             <button type="button" class="cal-nav-btn" onclick="AamsCalendar.nextYear('${inputId}', event)" title="${locale.nextYearTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">»</button>
                         </div>
-                        <button type="button" onclick="AamsCalendar.setToday('${inputId}', event)" style="background: #ffffff; border: 1px solid #16a34a; color: #16a34a; font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">${locale.todayLabel}</button>
+                        <button type="button" onclick="AamsCalendar.setToday('${inputId}', event)" style="background: #ffffff; ${todayButtonStyle(inputEl)} font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">${locale.todayLabel}</button>
                     </div>
                     <div style="background-color: #3b4859; color: #ffffff; padding: 4px 3px; margin: 3px 0;">
                         <div id="${inst.monthsGridId}" class="calendar-months-grid" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; text-align: center; font-size: 11px;"></div>
@@ -938,7 +962,7 @@ window.AamsCalendar = (function() {
                     btn.title = (inst && inst.historyTitle) ? inst.historyTitle : "데이터 존재";
                 } else if (dayOfWeek === 0 || isHoliday) {
                     btn.style.color = "#ef4444"; // Sunday & Holiday red
-                    if (isHoliday) btn.title = "휴무일";
+                    if (isHoliday) btn.title = getCalendarLocale(inst.nationCd).holidayTitle;
                 } else if (dayOfWeek === 6) {
                     btn.style.color = "#2563eb"; // Saturday blue
                 } else {
@@ -1209,7 +1233,7 @@ window.AamsCalendar = (function() {
                                 <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'nextMonth')" title="${rangeLocale.nextMonthTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">›</button>
                                 <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'F', 'nextYear')" title="${rangeLocale.nextYearTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">»</button>
                             </div>
-                            <button type="button" class="range-cal-btn-today" onclick="AamsCalendar.rangeToday('${rangeId}', 'F')">${rangeLocale.todayLabel}</button>
+                            <button type="button" class="range-cal-btn-today" style="${todayButtonStyle(fromEl)}" onclick="AamsCalendar.rangeToday('${rangeId}', 'F')">${rangeLocale.todayLabel}</button>
                         </div>
                         <div class="range-cal-months-bar">
                             <div class="range-cal-months-grid" id="months_from_${rangeId}"></div>
@@ -1223,17 +1247,17 @@ window.AamsCalendar = (function() {
                     <!-- 2. Middle Control Center (3 Buttons matching PowerBuilder w_calendar4day2) -->
                     <div class="range-calendar-center">
                         <!-- Top: 중지하고 나가기 (btn_calender_stop.jpg / ■) -->
-                        <button type="button" class="btn-range-center btn-range-stop" onclick="AamsCalendar.cancelRange('${rangeId}')" title="중지하고 나가기">
+                        <button type="button" class="btn-range-center btn-range-stop" onclick="AamsCalendar.cancelRange('${rangeId}')" title="${rangeLocale.isUs ? 'Cancel' : '중지하고 나가기'}">
                             <i class="fa-solid fa-square"></i>
                         </button>
 
                         <!-- Middle: 좌측 달력의 날짜 기준으로 당일 조회 (btn_calender_from.jpg / ↦) -->
-                        <button type="button" class="btn-range-center btn-range-sync-from" onclick="AamsCalendar.syncFrom('${rangeId}')" title="좌측 달력의 날짜 기준으로 당일 조회">
+                        <button type="button" class="btn-range-center btn-range-sync-from" onclick="AamsCalendar.syncFrom('${rangeId}')" title="${rangeLocale.isUs ? 'Use start date for both dates' : '좌측 달력의 날짜 기준으로 당일 조회'}">
                             <i class="fa-solid fa-arrow-right"></i>
                         </button>
 
                         <!-- Bottom: 우측 달력의 날짜 기준으로 당일 조회 (btn_calender_to.jpg / ↤) -->
-                        <button type="button" class="btn-range-center btn-range-sync-to" onclick="AamsCalendar.syncTo('${rangeId}')" title="우측 달력의 날짜 기준으로 당일 조회">
+                        <button type="button" class="btn-range-center btn-range-sync-to" onclick="AamsCalendar.syncTo('${rangeId}')" title="${rangeLocale.isUs ? 'Use end date for both dates' : '우측 달력의 날짜 기준으로 당일 조회'}">
                             <i class="fa-solid fa-arrow-left"></i>
                         </button>
                     </div>
@@ -1248,7 +1272,7 @@ window.AamsCalendar = (function() {
                                 <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'nextMonth')" title="${rangeLocale.nextMonthTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">›</button>
                                 <button type="button" class="btn-range-cal-nav" onclick="AamsCalendar.rangeNav('${rangeId}', 'T', 'nextYear')" title="${rangeLocale.nextYearTitle}" style="font-size: 20px !important; font-weight: 900 !important; width: 28px !important; height: 28px !important; min-width: 28px !important; line-height: 1 !important; color: #2563eb; background: none; border: none; cursor: pointer; padding: 0 3px; display: inline-flex; align-items: center; justify-content: center;">»</button>
                             </div>
-                            <button type="button" class="range-cal-btn-today" onclick="AamsCalendar.rangeToday('${rangeId}', 'T')">${rangeLocale.todayLabel}</button>
+                            <button type="button" class="range-cal-btn-today" style="${todayButtonStyle(fromEl)}" onclick="AamsCalendar.rangeToday('${rangeId}', 'T')">${rangeLocale.todayLabel}</button>
                         </div>
                         <div class="range-cal-months-bar">
                             <div class="range-cal-months-grid" id="months_to_${rangeId}"></div>
@@ -1355,7 +1379,7 @@ window.AamsCalendar = (function() {
             if (!isOtherMonth) {
                 if (dayOfWeek === 0 || isHoliday) {
                     cell.style.color = '#ef4444'; // 일요일 및 휴무일 빨강
-                    if (isHoliday) cell.title = '휴무일';
+                    if (isHoliday) cell.title = getCalendarLocale(inst.nationCd).holidayTitle;
                 }
                 else if (dayOfWeek === 6) cell.style.color = '#2563eb'; // 토요일 파랑
                 else cell.style.color = '#1e293b';
@@ -1724,6 +1748,10 @@ window.AamsCalendar = (function() {
             this.openDatePicker(opts);
         },
 
+        openGridCell: function(anchorEl, options) {
+            this.openDatePicker({ ...options, anchorEl });
+        },
+
         openDatePicker: function(options) {
             options = options || {};
             const anchorEl = options.anchorEl;
@@ -1782,7 +1810,7 @@ window.AamsCalendar = (function() {
                             <button type="button" class="btn-picker-nav next-month" title="${pickerLocale.nextMonthTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">›</button>
                             <button type="button" class="btn-picker-nav next-year" title="${pickerLocale.nextYearTitle}" style="background: none; border: none; cursor: pointer; color: #2563eb; font-weight: 800; font-size: 16px; padding: 0 4px; min-width: 22px; height: 24px; display: inline-flex; align-items: center; justify-content: center; line-height: 1;">»</button>
                         </div>
-                        <button type="button" class="btn-picker-today" style="background: #ffffff; border: 1px solid #16a34a; color: #16a34a; font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">${pickerLocale.todayLabel}</button>
+                        <button type="button" class="btn-picker-today" style="background: #ffffff; ${todayButtonStyle(anchorEl)} font-weight: bold; padding: 1px 7px; font-size: 11px; cursor: pointer; border-radius: 2px;">${pickerLocale.todayLabel}</button>
                     </div>
                     <div style="background-color: #3b4859; color: #ffffff; padding: 4px 3px; margin: 3px 0;">
                         <div class="picker-months" style="display: grid; grid-template-columns: repeat(6, 1fr); gap: 2px; text-align: center; font-size: 11px;"></div>
@@ -1870,7 +1898,7 @@ window.AamsCalendar = (function() {
                     btn.style.color = "#94a3b8";
                 } else if (dayOfWeek === 0 || isHoliday) {
                     btn.style.color = "#ef4444";
-                    if (isHoliday) btn.title = "휴무일";
+                    if (isHoliday) btn.title = getCalendarLocale(gridNationCd).holidayTitle;
                 } else if (dayOfWeek === 6) {
                     btn.style.color = "#2563eb";
                 } else {

@@ -368,7 +368,7 @@
             async function save() {
                 if (saving) return;
                 if (window.aamsValidateGridDates && !window.aamsValidateGridDates(grid, ['holiYmd', 'lunar'])) return;
-                const changes = grid.getData().filter(r => r.isNew || r.isUpdated).concat(deletedRows);
+                const changes = grid.getData().filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated).concat(deletedRows);
                 if (!changes.length) return notify('변경된 자료가 없습니다.', 'info');
                 if (changes.some(r => !r.isDeleted && (!r.holiYmd || !String(r.holiYmd).trim()))) {
                     return notify('공휴일일자를 입력하세요.', 'warning');

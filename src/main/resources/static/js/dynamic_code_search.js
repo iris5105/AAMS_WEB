@@ -312,7 +312,9 @@ window.DynamicCodeSearch = (function() {
      */
     function renderModalDOM(config, fullList, initialKeyword, onSelectCallback, customTitle, onCancelCallback) {
         let title = customTitle ? customTitle : ((config && config.cmnt) ? config.cmnt : "코드(더블클릭) 선택");
-        if (!title.includes("선택") && !title.includes("더블클릭")) {
+        const showListExcel = title.includes('(조회전용)');
+        if (showListExcel) title = title.replace('(조회전용)', '').trim();
+        if (!showListExcel && !title.includes("선택") && !title.includes("더블클릭")) {
             title += "(더블클릭) 선택";
         }
 
@@ -408,6 +410,7 @@ window.DynamicCodeSearch = (function() {
                 <div class="dynamic-code-modal-filter">
                     <input type="text" class="dynamic-code-filter-input" placeholder="검색어 입력..." value="${escapeHtml(initialKeyword)}" />
                     <button type="button" class="dynamic-code-filter-btn">필터조회</button>
+                    ${showListExcel ? '<div class="grid-nav-group" data-buttons="0010000000"><button type="button" class="btn-grid-nav nav-excel" title="엑셀로 저장"><i class="fa-regular fa-file-excel"></i></button></div>' : ''}
                 </div>
                 <div class="dynamic-code-modal-body" style="padding: 6px; flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column;">
                     <div id="dynamicCodeSearchGrid" class="tabulator-aams-grid" style="width: 100%; height: 100%;"></div>
@@ -632,6 +635,9 @@ window.DynamicCodeSearch = (function() {
         }
 
         // 행 클릭 시 선택 및 포커스 부여
+        overlay.querySelector('.nav-excel')?.addEventListener('click', function() {
+            tabulatorInstance.download('xlsx', '코드조회.xlsx');
+        });
         tabulatorInstance.on("rowClick", function(e, row) {
             tabulatorInstance.deselectRow();
             row.select();

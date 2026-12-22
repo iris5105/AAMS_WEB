@@ -13,11 +13,11 @@
     </div>
 
     <!-- Filter Bar (Row 2): Rule 14 & Rule 17 - dc_ymd fragment matching dw_c in w_sjt0tg.srw -->
+    <input type="file" id="sjt0tgExcelFileInput" accept=".xls,.xlsx,.csv" hidden />
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd :: filter(label='종가일자')}"></div>
-            <input type="file" id="sjt0tgExcelFileInput" accept=".xls,.xlsx,.csv" style="display: none;" />
-            <button type="button" id="btnLoadCloseExcel" class="t-btn btn-action" style="background: #2563eb; color: #ffffff; border-color: #1d4ed8;" title="엑셀 파일로부터 종가를 로드합니다.">
+            <button type="button" id="btnLoadCloseExcel" disabled class="t-btn btn-action" style="background: #2563eb; color: #ffffff; border-color: #1d4ed8;" title="엑셀 파일로부터 종가를 로드합니다.">
                 <i class="fa-solid fa-file-excel"></i> 종가LOAD
             </button>
         </div>
@@ -31,7 +31,7 @@
     </div>
 
     <!-- SheetJS for Excel Reading (cb_1 client parsing) -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="/js/xlsx.full.min.js"></script>
 
 
     <!-- Page Specific Script for w_sjt0tg -->
@@ -272,6 +272,8 @@
 
             // Retrieve Data (wue_retrieve)
             function searchData() {
+                invalidateQuery();
+                const request = revision;
                 const corpGr = resolveCorpGr(pane);
                 const ymd = getFilterYmd(pane);
 
@@ -286,35 +288,25 @@
                     return;
                 }
 
-                lastCorpGr = corpGr;
-                lastYmd = ymd;
-                deletedList = [];
-
-                const btnLoad = pane ? pane.querySelector("#btnLoadCloseExcel") : document.getElementById("btnLoadCloseExcel");
-                if (btnLoad) btnLoad.disabled = false;
-
                 const url = `/api/daily/sjt0tg/list?corpGr=${encodeURIComponent(corpGr)}&ymd=${encodeURIComponent(ymd)}`;
-                fetch(url)
+                return fetch(url)
                     .then(res => {
                         if (!res.ok) throw new Error("조회 중 오류 발생: " + res.status);
                         return res.json();
                     })
-                    .then(data => {
-                        if (gridSjt0tg) {
-                            gridSjt0tg.setData(data || []);
-
-                            // Rule 15: 데이터 존재 시 첫 번째 행 자동 선택
-                            if (data && data.length > 0) {
-                                setTimeout(() => {
-                                    const rows = gridSjt0tg.getRows();
-                                    if (rows.length > 0) {
-                                        rows[0].select();
-                                    }
-                                }, 50);
-                            }
-                        }
+                    .then(async data => {
+                        if (request !== revision || corpGr !== resolveCorpGr(pane) || ymd !== getFilterYmd(pane)) return;
+                        if (!Array.isArray(data)) throw new Error("종가 조회 결과를 확인하세요.");
+                        await gridSjt0tg.setData(data);
+                        if (request !== revision) return;
+                        lastCorpGr = corpGr;
+                        lastYmd = ymd;
+                        deletedList = [];
+                        gridSjt0tg.getRows()[0]?.select();
+                        syncLoadButton();
                     })
                     .catch(err => {
+                        if (request !== revision) return;
                         console.error("searchData error:", err);
                         if (typeof showToast === 'function') showToast("조회 실패: " + err.message, "error");
                         else alert("조회 실패: " + err.message);
@@ -345,7 +337,7 @@
 
                 gridSjt0tg.addRow(newRowData, true).then(row => {
                     row.select();
-                    row.scrollIntoView();
+                    row.scrollTo("center", false);
                 });
             }
 
@@ -374,11 +366,11 @@
 
             // Save Data (Save Contract)
             function saveData() {
-                if (!gridSjt0tg) return;
+                if (!gridSjt0tg || loading || saving) return;
                 const corpGr = resolveCorpGr(pane);
                 const ymd = getFilterYmd(pane);
 
-                if (!corpGr || !ymd) {
+                if (!currentQuery()) {
                     if (typeof showToast === 'function') showToast("운용사 및 종가일자를 확인해주세요.", "warning");
                     else alert("운용사 및 종가일자를 확인해주세요.");
                     return;
@@ -390,7 +382,7 @@
 
                 for (const row of allRows) {
                     const data = row.getData();
-                    if (data.isNew) {
+                    if (data.isNew && window.AamsNewRow.isModified(data)) {
                         if (!data.koscomCd || data.koscomCd.trim() === "") {
                             if (typeof showToast === 'function') showToast("신규 행의 종목코드를 입력해주세요.", "warning");
                             else alert("신규 행의 종목코드를 입력해주세요.");
@@ -421,7 +413,10 @@
                     deleteList: deletedList
                 };
 
-                fetch("/api/daily/sjt0tg/save", {
+                const request = revision;
+                saving = true;
+                syncLoadButton();
+                return fetch("/api/daily/sjt0tg/save", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify(savePayload)
@@ -431,7 +426,7 @@
                     if (res.success) {
                         if (typeof showToast === 'function') showToast(res.message || "저장이 완료되었습니다.", "success");
                         else alert(res.message || "저장이 완료되었습니다.");
-                        searchData();
+                        if (revision === request) return searchData();
                     } else {
                         if (typeof showToast === 'function') showToast("저장 실패: " + (res.message || "알 수 없는 오류"), "error");
                         else alert("저장 실패: " + (res.message || "알 수 없는 오류"));
@@ -441,6 +436,9 @@
                     console.error("saveData error:", err);
                     if (typeof showToast === 'function') showToast("저장 중 통신 오류가 발생했습니다: " + err.message, "error");
                     else alert("저장 중 통신 오류가 발생했습니다: " + err.message);
+                }).finally(() => {
+                    saving = false;
+                    syncLoadButton();
                 });
             }
 
@@ -451,146 +449,154 @@
                 gridSjt0tg.download("xlsx", `주식종가_${ymd}.xlsx`, { sheetName: "주식종가" });
             }
 
-            // cb_1: 종가LOAD 엑셀 파일 업로드 및 파싱
-            function initExcelLoader() {
-                const fileInput = pane ? pane.querySelector("#sjt0tgExcelFileInput") : document.getElementById("sjt0tgExcelFileInput");
-                const btnLoad = pane ? pane.querySelector("#btnLoadCloseExcel") : document.getElementById("btnLoadCloseExcel");
+            // w_sjt0tg.cb_1: 2203은 종가를 덮어쓰지 않고 전일대비만 다시 계산한다.
+            const codeColumns = {"2201":"D", "2202":"A", "2203":"B"};
+            let revision = 0;
+            let loading = false;
+            let saving = false;
 
-                if (btnLoad && fileInput) {
-                    btnLoad.addEventListener("click", function() {
-                        fileInput.value = "";
-                        fileInput.click();
-                    });
-
-                    fileInput.addEventListener("change", function(e) {
-                        const file = e.target.files[0];
-                        if (!file) return;
-
-                        const reader = new FileReader();
-                        reader.onload = function(evt) {
-                            try {
-                                const data = new Uint8Array(evt.target.result);
-                                const workbook = XLSX.read(data, { type: 'array' });
-                                const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-                                const rows = XLSX.utils.sheet_to_json(firstSheet, { header: 1 });
-
-                                if (!rows || rows.length < 2) {
-                                    alert("엑셀 파일에 유효한 데이터가 없습니다.");
-                                    return;
-                                }
-
-                                parseAndApplyCloseExcel(rows);
-                            } catch (err) {
-                                console.error("Excel read error:", err);
-                                alert("엑셀 파일을 읽는 중 오류가 발생했습니다: " + err.message);
-                            }
-                        };
-                        reader.readAsArrayBuffer(file);
-                    });
-                }
+            function currentQuery() {
+                return lastCorpGr && lastCorpGr === resolveCorpGr(pane) && lastYmd === getFilterYmd(pane);
             }
 
-            // 엑셀 파싱 및 그리드 종가 매핑
-            function parseAndApplyCloseExcel(rows) {
-                if (!gridSjt0tg) return;
-                const currentRows = gridSjt0tg.getRows();
-                if (currentRows.length === 0) {
-                    if (typeof showToast === 'function') showToast("조회된 종목 내역이 없습니다. 먼저 [조회]를 진행해주세요.", "warning");
-                    else alert("조회된 종목 내역이 없습니다. 먼저 [조회]를 진행해주세요.");
-                    return;
-                }
+            function syncLoadButton() {
+                const enabled = !!(currentQuery() && codeColumns[lastCorpGr] && !loading && !saving
+                    && gridSjt0tg.getRows().length && !window.ButtonRole.isReadOnly(pane));
+                window.ButtonRole._setElementEnabled(pane.querySelector("#btnLoadCloseExcel"), enabled);
+                return enabled;
+            }
 
-                // 종목코드 매핑 인덱스 탐색
-                let headerRowIdx = 0;
-                let codeColIdx = -1;
-                let closeColIdx = -1;
-                let volumeColIdx = -1;
-                let valueColIdx = -1;
+            function invalidateQuery() {
+                revision++;
+                lastCorpGr = null;
+                lastYmd = null;
+                syncLoadButton();
+            }
 
-                // 헤더 탐색
-                for (let r = 0; r < Math.min(rows.length, 5); r++) {
-                    const row = rows[r];
-                    if (!row || !Array.isArray(row)) continue;
-                    for (let c = 0; c < row.length; c++) {
-                        const val = String(row[c] || '').trim().toUpperCase();
-                        if (val.includes('종목') || val.includes('단축') || val.includes('KOSCOM') || val.includes('CODE')) {
-                            if (codeColIdx === -1) codeColIdx = c;
-                        }
-                        if (val.includes('종가') || val.includes('현재가') || val.includes('CLOSE')) {
-                            if (closeColIdx === -1) closeColIdx = c;
-                        }
-                        if (val.includes('거래량') || val.includes('VOLUME')) {
-                            if (volumeColIdx === -1) volumeColIdx = c;
-                        }
-                        if (val.includes('거래대금') || val.includes('VALUE')) {
-                            if (valueColIdx === -1) valueColIdx = c;
-                        }
-                    }
-                    if (codeColIdx !== -1 && closeColIdx !== -1) {
-                        headerRowIdx = r;
-                        break;
-                    }
-                }
-
-                // 자동 감지 실패 시 파워빌더 표준 인덱스 fallback
-                if (codeColIdx === -1) codeColIdx = 1; // B열
-                if (closeColIdx === -1) closeColIdx = 8; // I열
-
-                let matchCount = 0;
-
-                // 그리드 데이터를 Map으로 인덱싱
-                const rowMap = new Map();
-                currentRows.forEach(r => {
-                    const code = String(r.getData().koscomCd || '').trim();
-                    if (code) rowMap.set(code, r);
-                });
-
-                for (let r = headerRowIdx + 1; r < rows.length; r++) {
-                    const row = rows[r];
-                    if (!row || row.length <= codeColIdx) continue;
-
-                    let codeVal = String(row[codeColIdx] || '').trim();
-                    if (!codeVal) continue;
-                    // 종목코드 앞 'A' 제거 등 정규화
-                    if (codeVal.startsWith('A') && codeVal.length === 7) {
-                        codeVal = codeVal.substring(1);
-                    }
-
-                    let targetRow = rowMap.get(codeVal);
-                    if (!targetRow && codeVal.length === 6) {
-                        // 'A' 접두어 붙어있는 코드와 대조
-                        targetRow = rowMap.get('A' + codeVal);
-                    }
-
-                    if (targetRow) {
-                        const rawClose = row[closeColIdx];
-                        const newClose = Number(String(rawClose || '0').replace(/,/g, '')) || 0;
-                        const preclose = Number(targetRow.getData().preclose) || 0;
-                        const newChange = newClose - preclose;
-
-                        const updateObj = {
-                            close: newClose,
-                            change: newChange,
-                            rowStatus: targetRow.getData().isNew ? 'C' : 'U'
-                        };
-
-                        if (volumeColIdx !== -1 && row[volumeColIdx] !== undefined) {
-                            updateObj.volume = Number(String(row[volumeColIdx]).replace(/,/g, '')) || 0;
-                        }
-                        if (valueColIdx !== -1 && row[valueColIdx] !== undefined) {
-                            updateObj.value = Number(String(row[valueColIdx]).replace(/,/g, '')) || 0;
-                        }
-
-                        targetRow.update(updateObj);
-                        matchCount++;
-                    }
-                }
-
-                if (typeof showToast === 'function') {
-                    showToast(`종가 LOAD가 완료되었습니다. (총 ${matchCount}개 종목 매핑 완료)`, "success");
+            async function readCloseSheet(file) {
+                const bytes = await file.arrayBuffer();
+                let book;
+                if (/\.csv$/i.test(file.name)) {
+                    let text;
+                    try { text = new TextDecoder("utf-8", {fatal:true}).decode(bytes); }
+                    catch { text = new TextDecoder("euc-kr").decode(bytes); }
+                    book = XLSX.read(text, {type:"string", raw:true});
                 } else {
-                    alert(`종가 LOAD가 완료되었습니다.\n(총 ${matchCount}개 종목 매핑 완료)`);
+                    book = XLSX.read(bytes, {type:"array"});
                 }
+                let index = Number(book.Workbook?.Views?.[0]?.activeTab);
+                if (!book.SheetNames[index]) {
+                    index = 0;
+                    if (book.SheetNames.length > 1) {
+                        const choice = prompt("종가 시트 번호를 선택하세요.\n" +
+                            book.SheetNames.map((name,i) => (i+1) + ". " + name).join("\n"), "1");
+                        if (choice === null) return null;
+                        index = Number(choice) - 1;
+                    }
+                }
+                const sheet = book.Sheets[book.SheetNames[index]];
+                if (!sheet?.["!ref"]) throw new Error("종가 시트와 데이터 범위를 확인하세요.");
+                return sheet;
+            }
+
+            function normalizeCode(value) {
+                const code = String(value ?? "").trim().replace(/^\x27/, "").replace(/^A(?=\d{6}$)/, "");
+                return /^\d{1,6}$/.test(code) ? code.padStart(6,"0") : code;
+            }
+
+            function readNumber(sheet, address, required = false, millions = false) {
+                const cell = sheet[address];
+                const text = String(cell?.v ?? "").trim();
+                if (!required && !cell?.f && (!text || text === "-")) return 0;
+                if (cell?.t === "e" || !/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(text))
+                    throw new Error(address + " 셀의 숫자를 확인하세요.");
+                const number = Number(text.replaceAll(",", "") + (millions ? "e6" : ""));
+                if (!Number.isFinite(number)) throw new Error(address + " 셀의 값이 너무 큽니다.");
+                return number;
+            }
+
+            function closeUpdates(sheet, corpGr, rows) {
+                const targets = new Map();
+                for (const row of rows) {
+                    const code = normalizeCode(row.getData().koscomCd);
+                    if (code && !targets.has(code)) targets.set(code, row);
+                }
+                const updates = new Map();
+                const last = XLSX.utils.decode_range(sheet["!ref"]).e.r + 1;
+                for (let r = 2; r <= last; r++) {
+                    const code = normalizeCode(sheet[codeColumns[corpGr] + r]?.v);
+                    if (!code) break;
+                    const row = targets.get(code);
+                    if (!row) continue;
+                    const data = row.getData();
+                    const values = {rowStatus:data.isNew ? "C" : "U"};
+                    if (corpGr === "2201") {
+                        values.close = readNumber(sheet, "F"+r, true);
+                        values.volume = readNumber(sheet, "J"+r);
+                        values.value = readNumber(sheet, "T"+r, false, true);
+                        if (Math.abs(values.value) >= 1e14) throw new Error("T" + r + " 거래대금 범위를 확인하세요.");
+                    } else if (corpGr === "2202") {
+                        values.close = readNumber(sheet, "I"+r, true);
+                    }
+                    values.change = Number((Number(values.close ?? data.close ?? 0) - Number(data.preclose ?? 0)).toFixed(4));
+                    updates.delete(row);
+                    updates.set(row, values);
+                }
+                return updates;
+            }
+
+            function initExcelLoader() {
+                const input = pane.querySelector("#sjt0tgExcelFileInput");
+                const button = pane.querySelector("#btnLoadCloseExcel");
+                const dateInput = pane.querySelector("#filterYmd");
+                pane.addEventListener("buttonSearchStateChanged", event => {
+                    if (event.detail.isSearched) syncLoadButton();
+                    else invalidateQuery();
+                });
+                pane.addEventListener("pastDateLockChanged", syncLoadButton);
+                dateInput.addEventListener("change", invalidateQuery);
+                dateInput.addEventListener("input", invalidateQuery);
+                gridSjt0tg.on("rowDeleted", syncLoadButton);
+                gridSjt0tg.on("rowAdded", syncLoadButton);
+                let selectedRevision;
+                button.onclick = () => {
+                    if (!syncLoadButton()) return;
+                    selectedRevision = revision;
+                    input.value = "";
+                    input.click();
+                };
+                input.onchange = async () => {
+                    const file = input.files[0];
+                    if (!file || selectedRevision !== revision || !syncLoadButton()) return;
+                    const request = revision;
+                    loading = true;
+                    syncLoadButton();
+                    try {
+                        const sheet = await readCloseSheet(file);
+                        if (!sheet || request !== revision || !currentQuery() || window.ButtonRole.isReadOnly(pane)) return;
+                        const updates = closeUpdates(sheet, lastCorpGr, gridSjt0tg.getRows());
+                        if (!updates.size) return showToast("조회 결과와 일치하는 종목이 없습니다.", "warning");
+                        const pending = [];
+                        let selected;
+                        for (const [row, values] of updates) {
+                            pending.push(row.update(values));
+                            selected = row;
+                        }
+                        await Promise.all(pending);
+                        if (request !== revision) return;
+                        gridSjt0tg.deselectRow();
+                        selected.select();
+                        selected.scrollTo("center",false).catch(() => {});
+                        const action = lastCorpGr === "2203" ? "전일대비 재계산" : "종가 LOAD";
+                        showToast(action + " " + updates.size + "종목 완료. 확인 후 저장하세요.", "success");
+                    } catch (e) {
+                        showToast("종가 LOAD 실패 " + e.message, "error");
+                    } finally {
+                        loading = false;
+                        syncLoadButton();
+                    }
+                };
+                syncLoadButton();
             }
 
             // Single Entrypoint Initialization (Guideline 11)
@@ -607,24 +613,23 @@
                 // Guideline 9: Standard Toolbar Contracts Binding
                 if (pane) {
                     pane.onSearch = searchData;
+                    pane.onRetrieve = searchData;
                     pane.onInput = addRow;
                     pane.onSave = saveData;
                     pane.onDelete = deleteRow;
                     pane.onExcel = exportExcel;
                     // 공통버튼 지침: 새로고침은 조회 전 초기화 상태로 되돌린다.
+                    const clearPrices = () => {
+                        invalidateQuery();
+                        deletedList = [];
+                        gridSjt0tg.clearData();
+                    };
                     pane.onRefresh = function() {
-                        if (gridSjt0tg) gridSjt0tg.clearData();
-                        if (ymdInput) {
-                            const today = new Date();
-                            const yyyy = today.getFullYear();
-                            const mm = String(today.getMonth() + 1).padStart(2, '0');
-                            const dd = String(today.getDate()).padStart(2, '0');
-                            ymdInput.value = `${yyyy}-${mm}-${dd}`;
-                        }
+                        clearPrices();
                         if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                     };
-                    pane.onCorpGrChange = function(val) {
-                    };
+                    pane.onCorpGrChange = clearPrices;
+                    pane.addEventListener("corpGrChanged", clearPrices);
                 }
 
                 // 자동 조회 지침: boolean eb_direct_retrieve = true 가 없으므로 초기 자동 조회 없음

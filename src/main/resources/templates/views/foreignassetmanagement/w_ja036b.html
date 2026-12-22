@@ -71,7 +71,7 @@
 
         function canManage() {
             const curYmd = ymd();
-            if (workDate && curYmd && curYmd < workDate) return false;
+            if (!AamsPastDateLock.canManageDate(pane, curYmd)) return false;
             if (window.ButtonRole && typeof window.ButtonRole.isDisabled === 'function') {
                 const saveBtn = pane.querySelector('.toolbar-left [data-btn-id="save"]');
                 if (saveBtn && window.ButtonRole.isDisabled(saveBtn)) return false;
@@ -83,8 +83,8 @@
             if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
                 window.ButtonRole.setSearchState(pane, hasSucceededSearch);
             }
-            // 파워빌더 dw_c::ue_valid (ib_managedata = ymd >= workDate): 과거 일자 조회 시 저장 버튼 비활성화
-            if (hasSucceededSearch && workDate && ymd() && ymd() < workDate) {
+            // 파워빌더 dw_c::ue_valid (ib_managedata = ymd >= inputDate): 과거 일자 조회 시 저장 버튼 비활성화
+            if (hasSucceededSearch && !AamsPastDateLock.canManageDate(pane, ymd())) {
                 const saveBtn = pane.querySelector('.toolbar-left .btn-save, .toolbar-left [data-btn-id="save"]');
                 if (saveBtn) {
                     if (window.ButtonRole && typeof window.ButtonRole._setElementEnabled === 'function') {

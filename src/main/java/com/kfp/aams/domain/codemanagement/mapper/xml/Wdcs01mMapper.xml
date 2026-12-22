@@ -18,18 +18,26 @@
 
     <insert id="insertWdcs">
         INSERT INTO wdcs01m (
-            COLUMN_NM, COLUMN_SEQ, CODE_SELECT, EDIT_SELECT,
-            HEADER_NM, RETURN_COLUMN, WINDOW_NM, CMNT, COLUMN_SIZE
-        ) VALUES (
+            COLUMN_NM,
+                             COLUMN_SEQ,
+                             CODE_SELECT,
+                             EDIT_SELECT,
+                             HEADER_NM,
+                             RETURN_COLUMN,
+                             WINDOW_NM,
+                             CMNT,
+                             COLUMN_SIZE
+        )
+          VALUES (
             #{columnNm},
-            #{columnSeq},
-            #{codeSelect, jdbcType=VARCHAR},
-            #{editSelect, jdbcType=VARCHAR},
-            #{headerNm, jdbcType=VARCHAR},
-            #{returnColumn, jdbcType=VARCHAR},
-            #{windowNm, jdbcType=VARCHAR},
-            #{cmnt, jdbcType=VARCHAR},
-            #{columnSize, jdbcType=VARCHAR}
+                  #{columnSeq},
+                  #{codeSelect, jdbcType=VARCHAR},
+                  #{editSelect, jdbcType=VARCHAR},
+                  #{headerNm, jdbcType=VARCHAR},
+                  #{returnColumn, jdbcType=VARCHAR},
+                  #{windowNm, jdbcType=VARCHAR},
+                  #{cmnt, jdbcType=VARCHAR},
+                  #{columnSize, jdbcType=VARCHAR}
         )
     </insert>
 

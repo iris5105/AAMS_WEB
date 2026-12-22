@@ -6,7 +6,7 @@
       - dw_c: dc_ymd_dddw_xx (영업일자, 거래코드, 펀드코드)
       - dw_list: d_ja035b (해외주식 매매내역)
 -->
-<div class="view-container layout-single ja035b-container layout-mobile-stack-container" th:fragment="ja035bView" style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background: #fff; position: relative;">
+<div data-nation-cd="US" class="view-container layout-single ja035b-container layout-mobile-stack-container" th:fragment="ja035bView" style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background: #fff; position: relative;">
     <style>
         .ja035b-container .tabulator .tabulator-footer,
         .ja035b-container .tabulator .tabulator-footer .tabulator-calcs-holder,
@@ -60,7 +60,7 @@
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd_dddw_xx :: filter(labelYmd='영업일자', labelDddw='거래코드', labelXx='펀드코드', columnNm='rcd', seq=4)}"></div>
             <input type="file" id="excelFileInput" accept=".xlsx, .xls" style="display: none;" />
-            <button type="button" class="t-btn btn-action" id="btnLoadExcel" title="매매내역 엑셀파일 업로드">
+            <button type="button" class="t-btn btn-action" id="btnLoadExcel" disabled title="매매내역 엑셀파일 업로드">
                 <i class="fa-solid fa-file-excel"></i> 엑셀LOAD
             </button>
         </div>
@@ -897,7 +897,7 @@
         // 8. 데이터 로드 (Master Load)
         // ==========================================
         function loadMasterData() {
-            var corpGr = window.resolveCorpGr ? window.resolveCorpGr(currentPane) : "";
+            var corpGr = actionCorp;
             var ymd = window.getFilterYmd ? window.getFilterYmd(currentPane) : "";
             var trCd = getSelectedTrCd();
             var fundCdInput = currentPane.querySelector('#filterXx');
@@ -913,9 +913,10 @@
                     + '&trCd=' + encodeURIComponent(trCd)
                     + '&fundCd=' + encodeURIComponent(fundCd);
 
-            fetch(url)
+            return fetch(url)
                 .then(function (res) { return res.json(); })
                 .then(function (data) {
+                    if (corpGr !== actionCorp || ymd !== businessDate()) return;
                     var list = Array.isArray(data) ? data : [];
 
                     curMaxTrSeq = 0;
@@ -1055,7 +1056,7 @@
                 pVisible: 1
             };
 
-            gridList.addRow(newRowData, false).then(function (row) {
+            gridList.addRow(newRowData, true).then(function (row) {
                 row.select();
                 recalcSummaryRow();
                 var cell = row.getCell("fundCd");
@@ -1104,7 +1105,7 @@
             for (var i = 0; i < allData.length; i++) {
                 var d = allData[i];
 
-                if (!d.isSummaryRow && (d.isNew || d.isUpdated || d.isDeleted || d.rowStatus)) {
+                if (window.AamsNewRow.isModified(d) && (!d.isSummaryRow && (d.isNew || d.isUpdated || d.isDeleted || d.rowStatus))) {
                     if (!d.isDeleted && "D" !== d.rowStatus) {
                         if (!d.fundCd || !d.fundCd.trim()) {
                             if (typeof window.showToast === 'function') window.showToast("펀드코드는 필수 입력 항목입니다.", "warning");
@@ -1152,120 +1153,46 @@
         // ==========================================
         // 11. 엑셀 업로드 지원 (ue_load)
         // ==========================================
-        function initExcelUpload() {
-            var btnLoad = currentPane.querySelector('#btnLoadExcel');
-            var fileInput = currentPane.querySelector('#excelFileInput');
-            if (btnLoad && fileInput) {
-                btnLoad.addEventListener('click', function () {
-                    fileInput.click();
-                });
-
-                fileInput.addEventListener('change', function (e) {
-                    var file = e.target.files[0];
-                    if (!file) return;
-
-                    if (typeof XLSX === 'undefined') {
-                        if (typeof window.showToast === 'function') window.showToast("엑셀 파싱 라이브러리(SheetJS)가 로드되지 않았습니다.", "warning");
-                        return;
-                    }
-
-                    var reader = new FileReader();
-                    reader.onload = function (evt) {
-                        try {
-                            var data = new Uint8Array(evt.target.result);
-                            var workbook = XLSX.read(data, { type: 'array' });
-                            var sheetName = workbook.SheetNames[0];
-                            var sheet = workbook.Sheets[sheetName];
-                            var rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
-                            parseAndLoadExcelRows(rows);
-                        } catch (err) {
-                            console.error('[Ja035b] Excel parse error:', err);
-                            if (typeof window.showToast === 'function') window.showToast("엑셀 파일 파싱에 실패했습니다.", "error");
-                        } finally {
-                            fileInput.value = "";
-                        }
-                    };
-                    reader.readAsArrayBuffer(file);
-                });
+        let actionDate = /*[[${actualWorkDate}]]*/ '';
+        let actionCorp = /*[[${corpGr}]]*/ '';
+        let companySeq = 0;
+        const businessDate = () => {
+            const value = currentPane.querySelector('#filterYmd').value.trim();
+            const date = value.replace(/^(\d{4})[-.]?(\d{2})[-.]?(\d{2})$/, '$1-$2-$3');
+            return /^\d{4}-\d{2}-\d{2}$/.test(date) && !isNaN(Date.parse(date)) &&
+                new Date(date).toISOString().slice(0,10) === date ? date : '';
+        };
+        async function changeActionCorp(corp, action) {
+            const token = ++companySeq;
+            actionCorp = corp || resolveCorpGr(currentPane);
+            const input = currentPane.querySelector('#filterYmd');
+            actionDate = input.value = '';
+            action.sync();
+            if (!actionCorp) return;
+            try {
+                const res = await fetch('/api/usportfoliomodel/ja032a/workdate?' + new URLSearchParams({corpGr:actionCorp}));
+                const data = await res.json();
+                if (token !== companySeq) return;
+                if (!res.ok || !data.workDate) throw new Error();
+                actionDate = input.value = data.workDate;
+                action.sync();
+            } catch (err) {
+                if (token === companySeq) showToast('작업일자 조회 실패', 'error');
             }
         }
-
-        function parseAndLoadExcelRows(rows) {
-            if (!rows || rows.length <= 1) {
-                if (typeof window.showToast === 'function') window.showToast("엑셀 파일에 유효한 데이터가 없습니다.", "warning");
-                return;
-            }
-
-            var corpGr = window.resolveCorpGr ? window.resolveCorpGr(currentPane) : "";
-            var ymd = window.getFilterYmd ? window.getFilterYmd(currentPane) : "";
-            var newItems = [];
-
-            for (var r = 1; r < rows.length; r++) {
-                var row = rows[r];
-                if (!row || row.length === 0) continue;
-
-                var trCoCd = (row[0] || '').toString().trim();
-                var fundCd = (row[1] || '').toString().trim();
-                var trYmdRaw = (row[3] || '').toString().trim();
-                var trCdRaw = (row[4] || '').toString().trim();
-                var gyuljeYmdRaw = (row[5] || '').toString().trim();
-                var jmCd = (row[6] || '').toString().trim();
-                var jmNm = (row[7] || '').toString().trim();
-                var jusu = parseFloat(row[8]) || 0;
-                var danga = parseFloat(row[9]) || 0;
-                var aek = parseFloat(row[10]) || 0;
-                var cost = parseFloat(row[11]) || 0;
-                var tax = parseFloat(row[12]) || 0;
-                var gyuljeAek = parseFloat(row[13]) || 0;
-                var cur = (row[14] || 'USD').toString().trim();
-                var transRt = parseFloat(row[15]) || 0;
-                var wonGyuljeAek = parseFloat(row[16]) || 0;
-
-                var trCd = 'J20';
-                if (trCdRaw === '매도' || trCdRaw === 'K20') trCd = 'K20';
-
-                curMaxTrSeq++;
-
-                newItems.push({
-                    isNew: true,
-                    rowStatus: "C",
-                    corpGr: corpGr,
-                    trYmd: ymd || trYmdRaw,
-                    trCd: trCd,
-                    fundCd: fundCd,
-                    xxFundCd: "",
-                    fundNm: "",
-                    trCoCd: trCoCd,
-                    trustee: cur + "01",
-                    yjCd: jmCd,
-                    xxYjCd: jmNm,
-                    jmNm: jmNm,
-                    currency: cur,
-                    bsType: 0,
-                    trSeq: curMaxTrSeq,
-                    trJusu: jusu,
-                    trDanga: danga,
-                    trTax: tax,
-                    trCost: cost,
-                    trAek: aek || (jusu * danga),
-                    gyuljeYmd: gyuljeYmdRaw || ymd,
-                    gyuljeAek: gyuljeAek,
-                    transRt: transRt,
-                    wonGyuljeAek: wonGyuljeAek
+        let excelAction;
+        function initExcelUpload() {
+            const key = () => actionCorp + '/' + businessDate();
+            excelAction = window.bindPortfolioFile(currentPane, '#btnLoadExcel', '#excelFileInput',
+                () => '/api/usportfoliomodel/ja035b/excel?' + new URLSearchParams({corpGr:actionCorp, ymd:businessDate()}),
+                loadMasterData, {
+                    key,
+                    allowed: () => actionCorp && actionDate && businessDate() >= actionDate,
+                    confirm: file => confirm(actionCorp + ' 회사에 ' + file.name + ' 활성 시트의 매매내역을 파일의 매매일자로 저장하시겠습니까?')
                 });
-            }
-
-            if (newItems.length > 0 && gridList) {
-                var currentData = gridList.getData();
-                var combined = currentData.concat(newItems);
-                gridList.setData(combined).then(function () {
-                    recalcSummaryRow();
-                    if (typeof window.showToast === 'function') {
-                        window.showToast("엑셀 파일에서 " + newItems.length + "건을 성공적으로 추가했습니다.", "success");
-                    }
-                });
-            }
+            const input = currentPane.querySelector('#filterYmd');
+            input.addEventListener('input', excelAction.sync);
+            input.addEventListener('change', excelAction.sync);
         }
 
         // ==========================================
@@ -1308,7 +1235,8 @@
                 }
             };
 
-            currentPane.onCorpGrChange = function (newCorpGr) {
+            currentPane.onCorpGrChange = async function (newCorpGr) {
+                await changeActionCorp(newCorpGr, excelAction);
                 initFilterTrCdDddw();
                 ue_dddw_retrieve();
                 if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
@@ -1337,7 +1265,7 @@
                     highlightDates: Array.isArray(initialTrDates) ? initialTrDates : [],
                     datesApiUrl: '/api/usportfoliomodel/ja035b/dates',
                     corpGr: window.resolveCorpGr ? window.resolveCorpGr(currentPane) : '',
-                    historyTitle: '매매내역 존재'
+                    historyTitle: '매매내역 존재', onSelect: () => excelAction?.sync()
                 });
             }
 

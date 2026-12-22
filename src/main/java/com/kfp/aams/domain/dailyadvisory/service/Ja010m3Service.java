@@ -19,11 +19,11 @@ public class Ja010m3Service {
 
     private final Ja010m3Mapper ja010m3Mapper;
     private final com.kfp.aams.domain.dailyadvisory.mapper.querydsl.Ja010m3QueryDslRepository ja010m3QueryDslRepository;
-    private final RdReportService rdReportService;
+    private final Ja010m3OpenHtmlReportService openHtmlReportService;
 
     public RdReportService.ExportResult generateReport(String corpGr, String mrdName, String fundCd, String fundNm,
                                                        String gyulYmd, String format) throws Exception {
-        return rdReportService.generateJa010m3Report(corpGr, mrdName, fundCd, fundNm, gyulYmd, format);
+        return openHtmlReportService.generateReport(corpGr, fundCd, fundNm, gyulYmd, format);
     }
 
     @Transactional(readOnly = true)

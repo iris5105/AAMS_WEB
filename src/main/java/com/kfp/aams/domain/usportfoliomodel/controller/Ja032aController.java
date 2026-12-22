@@ -30,6 +30,7 @@ public class Ja032aController {
 
     private final Ja032aService ja032aService;
     private final MenuService menuService;
+    private final com.kfp.aams.common.service.ButtonAuthService buttonAuthService;
 
     @GetMapping({"/views/w_ja032a", "/views/usportfoliomodel/w_ja032a"})
     public String viewJa032a(@AuthenticationPrincipal Object principalObj,
@@ -50,7 +51,9 @@ public class Ja032aController {
                 ? menuDto.getFullpgm2()
                 : "일별자문 > US포트폴리오모델 > 포트폴리오 모델 등록";
 
-        String workDate = (paramYmd != null && !paramYmd.isBlank()) ? paramYmd : ja032aService.getWorkDate(corpGr);
+        String actualWorkDate = ja032aService.getWorkDate(corpGr);
+        model.addAttribute("actualWorkDate", actualWorkDate);
+        String workDate = (paramYmd != null && !paramYmd.isBlank()) ? paramYmd : actualWorkDate;
         if (workDate == null || workDate.isBlank()) {
             workDate = LocalDate.now().toString();
         }
@@ -70,9 +73,6 @@ public class Ja032aController {
     @ResponseBody
     public ResponseEntity<Map<String, String>> getWorkDate(@RequestParam(name = "corpGr", required = false) String corpGr) {
         String workDate = ja032aService.getWorkDate(corpGr);
-        if (workDate == null || workDate.isBlank()) {
-            workDate = LocalDate.now().toString();
-        }
         Map<String, String> response = new HashMap<>();
         response.put("workDate", workDate);
         return ResponseEntity.ok(response);
@@ -233,8 +233,21 @@ public class Ja032aController {
         String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
         String corpGr = resolveCorpGr(paramCorpGr, cookieCorpGr, principal);
 
-        Map<String, Object> result = ja032aService.recalculateVolatility(corpGr, ymd);
-        return ResponseEntity.ok(result);
+        var menu = menuService.getMenuByPgmId("W_JA032A");
+        if (menu == null) menu = menuService.getMenuByPgmId("w_ja032a");
+        if (principal == null || menu == null || menu.getPgmNo() == null || menu.getPgmNo().isBlank()
+                || !buttonAuthService.getButtonAuth(principal.getUserId(), principal.getCorpGr(),
+                        principal.getAdminYn(), principal.getUserNm(), menu.getPgmNo()).isIndivBtnAuthYn()) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "변동성 재계산 권한이 없습니다."));
+        }
+        try {
+            return ResponseEntity.ok(ja032aService.recalculateVolatility(corpGr, ymd));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", ex.getMessage()));
+        } catch (Exception ex) {
+            log.error("SR_JA032A 실행 실패", ex);
+            return ResponseEntity.internalServerError().body(Map.of("success", false, "message", "변동성 재계산 중 오류가 발생했습니다."));
+        }
     }
 
     private String resolveCorpGr(String paramCorpGr, String cookieCorpGr, UserPrincipal principal) {

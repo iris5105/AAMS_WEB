@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<div class="view-container layout-split ja032a-container layout-mobile-stack-container" th:fragment="ja032aView">
+<div data-nation-cd="US" class="view-container layout-split ja032a-container layout-mobile-stack-container" th:fragment="ja032aView">
 
     <!-- 1. Top Action Control Bar -->
     <div class="view-toolbar">
@@ -14,7 +14,7 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd :: filter(label='기준일자')}"></div>
-            <button type="button" class="t-btn btn-action" id="btnJa032aRecalculate" title="변동성 재계산 실행">
+            <button type="button" class="t-btn btn-action" id="btnJa032aRecalculate" disabled title="변동성 재계산 실행">
                 <i class="fa-solid fa-calculator"></i> 변동성재계산
             </button>
         </div>
@@ -27,14 +27,6 @@
         <div class="pane-top master-section">
             <div class="sub-grid-header">
                 <span class="sub-title"><i class="fa-solid fa-list-check"></i> 펀드별 포트폴리오 마스터 목록</span>
-                <div class="sub-grid-actions">
-                    <button type="button" class="btn-sub-grid btn-add" id="btnMasterAdd" title="펀드 행 추가">
-                        <i class="fa-solid fa-plus"></i> 행 추가
-                    </button>
-                    <button type="button" class="btn-sub-grid btn-del" id="btnMasterDel" title="선택 펀드 삭제">
-                        <i class="fa-solid fa-trash-can"></i> 행 삭제
-                    </button>
-                </div>
             </div>
             <div class="pane-body">
                 <div id="gridJa032aMaster" class="tabulator-aams-grid"></div>
@@ -52,7 +44,7 @@
                 <div class="pane-left master-section">
                     <div class="sub-grid-header">
                         <span class="sub-title"><i class="fa-solid fa-layer-group"></i> 포트별 설정 목록</span>
-                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032aPort', fileName='포트별설정목록', buttons='0011010000')}"></div>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032aPort', fileName='포트별설정목록', buttons='0011110000')}"></div>
                     </div>
                     <div class="pane-body">
                         <div id="gridJa032aPort" class="tabulator-aams-grid"></div>
@@ -66,7 +58,7 @@
                 <div class="pane-right detail-section">
                     <div class="sub-grid-header">
                         <span class="sub-title"><i class="fa-solid fa-chart-pie"></i> 포트 내 종목 상세 목록</span>
-                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032aDetail', fileName='포트내종목상세목록', buttons='0011110000')}"></div>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridJa032aDetail', fileName='포트내종목상세목록', buttons='0011010000')}"></div>
                     </div>
                     <div class="pane-body">
                         <div id="gridJa032aDetail" class="tabulator-aams-grid"></div>
@@ -102,10 +94,42 @@
         var lastLoadedPortKey = null;
 
         var ttOptions = [];
+        let workDate = /*[[${actualWorkDate}]]*/ '';
+        let workCorp = /*[[${corpGr}]]*/ '';
+        let companySeq = 0, version = 0, portSeq = 0, detailSeq = 0;
+        let loadedKey = '', busy = false, loadingPort = false, loadingDetail = false;
+        const selectedCorp = () => companySeq ? workCorp : resolveCorpGr(currentPane);
+        const dateInput = pane.querySelector('#filterYmd');
+        function selectedDate() {
+            const raw = dateInput.value.trim();
+            return /^\d{4}[-.]?\d{2}[-.]?\d{2}$/.test(raw) ? getFilterYmd(pane) : '';
+        }
+
+        function updateRecalculate() {
+            const auth = pane.buttonAuth || {};
+            const date = selectedDate();
+            const enabled = !busy && !loadingPort && !loadingDetail && !!workCorp && selectedCorp() === workCorp
+                && !!date && date === workDate && loadedKey === workCorp + '/' + date
+                && auth.commBtnAuthYn !== false && auth.indivBtnAuthYn !== false && !pane.toolbarReadOnly;
+            if (btnRecalc) {
+                if (window.ButtonRole && window.ButtonRole._setElementEnabled) window.ButtonRole._setElementEnabled(btnRecalc, enabled);
+                else btnRecalc.disabled = !enabled;
+            }
+            return enabled;
+        }
+
+        function invalidate() {
+            version++;
+            portSeq++;
+            detailSeq++;
+            loadedKey = '';
+            loadingPort = loadingDetail = false;
+            updateRecalculate();
+        }
 
         // 1. DDDW 변동성계산기준(tt) 옵션 선행 로드
         function loadTtDddw() {
-            var corpGr = resolveCorpGr(currentPane);
+            var corpGr = selectedCorp();
             if (window.f_dddwctl) {
                 return window.f_dddwctl('tt', corpGr, '', 1, '').then(function (list) {
                     ttOptions = list || [];
@@ -177,7 +201,7 @@
                                 window.DynamicCodeSearch.openModal({
                                     columnNm: "fund_cd",
                                     seq: 1,
-                                    corpGr: resolveCorpGr(currentPane),
+                                    corpGr: selectedCorp(),
                                     initialKeyword: curVal,
                                     onSelect: function(code, name) {
                                         row.update({ fundCd: code, xxFundCd: name, fundNm: name, isUpdated: true });
@@ -1116,7 +1140,7 @@
         function openFundSearchModal(target, keyword) {
             var row = target.getRow ? target.getRow() : target;
             var curVal = (keyword !== undefined && keyword !== null) ? keyword : (row.getData().fundCd || "");
-            var corpGr = resolveCorpGr(currentPane);
+            var corpGr = selectedCorp();
             if (window.DynamicCodeSearch && typeof window.DynamicCodeSearch.openModal === 'function') {
                 window.DynamicCodeSearch.openModal({
                     columnNm: "fund_cd",
@@ -1141,7 +1165,7 @@
 
             var row = cell.getRow();
             var val = (cell.getValue() || "").trim();
-            var corpGr = resolveCorpGr(currentPane);
+            var corpGr = selectedCorp();
             markRowUpdated(cell);
             if (!val) {
                 row.update({ fundCd: "", xxFundCd: "", fundNm: "" });
@@ -1192,7 +1216,7 @@
         function openCodeSearchModal(target) {
             var row = target.getRow ? target.getRow() : target;
             var curVal = row.getData().yjCd || "";
-            var corpGr = resolveCorpGr(currentPane);
+            var corpGr = selectedCorp();
             var tt = (currentPortRowData && currentPortRowData.tt) ? currentPortRowData.tt : '1';
             var seq = (tt >= '1' && tt <= '9') ? 1 : 81; // 1: 해외종목, 81: 국내주식
 
@@ -1238,7 +1262,7 @@
             }
             markRowUpdated(cell);
 
-            var corpGr = resolveCorpGr(currentPane);
+            var corpGr = selectedCorp();
             var tt = (currentPortRowData && currentPortRowData.tt) ? currentPortRowData.tt : '1';
             var seq = (tt >= '1' && tt <= '9') ? 1 : 81;
 
@@ -1274,7 +1298,7 @@
 
             var row = cell.getRow();
             var d = row.getData();
-            var corpGr = resolveCorpGr(currentPane);
+            var corpGr = selectedCorp();
             var ymd = getFilterYmd(currentPane);
 
             // 환율 조회 후 원본액 계산
@@ -1353,7 +1377,7 @@
             var wonbonAek = parseFloat(rawVal) || 0;
             var d = row.getData();
             var jmPer = parseFloat(d.jmPer) || 0;
-            var corpGr = resolveCorpGr(currentPane);
+            var corpGr = selectedCorp();
             var ymd = getFilterYmd(currentPane);
 
             cell.setValue(wonbonAek);
@@ -1526,8 +1550,10 @@
 
         // 5. 마스터 그리드 데이터 로드
         function loadMasterGrid() {
-            var corpGr = resolveCorpGr(currentPane);
-            var ymd = getFilterYmd(currentPane);
+            invalidate();
+            const request = version;
+            var corpGr = selectedCorp();
+            var ymd = selectedDate();
 
             if (!corpGr) {
                 if (window.showToast) window.showToast("회사그룹을 선택해주세요.", "warning");
@@ -1540,9 +1566,14 @@
 
             var url = "/api/usportfoliomodel/ja032a/master?corpGr=" + encodeURIComponent(corpGr) + "&ymd=" + encodeURIComponent(ymd);
 
-            fetch(url)
-                .then(function (res) { return res.json(); })
+            return fetch(url)
+                .then(function (res) {
+                    if (!res.ok) throw new Error('조회 실패');
+                    return res.json();
+                })
                 .then(function (data) {
+                    if (request !== version || corpGr !== selectedCorp() || ymd !== selectedDate()) return;
+                    if (!Array.isArray(data)) throw new Error('조회 실패');
                     lastLoadedMasterKey = null;
                     lastLoadedPortKey = null;
                     currentMasterRowData = null;
@@ -1552,7 +1583,10 @@
                     if (gridDetail) gridDetail.clearData();
 
                     if (gridMaster) {
-                        gridMaster.setData(data || []).then(function () {
+                        return gridMaster.setData(data).then(function () {
+                            if (request !== version) return;
+                            loadedKey = corpGr + '/' + ymd;
+                            updateRecalculate();
                             if (data && data.length > 0) {
                                 var rows = gridMaster.getRows();
                                 if (rows.length > 0) {
@@ -1584,21 +1618,37 @@
         }
 
         function loadPortGrid(masterData) {
-            var corpGr = resolveCorpGr(currentPane);
-            var fundCd = masterData.fundCd;
-            var trYmd = masterData.trYmd || getFilterYmd(currentPane);
-            var fundJmPer = masterData.jmPer || 0;
+            const request = ++portSeq;
+            detailSeq++;
+            loadingPort = loadingDetail = false;
+            updateRecalculate();
+            var corpGr = selectedCorp();
+            var fundCd = masterData ? masterData.fundCd : null;
+            var trYmd = (masterData && masterData.trYmd) || getFilterYmd(currentPane);
+            var fundJmPer = (masterData && masterData.jmPer) || 0;
 
-            if (!fundCd) return;
+            if (!fundCd) {
+                lastLoadedPortKey = null;
+                currentPortRowData = null;
+                if (gridPort && typeof gridPort.clearData === 'function') gridPort.clearData();
+                if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                return;
+            }
 
             var url = "/api/usportfoliomodel/ja032a/port?corpGr=" + encodeURIComponent(corpGr) +
                       "&fundCd=" + encodeURIComponent(fundCd) +
                       "&trYmd=" + encodeURIComponent(trYmd) +
                       "&fundJmPer=" + encodeURIComponent(fundJmPer);
 
-            fetch(url)
-                .then(function (res) { return res.json(); })
+            loadingPort = true;
+            updateRecalculate();
+            return fetch(url)
+                .then(function (res) {
+                    if (!res.ok) throw new Error('조회 실패');
+                    return res.json();
+                })
                 .then(function (data) {
+                    if (request !== portSeq) return;
                     lastLoadedPortKey = null;
                     currentPortRowData = null;
                     if (gridDetail) gridDetail.clearData();
@@ -1620,7 +1670,8 @@
                             });
                         }
 
-                        gridPort.setData(portList).then(function () {
+                        return gridPort.setData(portList).then(function () {
+                            if (request !== portSeq) return;
                             var ymd = getFilterYmd(currentPane);
                             var isMangiToday = false;
                             var mangiPorts = [];
@@ -1655,7 +1706,13 @@
                     }
                 })
                 .catch(function (err) {
-                    console.error("[Ja032a] 포트 목록 조회 실패:", err);
+                    if (request === portSeq) {
+                        loadedKey = '';
+                        showToast('포트 조회에 실패했습니다. 다시 조회해주세요.', 'error');
+                    }
+                }).finally(function () {
+                    if (request === portSeq) loadingPort = false;
+                    updateRecalculate();
                 });
         }
 
@@ -1674,21 +1731,33 @@
         }
 
         function loadDetailGrid(portData) {
-            var corpGr = resolveCorpGr(currentPane);
-            var fundCd = portData.fundCd;
-            var portNum = portData.portNum;
-            var ymd = portData.tymd || getFilterYmd(currentPane);
+            const request = ++detailSeq;
+            loadingDetail = false;
+            updateRecalculate();
+            var corpGr = selectedCorp();
+            var fundCd = portData ? portData.fundCd : null;
+            var portNum = portData ? portData.portNum : null;
+            var ymd = (portData && portData.tymd) || getFilterYmd(currentPane);
 
-            if (!fundCd || !portNum) return;
+            if (!fundCd || !portNum) {
+                if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                return;
+            }
 
             var url = "/api/usportfoliomodel/ja032a/detail?corpGr=" + encodeURIComponent(corpGr) +
                       "&ymd=" + encodeURIComponent(ymd) +
                       "&fundCd=" + encodeURIComponent(fundCd) +
                       "&portNum=" + encodeURIComponent(portNum);
 
-            fetch(url)
-                .then(function (res) { return res.json(); })
+            loadingDetail = true;
+            updateRecalculate();
+            return fetch(url)
+                .then(function (res) {
+                    if (!res.ok) throw new Error('조회 실패');
+                    return res.json();
+                })
                 .then(function (data) {
+                    if (request !== detailSeq) return;
                     if (gridDetail) {
                         var detailList = (data || []).slice();
                         if (detailList.length > 0) {
@@ -1722,7 +1791,8 @@
                             });
                         }
 
-                        gridDetail.setData(detailList).then(function () {
+                        return gridDetail.setData(detailList).then(function () {
+                            if (request !== detailSeq) return;
                             if (data && data.length > 0) {
                                 var rows = gridDetail.getRows().filter(function (r) {
                                     var rd = r.getData();
@@ -1739,13 +1809,19 @@
                     }
                 })
                 .catch(function (err) {
-                    console.error("[Ja032a] 종목 상세 목록 조회 실패:", err);
+                    if (request === detailSeq) {
+                        loadedKey = '';
+                        showToast('종목 상세 조회에 실패했습니다. 다시 조회해주세요.', 'error');
+                    }
+                }).finally(function () {
+                    if (request === detailSeq) loadingDetail = false;
+                    updateRecalculate();
                 });
         }
 
         // 8. 일괄 저장 처리
-        function saveData() {
-            var corpGr = resolveCorpGr(currentPane);
+        async function saveChanges(forCalculation) {
+            var corpGr = selectedCorp();
             var ymd = getFilterYmd(currentPane);
 
             // 날짜 유효성 전수 검사
@@ -1756,7 +1832,7 @@
             var masterChanged = [];
             if (gridMaster) {
                 gridMaster.getData().forEach(function (d) {
-                    if (d.isNew || d.isUpdated || d.isDeleted) masterChanged.push(d);
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted)) masterChanged.push(d);
                 });
             }
 
@@ -1764,7 +1840,7 @@
             if (gridPort) {
                 gridPort.getData().forEach(function (d) {
                     if (d.isSummaryRow) return;
-                    if (d.isNew || d.isUpdated || d.isDeleted) portChanged.push(d);
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted)) portChanged.push(d);
                 });
             }
 
@@ -1772,13 +1848,13 @@
             if (gridDetail) {
                 gridDetail.getData().forEach(function (d) {
                     if (d.isSummaryRow) return;
-                    if (d.isNew || d.isUpdated || d.isDeleted) detailChanged.push(d);
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted)) detailChanged.push(d);
                 });
             }
 
             if (masterChanged.length === 0 && portChanged.length === 0 && detailChanged.length === 0) {
-                if (window.showToast) window.showToast("저장할 변경사항이 없습니다.", "info");
-                return;
+                if (!forCalculation && window.showToast) window.showToast("저장할 변경사항이 없습니다.", "info");
+                return forCalculation;
             }
 
             var payload = {
@@ -1791,178 +1867,52 @@
                 detailList: detailChanged
             };
 
-            fetch("/api/usportfoliomodel/ja032a/save", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload)
-            })
-            .then(function (res) { return res.json(); })
-            .then(function (result) {
-                if (result && result.success) {
-                    if (window.showToast) window.showToast(result.message || "정상적으로 저장되었습니다.", "success");
-                    loadMasterGrid();
-                } else {
-                    if (window.showToast) window.showToast((result ? result.message : "저장 실패"), "error");
-                }
-            })
-            .catch(function (err) {
-                console.error("[Ja032a] 저장 실패:", err);
-                if (window.showToast) window.showToast("저장 중 통신 오류가 발생했습니다.", "error");
+            if (forCalculation && pane.buttonAuth?.updateAuthYn === false) throw new Error('변경사항 저장 권한이 없습니다.');
+            const response = await fetch("/api/usportfoliomodel/ja032a/save", {
+                method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload)
             });
+            const result = await response.json();
+            if (!response.ok || !result.success) throw new Error(result.message || '저장 실패');
+            if (!forCalculation) showToast(result.message || '정상적으로 저장되었습니다.', 'success');
+            return true;
         }
 
-        // 9. 변동성 재계산 프로시저 호출
-        function onRecalculateVolatility() {
-            var corpGr = resolveCorpGr(currentPane);
-            var ymd = getFilterYmd(currentPane);
-
-            if (!corpGr || !ymd) {
-                if (window.showToast) window.showToast("회사그룹과 기준일자를 확인해주세요.", "warning");
+        async function saveData(forCalculation = false) {
+            if (busy || (forCalculation && !updateRecalculate())) return;
+            if (!forCalculation && (!loadedKey || loadedKey !== selectedCorp() + '/' + selectedDate())) {
+                showToast('현재 회사와 기준일자로 먼저 조회해주세요.', 'warning');
                 return;
             }
-
-            var btn = currentPane.querySelector('#btnJa032aRecalculate');
-            if (btn) btn.disabled = true;
-
-            var params = new URLSearchParams();
-            params.append("corpGr", corpGr);
-            params.append("ymd", ymd);
-
-            fetch("/api/usportfoliomodel/ja032a/recalculate", {
-                method: "POST",
-                body: params
-            })
-            .then(function (res) { return res.json(); })
-            .then(function (resData) {
-                if (btn) btn.disabled = false;
-                if (resData && resData.success) {
-                    if (window.showToast) window.showToast(resData.message || "변동성 재계산 완료", "success", 4000);
-                    loadMasterGrid();
-                } else {
-                    if (window.showToast) window.showToast(resData ? resData.message : "변동성 재계산 실패", "error", 5000);
+            const request = version, corpGr = selectedCorp(), ymd = selectedDate();
+            const current = () => request === version && corpGr === selectedCorp() && ymd === selectedDate();
+            busy = true;
+            updateRecalculate();
+            let reload = false;
+            try {
+                if (!await saveChanges(forCalculation) || !current()) return;
+                reload = true;
+                if (forCalculation) {
+                    const response = await fetch('/api/usportfoliomodel/ja032a/recalculate', {
+                        method: 'POST', body: new URLSearchParams({corpGr, ymd})
+                    });
+                    const result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || '변동성 재계산 실패');
+                    showToast(result.message || '변동성 재계산 완료', 'success');
                 }
-            })
-            .catch(function (err) {
-                if (btn) btn.disabled = false;
-                console.error("[Ja032a] 변동성 재계산 실패:", err);
-                if (window.showToast) window.showToast("변동성 재계산 실행 중 오류가 발생했습니다.", "error");
-            });
-        }
-
-        // 10. 상단 공통 툴바 표준 계약 바인딩
-        currentPane.onSearch = function () {
-            loadMasterGrid();
-        };
-
-        currentPane.onSave = function () {
-            saveData();
-        };
-
-        currentPane.onRefresh = function () {
-            if (gridMaster) gridMaster.clearData();
-            if (gridPort) gridPort.clearData();
-            if (gridDetail) gridDetail.clearData();
-            lastLoadedMasterKey = null;
-            lastLoadedPortKey = null;
-            currentMasterRowData = null;
-            currentPortRowData = null;
-        };
-
-        currentPane.onCorpGrChange = function () {
-            // 규칙 19: 필터 변경 시 자동 조회 절대 금지 및 기존 데이터 유지.
-            // 작업일자만 갱신
-            var corpGr = resolveCorpGr(currentPane);
-            if (!corpGr) return;
-            if (typeof fetchCommonWorkDate === 'function') {
-                fetchCommonWorkDate(corpGr, function (workDate) {
-                    if (workDate) {
-                        var dateInput = currentPane.querySelector('#filterYmd');
-                        if (dateInput) dateInput.value = workDate;
-                    }
-                    loadTtDddw();
-                });
-            } else {
-                loadTtDddw();
+            } catch (err) {
+                showToast(err.message || '처리 중 오류가 발생했습니다.', 'error');
+            } finally {
+                if (reload && current()) await loadMasterGrid();
+                busy = false;
+                updateRecalculate();
             }
-        };
-
-        currentPane.onExcel = function () {
-            if (gridMaster) {
-                gridMaster.download("xlsx", "US_포트폴리오_모델_마스터_" + getFilterYmd(currentPane) + ".xlsx");
-            }
-        };
-
-        // 11. 서브 액션 버튼 바인딩
-        // 마스터 행 추가
-        var btnMAdd = currentPane.querySelector('#btnMasterAdd');
-        if (btnMAdd) {
-            btnMAdd.addEventListener('click', function () {
-                var corpGr = resolveCorpGr(currentPane);
-                var ymd = getFilterYmd(currentPane);
-                if (!gridMaster) return;
-                var newRow = {
-                    corpGr: corpGr,
-                    fundCd: "",
-                    xxFundCd: "",
-                    fundNm: "",
-                    trYmd: ymd,
-                    wonbonAek: 0,
-                    jmPer: 0,
-                    usdWonbonAek: 0,
-                    usdTuja: 0,
-                    yearBeta: 0,
-                    monBeta: 0,
-                    riskValue: 0,
-                    stockChui: 0,
-                    optPremium: 0,
-                    nominalAmt: 0,
-                    del: "N",
-                    isNew: true
-                };
-                gridMaster.addRow(newRow, true).then(function (row) {
-                    row.select();
-                });
-            });
         }
 
-        // 마스터 행 삭제
-        var btnMDel = currentPane.querySelector('#btnMasterDel');
-        if (btnMDel) {
-            btnMDel.addEventListener('click', function () {
-                if (!currentMasterRowData) {
-                    if (window.showToast) window.showToast("삭제할 펀드를 선택해주세요.", "warning");
-                    return;
-                }
-                if (!confirm("선택한 펀드 (" + currentMasterRowData.fundCd + ") 및 포트/종목 데이터를 모두 삭제하시겠습니까?")) return;
-
-                var corpGr = resolveCorpGr(currentPane);
-                var ymd = currentMasterRowData.trYmd || getFilterYmd(currentPane);
-                var fundCd = currentMasterRowData.fundCd;
-
-                var params = new URLSearchParams();
-                params.append("corpGr", corpGr);
-                params.append("ymd", ymd);
-                params.append("fundCd", fundCd);
-
-                fetch("/api/usportfoliomodel/ja032a/delete-master", {
-                    method: "POST",
-                    body: params
-                })
-                .then(function (res) { return res.json(); })
-                .then(function (result) {
-                    if (result && result.success) {
-                        if (window.showToast) window.showToast(result.message || "삭제되었습니다.", "success");
-                        loadMasterGrid();
-                    } else {
-                        if (window.showToast) window.showToast(result ? result.message : "삭제 실패", "error");
-                    }
-                });
-            });
-        }
-
+        // 11. 서브 액션 버튼 바인딩 (포트 및 종목 상세)
         // 포트 행 추가
-        var btnPAdd = currentPane.querySelector('#btnPortAdd');
+        var btnPAdd = currentPane.querySelector('[data-target-grid="#gridJa032aPort"] .nav-add');
         if (btnPAdd) {
+            btnPAdd.removeAttribute('onclick');
             btnPAdd.addEventListener('click', function () {
                 if (!currentMasterRowData) {
                     if (window.showToast) window.showToast("상단 마스터 펀드를 먼저 선택해주세요.", "warning");
@@ -1979,7 +1929,7 @@
                 var newPortNum = String(maxPort + 1);
 
                 var newPort = {
-                    corpGr: resolveCorpGr(currentPane),
+                    corpGr: selectedCorp(),
                     fymd: currentMasterRowData.trYmd,
                     tymd: currentMasterRowData.trYmd,
                     fundCd: currentMasterRowData.fundCd,
@@ -2007,8 +1957,9 @@
         }
 
         // 포트 행 복사
-        var btnPCopy = currentPane.querySelector('#btnPortCopy');
+        var btnPCopy = currentPane.querySelector('[data-target-grid="#gridJa032aPort"] .nav-copy');
         if (btnPCopy) {
+            btnPCopy.removeAttribute('onclick');
             btnPCopy.addEventListener('click', function () {
                 if (!currentPortRowData || currentPortRowData.isSummaryRow || !gridPort) {
                     if (window.showToast) window.showToast("복사할 포트 행을 선택해주세요.", "warning");
@@ -2030,7 +1981,7 @@
                 delete copyData.isDeleted;
 
                 var summaryRow = gridPort.getRows().find(function (r) { return r.getData().isSummaryRow; });
-                var addPromise = summaryRow ? gridPort.addRow(copyData, true, summaryRow) : gridPort.addRow(copyData, false);
+                var addPromise = summaryRow ? gridPort.addRow(window.AamsNewRow.markCopied(copyData), true, summaryRow) : gridPort.addRow(window.AamsNewRow.markCopied(copyData), false);
                 addPromise.then(function (row) {
                     row.select();
                     recalcPortSummaryRow();
@@ -2039,8 +1990,9 @@
         }
 
         // 포트 행 삭제
-        var btnPDel = currentPane.querySelector('#btnPortDel');
+        var btnPDel = currentPane.querySelector('[data-target-grid="#gridJa032aPort"] .nav-delete');
         if (btnPDel) {
+            btnPDel.removeAttribute('onclick');
             btnPDel.addEventListener('click', function () {
                 if (!gridPort) return;
                 var selRows = gridPort.getSelectedRows();
@@ -2063,8 +2015,9 @@
         }
 
         // 종목 행 삽입
-        var btnDAdd = currentPane.querySelector('#btnDetailAdd');
+        var btnDAdd = currentPane.querySelector('[data-target-grid="#gridJa032aDetail"] .nav-add');
         if (btnDAdd) {
+            btnDAdd.removeAttribute('onclick');
             btnDAdd.addEventListener('click', function () {
                 if (!currentPortRowData || currentPortRowData.isSummaryRow || !gridDetail) {
                     if (window.showToast) window.showToast("포트 행을 먼저 선택해주세요.", "warning");
@@ -2076,7 +2029,7 @@
                 });
                 var nextCol = normalRows.length + 1;
                 var newDetail = {
-                    corpGr: resolveCorpGr(currentPane),
+                    corpGr: selectedCorp(),
                     ymd: currentPortRowData.tymd,
                     fundCd: currentPortRowData.fundCd,
                     portNum: currentPortRowData.portNum,
@@ -2103,8 +2056,9 @@
         }
 
         // 종목 행 삭제
-        var btnDDel = currentPane.querySelector('#btnDetailDel');
+        var btnDDel = currentPane.querySelector('[data-target-grid="#gridJa032aDetail"] .nav-delete');
         if (btnDDel) {
+            btnDDel.removeAttribute('onclick');
             btnDDel.addEventListener('click', function () {
                 if (!gridDetail) return;
                 var selRows = gridDetail.getSelectedRows();
@@ -2128,9 +2082,11 @@
         // 변동성 재계산 버튼
         var btnRecalc = currentPane.querySelector('#btnJa032aRecalculate');
         if (btnRecalc) {
-            btnRecalc.addEventListener('click', function () {
-                onRecalculateVolatility();
-            });
+            btnRecalc.addEventListener('click', () => saveData(true));
+            dateInput.addEventListener('input', invalidate);
+            dateInput.addEventListener('change', invalidate);
+            pane.addEventListener('buttonSearchStateChanged', updateRecalculate);
+            pane.addEventListener('pastDateLockChanged', updateRecalculate);
         }
 
         // 12. 상단 공통 툴바 표준 계약 이벤트 바인딩 (개발 표준 규칙 04)
@@ -2142,16 +2098,17 @@
             targets.forEach(function (t) {
                 // [조회]
                 t.onSearch = t.onRetrieve = function () {
-                    loadMasterGrid();
+                    if (!busy) return loadMasterGrid();
                 };
 
                 // [저장]
                 t.onSave = function () {
-                    saveData();
+                    return saveData();
                 };
 
                 // [새로고침]
                 t.onClear = t.onRefresh = function () {
+                    invalidate();
                     if (gridMaster) gridMaster.clearData();
                     if (gridPort) gridPort.clearData();
                     if (gridDetail) gridDetail.clearData();
@@ -2168,27 +2125,53 @@
 
                 // [입력] (마스터 행 추가)
                 t.onInput = t.onInsert = function () {
-                    var btnMAdd = currentPane.querySelector('#btnMasterAdd');
-                    if (btnMAdd) btnMAdd.click();
+                    if (!gridMaster) return;
+                    var newRow = {
+                        corpGr: selectedCorp(),
+                        fundCd: "",
+                        xxFundCd: "",
+                        fundNm: "",
+                        trYmd: getFilterYmd(currentPane),
+                        wonbonAek: 0,
+                        jmPer: 0,
+                        usdWonbonAek: 0,
+                        usdTuja: 0,
+                        yearBeta: 0,
+                        monBeta: 0,
+                        riskValue: 0,
+                        stockChui: 0,
+                        optPremium: 0,
+                        nominalAmt: 0,
+                        del: "N",
+                        isNew: true
+                    };
+                    gridMaster.addRow(newRow, true).then(function (row) {
+                        row.select();
+                    });
                 };
 
                 // [회사그룹 변경]
-                t.onCorpGrChange = function (newCorpGr) {
-                    var cg = newCorpGr || resolveCorpGr(currentPane);
-                    if (!cg) return;
-
-                    if (typeof fetchCommonWorkDate === 'function') {
-                        fetchCommonWorkDate(cg, function (workDate) {
-                            if (workDate) {
-                                var ymdInput = currentPane.querySelector('#filterYmd');
-                                if (ymdInput) {
-                                    ymdInput.value = workDate;
-                                }
-                            }
-                            loadTtDddw();
-                        });
-                    } else {
+                t.onCorpGrChange = async function (newCorpGr) {
+                    const token = ++companySeq;
+                    workCorp = newCorpGr || resolveCorpGr(pane);
+                    workDate = dateInput.value = '';
+                    invalidate();
+                    currentMasterRowData = currentPortRowData = null;
+                    lastLoadedMasterKey = lastLoadedPortKey = null;
+                    if (gridMaster) gridMaster.clearData();
+                    if (gridPort) gridPort.clearData();
+                    if (gridDetail) gridDetail.clearData();
+                    if (!workCorp) return;
+                    try {
+                        const res = await fetch('/api/usportfoliomodel/ja032a/workdate?' + new URLSearchParams({corpGr: workCorp}));
+                        const data = await res.json();
+                        if (token !== companySeq) return;
+                        if (!res.ok || !data.workDate) throw new Error();
+                        workDate = dateInput.value = data.workDate;
+                        updateRecalculate();
                         loadTtDddw();
+                    } catch (err) {
+                        if (token === companySeq) showToast('회사 작업일자 조회 실패', 'error');
                     }
                 };
 
@@ -2221,7 +2204,7 @@
                 }
 
                 // 파워빌더 소스 원본의 eb_direct_retrieve = true 규격 반영: 초기 로드 시 1회 자동 조회
-                loadMasterGrid();
+                if (!version) loadMasterGrid();
             });
         }
 

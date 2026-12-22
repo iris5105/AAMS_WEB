@@ -319,7 +319,11 @@
                 }
             }
 
+            let generation = 0, loadedDate = '', send;
             function loadAll() {
+                const current = ++generation;
+                loadedDate = '';
+                send.sync();
                 const ymd = (typeof window.getFilterYmd === 'function') ? window.getFilterYmd(pane) : '';
                 if (!ymd) {
                     if (typeof window.showToast === 'function') window.showToast('발송일자를 입력해주세요.', 'warning');
@@ -337,6 +341,9 @@
                     })
                 ])
                     .then(function ([masterList, detailList]) {
+                        if (current !== generation || ymd !== window.getFilterYmd(pane)) return;
+                        loadedDate = masterList?.length && detailList?.length ? ymd : '';
+                        send.sync();
                         if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
                             window.ButtonRole.setSearchState(pane, true);
                         }
@@ -368,24 +375,23 @@
                     return;
                 }
 
-                const btn = pane.querySelector('#btnJa051cSend');
-                if (btn) btn.disabled = true;
-
-                fetch(`${apiBase}/send`, {
+                const current = generation;
+                return fetch(`${apiBase}/send`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
                         ymd: ymd,
-                        companies: companies,
-                        items: items
+                        companies: companies.map(({corpGr, chk}) => ({corpGr, chk})),
+                        items: items.map(({tableNm, tableSeq, chk}) => ({tableNm, tableSeq, chk}))
                     })
                 })
                     .then(function (res) {
-                        if (!res.ok) throw new Error('HTTP ' + res.status);
                         return res.json();
                     })
                     .then(function (result) {
-                        if (result && result.itemBigoMap && detailGrid) {
+                        if (!result?.success) throw new Error(result?.message || '자료생성 실패');
+                        if (current !== generation || loadedDate !== window.getFilterYmd(pane)) return;
+                        if (result.itemBigoMap && detailGrid) {
                             detailGrid.getRows().forEach(function (r) {
                                 const d = r.getData();
                                 const key = `${d.tableNm}_${d.tableSeq}`;
@@ -394,29 +400,25 @@
                                 }
                             });
                         }
+                        window.showToast?.(result.message || '자료 생성 및 발송 큐 등록을 완료했습니다.', 'success');
                         if (masterGrid) {
-                            fetch(`${apiBase}/master?ymd=${encodeURIComponent(ymd)}`)
+                            return fetch(`${apiBase}/master?ymd=${encodeURIComponent(ymd)}`)
                                 .then(r => r.json())
-                                .then(m => { if (masterGrid) masterGrid.setData(Array.isArray(m) ? m : []); });
+                                .then(m => { if (current === generation && masterGrid) masterGrid.setData(Array.isArray(m) ? m : []); });
                         }
-                        if (typeof window.showToast === 'function') {
-                            window.showToast(result.message || '핀케치 자료 생성 및 발송을 완료했습니다.', 'success');
-                        }
+
                     })
                     .catch(function (err) {
                         console.error('ja051c send error:', err);
-                        if (typeof window.showToast === 'function') window.showToast('자료 생성/발송 중 오류가 발생했습니다.', 'error');
-                    })
-                    .finally(function () {
-                        if (btn) btn.disabled = false;
+                        if (typeof window.showToast === 'function') window.showToast(err.message || '자료 생성/발송 중 오류가 발생했습니다.', 'error');
                     });
             }
 
             function bindEvents() {
-                const btnSend = pane.querySelector('#btnJa051cSend');
-                if (btnSend) {
-                    btnSend.addEventListener('click', executeSend);
-                }
+                send = window.bindPortfolioAction(pane, '#btnJa051cSend', () =>
+                    loadedDate && loadedDate === window.getFilterYmd(pane));
+                pane.addEventListener('change', send.sync);
+                pane.querySelector('#btnJa051cSend').addEventListener('click', () => send.run(executeSend));
                 const btnClose = pane.querySelector('#btnCloseJa051cFtpLog');
                 const modal = pane.querySelector('#ja051cFtpLogModal');
                 if (btnClose) btnClose.addEventListener('click', closeFtpLogModal);
@@ -450,6 +452,9 @@
                 };
 
                 pane.onClear = pane.onRefresh = function () {
+                    ++generation;
+                    loadedDate = '';
+                    send.sync();
                     if (masterGrid) masterGrid.clearData();
                     if (detailGrid) detailGrid.clearData();
                     closeFtpLogModal();

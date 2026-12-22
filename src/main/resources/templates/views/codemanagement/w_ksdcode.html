@@ -346,6 +346,7 @@
                 }
                 try {
                     const list = await fetchJson('/api/codemanagement/ksdcode/detail?grCd=' + encodeURIComponent(selectedGrCd));
+                    if (selectedGrCd !== grCd) return;
                     await detailGrid.replaceData(Array.isArray(list) ? list : []);
                 } catch (e) {
                     console.error('W_KSDCODE 디테일 조회 오류:', e);
@@ -353,7 +354,7 @@
                 }
             }
 
-            function addRow(targetType) {
+            function addRow(targetType, first = false) {
                 if (targetType === 'DETAIL') {
                     if (!selectedGrCd) {
                         notify('먼저 코드 그룹을 선택해 주세요.', 'warning');
@@ -368,15 +369,16 @@
                         refSamu: '',
                         isNew: true,
                         rowStatus: 'C'
-                    }, false);
+                    }, first);
                 } else {
+                    loadDetailList(null);
                     masterGrid.addRow({
                         grCd: '',
                         sebuCd: '.',
                         sebuCdNm: '',
                         isNew: true,
                         rowStatus: 'C'
-                    }, false);
+                    }, first);
                 }
             }
 
@@ -394,7 +396,7 @@
                 src.isUpdated = false;
                 src.isDeleted = false;
                 src.rowStatus = 'C';
-                grid.addRow(src, false);
+                grid.addRow(window.AamsNewRow.markCopied(src), false);
             }
 
             function deleteRow(targetType) {
@@ -418,7 +420,7 @@
 
             function collectChanges(grid, deletedArr) {
                 const rows = grid ? grid.getData() : [];
-                const changed = rows.filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U'));
+                const changed = rows.filter(window.AamsNewRow.isModified).filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U'));
                 return (deletedArr || []).concat(changed);
             }
 
@@ -476,7 +478,7 @@
 
             function bindToolbar() {
                 pane.onSearch = () => loadMasterList();
-                pane.onInput = () => addRow(activeGridKey);
+                pane.onInput = () => addRow(activeGridKey, true);
                 pane.onCopy = () => copyRow(activeGridKey);
                 pane.onDelete = () => deleteRow(activeGridKey);
                 pane.onSave = () => saveAll();

@@ -26,6 +26,21 @@ import java.util.List;
 public class Shm0hjService {
 
     private final Shm0hjMapper shm0hjMapper;
+    private final com.kfp.aams.common.service.WorkDateService workDates;
+
+    private LocalDate editFrom(String corpGr, LocalDate ymd) {
+        if (ymd == null) throw new IllegalArgumentException("조회일자를 입력하세요.");
+        if (com.kfp.aams.security.SecurityPrincipalResolver.isAdmin()) return null;
+        LocalDate from = workDates.getInputDate(corpGr);
+        if (from == null || ymd.isBefore(from))
+            throw new IllegalArgumentException("작업일 7영업일 전부터 편집할 수 있습니다.");
+        return from;
+    }
+
+    private void checkPurchaseDate(LocalDate from, LocalDate purchaseDate) {
+        if (from != null && (purchaseDate == null || purchaseDate.isBefore(from)))
+            throw new IllegalArgumentException("매입일자가 " + from + "부터인 종목만 편집할 수 있습니다.");
+    }
     private final Shj0igQueryDslRepository shj0igQueryDslRepository;
     private final com.kfp.aams.domain.dailyadvisory.mapper.querydsl.Shm0hjQueryDslRepository shm0hjQueryDslRepository;
 
@@ -70,13 +85,14 @@ public class Shm0hjService {
      * Call procedure SR_SHJ0IG for generating period interest (JPA)
      */
     @Transactional
-    public void generatePeriodInterest(String corpGr, String jmCd) {
+    public void generatePeriodInterest(String corpGr, String jmCd, LocalDate ymd) {
         if (corpGr == null || corpGr.isBlank() || jmCd == null || jmCd.isBlank()) {
             throw new IllegalArgumentException("회사코드와 종목코드가 올바르지 않습니다.");
         }
 
+        checkPurchaseDate(editFrom(corpGr, ymd), shm0hjQueryDslRepository.storedPurchaseDate(corpGr, jmCd));
         log.info("Generating period interest for corpGr={}, jmCd={}", corpGr, jmCd);
-        shm0hjQueryDslRepository.callSrShj0ig(corpGr.trim(), jmCd.trim(), "ok");
+        shm0hjQueryDslRepository.executeSrShj0ig(corpGr.trim(), jmCd.trim(), "ok");
     }
 
     /**
@@ -90,10 +106,12 @@ public class Shm0hjService {
             throw new IllegalArgumentException("회사코드가 누락되었습니다.");
         }
 
+        LocalDate from = editFrom(corpGr, request.getYmd());
         // 1. Delete
         if (request.getDeleteList() != null) {
             for (Shm0hjMasterDto dto : request.getDeleteList()) {
                 if (dto.getJmCd() != null && !dto.getJmCd().isBlank()) {
+                    checkPurchaseDate(from, shm0hjQueryDslRepository.storedPurchaseDate(corpGr, dto.getJmCd()));
                     shm0hjQueryDslRepository.deleteShm0hj(corpGr.trim(), dto.getJmCd().trim());
                 }
             }
@@ -107,6 +125,7 @@ public class Shm0hjService {
                     String nextCd = shm0hjQueryDslRepository.getNextJmCd(corpGr.trim(), dto.getBalhYmd(), dto.getCashCd());
                     dto.setJmCd(nextCd);
                 }
+                checkPurchaseDate(from, dto.getMeibYmd());
                 shm0hjQueryDslRepository.insertShm0hj(dto);
             }
         }
@@ -115,6 +134,8 @@ public class Shm0hjService {
         if (request.getUpdateList() != null) {
             for (Shm0hjMasterDto dto : request.getUpdateList()) {
                 dto.setCorpGr(corpGr.trim());
+                checkPurchaseDate(from, shm0hjQueryDslRepository.storedPurchaseDate(corpGr, dto.getJmCd()));
+                checkPurchaseDate(from, dto.getMeibYmd());
                 shm0hjQueryDslRepository.updateShm0hj(dto);
             }
         }

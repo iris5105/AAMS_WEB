@@ -90,18 +90,12 @@
             
             <!-- 상단 네비게이션 툴바: 공통 grid-nav-group 표준 스타일 적용 (엑셀 다운로드 및 페이지 이동 네비게이터) -->
             <div style="width:100%; display:flex; justify-content:flex-end; align-items:center; margin-bottom:6px; box-sizing:border-box;">
-                <div class="grid-nav-group">
+                <div class="grid-nav-group" data-buttons="0010001001">
                     <button type="button" class="btn-grid-nav nav-excel" id="btnDetailExcel" title="DETAIL 엑셀 다운로드">
                         <i class="fa-regular fa-file-excel"></i>
                     </button>
                     <button type="button" class="btn-grid-nav nav-first" id="btnFirstPage" title="처음 페이지">
                         <i class="fa-solid fa-backward-step"></i>
-                    </button>
-                    <button type="button" class="btn-grid-nav nav-prev" id="btnPrevPage" title="이전 페이지">
-                        <i class="fa-solid fa-caret-left"></i>
-                    </button>
-                    <button type="button" class="btn-grid-nav nav-next" id="btnNextPage" title="다음 페이지">
-                        <i class="fa-solid fa-caret-right"></i>
                     </button>
                     <button type="button" class="btn-grid-nav nav-last" id="btnLastPage" title="마지막 페이지">
                         <i class="fa-solid fa-forward-step"></i>
@@ -445,21 +439,15 @@
                 const curPage = detailCurrentPage;
 
                 const btnFirst = field('btnFirstPage');
-                const btnPrev = field('btnPrevPage');
-                const btnNext = field('btnNextPage');
                 const btnLast = field('btnLastPage');
 
                 // 총 페이지 수가 1 이하이면 화살표 버튼 모두 비활성화
                 if (totalPages <= 1) {
                     if (btnFirst) btnFirst.disabled = true;
-                    if (btnPrev) btnPrev.disabled = true;
-                    if (btnNext) btnNext.disabled = true;
                     if (btnLast) btnLast.disabled = true;
                 } else {
                     // 총 페이지 수가 2 이상일 때만 활성화하여 앞/뒤 페이지 이동 제어
                     if (btnFirst) btnFirst.disabled = (curPage <= 1);
-                    if (btnPrev) btnPrev.disabled = (curPage <= 1);
-                    if (btnNext) btnNext.disabled = (curPage >= totalPages);
                     if (btnLast) btnLast.disabled = (curPage >= totalPages);
                 }
 
@@ -913,14 +901,10 @@
             function initNavEvents() {
                 const btnExcel = field('btnDetailExcel');
                 const btnFirst = field('btnFirstPage');
-                const btnPrev = field('btnPrevPage');
-                const btnNext = field('btnNextPage');
                 const btnLast = field('btnLastPage');
 
                 if (btnExcel) btnExcel.addEventListener('click', downloadDetailExcel);
                 if (btnFirst) btnFirst.addEventListener('click', () => goToDetailPage(1));
-                if (btnPrev) btnPrev.addEventListener('click', () => goToDetailPage(detailCurrentPage - 1));
-                if (btnNext) btnNext.addEventListener('click', () => goToDetailPage(detailCurrentPage + 1));
                 if (btnLast) btnLast.addEventListener('click', () => goToDetailPage(getTotalDetailPages()));
             }
 

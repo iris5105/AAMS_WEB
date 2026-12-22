@@ -23,28 +23,28 @@ table(column=(type=char(8) update=yes updatewhereclause=yes key=yes name=corp_gr
      , t1.FUND_CD
      , t1.PORT_NUM
      , t1.JM_CD
-     , NVL(ya.JM_NM, jj.JJ_NM)     AS JM_NM
+     , NVL(ya.JM_NM, jj.JJ_NM)      AS JM_NM
      , t1.USD_TUJA
      , t1.TARGET_RETURN_PER
      , t1.PRICE_PER
      , t1.COL
      , t1.OVRS_EXCG_CD
-     , NVL(opt.STOCK_CHUI,0)       AS stock_chui
-     , NVL(opt.OPT_NOMINAL_AMT,0)  AS opt_nominal_amt
-     , 1                           AS p_visible
-  FROM USPM t1                  /* US Portfolio Model 일별 기준정보 */
-  LEFT JOIN SYM0YA ya           /* 해외 자산종목 */
-         ON ya.CORP_GR = t1.CORP_GR
-        AND ya.JM_CD   = t1.JM_CD
-  LEFT JOIN SJM0JJ jj           /* 주식종목 */
-         ON jj.KOSCOM_CD = t1.JM_CD
-        AND jj.DANC_GB   IN ('A','C')
-  LEFT OUTER JOIN USPM_OPT opt  /* US Portfolio Model 펀드/일별 해외주식,파생 잔고 */
-               ON opt.CORP_GR = t1.CORP_GR
-              AND opt.FUND_CD = t1.FUND_CD
-              AND opt.YMD     = t1.YMD
-              AND opt.JM_CD   = t1.JM_CD
-              AND opt.PORT    = '(' || :port_num || ')'
+     , NVL(opt.STOCK_CHUI     , 0)  AS stock_chui
+     , NVL(opt.OPT_NOMINAL_AMT, 0)  AS opt_nominal_amt
+     , 1                            AS p_visible
+  FROM USPM t1  /* US Portfolio Model 일별 기준정보 */
+       LEFT JOIN SYM0YA ya           /* 해외 자산종목 */
+              ON ya.CORP_GR = t1.CORP_GR
+             AND ya.JM_CD   = t1.JM_CD
+       LEFT JOIN SJM0JJ jj           /* 주식종목 */
+              ON jj.KOSCOM_CD = t1.JM_CD
+             AND jj.DANC_GB   IN ('A','C')
+       LEFT OUTER JOIN USPM_OPT opt  /* US Portfolio Model 펀드/일별 해외주식,파생 잔고 */
+                    ON opt.CORP_GR = t1.CORP_GR
+                   AND opt.FUND_CD = t1.FUND_CD
+                   AND opt.YMD     = t1.YMD
+                   AND opt.JM_CD   = t1.JM_CD
+                   AND opt.PORT    = '(' || :port_num || ')'
  WHERE t1.CORP_GR  = :corp_gr
    AND t1.FUND_CD  = :fund_cd
    AND t1.YMD      = :ymd

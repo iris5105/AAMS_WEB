@@ -10,6 +10,12 @@ import java.util.List;
 
 @Mapper
 public interface Ja020qMapper {
+    String lockImportFund(@Param("corpGr") String corpGr, @Param("fundCd") String fundCd);
+
+    int deleteHistory(@Param("corpGr") String corpGr, @Param("fundCd") String fundCd);
+
+    int insertHistory(@Param("corpGr") String corpGr, @Param("fundCd") String fundCd,
+                      @Param("ymd") LocalDate ymd, @Param("v") java.math.BigDecimal[] values);
 
     /**
      * 계좌(종목)별 주간 운용현황 펀드 목록 (d_uzm0hy)

@@ -3,7 +3,8 @@
 <mapper namespace="com.kfp.aams.domain.codemanagement.mapper.AdminTableMapper">
 
     <select id="selectCurrentUser" resultType="string">
-        SELECT USER FROM DUAL
+        SELECT USER
+          FROM DUAL
     </select>
 
     <select id="selectTableList" resultType="com.kfp.aams.domain.codemanagement.dto.AdminTableDto">
@@ -49,7 +50,10 @@
              , CASE WHEN t1.nullable = 'N' THEN 'Not Null' ELSE NULL END              AS nullable
              , CASE WHEN t1.data_type IN ('BLOB', 'CLOB', 'DATE', 'LONG', 'ROWID', 'LONG RAW') THEN NULL
                     WHEN t1.data_type = 'NUMBER'
-                    THEN TO_CHAR(t1.data_precision) || CASE WHEN NVL(t1.data_scale, 0) = 0 THEN NULL ELSE ',' || TO_CHAR(t1.data_scale) END
+                    THEN TO_CHAR(t1.data_precision) || CASE
+                        WHEN NVL(t1.data_scale, 0) = 0 THEN NULL
+                        ELSE ',' || TO_CHAR(t1.data_scale)
+                    END
                     ELSE TO_CHAR(t1.data_length)
                END                                                                    AS length
           FROM user_tab_columns t1

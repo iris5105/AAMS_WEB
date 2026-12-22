@@ -3,7 +3,12 @@ package com.kfp.aams.security;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
-final class SecurityPrincipalResolver {
+public final class SecurityPrincipalResolver {
+
+    public static boolean isAdmin() {
+        UserPrincipal principal = getPrincipal();
+        return principal != null && "Y".equalsIgnoreCase(principal.getAdminYn());
+    }
 
     private SecurityPrincipalResolver() {
     }

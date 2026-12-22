@@ -669,14 +669,10 @@
                 if (!skipHeaderValidation && !validateHeader()) return;
 
                 let maxRowNo = 0;
-                let summaryRow = null;
                 grid.getRows().forEach(function (r) {
                     const d = r.getData();
                     if (!d) return;
-                    if (d.isSummaryRow) {
-                        summaryRow = r;
-                        return;
-                    }
+                    if (d.isSummaryRow) return;
                     const rn = numVal(d.rowNo);
                     if (rn > maxRowNo) maxRowNo = rn;
                 });
@@ -712,9 +708,7 @@
                     rowStatus: 'C'
                 };
 
-                const addPromise = summaryRow
-                    ? grid.addRow(newRow, true, summaryRow)
-                    : grid.addRow(newRow, false);
+                const addPromise = grid.addRow(newRow, true);
 
                 addPromise.then(function (row) {
                     recalcSummaryRow();
@@ -763,7 +757,7 @@
                 }
 
                 const changedRows = allRows.filter(function (d) {
-                    return d.isNew || d.isUpdated || d.isDeleted;
+                    return window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted);
                 });
 
                 if (changedRows.length === 0) {

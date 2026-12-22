@@ -38,6 +38,7 @@
             <div class="pane-header">
                 <span><i class="fa-solid fa-users"></i> 사용자 목록 (d_fw_user_mst)</span>
                 <span class="pane-count fwuser-user-count">0건</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='.fwuser-user-grid', fileName='사용자 목록', buttons='0011111001')}"></div>
             </div>
             <div class="pane-body">
                 <div class="fwuser-user-grid tabulator-aams-grid"></div>
@@ -345,7 +346,7 @@
                 return;
             }
             const src = selected[0].getData();
-            userGrid.addRow({
+            userGrid.addRow(window.AamsNewRow.markCopied({
                 sysId: src.sysId || 'SY',
                 corpGr: src.corpGr || activeCorpGr,
                 userId: '',
@@ -362,7 +363,7 @@
                 isUpdated: false,
                 isDeleted: false,
                 rowStatus: 'C'
-            }, false, selected[0]).then(function(row) {
+            }), false, selected[0]).then(function(row) {
                 userGrid.deselectRow();
                 row.select();
                 setCount(userCountEl, userGrid.getRows().length);
@@ -395,7 +396,7 @@
             deletedRows.forEach(function(d) { payload.push(d); });
             userGrid.getRows().forEach(function(r) {
                 const d = r.getData();
-                if (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U') {
+                if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U')) {
                     payload.push(d);
                 }
             });
@@ -429,6 +430,9 @@
             deletedRows = [];
             loadCorps(null);
         };
+        pane.onDetailInput = handleInput;
+        pane.onDetailCopy = handleCopy;
+        pane.onDetailDelete = handleDelete;
         pane.onInput = handleInput;
         pane.onCopy = handleCopy;
         pane.onDelete = handleDelete;

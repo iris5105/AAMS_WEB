@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<div class="view-container layout-single ja032h-container layout-mobile-stack-container" th:fragment="mainView" data-pgm-id="W_JA032H"
+<div data-nation-cd="US" class="view-container layout-single ja032h-container layout-mobile-stack-container" th:fragment="mainView" data-pgm-id="W_JA032H"
      style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background: #fff; position: relative;">
 
     <!-- 1. 상단 공통 툴바 (Row 1) -->
@@ -34,7 +34,7 @@
             </div>
 
             <!-- 종목LOAD 액션 버튼 (filter-left 내부에 인접 배치: UX 일체화 원칙) -->
-            <button type="button" class="t-btn btn-action" id="btnJa032hUploadMst" title="해외업종/지수/환율 MST 파일 업로드">
+            <button type="button" class="t-btn btn-action" id="btnJa032hUploadMst" th:if="${isAdmin}" disabled title="해외업종/지수/환율 MST 파일 업로드">
                 <i class="fa-solid fa-file-arrow-up"></i> 종목LOAD
             </button>
             <input type="file" id="ja032hFileInput" accept=".mst,.txt,*" style="display: none;" />
@@ -348,7 +348,7 @@
 
                 for (var i = 0; i < rows.length; i++) {
                     var r = rows[i];
-                    if (r.isNew || r.isUpdated || r.isDeleted) {
+                    if (window.AamsNewRow.isModified(r) && (r.isNew || r.isUpdated || r.isDeleted)) {
                         if (!r.isDeleted) {
                             if (!r.frid || !r.frid.trim()) {
                                 if (typeof showToast === 'function') showToast((i + 1) + "번째 행의 ID를 입력해주세요.", "warning");
@@ -390,43 +390,9 @@
 
             // [파일 1] MST 파일 업로드 처리
             function initFileUpload() {
-                var btnUpload = pane.querySelector('#btnJa032hUploadMst');
-                var fileInput = pane.querySelector('#ja032hFileInput');
+                window.bindPortfolioFile(pane, '#btnJa032hUploadMst', '#ja032hFileInput',
+                    '/api/usportfoliomodel/ja032h/upload-mst', loadData);
 
-                if (btnUpload && fileInput) {
-                    btnUpload.addEventListener('click', function () {
-                        fileInput.value = '';
-                        fileInput.click();
-                    });
-
-                    fileInput.addEventListener('change', function () {
-                        var file = fileInput.files && fileInput.files[0];
-                        if (!file) return;
-
-                        var formData = new FormData();
-                        formData.append('file', file);
-
-                        if (typeof showToast === 'function') showToast("파일을 업로드하여 처리 중입니다...", "info");
-
-                        fetch('/api/usportfoliomodel/ja032h/upload-mst', {
-                            method: 'POST',
-                            body: formData
-                        })
-                            .then(function (res) { return res.json(); })
-                            .then(function (res) {
-                                if (res && res.success) {
-                                    if (typeof showToast === 'function') showToast(res.message || "MST 파일 업로드가 완료되었습니다.", "success");
-                                    loadData();
-                                } else {
-                                    if (typeof showToast === 'function') showToast((res && res.message) ? res.message : "업로드 처리에 실패했습니다.", "error");
-                                }
-                            })
-                            .catch(function (err) {
-                                console.error("업로드 오류:", err);
-                                if (typeof showToast === 'function') showToast("파일 업로드 중 오류가 발생했습니다.", "error");
-                            });
-                    });
-                }
             }
 
             // [초기화 2] 상단 공통 툴바 표준 계약 바인딩

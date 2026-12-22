@@ -927,7 +927,7 @@
                         && state.currentDoc.boardNo === data.boardNo) {
                     return;
                 }
-                if (state.isDirty && !confirm('변경된 내용이 저장되지 않았습니다. 이동하시겠습니까?')) {
+                if (hasDocumentChanges() && !confirm('변경된 내용이 저장되지 않았습니다. 이동하시겠습니까?')) {
                     if (state.currentDoc && !state.isNewMode) {
                         reselectRowInGrid(state.currentDoc.docuNo, state.currentDoc.corpGr);
                     }
@@ -1186,12 +1186,15 @@
             }
         }
 
+        function hasDocumentChanges() {
+            return state.isDirty || (state.isNewMode && state.pendingFiles.length > 0);
+        }
         function handleInput() {
             if (!state.manageData) {
                 notify('전체공지는 관리자만 신규 작성할 수 있습니다.', 'warning');
                 return;
             }
-            if (state.isDirty && !confirm('작성 중인 내용이 저장되지 않았습니다. 새 공지사항을 작성하시겠습니까?')) {
+            if (hasDocumentChanges() && !confirm('작성 중인 내용이 저장되지 않았습니다. 새 공지사항을 작성하시겠습니까?')) {
                 return;
             }
 
@@ -1199,7 +1202,7 @@
             if (listGrid) listGrid.deselectRow();
             state.currentDoc = null;
             state.isNewMode = true;
-            state.isDirty = true;
+            state.isDirty = false;
             state.savedAttachments = [];
             state.pendingFiles = [];
 
@@ -1228,6 +1231,7 @@
         }
 
         async function handleSave() {
+            if (state.isNewMode && !hasDocumentChanges()) return;
             if (!canEditCurrentDoc()) {
                 notify('현재 문서를 저장할 권한이 없습니다.', 'warning');
                 return;
@@ -1630,14 +1634,14 @@
 
         // 상단 공통 툴바 계약 바인딩
         pane.onSearch = function () {
-            if (state.isDirty && !confirm('변경된 내용이 저장되지 않았습니다. 다시 조회하시겠습니까?')) {
+            if (hasDocumentChanges() && !confirm('변경된 내용이 저장되지 않았습니다. 다시 조회하시겠습니까?')) {
                 return;
             }
             state.isDirty = false;
             loadList();
         };
         pane.onRefresh = function () {
-            if (state.isDirty && !confirm('변경된 내용이 저장되지 않았습니다. 초기화하시겠습니까?')) {
+            if (hasDocumentChanges() && !confirm('변경된 내용이 저장되지 않았습니다. 초기화하시겠습니까?')) {
                 return;
             }
             state.isDirty = false;

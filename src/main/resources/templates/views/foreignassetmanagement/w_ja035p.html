@@ -7,7 +7,7 @@
       - dw_list: d_ja035p1 (SYT9MG)
       - dw_detail: d_ja035p2 (SYT9MG_TR)
 -->
-<div class="view-container layout-split ja035p-container layout-mobile-stack-container" th:fragment="ja035pView">
+<div data-nation-cd="US" class="view-container layout-split ja035p-container layout-mobile-stack-container" th:fragment="ja035pView">
 
     <div class="view-toolbar">
         <div class="toolbar-left">
@@ -92,7 +92,7 @@
 
         function canManage() {
             const curYmd = ymd();
-            if (workDate && curYmd && curYmd < workDate) return false;
+            if (!AamsPastDateLock.canManageDate(pane, curYmd)) return false;
             if (window.ButtonRole && typeof window.ButtonRole.isDisabled === 'function') {
                 const saveBtn = pane.querySelector('.toolbar-left [data-btn-id="save"]');
                 if (saveBtn && window.ButtonRole.isDisabled(saveBtn)) return false;
@@ -472,7 +472,7 @@
             const d = row.getData();
             currentMasterRow = row;
 
-            if (d.isNew) {
+            if (d.isNew || !d.trYmd || !d.trCd || !d.fundCd || !d.hjCd) {
                 lastLoadedMasterKey = null;
                 if (gridDetail) await gridDetail.setData([]);
                 return;
@@ -492,6 +492,7 @@
                     trSeq: d.trSeq || 1,
                     aekGb: d.aekGb || '1'
                 }));
+                if (lastLoadedMasterKey !== key) return;
                 const formatted = cudDetail ? cudDetail.formatData(detailRows) : detailRows;
                 await gridDetail.setData(formatted);
             } catch (err) {
@@ -576,7 +577,7 @@
                 wonAek: 0,
                 wonJanAek: 0
             };
-            gridMaster.addRow(newRow).then(r => {
+            (cudMaster || gridMaster).addRow(newRow, true).then(r => {
                 r.select();
                 currentMasterRow = r;
                 lastLoadedMasterKey = null;
@@ -617,7 +618,7 @@
                 fcurJanAek: 0,
                 fcurHwanCha: 0
             };
-            gridDetail.addRow(newRow).then(r => {
+            (cudDetail || gridDetail).addRow(newRow, false).then(r => {
                 r.select();
                 const cell = r.getCell('sanghwYmd');
                 if (cell) cell.edit();
@@ -661,11 +662,11 @@
                 return notify('작업일자 이전 데이터는 수정할 수 없습니다.', 'warning');
             }
             const masterChanges = cudMaster
-                ? cudMaster.getChanges()
-                : gridMaster.getData().filter(r => r.isNew || r.isUpdated || r.isDeleted);
+                ? cudMaster.getChangedRows()
+                : gridMaster.getData().filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated || r.isDeleted);
             const detailChanges = cudDetail
-                ? cudDetail.getChanges()
-                : gridDetail.getData().filter(r => r.isNew || r.isUpdated || r.isDeleted);
+                ? cudDetail.getChangedRows()
+                : gridDetail.getData().filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated || r.isDeleted);
 
             if ((!masterChanges || !masterChanges.length) && (!detailChanges || !detailChanges.length)) {
                 return notify('저장할 변경 내역이 없습니다.', 'info');

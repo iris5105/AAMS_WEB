@@ -4,6 +4,10 @@ import com.kfp.aams.domain.dailyadvisory.dto.Ja020nSigaDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja020nStatusDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja020nTrDto;
 import com.kfp.aams.domain.dailyadvisory.service.Ja020nService;
+import com.kfp.aams.domain.dailyadvisory.service.Ja020nImportService;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.http.ResponseEntity;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
 import jakarta.servlet.http.HttpSession;
@@ -28,7 +32,21 @@ import java.util.List;
 public class Ja020nController {
 
     private final Ja020nService ja020nService;
+    private final Ja020nImportService importer;
     private final MenuService menuService;
+
+    @PostMapping("/api/daily/ja020n/execute")
+    @ResponseBody
+    public ResponseEntity<?> load(@AuthenticationPrincipal UserPrincipal principal,
+                                  @RequestParam String corpGr, @RequestParam java.time.LocalDate ymd,
+                                  @RequestParam String mode, @RequestBody Ja020nImportService.Upload upload) {
+        if (principal == null) return ResponseEntity.status(401).build();
+        try {
+            return ResponseEntity.ok(importer.load(corpGr, ymd, mode, upload, principal.getUsername()));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", ex.getMessage()));
+        }
+    }
 
     @GetMapping({"/views/w_ja020n", "/views/dailyadvisory/w_ja020n", "/views/subscriptionrights/w_ja020n"})
     public String viewJa020n(@AuthenticationPrincipal Object principalObj,

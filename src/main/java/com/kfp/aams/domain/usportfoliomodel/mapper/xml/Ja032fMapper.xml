@@ -194,7 +194,8 @@
           , OPT_4UNIT
           , OPT_5UNIT
           , SJ_GB
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{jmCd}
           , #{jmNm}
@@ -260,7 +261,8 @@
             CORP_GR
           , YMD
           , JM_CD
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD')
           , #{jmCd}
@@ -280,10 +282,32 @@
     <!-- 10. API_GLOBAL_MASTCODE 신규 등록 (종목LOAD) -->
     <insert id="insertGlobalMastcode">
         INSERT INTO API_GLOBAL_MASTCODE (
-            NCOD, EXID, EXCD, EXNM, SYMB, RSYM, KNAM, ENAM, STIS, CURR,
-            ZDIV, ZTYP, BASE, BNIT, ANIT, MSTM, METM, ISDR, DRCD, ICOD,
-            SJONG, TTYP, ETYP, TTYP_SB
-        ) VALUES (
+            NCOD,
+                                         EXID,
+                                         EXCD,
+                                         EXNM,
+                                         SYMB,
+                                         RSYM,
+                                         KNAM,
+                                         ENAM,
+                                         STIS,
+                                         CURR,
+                                         ZDIV,
+                                         ZTYP,
+                                         BASE,
+                                         BNIT,
+                                         ANIT,
+                                         MSTM,
+                                         METM,
+                                         ISDR,
+                                         DRCD,
+                                         ICOD,
+                                         SJONG,
+                                         TTYP,
+                                         ETYP,
+                                         TTYP_SB
+        )
+          VALUES (
             #{ncod, jdbcType=VARCHAR}
           , #{exid, jdbcType=VARCHAR}
           , #{excd, jdbcType=VARCHAR}

@@ -22,7 +22,7 @@
         </div>
         <div class="pane-right detail-section">
             <div class="pane-header"><span><i class="fa-solid fa-right-left ja990g-detail-icon"></i> <span class="ja990g-detail-title">거래코드</span></span>
-                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990g-detail-grid', fileName='프로그램_거래코드', buttons='excel,add,copy,delete')}"></div>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja990g-detail-grid', fileName='프로그램_거래코드', buttons='0011111001')}"></div>
             </div>
             <div class="pane-body"><div id="ja990g-detail-grid" class="ja990g-detail tabulator-aams-grid" style="height:100%"></div></div>
         </div>
@@ -38,7 +38,7 @@
         let program = true, selectedKey = null, currentMaster = null, active = 'master', requestId = 0;
         let deleted = [];
         const notify = (message, type = 'info') => typeof showToast === 'function' ? showToast(message, type) : alert(message);
-        const hasChanges = () => deleted.length > 0 || detail.getData().some(r => r.rowStatus === 'C' || r.rowStatus === 'U');
+        const hasChanges = () => deleted.length > 0 || detail.getData().filter(window.AamsNewRow.isModified).some(r => r.rowStatus === 'C' || r.rowStatus === 'U');
         const canDiscard = () => !hasChanges() || confirm('저장하지 않은 변경사항이 있습니다. 계속하시겠습니까?');
         async function get(url) {
             const res = await fetch(url, {credentials:'same-origin'});
@@ -144,10 +144,10 @@
             const row = detail.getSelectedRows()[0];
             if (!row) return notify('복사할 행을 선택하세요.', 'warning');
             const data = row.getData();
-            detail.addRow({...data, origObjId:null, origTrCd:null, isNew:true, rowStatus:'C'}, true).then(copy => copy.select());
+            detail.addRow(window.AamsNewRow.markCopied({...data, origObjId:null, origTrCd:null, isNew:true, rowStatus:'C'}), true).then(copy => copy.select());
         }
         async function save() {
-            const rows = [...deleted, ...detail.getData().filter(r => r.rowStatus === 'C' || r.rowStatus === 'U')];
+            const rows = [...deleted, ...detail.getData().filter(window.AamsNewRow.isModified).filter(r => r.rowStatus === 'C' || r.rowStatus === 'U')];
             if (!rows.length) return notify('저장할 변경사항이 없습니다.', 'info');
             if (rows.some(r => r.rowStatus !== 'D' && (!r.objId || !r.trCd))) return notify('Object와 거래코드를 입력하세요.', 'warning');
             try {

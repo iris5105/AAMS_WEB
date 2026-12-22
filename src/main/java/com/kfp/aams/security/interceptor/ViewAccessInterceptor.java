@@ -32,6 +32,20 @@ import java.util.Set;
 public class ViewAccessInterceptor implements HandlerInterceptor {
 
     private final MenuService menuService;
+    private final com.kfp.aams.common.service.WorkDateService workDates;
+
+    @Override
+    public void postHandle(HttpServletRequest request, HttpServletResponse response, Object handler,
+                           org.springframework.web.servlet.ModelAndView view) {
+        if (view == null || !com.kfp.aams.security.InputDateScreens.appliesToView(view.getViewName())) return;
+        if (com.kfp.aams.security.SecurityPrincipalResolver.isAdmin()) {
+            view.addObject("pbEditFrom", "admin");
+        } else {
+            String corpGr = (String) view.getModel().get("corpGr");
+            var cutoff = workDates.getInputDate(corpGr);
+            view.addObject("pbEditFrom", cutoff == null ? "unavailable" : cutoff.toString());
+        }
+    }
 
     @Override
     public boolean preHandle(HttpServletRequest request, HttpServletResponse response, Object handler) throws Exception {

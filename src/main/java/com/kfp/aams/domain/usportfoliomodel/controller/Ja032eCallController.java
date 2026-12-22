@@ -28,6 +28,8 @@ public class Ja032eCallController {
 
     private final Ja032eCallService ja032eCallService;
     private final MenuService menuService;
+    private final com.kfp.aams.common.service.ButtonAuthService buttonAuth;
+    private final com.kfp.aams.domain.usportfoliomodel.service.Ja032aService volatility;
     private final com.kfp.aams.common.service.WorkDateService workDateService;
 
     /**
@@ -52,7 +54,9 @@ public class Ja032eCallController {
                 ? menuDto.getFullpgm2()
                 : "사무관리 > US Portfolio Model > USPM > USPM 운용지시 CALL배분작업";
 
-        String workDate = (paramYmd != null && !paramYmd.isBlank()) ? paramYmd : workDateService.getWorkDateOrDefault(corpGr);
+        String actualWorkDate = workDateService.getWorkDate(corpGr);
+        model.addAttribute("actualWorkDate", actualWorkDate);
+        String workDate = (paramYmd != null && !paramYmd.isBlank()) ? paramYmd : actualWorkDate;
 
         model.addAttribute("fullpgm2", fullpgm2);
         model.addAttribute("corpGr", corpGr);
@@ -113,7 +117,12 @@ public class Ja032eCallController {
     @PostMapping("/api/usportfoliomodel/ja032e-call/save")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> saveSettings(@RequestBody Ja032eCallSaveRequestDto req) {
-        return ResponseEntity.ok(ja032eCallService.saveSettings(req));
+        workDateService.requireInputDate(req.getCorpGr(), req.getYmd());
+        try {
+            return ResponseEntity.ok(ja032eCallService.saveSettings(req));
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", ex.getMessage()));
+        }
     }
 
     /**
@@ -122,6 +131,7 @@ public class Ja032eCallController {
     @PostMapping("/api/usportfoliomodel/ja032e-call/create-orders")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> createCallOrders(@RequestBody Ja032eCallOrderCreateRequestDto req) {
+        workDateService.requireInputDate(req.getCorpGr(), req.getYmd());
         return ResponseEntity.ok(ja032eCallService.createCallOrders(req));
     }
 
@@ -130,10 +140,42 @@ public class Ja032eCallController {
      */
     @PostMapping("/api/usportfoliomodel/ja032e-call/recalculate")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> recalculate(@RequestBody Map<String, String> body) {
-        String corpGr = body.get("corpGr");
-        String ymd = body.get("ymd");
-        return ResponseEntity.ok(ja032eCallService.recalculateVolatility(corpGr, ymd));
+    public ResponseEntity<Map<String, Object>> recalculate(@RequestBody Ja032eCallSaveRequestDto req,
+            @AuthenticationPrincipal UserPrincipal user) {
+        var menu = menuService.getMenuByPgmId("W_JA032E_CALL");
+        if (menu == null) menu = menuService.getMenuByPgmId("w_ja032e_call");
+        if (user == null || menu == null || menu.getPgmNo() == null || menu.getPgmNo().isBlank()) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "변동성 재계산 권한이 없습니다."));
+        }
+        var auth = buttonAuth.getButtonAuth(user.getUserId(), user.getCorpGr(), user.getAdminYn(),
+                user.getUserNm(), menu.getPgmNo());
+        boolean changed = (req.getFundList() != null && !req.getFundList().isEmpty())
+                || (req.getPortList() != null && !req.getPortList().isEmpty());
+        if (!auth.isIndivBtnAuthYn() || (changed && !auth.isUpdateAuthYn())) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "설정 저장 또는 변동성 재계산 권한이 없습니다."));
+        }
+        String corp = req.getCorpGr(), date = req.getYmd();
+        if (corp == null || corp.isBlank() || date == null || !date.equals(workDateService.getWorkDate(corp))) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "회사 작업일자로 조회해주세요."));
+        }
+        try {
+            workDateService.requireInputDate(corp, date);
+            if (changed) ja032eCallService.saveSettings(req);
+        } catch (Exception ex) {
+            log.error("CALL 설정 저장 실패", ex);
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "설정을 저장하지 못해 재계산을 중단했습니다."));
+        }
+        // PB wue_update에서 설정을 커밋한 뒤 SR_JA032A 실행
+        try {
+            var result = new java.util.HashMap<>(volatility.recalculateVolatility(corp, date));
+            result.put("reload", true);
+            return ResponseEntity.ok(result);
+        } catch (Exception ex) {
+            log.error("CALL 변동성 재계산 실패", ex);
+            String message = ex instanceof IllegalArgumentException && ex.getMessage() != null
+                    ? ex.getMessage() : "변동성 재계산 중 오류가 발생했습니다.";
+            return ResponseEntity.internalServerError().body(Map.of("success", false, "reload", true, "message", message));
+        }
     }
 
     private String resolveCorpGr(String paramCorpGr, String cookieCorpGr, UserPrincipal principal) {

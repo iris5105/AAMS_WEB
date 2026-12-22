@@ -16,9 +16,10 @@
              , t1.type_gb                                                 AS typeGb
              , F_FUND_COLOR(#{corpGr}, t1.fund_cd, TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD')) AS fundColor
           FROM SZM0IA t1
-          LEFT OUTER JOIN SKT0GI t2 ON t2.corp_gr = t1.corp_gr
-                                    AND t2.ymd     = TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD')
-                                    AND t2.fund_cd = t1.fund_cd
+          LEFT OUTER JOIN SKT0GI t2
+            ON t2.corp_gr = t1.corp_gr
+           AND t2.ymd     = TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD')
+           AND t2.fund_cd = t1.fund_cd
          WHERE t1.corp_gr               = #{corpGr}
            AND t1.fst_seolj_ymd         &lt;= TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD')
            AND NVL(t1.haeji_ymd, TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD')) &gt;= TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD')

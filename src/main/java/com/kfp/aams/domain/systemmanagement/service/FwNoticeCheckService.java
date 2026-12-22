@@ -105,7 +105,7 @@ public class FwNoticeCheckService {
         LocalDate today = LocalDate.now();
 
         boolean boardExists = (currentBoard != null);
-        String makeLogYn = boardExists
+        String makeLogYn = currentBoard != null
                 ? ("Y".equalsIgnoreCase(trimToEmpty(currentBoard.getMakeLogYn())) ? "Y" : "N")
                 : "";
 

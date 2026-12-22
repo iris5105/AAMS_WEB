@@ -540,6 +540,7 @@
                     if (!entryRes.ok || !marketRes.ok) throw new Error('상세 조회 실패');
                     const [entries, markets] = await Promise.all([entryRes.json(), marketRes.json()]);
                     if (reqId !== detailReqId) return;
+                    if (selectedTrCd !== trCd) return;
                     entryTable.setData(entries || []);
                     marketTable.setData(markets || []);
                 } catch (e) {
@@ -550,6 +551,8 @@
             }
 
             async function addTrRow() {
+                selectedTrCd = "";
+                await loadDetails(null);
                 const added = await trTable.addRow({
                     trCd: '', trNm: '', trDrGb: '',
                     isNew: true, isUpdated: false, isDeleted: false, rowStatus: 'C'
@@ -561,10 +564,10 @@
                 const sel = trTable.getSelectedRows();
                 if (!sel.length) { showToast('복사할 거래코드 행을 선택해주세요.', 'warning'); return; }
                 const src = sel[0].getData();
-                const added = await trTable.addRow({
+                const added = await trTable.addRow(window.AamsNewRow.markCopied({
                     ...src, trCd: '', origTrCd: '',
                     isNew: true, isUpdated: false, isDeleted: false, rowStatus: 'C'
-                }, false, sel[0]);
+                }), false, sel[0]);
                 added.select();
             }
 
@@ -590,10 +593,10 @@
                 const sel = jeokyoTable.getSelectedRows();
                 if (!sel.length) { showToast('복사할 적요코드 행을 선택해주세요.', 'warning'); return; }
                 const src = sel[0].getData();
-                const added = await jeokyoTable.addRow({
+                const added = await jeokyoTable.addRow(window.AamsNewRow.markCopied({
                     ...src, jeokyoCd: '', origJeokyoCd: '',
                     isNew: true, isUpdated: false, isDeleted: false, rowStatus: 'C'
-                }, false, sel[0]);
+                }), false, sel[0]);
                 added.select();
             }
 
@@ -634,13 +637,13 @@
                 if (!sel.length) { showToast('복사할 분개유형 행을 선택해주세요.', 'warning'); return; }
                 const src = sel[0].getData();
                 const nextRowNo = Number(src.rowNo || 0) + 1;
-                const added = await entryTable.addRow({
+                const added = await entryTable.addRow(window.AamsNewRow.markCopied({
                     ...src,
                     rowNo: nextRowNo,
                     chadaeGb: (nextRowNo % 2 === 0) ? 'C' : 'D',
                     origTrCd: '', origUpmuGb: '', origJasanGb: '', origRowNo: null,
                     isNew: true, isUpdated: false, isDeleted: false, rowStatus: 'C'
-                }, false, sel[0]);
+                }), false, sel[0]);
                 added.select();
             }
 
@@ -665,10 +668,10 @@
                 const sel = marketTable.getSelectedRows();
                 if (!sel.length) { showToast('복사할 시장구분 행을 선택해주세요.', 'warning'); return; }
                 const src = sel[0].getData();
-                const added = await marketTable.addRow({
+                const added = await marketTable.addRow(window.AamsNewRow.markCopied({
                     ...src, dancGb: '', origTrCd: '', origDancGb: '',
                     isNew: true, isUpdated: false, isDeleted: false, rowStatus: 'C'
-                }, false, sel[0]);
+                }), false, sel[0]);
                 added.select();
             }
 
@@ -685,7 +688,7 @@
                 if (table) {
                     table.getRows().forEach(r => {
                         const d = r.getData();
-                        if (d.isNew) list.push({ ...d, rowStatus: 'C' });
+                        if (d.isNew && window.AamsNewRow.isModified(d)) list.push({ ...d, rowStatus: 'C' });
                         else if (d.isUpdated) list.push({ ...d, rowStatus: 'U' });
                     });
                 }

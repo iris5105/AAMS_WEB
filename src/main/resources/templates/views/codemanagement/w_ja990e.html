@@ -694,7 +694,7 @@
                 const res = await fetch(`${API_BASE}/t1/detail?gwamok=${encodeURIComponent(gwamok)}`);
                 if (!res.ok) throw new Error('합계계정 세부항목 조회 실패');
                 const data = await res.json();
-                t1DetailTable.setData(data || []);
+                if (selectedT1Gwamok === gwamok) t1DetailTable.setData(data || []);
             }
 
             async function rebuildT1SumDetail(gwamok) {
@@ -750,7 +750,7 @@
                 const res = await fetch(`${API_BASE}/t2/detail?pgmId=${encodeURIComponent(pgmId)}`);
                 if (!res.ok) throw new Error('보고서별 계정과목 조회 실패');
                 const data = await res.json();
-                t2DetailTable.setData(data || []);
+                if (selectedT2PgmId === pgmId) t2DetailTable.setData(data || []);
             }
 
             async function loadT3List() {
@@ -798,6 +798,8 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
+                selectedT1Gwamok = "";
+                await loadT1Detail(null);
                 const added = await t1MasterTable.addRow(newRow, true);
                 added.select();
             }
@@ -818,7 +820,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                const added = await t1MasterTable.addRow(copy, false, sel[0]);
+                const added = await t1MasterTable.addRow(window.AamsNewRow.markCopied(copy), false, sel[0]);
                 added.select();
             }
 
@@ -872,7 +874,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                const added = await t1DetailTable.addRow(copy, false, sel[0]);
+                const added = await t1DetailTable.addRow(window.AamsNewRow.markCopied(copy), false, sel[0]);
                 added.select();
             }
 
@@ -889,7 +891,7 @@
                 sel[0].delete();
             }
 
-            async function addT2DetailRow() {
+            async function addT2DetailRow(first = false) {
                 if (!selectedT2PgmId) {
                     showToast('먼저 좌측에서 보고서를 선택해주세요.', 'warning');
                     return;
@@ -908,9 +910,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                const added = sel.length
-                    ? await t2DetailTable.addRow(newRow, false, sel[0])
-                    : await t2DetailTable.addRow(newRow, false);
+                const added = await t2DetailTable.addRow(newRow, first, first ? undefined : sel[0]);
                 added.select();
             }
 
@@ -933,7 +933,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                const added = await t2DetailTable.addRow(copy, false, sel[0]);
+                const added = await t2DetailTable.addRow(window.AamsNewRow.markCopied(copy), false, sel[0]);
                 added.select();
             }
 
@@ -985,7 +985,7 @@
                     isDeleted: false,
                     rowStatus: 'C'
                 };
-                const added = await t3Table.addRow(copy, false, sel[0]);
+                const added = await t3Table.addRow(window.AamsNewRow.markCopied(copy), false, sel[0]);
                 added.select();
             }
 
@@ -1007,7 +1007,7 @@
                 if (table) {
                     table.getRows().forEach(r => {
                         const d = r.getData();
-                        if (d.isNew) {
+                        if (d.isNew && window.AamsNewRow.isModified(d)) {
                             changed.push({ ...d, rowStatus: 'C' });
                         } else if (d.isUpdated) {
                             changed.push({ ...d, rowStatus: 'U' });
@@ -1107,7 +1107,7 @@
             };
             pane.onInput = () => {
                 if (activeTab === 'T1') addT1MasterRow();
-                else if (activeTab === 'T2') addT2DetailRow();
+                else if (activeTab === 'T2') addT2DetailRow(true);
                 else addT3Row();
             };
             pane.onCopy = () => {

@@ -26,6 +26,7 @@ public class Ja060bController {
 
     private final Ja060bService service;
     private final MenuService menuService;
+    private final com.kfp.aams.domain.usportfoliomodel.controller.PortfolioActions actions;
     private final WorkDateService workDateService;
 
     @GetMapping({"/views/w_ja060b", "/views/reportmanagement/w_ja060b"})
@@ -65,6 +66,8 @@ public class Ja060bController {
                                                         @RequestParam(required = false) String corpGr,
                                                         @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr,
                                                         @RequestBody Map<String, Object> payload) {
+        if (!actions.allowed(principal, "W_JA060B")) return ResponseEntity.status(403)
+                .body(Map.of("success", false, "message", "개별버튼 권한이 없습니다."));
         String resolvedCorpGr = resolveCorpGr(principal, corpGr, savedCorpGr);
         Map<String, Object> result = new HashMap<>();
         try {

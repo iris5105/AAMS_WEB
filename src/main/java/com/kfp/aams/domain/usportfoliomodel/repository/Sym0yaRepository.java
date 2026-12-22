@@ -5,11 +5,9 @@ import com.kfp.aams.domain.usportfoliomodel.entity.Sym0yaId;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.util.Optional;
 
-@Repository
 public interface Sym0yaRepository extends JpaRepository<Sym0ya, Sym0yaId> {
 
     long countByCorpGrAndJmCdAndJasanGb(String corpGr, String jmCd, String jasanGb);

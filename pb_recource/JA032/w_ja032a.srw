@@ -146,13 +146,6 @@ end type
 type p_retrieve from wt_listdetail`p_retrieve within w_ja032a
 end type
 
-event p_retrieve::clicked;call super::clicked;IF	ib_managedata	Then
-   dw_port.uf_protect (0, dw_port.ia_protect [1])
-Else
-   dw_port.uf_protect (0, dw_port.ia_protect [2])
-End IF
-end event
-
 type p_clear from wt_listdetail`p_clear within w_ja032a
 end type
 
@@ -615,7 +608,7 @@ End IF
 call super::buttonup
 end event
 
-event ue_protect;call super::ue_protect;IF	string (Object.p_visible [row])='1'	Then
+event ue_protect;call super::ue_protect;IF	string (Object.p_visible [row])='1' And ib_managedata	Then
 	uf_protect (row, ia_protect [1])
 Else
 	uf_protect (row, ia_protect [2])

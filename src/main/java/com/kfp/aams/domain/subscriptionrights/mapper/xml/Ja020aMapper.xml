@@ -52,15 +52,52 @@
     <!-- SJG1JC 등록 -->
     <insert id="insertSjg1jc">
         INSERT INTO SJG1JC (
-            JC_JOIN, ymd, CY_GB, balh_co, JM_NM, jg_tr_co_cd, jg_tr_co_nm,
-            START_YMD, END_YMD, SJ_YMD, NABIB_YMD, TOT_B_JUSU, TOT_G_JUSU,
-            tot_g_danga, TOT_G_AEK, cy_jm_cd, sj_jm_cd, susu_per, jkm_per,
-            competition_rate, BIGO, UPD_USER
-        ) VALUES (
-            #{jcJoin}, #{ymd}, #{cyGb}, #{balhCo}, #{jmNm}, #{trCoCd}, #{xxTrCoCd},
-            #{startYmd}, #{endYmd}, #{sjYmd}, #{nabibYmd}, #{totBJusu}, #{totGJusu},
-            #{totGDanga}, #{totGAek}, #{cyJmCd}, #{sjJmCd}, #{susuPer}, #{jkmPer},
-            #{competitionRate}, #{bigo}, #{updUser}
+            JC_JOIN,
+                            ymd,
+                            CY_GB,
+                            balh_co,
+                            JM_NM,
+                            jg_tr_co_cd,
+                            jg_tr_co_nm,
+                            START_YMD,
+                            END_YMD,
+                            SJ_YMD,
+                            NABIB_YMD,
+                            TOT_B_JUSU,
+                            TOT_G_JUSU,
+                            tot_g_danga,
+                            TOT_G_AEK,
+                            cy_jm_cd,
+                            sj_jm_cd,
+                            susu_per,
+                            jkm_per,
+                            competition_rate,
+                            BIGO,
+                            UPD_USER
+        )
+          VALUES (
+            #{jcJoin},
+                  #{ymd},
+                  #{cyGb},
+                  #{balhCo},
+                  #{jmNm},
+                  #{trCoCd},
+                  #{xxTrCoCd},
+                  #{startYmd},
+                  #{endYmd},
+                  #{sjYmd},
+                  #{nabibYmd},
+                  #{totBJusu},
+                  #{totGJusu},
+                  #{totGDanga},
+                  #{totGAek},
+                  #{cyJmCd},
+                  #{sjJmCd},
+                  #{susuPer},
+                  #{jkmPer},
+                  #{competitionRate},
+                  #{bigo},
+                  #{updUser}
         )
     </insert>
 
@@ -93,7 +130,8 @@
 
     <!-- SJG1JC 삭제 -->
     <delete id="deleteSjg1jc">
-        DELETE FROM SJG1JC WHERE JC_JOIN = #{jcJoin}
+        DELETE FROM SJG1JC
+         WHERE JC_JOIN = #{jcJoin}
     </delete>
 
     <!-- 2. 탭2: 청약종목 목록 조회 (d_ja020a_t4a) -->
@@ -139,8 +177,9 @@
                END                                AS pVisible
           FROM SZX0AA aa
              , SJG1JC t1
-          LEFT OUTER JOIN sjg1jc_tr tr  ON tr.corp_gr = #{corpGr}
-                                       AND tr.JC_JOIN = t1.JC_JOIN
+          LEFT OUTER JOIN sjg1jc_tr tr
+            ON tr.corp_gr = #{corpGr}
+           AND tr.JC_JOIN = t1.JC_JOIN
          WHERE aa.corp_gr = #{corpGr}
            AND t1.ymd     &lt;= aa.GIJUNGA_YMD
            AND t1.balh_co IS NOT NULL
@@ -189,7 +228,8 @@
         USING DUAL
            ON (tr.corp_gr = #{corpGr} AND tr.jc_join = #{jcJoin} AND tr.jg_tr_co_cd = #{jgTrCoCd})
         WHEN MATCHED THEN
-           UPDATE SET tr.cy_ymd    = #{cyYmd}
+           UPDATE
+              SET tr.cy_ymd    = #{cyYmd}
                     , tr.cy_jusu   = #{cyJusu}
                     , tr.cy_danga  = #{cyDanga}
                     , tr.cy_aek    = #{cyAek}
@@ -200,8 +240,32 @@
                     , tr.cy_type   = #{cyType}
                     , tr.bigo      = #{bigo}
         WHEN NOT MATCHED THEN
-           INSERT (corp_gr, jc_join, jg_tr_co_cd, cy_ymd, cy_jusu, cy_danga, cy_aek, cy_jkm, cy_user, lock_end, nabib_ymd, cy_type, bigo)
-           VALUES (#{corpGr}, #{jcJoin}, #{jgTrCoCd}, #{cyYmd}, #{cyJusu}, #{cyDanga}, #{cyAek}, #{cyJkm}, #{cyUser}, #{lockEnd}, #{nabibYmd}, #{cyType}, #{bigo})
+           INSERT (corp_gr,
+                   jc_join,
+                   jg_tr_co_cd,
+                   cy_ymd,
+                   cy_jusu,
+                   cy_danga,
+                   cy_aek,
+                   cy_jkm,
+                   cy_user,
+                   lock_end,
+                   nabib_ymd,
+                   cy_type,
+                   bigo)
+           VALUES (#{corpGr},
+                   #{jcJoin},
+                   #{jgTrCoCd},
+                   #{cyYmd},
+                   #{cyJusu},
+                   #{cyDanga},
+                   #{cyAek},
+                   #{cyJkm},
+                   #{cyUser},
+                   #{lockEnd},
+                   #{nabibYmd},
+                   #{cyType},
+                   #{bigo})
     </update>
 
     <!-- 펀드별 배정 저장 (sjg1fc UPDATE) -->

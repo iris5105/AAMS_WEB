@@ -27,10 +27,18 @@
              , t1.GWAMOK AS gwamok
              , t1.CHADAE_GB AS chadaeGb
              , t1.JEOKYO_CD AS jeokyoCd
-             , (SELECT GWAMOK_NM FROM SZX0GM ta WHERE ta.GWAMOK = t1.GWAMOK AND SUBSTR(t1.GWAMOK, 1, 1) != '['
+             , (SELECT GWAMOK_NM
+                  FROM SZX0GM ta
+                 WHERE ta.GWAMOK = t1.GWAMOK
+                   AND SUBSTR(t1.GWAMOK, 1, 1) != '['
                 UNION ALL
-                SELECT GG_NM FROM SZX0GG ta WHERE ta.GWAMOK_GG = t1.GWAMOK AND SUBSTR(t1.GWAMOK, 1, 1) = '[') AS xxGwamok
-             , (SELECT JEOKYO_NM FROM SZX0GY ta WHERE ta.JEOKYO_CD = t1.JEOKYO_CD) AS xxJeokyoCd
+                SELECT GG_NM
+                  FROM SZX0GG ta
+                 WHERE ta.GWAMOK_GG = t1.GWAMOK
+                   AND SUBSTR(t1.GWAMOK, 1, 1) = '[') AS xxGwamok
+             , (SELECT JEOKYO_NM
+                  FROM SZX0GY ta
+                 WHERE ta.JEOKYO_CD = t1.JEOKYO_CD) AS xxJeokyoCd
              , t1.TR_CD AS origTrCd
              , t1.UPMU_GB AS origUpmuGb
              , t1.JASAN_GB AS origJasanGb

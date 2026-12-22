@@ -2207,7 +2207,7 @@ body.header-compact-mode.sidebar-backdrop-open::after {
 .filter-bar .filter-select:disabled,
 .filter-bar .dddw-select-custom.disabled button,
 .filter-bar button.dddw-select-btn:disabled {
-  opacity: 1 !important;
+  opacity: 0.7 !important;
   cursor: not-allowed !important;
   background-color: #f8fafc !important;
   color: #475569 !important;
@@ -2234,7 +2234,7 @@ body.header-compact-mode.sidebar-backdrop-open::after {
 .filter-bar .range-calendar-wrapper.disabled button,
 .filter-bar .code-search-wrapper.disabled button,
 .filter-bar .code-search-input-wrapper.disabled button {
-  opacity: 1 !important;
+  opacity: 0.7 !important;
   cursor: not-allowed !important;
   background-color: #f8fafc !important;
   color: #64748b !important;

@@ -2,13 +2,17 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.kfp.aams.domain.codemanagement.mapper.WeeklyMapper">
     <select id="selectInitialDate" resultType="java.time.LocalDate">
-        SELECT TRUNC(SYSDATE, 'MM') - 12 FROM DUAL
+        SELECT TRUNC(SYSDATE, 'MM') - 12
+          FROM DUAL
     </select>
     <select id="selectInputDate" resultType="java.time.LocalDate">
-        SELECT F_TRADE_YMD(hyun_ymd, '-7') FROM SZX0AA WHERE corp_gr = #{corpGr}
+        SELECT F_TRADE_YMD(hyun_ymd, '-7')
+          FROM SZX0AA
+         WHERE corp_gr = #{corpGr}
     </select>
     <select id="selectNow" resultType="java.time.LocalDateTime">
-        SELECT SYSDATE FROM DUAL
+        SELECT SYSDATE
+          FROM DUAL
     </select>
     <sql id="weeklyColumns">
         corp_gr AS corpGr, ymd, tymd, sb_nm AS sbNm, cre_ymd AS creYmd,
@@ -16,8 +20,8 @@
         org_fname AS orgFname, sebu_cd AS sebuCd
     </sql>
     <select id="selectList" resultType="com.kfp.aams.domain.codemanagement.dto.WeeklyDto">
-        SELECT <include refid="weeklyColumns"/>,
-               CASE WHEN sb_nm = #{userNm} AND ymd &gt;= #{ymd} THEN 1 ELSE 0 END AS pVisible
+        SELECT <include refid="weeklyColumns"/>
+             , CASE WHEN sb_nm = #{userNm} AND ymd &gt;= #{ymd} THEN 1 ELSE 0 END AS pVisible
           FROM WEEKLY
          WHERE corp_gr = #{corpGr}
            AND (ymd &gt;= #{ymd} OR NVL(tymd, #{ymd}) &gt;= #{ymd})

@@ -59,10 +59,12 @@
                     THEN 'Y'
                     ELSE 'N' END                         AS tuja_yn
           FROM USPM_DD t1
-          LEFT JOIN SYM0YA ya  ON ya.CORP_GR = t1.CORP_GR
-                              AND ya.JM_CD   = t1.JM_CD
-          LEFT JOIN SJM0JJ jj  ON jj.KOSCOM_CD = t1.JM_CD
-                              AND jj.DANC_GB   IN ('A','C')
+          LEFT JOIN SYM0YA ya
+            ON ya.CORP_GR = t1.CORP_GR
+           AND ya.JM_CD   = t1.JM_CD
+          LEFT JOIN SJM0JJ jj
+            ON jj.KOSCOM_CD = t1.JM_CD
+           AND jj.DANC_GB   IN ('A','C')
           LEFT OUTER JOIN ( SELECT JM_CD
                                  , ROUND((JONGA - PREV_1) / NULLIF(PREV_1,0) * 100,2)    AS JONGA_CHG_PCT
                                  , ROUND((JONGA - PREV_5) / NULLIF(PREV_5,0) * 100,2)    AS CHG_PCT_5D
@@ -89,7 +91,8 @@
                                                           WHERE d8.NATION_CD = 'US'
                                                             AND d8.HOLI_YMD  = lp.YMD ) 
                                      ) p1
-                             WHERE YMD = TO_DATE(#{tymd}, 'YYYY-MM-DD') ) pct  ON pct.jm_cd = t1.JM_CD
+                             WHERE YMD = TO_DATE(#{tymd}, 'YYYY-MM-DD') ) pct
+            ON pct.jm_cd = t1.JM_CD
           LEFT OUTER JOIN ( SELECT KOSCOM_CD                                             AS jm_cd
                                  , ROUND((JONGA - PREV_1) / NULLIF(PREV_1,0) * 100,2)    AS JONGA_CHG_PCT
                                  , ROUND((JONGA - PREV_5) / NULLIF(PREV_5,0) * 100,2)    AS CHG_PCT_5D
@@ -115,7 +118,8 @@
                                                           WHERE d8.NATION_CD = 'KR'
                                                             AND d8.HOLI_YMD  = tg.YMD ) 
                                      ) p1
-                             WHERE YMD = F_OPEN_YMD(TO_DATE(#{tymd}, 'YYYY-MM-DD'),'-') ) tg  ON tg.jm_cd = t1.JM_CD
+                             WHERE YMD = F_OPEN_YMD(TO_DATE(#{tymd}, 'YYYY-MM-DD'),'-') ) tg
+            ON tg.jm_cd = t1.JM_CD
              , TABLE(F_HIGH_LOW (#{corpGr}, TO_DATE(#{fymd}, 'YYYY-MM-DD'), TO_DATE(#{tymd}, 'YYYY-MM-DD'))) hl
          WHERE t1.CORP_GR = #{corpGr}
            AND t1.YMD     = TO_DATE(#{tymd}, 'YYYY-MM-DD')
@@ -150,20 +154,21 @@
     <insert id="insertUspm">
         INSERT INTO USPM (
             CORP_GR,
-            YMD,
-            FUND_CD,
-            PORT_NUM,
-            JM_CD,
-            COL,
-            OVRS_EXCG_CD
-        ) VALUES (
+                          YMD,
+                          FUND_CD,
+                          PORT_NUM,
+                          JM_CD,
+                          COL,
+                          OVRS_EXCG_CD
+        )
+          VALUES (
             #{corpGr},
-            TO_DATE(#{ymd}, 'YYYY-MM-DD'),
-            #{fundCd},
-            #{portNum},
-            #{jmCd},
-            #{col},
-            #{ovrsExcgCd}
+                  TO_DATE(#{ymd}, 'YYYY-MM-DD'),
+                  #{fundCd},
+                  #{portNum},
+                  #{jmCd},
+                  #{col},
+                  #{ovrsExcgCd}
         )
     </insert>
 

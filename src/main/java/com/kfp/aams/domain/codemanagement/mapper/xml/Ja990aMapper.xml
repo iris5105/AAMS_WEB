@@ -16,7 +16,7 @@
              , gr.GR_CD AS origGrCd
         FROM SZX1GR gr
         WHERE gr.CORP_GR = '0000'
-          AND gr.SEBU_CD = '.'
+           AND gr.SEBU_CD = '.'
         ORDER BY gr.GR_CD ASC
     </select>
 
@@ -34,8 +34,8 @@
              , gr.SEBU_CD AS origSebuCd
         FROM SZX1GR gr
         WHERE gr.CORP_GR != '%'
-          AND gr.GR_CD = #{grCd}
-          AND gr.SEBU_CD != '.'
+           AND gr.GR_CD = #{grCd}
+           AND gr.SEBU_CD != '.'
         ORDER BY gr.CORP_GR ASC, gr.SEBU_CD ASC
     </select>
 
@@ -65,7 +65,7 @@
              , gr.SEBU_CD AS origSebuCd
         FROM SZX0GR gr
         WHERE gr.GR_CD = #{grCd}
-          AND gr.SEBU_CD != '.'
+           AND gr.SEBU_CD != '.'
         ORDER BY gr.SEBU_CD ASC
     </select>
 
@@ -86,8 +86,8 @@
         SELECT t1.FUND_NM
         FROM SZM0IA t1
         WHERE t1.CORP_GR = #{corpGr}
-          AND t1.FUND_CD = #{fundCd}
-          AND ROWNUM = 1
+           AND t1.FUND_CD = #{fundCd}
+           AND ROWNUM = 1
     </select>
 
 </mapper>

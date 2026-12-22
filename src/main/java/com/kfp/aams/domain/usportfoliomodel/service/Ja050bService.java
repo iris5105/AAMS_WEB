@@ -91,7 +91,8 @@ public class Ja050bService {
         int changed = 0;
         for (Ja050bDto r : rows) {
             if (r == null) continue;
-            if (r.getCorpGr() == null || r.getCorpGr().isBlank()) r.setCorpGr(corpGr);
+            com.kfp.aams.common.service.WorkDateService.checkRowDate(trYmd, r.getTrYmd());
+            r.setCorpGr(corpGr);
             if (r.getTrYmd() == null || r.getTrYmd().isBlank()) r.setTrYmd(trYmd);
             if (r.getWorkGb() == null || r.getWorkGb().isBlank()) r.setWorkGb(workGb);
             if (r.getFundCd() == null || r.getFundCd().isBlank()) r.setFundCd(fundCd);

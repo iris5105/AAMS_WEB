@@ -12,7 +12,7 @@
             <th:block th:replace="~{fragments/filter/dc_ymd :: filter(label='기준일자')}"></th:block>
             <input id="ja036j2UploadFile" type="file" accept=".xls,.xlsx" hidden>
             <button type="button" class="t-btn btn-action" id="ja036j2Upload" title="환율 엑셀 파일을 업로드합니다.">
-                <i class="fa-solid fa-file-excel"></i> UPLOAD
+                <i class="fa-solid fa-file-excel"></i> UPDATE
             </button>
         </div>
     </div>
@@ -25,7 +25,9 @@
         </div>
         <div class="split-gutter-h" aria-hidden="true"></div>
         <div class="split-pane pane-right">
-            <div class="pane-header">최근 3개월 환율 이력</div>
+            <div class="pane-header">최근 3개월 환율 이력
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja036j2HistoryGrid', fileName='최근 3개월 환율 이력', buttons='0010001001')}"></div>
+            </div>
             <div class="pane-body" aria-label="최근 3개월 환율 이력">
                 <div id="ja036j2HistoryGrid" class="tabulator-aams-grid"></div>
             </div>
@@ -106,23 +108,29 @@
                 if (window.AamsResponsive) window.AamsResponsive.bindGridResize(pane, [masterGrid, historyGrid]);
             }
 
+            let revision = 0;
             async function retrieve() {
+                const current = ++revision;
+                ++historyRequest;
                 const selectedYmd = ymd();
                 if (!selectedYmd) return notify('기준일자를 선택해주세요.', 'warning');
                 const rows = await request(api + '/list?' + new URLSearchParams({ymd: selectedYmd}));
+                if (current !== revision || selectedYmd !== ymd()) return;
                 deletedRows = [];
                 await masterGrid.setData(rows);
                 await historyGrid.clearData();
             }
 
-            async function loadHistory(currency) {
+            let historyRequest = 0;
+        async function loadHistory(currency) {
+            const requestId = ++historyRequest;
                 if (!currency || !ymd()) return historyGrid.clearData();
                 const rows = await request(api + '/history?' + new URLSearchParams({ymd: ymd(), currency}));
-                await historyGrid.setData(rows);
+                if (requestId === historyRequest) await historyGrid.setData(rows);
             }
 
             async function save() {
-                const rows = masterGrid.getData().filter(row => row.isNew || row.isUpdated).concat(deletedRows);
+                const rows = masterGrid.getData().filter(window.AamsNewRow.isModified).filter(row => row.isNew || row.isUpdated).concat(deletedRows);
                 if (!rows.length) return notify('변경된 데이터가 없습니다.', 'info');
                 const invalid = rows.some(row => !row.isDeleted && (!row.currency || row.gijunRt == null || row.transRt == null));
                 if (invalid) return notify('통화, 재정환율, 거래환율을 입력해주세요.', 'warning');
@@ -149,11 +157,11 @@
             async function parseUploadFile(file) {
                 if (!window.XLSX) throw new Error('엑셀 읽기 모듈을 불러오지 못했습니다.');
                 const workbook = window.XLSX.read(await file.arrayBuffer(), {type: 'array'});
-                const sheet = workbook.Sheets[workbook.SheetNames[0]];
-                const values = window.XLSX.utils.sheet_to_json(sheet, {header: 1, defval: '', raw: true});
+                const sheet = workbook.Sheets[workbook.SheetNames[workbook.Workbook?.Views?.[0]?.activeTab || 0] || workbook.SheetNames[0]];
+                const values = window.XLSX.utils.sheet_to_json(sheet, {header: 1, range: 'A1:E' + (window.XLSX.utils.decode_range(sheet['!ref'] || 'A1').e.r + 1), defval: '', raw: true});
                 const rates = [];
 
-                // PowerBuilder cb_2: first sheet, row 4 onward, B~E columns.
+                // PowerBuilder cb_2: active sheet, row 4 onward, B~E columns.
                 values.slice(3).forEach((row, index) => {
                     const rowNumber = index + 4;
                     const currency = String(row[1] || '').trim().toUpperCase();
@@ -174,22 +182,25 @@
             }
 
             async function uploadRates(file) {
+                const current = revision;
                 const selectedYmd = ymd();
                 if (!selectedYmd) throw new Error('기준일자를 선택해주세요.');
                 const rows = await parseUploadFile(file);
-                const result = await request(api + '/save', {
+                if (current !== revision || selectedYmd !== ymd() || !confirm(selectedYmd + ' 환율 ' + rows.length + '건을 반영하시겠습니까?')) return;
+                const result = await request(api + '/update', {
                     method: 'POST', headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ymd: selectedYmd, rows})
                 });
                 notify(rows.length + '건의 해외 환율을 업로드했습니다.', 'success');
-                await retrieve();
+                if (current === revision && selectedYmd === ymd()) await retrieve();
                 return result;
             }
 
             function bindToolbar() {
                 pane.onSearch = pane.onRetrieve = () => retrieve().catch(error => notify(error.message, 'error'));
                 pane.onInput = async () => {
-                    const row = await masterGrid.addRow({currency: '', gijunRt: null, transRt: null, isNew: true, rowStatus: 'C'}, true);
+                    await loadHistory(null);
+            const row = await masterGrid.addRow({currency: '', gijunRt: null, transRt: null, isNew: true, rowStatus: 'C'}, true);
                     masterGrid.deselectRow();
                     row.select();
                     row.getCell('currency').edit();
@@ -203,22 +214,24 @@
                     await historyGrid.clearData();
                 };
                 pane.onSave = () => save().catch(error => notify(error.message, 'error'));
-                pane.onRefresh = () => { deletedRows = []; masterGrid.clearData(); historyGrid.clearData(); };
+                pane.onClear = pane.onRefresh = () => { ++revision; ++historyRequest; deletedRows = []; masterGrid.clearData(); historyGrid.clearData(); };
                 pane.onCorpGrChange = nextCorpGr => { pane.dataset.corpGr = nextCorpGr || ''; pane.onRefresh(); };
                 pane.onExcel = () => {
                     if (!window.XLSX) return notify('Excel 내보내기 모듈을 불러오지 못했습니다.', 'warning');
                     masterGrid.download('xlsx', '환율관리_' + String(ymd() || '').replaceAll('-', '') + '.xlsx', {sheetName: '환율관리'});
                 };
-                field('ja036j2Upload').addEventListener('click', () => field('ja036j2UploadFile').click());
-                field('ja036j2UploadFile').addEventListener('change', async event => {
+                const update = window.bindPortfolioAction(pane, '#ja036j2Upload', () => !pane._aamsPastDateLocked && !!ymd());
+                pane.addEventListener('change', update.sync);
+                let selected;
+                field('ja036j2Upload').addEventListener('click', () => {
+                    if (!update.sync()) return;
+                    selected = ymd();
+                    field('ja036j2UploadFile').click();
+                });
+                field('ja036j2UploadFile').addEventListener('change', event => {
                     const file = event.target.files[0];
                     event.target.value = '';
-                    if (!file) return;
-                    try {
-                        await uploadRates(file);
-                    } catch (error) {
-                        notify(error.message || '환율 업로드 중 오류가 발생했습니다.', 'error');
-                    }
+                    if (file && selected === ymd()) update.run(() => uploadRates(file));
                 });
             }
 

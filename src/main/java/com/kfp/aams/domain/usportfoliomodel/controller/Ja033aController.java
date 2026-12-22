@@ -27,6 +27,7 @@ import java.util.Map;
 @Controller
 @RequiredArgsConstructor
 public class Ja033aController {
+    private final PortfolioActions actions;
 
     private final Ja033aService ja033aService;
     private final MenuService menuService;
@@ -58,12 +59,7 @@ public class Ja033aController {
                 ? paramYmd
                 : workDateService.getWorkDateOrDefault(corpGr);
 
-        boolean isAdmin = false;
-        if (principalObj instanceof UserPrincipal userPrincipal) {
-            isAdmin = "Y".equalsIgnoreCase(userPrincipal.getAdminYn())
-                    || userPrincipal.getAuthorities().stream()
-                    .anyMatch(a -> a.getAuthority().equalsIgnoreCase("ROLE_ADMIN") || a.getAuthority().contains("ADMIN"));
-        }
+        boolean isAdmin = PortfolioActions.admin(principalObj);
 
         model.addAttribute("fullpgm2", fullpgm2);
         model.addAttribute("corpGr", corpGr);
@@ -114,7 +110,11 @@ public class Ja033aController {
      */
     @PostMapping({"/api/usportfoliomodel/ja033a/load-master-file", "/api/usportfoliomodel/ja033a/load-file"})
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> loadMasterFile(@RequestParam("file") MultipartFile file) {
+    public ResponseEntity<Map<String, Object>> loadMasterFile(@RequestParam("file") MultipartFile file,
+            @AuthenticationPrincipal Object principal) {
+        if (!PortfolioActions.admin(principal) || !actions.allowed(principal, "W_JA033A")) {
+            return ResponseEntity.status(403).body(Map.of("success", false, "message", "종목 LOAD 권한이 없습니다."));
+        }
         try {
             Map<String, Object> result = ja033aService.loadMasterFile(file);
             return ResponseEntity.ok(result);

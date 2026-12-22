@@ -53,4 +53,52 @@
           FROM TABLE(F_GUGAN(#{corpGr}, #{fundCd}, #{ymd})) gu
     </select>
 
+    <select id="lockImportFund" resultType="string" useCache="false">
+        SELECT fund_cd
+          FROM SZM0IA
+         WHERE corp_gr = #{corpGr}
+           AND fund_cd = #{fundCd}
+          FOR UPDATE
+    </select>
+
+    <delete id="deleteHistory">
+        DELETE FROM UZM0HY
+         WHERE corp_gr = #{corpGr}
+           AND fund_cd = #{fundCd}
+    </delete>
+
+    <insert id="insertHistory">
+        INSERT INTO UZM0HY (corp_gr,
+                            ymd,
+                            fund_cd,
+                            bond_s,
+                            bond_under,
+                            bond_a,
+                            bond_b,
+                            bond_s_under,
+                            stock_d,
+                            stock_a,
+                            stock_tot,
+                            deposit_tday,
+                            total_asset,
+                            nav,
+                            invest_amt,
+                            ip_user)
+        VALUES (#{corpGr},
+                #{ymd},
+                #{fundCd},
+                #{v[0]},
+                #{v[1]},
+                #{v[2]},
+                #{v[1]} + #{v[2]},
+                #{v[3]},
+                #{v[4]},
+                #{v[5]} - #{v[4]},
+                #{v[5]},
+                #{v[6]},
+                #{v[7]},
+                #{v[8]},
+                #{v[9]},
+                'LOAD')
+    </insert>
 </mapper>

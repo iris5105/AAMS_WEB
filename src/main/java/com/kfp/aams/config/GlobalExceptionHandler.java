@@ -4,7 +4,7 @@ import com.kfp.aams.domain.systemmanagement.service.FwWebErrLogService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
+import org.jspecify.annotations.Nullable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -47,11 +47,16 @@ public class GlobalExceptionHandler {
 
     private final Map<String, String> columnCommentCache = new ConcurrentHashMap<>();
 
-    @Autowired(required = false)
-    private JdbcTemplate jdbcTemplate;
+    private final @Nullable JdbcTemplate jdbcTemplate;
+    private final @Nullable FwWebErrLogService webErrLogService;
 
-    @Autowired(required = false)
-    private FwWebErrLogService webErrLogService;
+    public GlobalExceptionHandler(
+            @Nullable JdbcTemplate jdbcTemplate,
+            @Nullable FwWebErrLogService webErrLogService
+    ) {
+        this.jdbcTemplate = jdbcTemplate;
+        this.webErrLogService = webErrLogService;
+    }
 
     /**
      * Authorization denials raised by MVC interceptors or request-body advice must remain

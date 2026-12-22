@@ -1,13 +1,11 @@
 package com.kfp.aams.domain.subscriptionrights.service;
 
 import com.kfp.aams.common.service.WorkDateService;
-import com.kfp.aams.domain.dailyadvisory.entity.Sjx0jb;
 import com.kfp.aams.domain.dailyadvisory.repository.Sjx0jbRepository;
 import com.kfp.aams.domain.subscriptionrights.dto.Ja021aDetailDto;
 import com.kfp.aams.domain.subscriptionrights.dto.Ja021aMasterDto;
 import com.kfp.aams.domain.subscriptionrights.dto.Ja021aSaveDto;
 import com.kfp.aams.domain.subscriptionrights.mapper.Ja021aMapper;
-import com.kfp.aams.home.entity.Szx0aa;
 import com.kfp.aams.home.repository.Szx0aaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -71,7 +69,7 @@ public class Ja021aService {
             return BigDecimal.ZERO;
         }
         BigDecimal aekm = sjx0jbRepository.findById(balhCo)
-                .map(Sjx0jb::getAekm)
+                .map(record -> record.getAekm())
                 .orElse(null);
         return aekm != null ? aekm : BigDecimal.ZERO;
     }
@@ -97,12 +95,14 @@ public class Ja021aService {
 
         String corpGr = saveDto.getCorpGr();
         String ymd = saveDto.getYmd();
+        workDateService.requireInputDate(corpGr, ymd);
         String trCd = saveDto.getTrCd();
 
         // 1. 마스터 저장 처리
         if (saveDto.getMasterList() != null) {
             for (Ja021aMasterDto m : saveDto.getMasterList()) {
-                if (m.getCorpGr() == null || m.getCorpGr().isBlank()) m.setCorpGr(corpGr);
+                WorkDateService.checkRowDate(ymd, m.getTrYmd());
+                m.setCorpGr(corpGr);
                 if (m.getTrYmd() == null || m.getTrYmd().isBlank()) m.setTrYmd(ymd);
                 if (m.getTrCd() == null || m.getTrCd().isBlank()) m.setTrCd(trCd);
 
@@ -120,7 +120,8 @@ public class Ja021aService {
         // 2. 디테일 저장 처리
         if (saveDto.getDetailList() != null) {
             for (Ja021aDetailDto d : saveDto.getDetailList()) {
-                if (d.getCorpGr() == null || d.getCorpGr().isBlank()) d.setCorpGr(corpGr);
+                WorkDateService.checkRowDate(ymd, d.getTrYmd());
+                d.setCorpGr(corpGr);
                 if (d.getTrYmd() == null || d.getTrYmd().isBlank()) d.setTrYmd(ymd);
                 if (d.getTrCd() == null || d.getTrCd().isBlank()) d.setTrCd(trCd);
 
@@ -153,7 +154,7 @@ public class Ja021aService {
             return "";
         }
         String name = szx0aaRepository.findById(corpGr.trim())
-                .map(Szx0aa::getCompanyName)
+                .map(company -> company.getCompanyName())
                 .orElse(null);
         return name != null ? name.trim() : "";
     }

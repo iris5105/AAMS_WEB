@@ -90,10 +90,14 @@ public class Ja031kController {
     @ResponseBody
     public ResponseEntity<Map<String, Object>> save(@AuthenticationPrincipal UserPrincipal principal,
                                                     @RequestBody Ja031kSaveRequest request) {
-        if (request != null && (request.getCorpGr() == null || request.getCorpGr().isBlank())) {
+        if (request == null) {
+            return ResponseEntity.badRequest().body(Map.of("success", false, "message", "저장할 자료를 확인하십시오."));
+        }
+        if (request.getCorpGr() == null || request.getCorpGr().isBlank()) {
             request.setCorpGr(resolveCorpGr(principal, null, null));
         }
         try {
+            workDateService.requireInputDate(request.getCorpGr(), request.getYmd());
             Map<String, Object> res = service.save(request);
             return ResponseEntity.ok(res);
         } catch (IllegalArgumentException e) {

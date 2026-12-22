@@ -125,6 +125,7 @@ public class Ja032hService {
             while ((line = reader.readLine()) != null) {
                 totalCount++;
                 byte[] bytes = line.getBytes("EUC-KR");
+                if (!line.isBlank() && !line.startsWith("H") && bytes.length < 104) throw new IllegalArgumentException(totalCount + "행 길이가 부족합니다.");
                 if (bytes.length < 2) {
                     continue;
                 }
@@ -175,9 +176,7 @@ public class Ja032hService {
             result.put("skipCount", skipCount);
 
         } catch (Exception e) {
-            log.error("MST 파일 처리 실패", e);
-            result.put("success", false);
-            result.put("message", "파일 처리 중 오류가 발생했습니다: " + e.getMessage());
+            throw new IllegalArgumentException("MST 파일을 읽거나 저장하지 못했습니다.", e);
         }
 
         return result;

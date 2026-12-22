@@ -40,6 +40,8 @@ public interface Ja035bMapper {
      */
     int insertSyt0mg(Ja035bDto dto);
 
+    int ensureExcelSecurity(Ja035bDto dto);
+
     /**
      * SYT0MG 수정
      */

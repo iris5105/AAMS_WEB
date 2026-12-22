@@ -9,6 +9,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Set;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja010gFilterDto.RowKey;
 
 @Slf4j
 @Service
@@ -53,8 +55,24 @@ public class Ja010gService {
     }
 
     @Transactional
-    public int updateConfirmYmd(String corpGr, java.time.LocalDate ymd) {
-        return ja010gQueryDslRepository.updateConfirmYmd(corpGr, ymd);
+    public int updateConfirmYmd(String corpGr, java.time.LocalDate ymd, List<RowKey> rows) {
+        if (corpGr == null || corpGr.isBlank() || ymd == null || !ymd.toString().equals(getActionWorkDate(corpGr))) {
+            throw new IllegalArgumentException("점검일자가 작업일자와 일치할 때만 차액반영이 가능합니다.");
+        }
+        if (rows == null || rows.isEmpty() || rows.stream().anyMatch(java.util.Objects::isNull)) {
+            throw new IllegalArgumentException("차액반영할 자료를 먼저 조회해주세요.");
+        }
+        Set<RowKey> targets = Set.copyOf(rows);
+        var current = ja010gMapper.selectJa010gList(corpGr, ymd).stream()
+                .map(row -> new RowKey(row.getFundCd(), row.getTrCoCd())).collect(java.util.stream.Collectors.toSet());
+        if (!targets.equals(current)) throw new IllegalArgumentException("반영 대상이 변경되었습니다. 다시 조회해주세요.");
+        int count = ja010gQueryDslRepository.updateConfirmYmd(corpGr, ymd, targets);
+        if (count != targets.size()) throw new IllegalArgumentException("반영 대상이 변경되었습니다. 다시 조회해주세요.");
+        return count;
+    }
+
+    public String getActionWorkDate(String corpGr) {
+        return workDateService.getWorkDate(corpGr);
     }
 
     @Transactional(readOnly = true)

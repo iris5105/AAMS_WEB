@@ -29,11 +29,11 @@
     <div class="filter-bar">
         <div class="filter-left">
             <th:block th:replace="~{fragments/filter/dc_ymd :: filter(label='조회일자')}"></th:block>
-            <button type="button" id="btnPyungjan" class="t-btn btn-action" style="background: #f59e0b; color: #ffffff; border-color: #d97706;" title="선택된 계좌 평잔 재계산">
+            <button type="button" id="btnPyungjan" disabled class="t-btn btn-action" style="background: #f59e0b; color: #ffffff; border-color: #d97706;" title="선택된 계좌 평잔 재계산">
                 <i class="fa-solid fa-calculator" style="margin-right: 4px;"></i> 평잔재계산
             </button>
             <!-- 파워빌더 cb_1: 보유자산종합엑셀생성 -->
-            <button type="button" id="btnTotalExcel" class="t-btn btn-action" style="background: #10b981; color: #ffffff; border-color: #059669;" title="전체 보유자산 종합 엑셀 생성">
+            <button type="button" id="btnTotalExcel" disabled class="t-btn btn-action" style="background: #10b981; color: #ffffff; border-color: #059669;" title="전체 보유자산 종합 엑셀 생성">
                 <i class="fa-solid fa-file-excel" style="margin-right: 4px;"></i> 보유자산종합엑셀
             </button>
         </div>
@@ -60,8 +60,9 @@
     <script>
         (function () {
             var pane = (document.currentScript && document.currentScript.closest) ? document.currentScript.closest('.tab-pane') : (document.querySelector('.tab-pane.active') || document);
-            var initialYmd = (pane && pane.getAttribute) ? (pane.getAttribute('data-initial-ymd') || '') : '';
-            var serverCorpGr = (pane && pane.getAttribute) ? (pane.getAttribute('data-corp-gr') || '') : '';
+            var view = pane.querySelector('.ja010h1-container') || pane;
+            var initialYmd = view.getAttribute('data-initial-ymd') || '';
+            var version = 0, companyVersion = 0, loadedKey = '', busy = false, changing = false;
             var grid = null;
             var isInitialized = false;
             var lastLoadedMasterKey = null;
@@ -126,7 +127,9 @@
                 if (!targetYmd && corpGr !== '2402') {
                     targetYmd = getCookieWorkDate();
                 }
-                initFilterCalendar(pane, targetYmd);
+                initFilterCalendar(pane, {initialYmd: targetYmd, onSelect: invalidate});
+                filterYmdInput.addEventListener('change', invalidate);
+                filterYmdInput.addEventListener('input', invalidate);
             }
 
             // 증권사 DDDW 초기화: f_dddwctl (THIS, 'sec_cd | tr_co_cd', gaa.corp_gr, '', 1, '')
@@ -262,7 +265,10 @@
                     syncDetail(row, row ? row.getData() : null, isRealClick);
                 });
                 grid.on("rowSelectionChanged", function (data, rows) {
-                    if (rows && rows.length > 0 && !isMobileView()) {
+                    if (!rows || !rows.length) {
+                        currentSelectedRowData = null;
+                        updateActions();
+                    } else if (!isMobileView()) {
                         syncDetail(rows[0], rows[0].getData(), false);
                     }
                 });
@@ -294,6 +300,7 @@
                 if (!data) return;
 
                 currentSelectedRowData = data;
+                updateActions();
 
                 if (isMobileView()) {
                     if (isUserClick && reportViewer) {
@@ -315,26 +322,61 @@
             }
 
             // 펀드 목록 조회 (selectFundList)
-            function loadFunds() {
-                var corpGr = resolveCorpGr(pane);
-                var ymd = getFilterYmd(pane);
+            function actionDate() {
+                var raw = pane.querySelector('#filterYmd').value.trim();
+                var ymd = raw.replace(/^(\d{4})[-.]?(\d{2})[-.]?(\d{2})$/, '$1-$2-$3');
+                var date = new Date(ymd);
+                return /^\d{4}-\d{2}-\d{2}$/.test(ymd) && !isNaN(date) && date.toISOString().slice(0, 10) === ymd ? ymd : '';
+            }
 
-                if (!corpGr) {
-                    if (typeof showToast === "function") showToast("회사그룹을 선택해주세요.", "warning");
-                    return;
+            function updateActions() {
+                var auth = pane.buttonAuth || {};
+                var corp = resolveCorpGr(pane), date = actionDate();
+                var ready = !changing && !busy && !!corp && !!date && auth.commBtnAuthYn !== false;
+                function toggle(id, enabled) {
+                    var btn = pane.querySelector(id);
+                    if (window.ButtonRole && window.ButtonRole._setElementEnabled) window.ButtonRole._setElementEnabled(btn, !!enabled);
+                    else btn.disabled = !enabled;
                 }
+                toggle('#btnPyungjan', ready && auth.updateAuthYn !== false && pane.toolbarReadOnly !== true
+                    && loadedKey === corp + '/' + date && currentSelectedRowData && currentSelectedRowData.fundCd);
+                toggle('#btnTotalExcel', ready && auth.excelAuthYn !== false);
+            }
 
+            function invalidate() {
+                version++;
+                loadedKey = '';
+                currentSelectedRowData = null;
+                lastLoadedMasterKey = null;
+                updateActions();
+            }
+
+            function loadFunds() {
+                invalidate();
+                var request = version;
+                var corpGr = resolveCorpGr(pane);
+                var ymd = actionDate();
+                grid.clearData();
+                if (reportViewer) reportViewer.clear();
+                if (!corpGr || !ymd || changing) return;
                 var url = "/api/daily/ja010h1/funds?corpGr=" + encodeURIComponent(corpGr) + "&ymd=" + encodeURIComponent(ymd);
-                fetch(url)
-                    .then(function (res) { return res.json(); })
+                return fetch(url)
+                    .then(function (res) {
+                        if (!res.ok) throw new Error('조회 실패');
+                        return res.json();
+                    })
                     .then(function (data) {
+                        if (request !== version || corpGr !== resolveCorpGr(pane) || ymd !== actionDate()) return;
                         var list = data || [];
 
                         lastLoadedMasterKey = null;
                         currentSelectedRowData = null;
 
                         if (grid) {
-                            grid.setData(list).then(function () {
+                            return grid.setData(list).then(function () {
+                                if (request !== version) return;
+                                loadedKey = corpGr + '/' + ymd;
+                                updateActions();
                                 var rows = grid.getRows();
                                 // 규칙 15: 데이터 존재 시 행 선택 (데스크톱만 첫 행 자동 선택, 모바일은 자동 포커스 방지)
                                 if (rows && rows.length > 0) {
@@ -345,7 +387,7 @@
 
                                         // 가상 DOM 렌더링 완료 후 첫 번째 행 선택 및 포커스 하이라이트 확정 (규칙 15)
                                         setTimeout(function () {
-                                            if (grid && !isMobileView()) {
+                                            if (request === version && grid && !isMobileView() && currentSelectedRowData === rows[0].getData()) {
                                                 var currentRows = grid.getRows();
                                                 if (currentRows && currentRows.length > 0) {
                                                     var targetRow = currentRows[0];
@@ -389,59 +431,53 @@
             }
 
             // 파워빌더 cb_pj: 평잔재계산 (SR_PYUNGJAN)
-            function executePyungjan() {
-                if (!currentSelectedRowData) {
-                    alert("평잔 재계산 대상 계좌를 선택해주세요.");
-                    return;
-                }
-
-                var corpGr = resolveCorpGr(pane);
-                var ymd = getFilterYmd(pane);
-                var fundNm = currentSelectedRowData.fundNm || '';
-                var fundCd = currentSelectedRowData.fundCd || '';
-
-                if (!confirm(fundNm + " (" + fundCd + ") 계좌 평잔 재계산 작업을 하시겠습니까?")) {
-                    return;
-                }
-
-                fetch("/api/daily/ja010h1/pyungjan", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ corpGr: corpGr, fundCd: fundCd, ymd: ymd })
-                })
-                    .then(function (res) { return res.json(); })
-                    .then(function (res) {
-                        if (res.success) {
-                            if (typeof showToast === "function") showToast(res.message || "평잔 재계산 완료", "success");
-                            else alert(res.message || "평잔 재계산 완료");
-                            lastLoadedMasterKey = null;
-                            if (reportViewer && currentSelectedRowData) {
-                                reportViewer.load(currentSelectedRowData);
-                            }
-                        } else {
-                            if (typeof showToast === "function") showToast("오류: " + res.message, "error");
-                            else alert("오류: " + res.message);
-                        }
-                    })
-                    .catch(function (err) {
-                        console.error("[w_ja010h1] 평잔 재계산 오류:", err);
+            async function executePyungjan() {
+                updateActions();
+                if (pane.querySelector('#btnPyungjan').disabled) return;
+                var row = currentSelectedRowData, request = version;
+                var payload = {corpGr: resolveCorpGr(pane), fundCd: row.fundCd, ymd: actionDate()};
+                if (!confirm((row.fundNm || '') + ' (' + row.fundCd + ') 계좌 평잔 재계산 작업을 하시겠습니까?')) return;
+                busy = true;
+                updateActions();
+                try {
+                    var response = await fetch('/api/daily/ja010h1/pyungjan', {
+                        method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(payload)
                     });
+                    var result = await response.json();
+                    if (!response.ok || !result.success) throw new Error(result.message || '평잔 재계산 실패');
+                    showToast(result.message || '평잔 재계산 완료', 'success');
+                    if (request === version && reportViewer && row === currentSelectedRowData) reportViewer.load(row);
+                } catch (err) {
+                    showToast(err.message, 'error');
+                } finally {
+                    busy = false;
+                    updateActions();
+                }
             }
 
-            // 파워빌더 cb_1: 보유자산종합엑셀생성
-            function executeTotalExcel() {
-                var corpGr = resolveCorpGr(pane);
-                var ymd = getFilterYmd(pane);
-
-                if (!corpGr) {
-                    alert("회사그룹을 먼저 선택해주세요.");
-                    return;
+            async function executeTotalExcel() {
+                updateActions();
+                if (pane.querySelector('#btnTotalExcel').disabled) return;
+                var ymd = actionDate(), corpGr = resolveCorpGr(pane);
+                busy = true;
+                updateActions();
+                try {
+                    var response = await fetch('/api/daily/ja010h1/export-total-excel?' + new URLSearchParams({corpGr: corpGr, ymd: ymd}));
+                    if (!response.ok || !response.headers.get('Content-Type')?.includes('spreadsheetml')) throw new Error();
+                    var file = await response.blob();
+                    if (!file.size) throw new Error();
+                    var link = document.createElement('a');
+                    link.href = URL.createObjectURL(file);
+                    link.download = '보유자산종합현황(' + ymd.replace(/-/g, '') + ').xlsx';
+                    link.click();
+                    setTimeout(function () { URL.revokeObjectURL(link.href); }, 30000);
+                    showToast('종합, 주식비중, 예수금, 고객계약금 및 월별평가금 엑셀을 생성했습니다.', 'success');
+                } catch (err) {
+                    showToast('보유자산종합엑셀 생성에 실패했습니다.', 'error');
+                } finally {
+                    busy = false;
+                    updateActions();
                 }
-
-                var url = "/api/daily/ja010h1/export-total-excel?corpGr=" + encodeURIComponent(corpGr) +
-                    "&ymd=" + encodeURIComponent(ymd);
-
-                window.location.href = url;
             }
 
             // 화면 초기화 단일 진입점 (규칙 11)
@@ -468,12 +504,10 @@
                 // 리사이즈 및 모바일/PC 반응형 동기화는 AamsReport.bindViewer 공통 모듈(aams_report.js)에서 자동 처리됨
 
                 // 상단 툴바 표준 계약 (규칙 9)
-                pane.onSearch = function () {
-                    loadFunds();
-                };
-                pane.onRetrieve = function () {
-                    loadFunds();
-                };
+                pane.onSearch = pane.onRetrieve = loadFunds;
+                pane.addEventListener('buttonSearchStateChanged', updateActions);
+                pane.addEventListener('pastDateLockChanged', updateActions);
+                updateActions();
 
                 // 상단 공통 [엑셀] 버튼 클릭 연동
                 pane.onExcel = function () {
@@ -488,6 +522,7 @@
 
                 // 공통버튼 지침: 새로고침은 조회 전 초기화 상태로 되돌린다.
                 pane.onRefresh = function () {
+                    invalidate();
                     if (grid) grid.clearData();
                     currentSelectedRowData = null;
                     lastLoadedMasterKey = null;
@@ -497,6 +532,7 @@
                         filterYmdInput.value = initialYmd;
                     }
 
+                    updateActions();
                     if (reportViewer) {
                         reportViewer.clear();
                     } else {
@@ -513,40 +549,36 @@
                 };
 
                 // 회사그룹 변경 이벤트: 해당 회사의 기준일자를 비동기로 조회하여 달력 갱신
-                pane.onCorpGrChange = function () {
-                    var corpGr = resolveCorpGr(pane);
-
-                    // corp_gr != '2402'인 경우 엑세스 쿠키에 있는 현재 영업일을 즉시 반영
-                    if (corpGr !== '2402') {
-                        var cookieDate = getCookieWorkDate();
-                        if (cookieDate) {
-                            var filterYmdInput = pane.querySelector('#filterYmd');
-                            if (filterYmdInput) {
-                                filterYmdInput.value = cookieDate;
-                            }
+                pane.onCorpGrChange = async function () {
+                    var token = ++companyVersion, corpGr = resolveCorpGr(pane);
+                    changing = true;
+                    initialYmd = '';
+                    pane.querySelector('#filterYmd').value = '';
+                    invalidate();
+                    grid.clearData();
+                    if (reportViewer) reportViewer.clear();
+                    try {
+                        if (!corpGr) return;
+                        var response = await fetch('/api/daily/ja010h1/workdate?corpGr=' + encodeURIComponent(corpGr));
+                        var data = await response.json();
+                        if (token !== companyVersion || corpGr !== resolveCorpGr(pane)) return;
+                        if (!response.ok || !data.workDate) throw new Error();
+                        initialYmd = data.workDate;
+                        pane.querySelector('#filterYmd').value = initialYmd;
+                        initDddw();
+                    } catch (err) {
+                        if (token === companyVersion) showToast('회사 기준일자 조회 실패', 'error');
+                    } finally {
+                        if (token === companyVersion) {
+                            changing = false;
+                            updateActions();
                         }
                     }
-
-                    fetch("/api/daily/ja010h1/workdate?corpGr=" + encodeURIComponent(corpGr))
-                        .then(function (res) { return res.json(); })
-                        .then(function (data) {
-                            if (data && data.workDate) {
-                                var filterYmdInput = pane.querySelector('#filterYmd');
-                                if (filterYmdInput) {
-                                    filterYmdInput.value = data.workDate;
-                                }
-                            }
-                            initDddw();
-                        })
-                        .catch(function (err) {
-                            console.warn("[w_ja010h1] 회사 기준일자 조회 오류:", err);
-                            initDddw();
-                        });
                 };
 
                 // eb_direct_retrieve = true 파워빌더 명세 반영: 화면 진입 시 자동 조회
                 setTimeout(function () {
-                    loadFunds();
+                    if (!version) loadFunds();
                 }, 150);
             }
 

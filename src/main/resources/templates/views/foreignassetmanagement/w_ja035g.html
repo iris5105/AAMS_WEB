@@ -8,7 +8,7 @@
       - eb_direct_retrieve = true
       - eb_new_false = true, eb_copy_false = true, eb_delete_false = true
 -->
-<div class="view-container layout-single ja035g-container layout-mobile-stack-container" th:fragment="ja035gView">
+<div data-nation-cd="US" class="view-container layout-single ja035g-container layout-mobile-stack-container" th:fragment="ja035gView">
 
     <div class="view-toolbar">
         <div class="toolbar-left">
@@ -89,10 +89,9 @@
                 setToolbarBtnEnabled(btn, false);
             });
 
-            // 파워빌더 dw_c::ue_valid (ib_managedata = ymd >= workDate): 과거 일자 조회 시 저장 버튼 비활성화
+            // 파워빌더 dw_c::ue_valid (ib_managedata = ymd >= inputDate): 과거 일자 조회 시 저장 버튼 비활성화
             const cur = (ymd() || '').replace(/-/g, '');
-            const wrk = (workDate || '').replace(/-/g, '');
-            if (hasSucceededSearch && cur && wrk && cur < wrk) {
+            if (hasSucceededSearch && !AamsPastDateLock.canManageDate(pane, cur)) {
                 const saveBtn = pane.querySelector('.toolbar-left .btn-save, .toolbar-left [data-btn-id="save"]');
                 setToolbarBtnEnabled(saveBtn, false);
             }
@@ -100,8 +99,7 @@
 
         function canManage() {
             const cur = (ymd() || '').replace(/-/g, '');
-            const wrk = (workDate || '').replace(/-/g, '');
-            if (cur && wrk && cur < wrk) return false;
+            if (!AamsPastDateLock.canManageDate(pane, cur)) return false;
             if (window.ButtonRole && typeof window.ButtonRole.isDisabled === 'function') {
                 const saveBtn = pane.querySelector('.toolbar-left [data-btn-id="save"]');
                 if (saveBtn && window.ButtonRole.isDisabled(saveBtn)) return false;
@@ -281,7 +279,7 @@
         async function saveData() {
             if (!grid || !gridBuilt) return;
             if (!canManage()) {
-                notify('과거 영업일자는 저장할 수 없습니다.', 'warning');
+                notify('입력 기준일 이전 일자는 저장할 수 없습니다.', 'warning');
                 return;
             }
 

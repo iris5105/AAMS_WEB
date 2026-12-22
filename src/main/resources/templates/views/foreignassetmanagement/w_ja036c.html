@@ -75,7 +75,7 @@
 
         function canManage() {
             const curYmd = ymd();
-            if (workDate && curYmd && curYmd < workDate) return false;
+            if (!AamsPastDateLock.canManageDate(pane, curYmd)) return false;
             if (window.ButtonRole && typeof window.ButtonRole.isDisabled === 'function') {
                 const saveBtn = pane.querySelector('.toolbar-left [data-btn-id="save"]');
                 if (saveBtn && window.ButtonRole.isDisabled(saveBtn)) return false;

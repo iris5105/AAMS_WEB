@@ -168,6 +168,10 @@
             let isInitialized = false, loading = false, saving = false, updatingCell = false;
             let codeRequest = 0, dataRequest = 0, dateRequest = 0, codesLoading = false;
             let loadedFilter = null, loadedData = null;
+            pane.canManageSearch = () => {
+                const code = field('filterCjCd')?.value.trim();
+                return !!code && !/[%_]/.test(code);
+            };
             let dddwOptionsMap = {trade: [], interest: [], danc: [], chg_stock_gb: []};
             const dirty = new Map(), deleted = new Map();
             const totals = ['comAekm', 'aekm', 'jusicJusu', 'jusicAek'];

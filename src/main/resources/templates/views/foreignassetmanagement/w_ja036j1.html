@@ -65,14 +65,29 @@
                 return body;
             }
 
+            let locked = false, importing = false, version = 0, upload, paste;
+            function syncImports() {
+                upload?.sync();
+                paste?.sync();
+            }
+            function reset() {
+                ++version;
+                locked = false;
+                deletedRows = [];
+                grid.clearData();
+                syncImports();
+            }
             async function retrieve() {
                 if (!corpGr() || !ymd()) return message('회사와 영업일자를 확인하십시오.', 'warning');
+                locked = true;
+                syncImports();
+                const current = ++version;
                 const rows = await request(api + '/list?' + new URLSearchParams({corpGr: corpGr(), ymd: ymd()}));
-                await grid.setData(rows);
+                if (current === version) await grid.setData(rows);
             }
 
             async function save() {
-                const changed = grid.getData().filter(row => row.isNew || row.isUpdated || row.isDeleted).concat(deletedRows);
+                const changed = grid.getData().filter(window.AamsNewRow.isModified).filter(row => row.isNew || row.isUpdated || row.isDeleted).concat(deletedRows);
                 if (!changed.length) return message('변경된 자료가 없습니다.', 'info');
                 const result = await request(api + '/save?' + new URLSearchParams({corpGr: corpGr(), ymd: ymd()}), {
                     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(changed)
@@ -83,12 +98,13 @@
             }
 
             async function importRows(rows) {
+                const current = version;
                 if (!rows.length) return message('반영할 종가 자료가 없습니다.', 'warning');
                 const result = await request(api + '/import?' + new URLSearchParams({corpGr: corpGr(), ymd: ymd()}), {
                     method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(rows)
                 });
                 message(result.message, 'success');
-                await retrieve();
+                if (current === version) await retrieve();
             }
 
             function value(row, names) {
@@ -100,21 +116,25 @@
                 if (!window.XLSX) throw new Error('엑셀 읽기 기능을 불러오지 못했습니다.');
                 const data = await file.arrayBuffer();
                 const workbook = window.XLSX.read(data, {type: 'array'});
-                const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                const sheet = workbook.Sheets[workbook.SheetNames[workbook.Workbook?.Views?.[0]?.activeTab || 0] || workbook.SheetNames[0]];
                 const rows = window.XLSX.utils.sheet_to_json(sheet, {defval: ''});
                 return rows.map(row => ({
                     stockName: value(row, ['종목명']),
-                    closePrice: Number(value(row, ['현재가', '종가']).replaceAll(',', '')),
+                    closePrice: Number(value(row, ['현재가', '종가']).replaceAll(',', '') || NaN),
                     linkedCode: value(row, ['연결종목', '종목코드']).replace(/^.../, '')
                 })).filter(row => row.linkedCode && Number.isFinite(row.closePrice));
             }
 
             function parseClipboard(text) {
-                return text.split(/\r?\n/).map(line => line.split('\t')).map(columns => ({
-                    stockName: (columns[1] || '').trim(),
-                    closePrice: Number((columns[3] || '').replaceAll(',', '').trim()),
-                    linkedCode: (columns[columns.length - 1] || '').trim().replace(/^.../, '')
-                })).filter(row => row.linkedCode && Number.isFinite(row.closePrice));
+                const rows = [];
+                for (const line of text.split(/\r?\n/)) {
+                    const columns = line.split('\t');
+                    if (columns.length < 10 || !columns[1].trim()) break;
+                    const closePrice = Number(columns[3].replaceAll(',', '').trim() || NaN);
+                    const linkedCode = columns.at(-1).trim().slice(3);
+                    if (linkedCode && Number.isFinite(closePrice)) rows.push({stockName: columns[1].trim(), closePrice, linkedCode});
+                }
+                return rows;
             }
 
             function bindToolbar() {
@@ -131,8 +151,8 @@
                     else { deletedRows.push({...data, isDeleted: true}); await row.delete(); }
                 };
                 pane.onSave = () => save().catch(error => message(error.message, 'error'));
-                pane.onRefresh = () => { deletedRows = []; grid.clearData(); };
-                pane.onCorpGrChange = nextCorpGr => { pane.dataset.corpGr = nextCorpGr || ''; deletedRows = []; grid.clearData(); };
+                pane.onRefresh = pane.onClear = reset;
+                pane.onCorpGrChange = nextCorpGr => { pane.dataset.corpGr = nextCorpGr || ''; reset(); };
                 pane.onExcel = () => {
                     if (!window.XLSX) return message('엑셀 내보내기 기능을 불러오지 못했습니다.', 'warning');
                     grid.download('xlsx', '해외주식_종가_' + ymd().replaceAll('-', '') + '.xlsx', {sheetName: '해외주식종가'});
@@ -143,17 +163,38 @@
                 buildGrid();
                 if (typeof initFilterCalendar === 'function') initFilterCalendar(pane);
                 bindToolbar();
-                field('ja036j1LoadExcel').addEventListener('click', () => field('ja036j1Excel').click());
-                field('ja036j1Excel').addEventListener('change', async event => {
+                const allowed = () => !locked && !importing && !pane._aamsPastDateLocked && corpGr() && ymd();
+                upload = window.bindPortfolioAction(pane, '#ja036j1LoadExcel', allowed);
+                paste = window.bindPortfolioAction(pane, '#ja036j1Paste', allowed);
+                pane.addEventListener('change', syncImports);
+                const key = () => [version, corpGr(), ymd()].join('/');
+                async function apply(source, selected) {
+                    if (selected !== key()) return;
+                    importing = true;
+                    syncImports();
+                    try {
+                        const rows = await source();
+                        if (selected === key() && rows.length && confirm(ymd() + ' 종가 ' + rows.length + '건을 반영하시겠습니까?')) {
+                            await importRows(rows);
+                        } else if (!rows.length) message('반영할 종가 자료가 없습니다.', 'warning');
+                    } finally {
+                        importing = false;
+                        syncImports();
+                    }
+                }
+                let selected;
+                field('ja036j1LoadExcel').addEventListener('click', () => {
+                    if (!upload.sync()) return;
+                    selected = key();
+                    field('ja036j1Excel').click();
+                });
+                field('ja036j1Excel').addEventListener('change', event => {
                     const file = event.target.files[0];
                     event.target.value = '';
-                    if (!file) return;
-                    try { await importRows(await readExcel(file)); } catch (error) { message(error.message, 'error'); }
+                    if (file) upload.run(() => apply(() => readExcel(file), selected));
                 });
-                field('ja036j1Paste').addEventListener('click', async () => {
-                    try { await importRows(parseClipboard(await navigator.clipboard.readText())); }
-                    catch (error) { message(error.message || '클립보드 자료를 읽을 수 없습니다.', 'error'); }
-                });
+                field('ja036j1Paste').addEventListener('click', () => paste.run(() =>
+                    apply(async () => parseClipboard(await navigator.clipboard.readText()), key())));
             }
 
             if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startInit, {once: true});

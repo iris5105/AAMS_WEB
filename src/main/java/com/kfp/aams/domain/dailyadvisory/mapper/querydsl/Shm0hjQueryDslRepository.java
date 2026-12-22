@@ -23,6 +23,14 @@ public class Shm0hjQueryDslRepository {
 
     private final EntityManager em;
 
+    public LocalDate storedPurchaseDate(String corpGr, String jmCd) {
+        if (jmCd == null || jmCd.isBlank()) throw new IllegalArgumentException("종목코드를 확인하세요.");
+        Shm0hj entity = em.find(Shm0hj.class, new Shm0hjId(corpGr.trim(), jmCd.trim()),
+                jakarta.persistence.LockModeType.PESSIMISTIC_WRITE);
+        if (entity == null) throw new IllegalArgumentException("종목을 다시 조회하세요.");
+        return entity.getMeibYmd();
+    }
+
     /**
      * PowerBuilder itemchanged_next 종목코드 채번:
      * ls_jm_cd = 'KR9' + ls_yy + ls_mm + dd + ls_cd + '___'
@@ -91,18 +99,22 @@ public class Shm0hjQueryDslRepository {
         } catch (Exception e) {
             // fallback if parameter names differ
             try {
-                StoredProcedureQuery query = em.createStoredProcedureQuery("KFP.SR_SHJ0IG");
-                query.registerStoredProcedureParameter(1, String.class, ParameterMode.IN);
-                query.registerStoredProcedureParameter(2, String.class, ParameterMode.IN);
-                query.registerStoredProcedureParameter(3, String.class, ParameterMode.IN);
-
-                query.setParameter(1, corpGr.trim());
-                query.setParameter(2, jmCd.trim());
-                query.setParameter(3, pDel != null ? pDel.trim() : "ok");
-
-                query.execute();
+                executeSrShj0ig(corpGr, jmCd, pDel);
             } catch (Exception ignored) {}
         }
+    }
+
+    public void executeSrShj0ig(String corpGr, String jmCd, String pDel) {
+        StoredProcedureQuery query = em.createStoredProcedureQuery("KFP.SR_SHJ0IG");
+        query.registerStoredProcedureParameter(1, String.class, ParameterMode.IN);
+        query.registerStoredProcedureParameter(2, String.class, ParameterMode.IN);
+        query.registerStoredProcedureParameter(3, String.class, ParameterMode.IN);
+
+        query.setParameter(1, corpGr.trim());
+        query.setParameter(2, jmCd.trim());
+        query.setParameter(3, pDel != null ? pDel.trim() : "ok");
+
+        query.execute();
     }
 
     /**

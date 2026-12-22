@@ -30,7 +30,7 @@
         }
     }
 </style>
-<div class="view-container layout-split ja032b-dd-container layout-mobile-stack-container" id="wJa032bDdView" data-pgm-id="W_JA032B_DD" data-pgm-no="00157" th:fragment="ja032bDdView">
+<div data-nation-cd="US" class="view-container layout-split ja032b-dd-container layout-mobile-stack-container" id="wJa032bDdView" data-pgm-id="W_JA032B_DD" data-pgm-no="00157" th:fragment="ja032bDdView">
 
     <!-- 1. Top Action Control Bar (규정 08: 상단 공통 툴바 및 Breadcrumb) -->
     <div class="view-toolbar">
@@ -87,6 +87,7 @@
         <div class="pane-bottom detail-section" style="height: 52%; min-height: 0; display: flex; flex-direction: column; overflow: hidden;">
             <div class="sub-grid-header">
                 <span class="sub-title"><i class="fa-solid fa-calendar-days"></i> 종목 일별현황</span>
+                <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridDetailJa032bDd', fileName='종목 일별현황', buttons='0010001001')}"></div>
             </div>
             <div class="pane-body" style="flex: 1; min-height: 0; overflow: hidden;">
                 <div id="gridDetailJa032bDd" class="tabulator-aams-grid" style="height: 100%; width: 100%;"></div>

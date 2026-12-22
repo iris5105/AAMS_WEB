@@ -3,7 +3,7 @@
 <body>
 
     <!-- 1. Common Toolbar Buttons (닫기 버튼 분리 div + 액션 버튼 toolbar-buttons div) -->
-    <div th:fragment="toolbarButtons" class="toolbar-button-group">
+    <div th:fragment="toolbarButtons" class="toolbar-button-group" th:attr="data-edit-from=${pbEditFrom}">
         <div class="toolbar-close-wrap">
             <button class="t-btn btn-close" title="닫기" aria-label="닫기" onclick="onToolbarClose(this)"><i class="fa-solid fa-xmark"></i><span class="btn-text">닫기</span></button>
         </div>

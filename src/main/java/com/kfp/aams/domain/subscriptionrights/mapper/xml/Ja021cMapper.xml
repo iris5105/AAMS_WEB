@@ -144,9 +144,9 @@
                                                 AND sub_t1.balh_co  = t1.balh_co
                                                 AND sub_t1.TR_CD    = 'G23'
                                                 AND sub_t1.brok_ymd = t1.brok_ymd), '%')
-                      AND t1.balh_co  = bk.balh_co
-                      AND t1.TR_CD    = 'G23'
-                      AND t1.brok_ymd = bk.brok_ymd
+           AND t1.balh_co  = bk.balh_co
+           AND t1.TR_CD    = 'G23'
+           AND t1.brok_ymd = bk.brok_ymd
          WHERE bk.corp_gr  IN (#{corpGr}, '%')
            AND bk.corp_gr  = NVL((SELECT MAX(sub_bk.corp_gr)
                                     FROM SJT0BK sub_bk
@@ -267,9 +267,9 @@
                                                 AND sub_t1.balh_co  = t1.balh_co
                                                 AND sub_t1.TR_CD    = 'G23'
                                                 AND sub_t1.brok_ymd = t1.brok_ymd), '%')
-                      AND t1.balh_co  = bk.balh_co
-                      AND t1.TR_CD    = 'G23'
-                      AND t1.brok_ymd = bk.brok_ymd
+           AND t1.balh_co  = bk.balh_co
+           AND t1.TR_CD    = 'G23'
+           AND t1.brok_ymd = bk.brok_ymd
          WHERE bk.corp_gr  IN (#{corpGr}, '%')
            AND bk.corp_gr  = NVL((SELECT MAX(sub_bk.corp_gr)
                                     FROM SJT0BK sub_bk
@@ -340,26 +340,36 @@
     <!-- 9. CUD (SJT0BK) -->
     <insert id="insertMaster">
         INSERT INTO SJT0BK (
-            CORP_GR, TR_YMD, TR_CD, BALH_CO,
-            BAED_MTH, BAEJ_MTH,
-            ILBAN_AEK, WOOS_AEK,
-            CASH_ILBAN_RT, CASH_WOOS_RT,
-            STOCK_ILBAN_RT, STOCK_WOOS_RT,
-            BROK_YMD, BAED_GISAN_YMD, JUCHONG_YMD
-        ) VALUES (
+            CORP_GR,
+                            TR_YMD,
+                            TR_CD,
+                            BALH_CO,
+                            BAED_MTH,
+                            BAEJ_MTH,
+                            ILBAN_AEK,
+                            WOOS_AEK,
+                            CASH_ILBAN_RT,
+                            CASH_WOOS_RT,
+                            STOCK_ILBAN_RT,
+                            STOCK_WOOS_RT,
+                            BROK_YMD,
+                            BAED_GISAN_YMD,
+                            JUCHONG_YMD
+        )
+          VALUES (
             #{corpGr},
-            TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
-            #{trCd},
-            #{balhCo},
-            #{baedMth, jdbcType=VARCHAR},
-            #{baejMth, jdbcType=VARCHAR},
-            #{ilbanAek, jdbcType=NUMERIC},
-            #{woosAek, jdbcType=NUMERIC},
-            #{cashIlbanRt, jdbcType=NUMERIC},
-            #{cashWoosRt, jdbcType=NUMERIC},
-            #{stockIlbanRt, jdbcType=NUMERIC},
-            #{stockWoosRt, jdbcType=NUMERIC},
-            TO_DATE(REPLACE(#{brokYmd}, '-', ''), 'YYYYMMDD'),
+                  TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
+                  #{trCd},
+                  #{balhCo},
+                  #{baedMth, jdbcType=VARCHAR},
+                  #{baejMth, jdbcType=VARCHAR},
+                  #{ilbanAek, jdbcType=NUMERIC},
+                  #{woosAek, jdbcType=NUMERIC},
+                  #{cashIlbanRt, jdbcType=NUMERIC},
+                  #{cashWoosRt, jdbcType=NUMERIC},
+                  #{stockIlbanRt, jdbcType=NUMERIC},
+                  #{stockWoosRt, jdbcType=NUMERIC},
+                  TO_DATE(REPLACE(#{brokYmd}, '-', ''), 'YYYYMMDD'),
             <choose>
                 <when test="baedGisanYmd != null and baedGisanYmd != ''">TO_DATE(REPLACE(#{baedGisanYmd}, '-', ''), 'YYYYMMDD')</when>
                 <otherwise>NULL</otherwise>

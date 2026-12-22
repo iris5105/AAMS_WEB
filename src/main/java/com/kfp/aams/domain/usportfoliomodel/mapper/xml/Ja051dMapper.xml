@@ -28,17 +28,24 @@
     <!-- TABLE_CONV 신규 등록 -->
     <insert id="insertRow" parameterType="com.kfp.aams.domain.usportfoliomodel.dto.Ja051dDto">
         INSERT INTO TABLE_CONV (
-            TABLE_NM, TABLE_SEQ, SELECT_SQL, SELECT_TABLE, HEADER_NM,
-            CMNT, FILE_COPY, SEND_GROUP
-        ) VALUES (
+            TABLE_NM,
+                                TABLE_SEQ,
+                                SELECT_SQL,
+                                SELECT_TABLE,
+                                HEADER_NM,
+                                CMNT,
+                                FILE_COPY,
+                                SEND_GROUP
+        )
+          VALUES (
             #{tableNm},
-            #{tableSeq},
-            #{selectSql, jdbcType=CLOB},
-            #{selectTable},
-            #{headerNm, jdbcType=CLOB},
-            #{cmnt},
-            #{fileCopy},
-            #{sendGroup}
+                  #{tableSeq},
+                  #{selectSql, jdbcType=CLOB},
+                  #{selectTable},
+                  #{headerNm, jdbcType=CLOB},
+                  #{cmnt},
+                  #{fileCopy},
+                  #{sendGroup}
         )
     </insert>
 

@@ -1,0 +1,296 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.internalcontrol.mapper.Ibs20aMapper">
+
+    <!-- COMP0MA 조회 (gu = '1' 협회심사필, '2' 협회준감필, '4' 비심사광고) -->
+    <select id="selectComp0maList" resultType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        SELECT t1.CORP_GR                       AS corpGr
+             , t1.GU                            AS gu
+             , TO_CHAR(t1.YMD, 'YYYYMMDD')      AS ymd
+             , TO_CHAR(t1.YMD, 'YYYYMMDD')      AS origYmd
+             , t1.SEQ                           AS seq
+             , t1.SEQ                           AS origSeq
+             , t1.GA_REC_NO                     AS gaRecNo
+             , t1.GA_SIM_NO                     AS gaSimNo
+             , t1.CONF_SEQ                      AS confSeq
+             , t1.AD_CD                         AS adCd
+             , t1.AD_MEDIA                      AS adMedia
+             , t1.AD_GB                         AS adGb
+             , t1.LOCAL                         AS local
+             , TO_CHAR(t1.FR_YMD, 'YYYYMMDD')   AS frYmd
+             , TO_CHAR(t1.TO_YMD, 'YYYYMMDD')   AS toYmd
+             , t1.FORMAT                        AS format
+             , t1.CNT                           AS cnt
+             , NVL(TRIM(t1.NA_KOFIA_YN), 'N')   AS naKofiaYn
+             , t1.BIGO                          AS bigo
+             , t1.USE_ID                        AS useId
+             , t1.FUND_NM                       AS fundNm
+          FROM COMP0MA t1
+         WHERE t1.CORP_GR               = #{corpGr}
+           AND t1.GU                    = #{gu}
+           AND TO_CHAR(t1.YMD, 'YYYY')  = #{yyyy}
+         ORDER BY t1.SEQ DESC, t1.YMD DESC
+    </select>
+
+    <!-- COMP1MA 조회 (gu = '3' 내부준감필) -->
+    <select id="selectComp1maList" resultType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        SELECT t1.CORP_GR                       AS corpGr
+             , '3'                              AS gu
+             , TO_CHAR(t1.YMD, 'YYYYMMDD')      AS ymd
+             , TO_CHAR(t1.YMD, 'YYYYMMDD')      AS origYmd
+             , t1.SEQ                           AS seq
+             , t1.SEQ                           AS origSeq
+             , t1.CONF_SEQ                      AS confSeq
+             , t1.NO                            AS no
+             , t1.NO                            AS origNo
+             , t1.AD_JA                         AS adJa
+             , t1.SELL_CO                       AS sellCo
+             , t1.USE                           AS use
+             , t1.CHG_MEMO                      AS chgMemo
+             , t1.MARKET_NO                     AS marketNo
+             , t1.BIGO                          AS bigo
+             , t1.USE_ID                        AS useId
+             , F_SB_NM(t1.CORP_GR, t1.USE_ID)   AS xxSbCd
+             , t1.FUND_NM                       AS fundNm
+          FROM COMP1MA t1
+         WHERE t1.CORP_GR               = #{corpGr}
+           AND TO_CHAR(t1.YMD, 'YYYY')  = #{yyyy}
+         ORDER BY t1.YMD DESC, t1.SEQ DESC, t1.NO DESC
+    </select>
+
+    <!-- COMP0MA 최근 등록일 기준 최대 순번 (PB wue_retrieve) -->
+    <select id="selectComp0maMaxSeq" resultType="long">
+        SELECT NVL(MAX(t1.SEQ), 0)
+          FROM COMP0MA t1
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.GU      = #{gu}
+           AND t1.YMD     = (
+               SELECT MAX(ta.YMD)
+                 FROM COMP0MA ta
+                WHERE ta.CORP_GR              = #{corpGr}
+                  AND TO_CHAR(ta.YMD, 'YYYY') = #{yyyy}
+                  AND ta.GU                   = #{gu}
+           )
+    </select>
+
+    <!-- COMP1MA 최근 등록일 기준 최대 순번 (PB wue_retrieve) -->
+    <select id="selectComp1maMaxSeq" resultType="long">
+        SELECT NVL(MAX(t1.SEQ), 0)
+          FROM COMP1MA t1
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.YMD     = (
+               SELECT MAX(ta.YMD)
+                 FROM COMP1MA ta
+                WHERE ta.CORP_GR              = #{corpGr}
+                  AND TO_CHAR(ta.YMD, 'YYYY') = #{yyyy}
+           )
+    </select>
+
+    <!-- COMP1MA 동일 순번(seq)의 최대 순차(no) 조회 (PB itemchanged seq) -->
+    <select id="selectComp1maMaxNoBySeq" resultType="long">
+        SELECT NVL(MAX(t1.NO), 0)
+          FROM COMP1MA t1
+         WHERE t1.CORP_GR              = #{corpGr}
+           AND TO_CHAR(t1.YMD, 'YYYY') = #{yyyy}
+           AND t1.SEQ                  = #{seq}
+    </select>
+
+    <!-- COMP1MA 동일 순번(seq)의 기존 펀드명/유형 조회 (PB itemchanged seq) -->
+    <select id="selectComp1maSampleBySeq" resultType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        SELECT *
+          FROM (
+            SELECT t1.FUND_NM AS fundNm
+                 , t1.AD_JA   AS adJa
+              FROM COMP1MA t1
+             WHERE t1.CORP_GR              = #{corpGr}
+               AND TO_CHAR(t1.YMD, 'YYYY') = #{yyyy}
+               AND t1.SEQ                  = #{seq}
+             ORDER BY t1.NO DESC, t1.YMD DESC
+          )
+         WHERE ROWNUM = 1
+    </select>
+
+    <!-- COMP0MA gu='1' 협회심사번호(ga_sim_no) 기준 정보 조회 (PB itemchanged ga_sim_no) -->
+    <select id="selectComp0maBySimNo" resultType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        SELECT *
+          FROM (
+            SELECT t1.FUND_NM                      AS fundNm
+                 , t1.AD_CD                        AS adCd
+                 , t1.AD_MEDIA                     AS adMedia
+                 , t1.AD_GB                        AS adGb
+                 , t1.LOCAL                        AS local
+                 , t1.FORMAT                       AS format
+                 , TO_CHAR(t1.TO_YMD, 'YYYYMMDD')  AS toYmd
+              FROM COMP0MA t1
+             WHERE t1.CORP_GR   = #{corpGr}
+               AND t1.GU        = '1'
+               AND t1.GA_SIM_NO = #{gaSimNo}
+             ORDER BY t1.YMD DESC, t1.SEQ DESC
+          )
+         WHERE ROWNUM = 1
+    </select>
+
+    <!-- COMP0MA INSERT -->
+    <insert id="insertComp0ma" parameterType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        INSERT INTO COMP0MA (
+            CORP_GR,
+                             GU,
+                             YMD,
+                             SEQ,
+                             GA_REC_NO,
+                             GA_SIM_NO,
+                             CONF_SEQ,
+                             AD_CD,
+                             AD_MEDIA,
+                             AD_GB,
+                             LOCAL,
+                             FR_YMD,
+                             TO_YMD,
+                             FORMAT,
+                             CNT,
+                             NA_KOFIA_YN,
+                             BIGO,
+                             USE_ID,
+                             FUND_NM
+        )
+          VALUES (
+            #{corpGr},
+                  #{gu},
+                  TO_DATE(#{ymd}, 'YYYYMMDD'),
+                  #{seq},
+                  #{gaRecNo,jdbcType=VARCHAR},
+                  #{gaSimNo,jdbcType=VARCHAR},
+                  #{confSeq,jdbcType=VARCHAR},
+                  #{adCd,jdbcType=VARCHAR},
+                  #{adMedia,jdbcType=VARCHAR},
+                  #{adGb,jdbcType=VARCHAR},
+                  #{local,jdbcType=VARCHAR},
+                  CASE
+                      WHEN #{frYmd,jdbcType=VARCHAR} IS NOT NULL THEN TO_DATE(#{frYmd,jdbcType=VARCHAR}, 'YYYYMMDD')
+                      ELSE NULL
+                  END,
+                  CASE
+                      WHEN #{toYmd,jdbcType=VARCHAR} IS NOT NULL THEN TO_DATE(#{toYmd,jdbcType=VARCHAR}, 'YYYYMMDD')
+                      ELSE NULL
+                  END,
+                  #{format,jdbcType=VARCHAR},
+                  #{cnt,jdbcType=NUMERIC},
+                  #{naKofiaYn,jdbcType=VARCHAR},
+                  #{bigo,jdbcType=VARCHAR},
+                  #{useId,jdbcType=VARCHAR},
+                  #{fundNm,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <!-- COMP0MA UPDATE -->
+    <update id="updateComp0ma" parameterType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        UPDATE COMP0MA
+           SET YMD         = TO_DATE(#{ymd}, 'YYYYMMDD')
+             , SEQ         = #{seq}
+             , GA_REC_NO   = #{gaRecNo,jdbcType=VARCHAR}
+             , GA_SIM_NO   = #{gaSimNo,jdbcType=VARCHAR}
+             , CONF_SEQ    = #{confSeq,jdbcType=VARCHAR}
+             , AD_CD       = #{adCd,jdbcType=VARCHAR}
+             , AD_MEDIA    = #{adMedia,jdbcType=VARCHAR}
+             , AD_GB       = #{adGb,jdbcType=VARCHAR}
+             , LOCAL       = #{local,jdbcType=VARCHAR}
+             , FR_YMD      = CASE
+                 WHEN #{frYmd,jdbcType=VARCHAR} IS NOT NULL THEN TO_DATE(#{frYmd,jdbcType=VARCHAR}, 'YYYYMMDD')
+                 ELSE NULL
+             END
+             , TO_YMD      = CASE
+                 WHEN #{toYmd,jdbcType=VARCHAR} IS NOT NULL THEN TO_DATE(#{toYmd,jdbcType=VARCHAR}, 'YYYYMMDD')
+                 ELSE NULL
+             END
+             , FORMAT      = #{format,jdbcType=VARCHAR}
+             , CNT         = #{cnt,jdbcType=NUMERIC}
+             , NA_KOFIA_YN = #{naKofiaYn,jdbcType=VARCHAR}
+             , BIGO        = #{bigo,jdbcType=VARCHAR}
+             , USE_ID      = #{useId,jdbcType=VARCHAR}
+             , FUND_NM     = #{fundNm,jdbcType=VARCHAR}
+         WHERE CORP_GR = #{corpGr}
+           AND GU      = #{gu}
+           AND YMD     = TO_DATE(#{origYmd}, 'YYYYMMDD')
+           AND SEQ     = #{origSeq}
+    </update>
+
+    <!-- COMP0MA DELETE -->
+    <delete id="deleteComp0ma" parameterType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        DELETE FROM COMP0MA
+         WHERE CORP_GR = #{corpGr}
+           AND GU      = #{gu}
+           AND YMD     = TO_DATE(#{origYmd}, 'YYYYMMDD')
+           AND SEQ     = #{origSeq}
+    </delete>
+
+    <!-- COMP1MA INSERT -->
+    <insert id="insertComp1ma" parameterType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        INSERT INTO COMP1MA (
+            CORP_GR,
+                             YMD,
+                             SEQ,
+                             CONF_SEQ,
+                             NO,
+                             AD_JA,
+                             SELL_CO,
+                             USE,
+                             CHG_MEMO,
+                             MARKET_NO,
+                             BIGO,
+                             USE_ID,
+                             FUND_NM
+        )
+          VALUES (
+            #{corpGr},
+                  TO_DATE(#{ymd}, 'YYYYMMDD'),
+                  #{seq},
+                  #{confSeq,jdbcType=VARCHAR},
+                  #{no,jdbcType=NUMERIC},
+                  #{adJa,jdbcType=VARCHAR},
+                  #{sellCo,jdbcType=VARCHAR},
+                  #{use,jdbcType=VARCHAR},
+                  #{chgMemo,jdbcType=VARCHAR},
+                  #{marketNo,jdbcType=VARCHAR},
+                  #{bigo,jdbcType=VARCHAR},
+                  #{useId,jdbcType=VARCHAR},
+                  #{fundNm,jdbcType=VARCHAR}
+        )
+    </insert>
+
+    <!-- COMP1MA UPDATE -->
+    <update id="updateComp1ma" parameterType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        UPDATE COMP1MA
+           SET YMD       = TO_DATE(#{ymd}, 'YYYYMMDD')
+             , SEQ       = #{seq}
+             , CONF_SEQ  = #{confSeq,jdbcType=VARCHAR}
+             , NO        = #{no,jdbcType=NUMERIC}
+             , AD_JA     = #{adJa,jdbcType=VARCHAR}
+             , SELL_CO   = #{sellCo,jdbcType=VARCHAR}
+             , USE       = #{use,jdbcType=VARCHAR}
+             , CHG_MEMO  = #{chgMemo,jdbcType=VARCHAR}
+             , MARKET_NO = #{marketNo,jdbcType=VARCHAR}
+             , BIGO      = #{bigo,jdbcType=VARCHAR}
+             , USE_ID    = #{useId,jdbcType=VARCHAR}
+             , FUND_NM   = #{fundNm,jdbcType=VARCHAR}
+         WHERE CORP_GR = #{corpGr}
+           AND YMD     = TO_DATE(#{origYmd}, 'YYYYMMDD')
+           AND SEQ     = #{origSeq}
+           <if test="origNo != null">
+           AND NO      = #{origNo}
+           </if>
+    </update>
+
+    <!-- COMP1MA DELETE -->
+    <delete id="deleteComp1ma" parameterType="com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto">
+        DELETE FROM COMP1MA
+         WHERE CORP_GR = #{corpGr}
+           AND YMD     = TO_DATE(#{origYmd}, 'YYYYMMDD')
+           AND SEQ     = #{origSeq}
+           <if test="origNo != null">
+           AND NO      = #{origNo}
+           </if>
+    </delete>
+
+</mapper>

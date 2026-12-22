@@ -219,6 +219,9 @@ public class DynamicCodeSearchService {
             }
         }
 
+        if (rawList == null) {
+            return filteredList;
+        }
         for (Map<String, Object> row : rawList) {
             boolean match = true;
             if (!kw.isEmpty()) {

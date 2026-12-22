@@ -1,9 +1,7 @@
 package com.kfp.aams.domain.usportfoliomodel.service;
 
-import com.kfp.aams.domain.dailyadvisory.entity.Szm0ia;
 import com.kfp.aams.domain.dailyadvisory.repository.Szm0iaRepository;
 import com.kfp.aams.domain.usportfoliomodel.dto.Ja035bDto;
-import com.kfp.aams.domain.usportfoliomodel.entity.Syx2mm;
 import com.kfp.aams.domain.usportfoliomodel.mapper.Ja035bMapper;
 import com.kfp.aams.domain.usportfoliomodel.repository.Sym0yaRepository;
 import com.kfp.aams.domain.usportfoliomodel.repository.Syx2mmRepository;
@@ -79,7 +77,7 @@ public class Ja035bService {
     @Transactional(readOnly = true)
     public String getTrusteeCurrency(String corpGr, String trustee) {
         return syx2mmRepository.findFirstByCorpGrAndTrustee(corpGr, trustee)
-                .map(Syx2mm::getCurrency)
+                .map(record -> record.getCurrency())
                 .orElse(null);
     }
 
@@ -89,7 +87,7 @@ public class Ja035bService {
     @Transactional(readOnly = true)
     public String getFundTrCoCd(String corpGr, String fundCd) {
         return szm0iaRepository.findByCorpGrAndFundCd(corpGr, fundCd)
-                .map(Szm0ia::getMgCd)
+                .map(record -> record.getMgCd())
                 .orElse(null);
     }
 
@@ -133,9 +131,7 @@ public class Ja035bService {
 
         for (Ja035bDto dto : dtoList) {
             // Zero-Hardcoding: corpGr 설정
-            if (dto.getCorpGr() == null || dto.getCorpGr().trim().isEmpty()) {
-                dto.setCorpGr(corpGr);
-            }
+            dto.setCorpGr(corpGr);
 
             // 삭제 처리
             if (Boolean.TRUE.equals(dto.getIsDeleted()) || "D".equalsIgnoreCase(dto.getRowStatus())) {

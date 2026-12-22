@@ -97,7 +97,9 @@
     <select id="selectGijunga" resultType="java.util.Map">
         SELECT NVL(s.DANG_GIJUN_GA, NVL(p.GIJUN_GA, 1000))   AS "gijunga"
              , NVL(s.DANG_GGIJUN_GA, NVL(p.GGIJUN_GA, 1000)) AS "ggijunga"
-          FROM (SELECT #{corpGr} AS corp_gr, #{ymd} AS ymd FROM DUAL) d
+          FROM (SELECT #{corpGr} AS corp_gr
+                     , #{ymd} AS ymd
+                  FROM DUAL) d
           LEFT OUTER JOIN SJT0SC s
             ON s.CORP_GR = d.corp_gr
            AND s.YMD     = d.ymd
@@ -141,7 +143,8 @@
           , ORG_TR_YMD
           , ORG_SEQ_NO
           , TASA_SEOLJ_YMD
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{trYmd}
           , #{trCd}

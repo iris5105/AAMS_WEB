@@ -34,7 +34,8 @@
              , CODE_LIST_SQL
              , SEARCH_TYPE
              , ROLE_CAT_DESC
-        ) VALUES (
+        )
+          VALUES (
                #{sysId}
              , #{roleCatNo}
              , #{roleCatNm,jdbcType=VARCHAR}

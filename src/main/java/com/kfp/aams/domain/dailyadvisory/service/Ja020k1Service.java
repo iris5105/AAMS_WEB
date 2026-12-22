@@ -21,7 +21,7 @@ import java.util.List;
 public class Ja020k1Service {
 
     private final Uzm0hyMapper uzm0hyMapper;
-    private final RdReportService rdReportService;
+    private final Ja020k1JasperReportService jasperReportService;
     private final com.kfp.aams.common.service.WorkDateService workDateService;
 
     /**
@@ -147,7 +147,7 @@ public class Ja020k1Service {
     public RdReportService.ExportResult generateReport(String corpGr, String fundCd, String fundNm,
                                                       LocalDate ymd, String gugan, String format) throws Exception {
         GuganReportParam param = calculateGuganParam(corpGr, fundCd, ymd, gugan);
-        return rdReportService.generateJa020k1Report(
-                corpGr, param.getMrdName(), fundCd, fundNm, param.getGuganText(), param.getFymd(), param.getTymd(), format);
+        return jasperReportService.generateReport(
+                corpGr, fundCd, fundNm, param.getGuganText(), param.getFymd(), param.getTymd(), format);
     }
 }

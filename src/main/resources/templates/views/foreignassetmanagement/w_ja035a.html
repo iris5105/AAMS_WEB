@@ -472,7 +472,7 @@
                 pVisible: 1
             };
 
-            const addedRow = await g.addRow(newRowData, false);
+            const addedRow = await g.addRow(newRowData, true);
             if (addedRow) {
                 addedRow.select();
                 await refreshGeneratedJmCd(addedRow);
@@ -499,7 +499,7 @@
                 jmCd: '',
                 sedol: ''
             });
-            const addedRow = await g.addRow(copied, false);
+            const addedRow = await g.addRow(window.AamsNewRow.markCopied(copied), false);
             if (addedRow) {
                 addedRow.select();
                 await refreshGeneratedJmCd(addedRow);
@@ -533,7 +533,7 @@
 
             const changed = [];
             g.getData().forEach(function (d) {
-                if (d && (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U')) {
+                if (window.AamsNewRow.isModified(d) && (d && (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U'))) {
                     changed.push(d);
                 }
             });

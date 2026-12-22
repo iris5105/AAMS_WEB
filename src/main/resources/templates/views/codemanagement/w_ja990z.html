@@ -148,7 +148,7 @@
                 return;
             }
             const src = selected[0].getData();
-            grid.addRow({
+            grid.addRow(window.AamsNewRow.markCopied({
                 procSeq: src.procSeq,
                 pgmId: (src.pgmId || '') + '_COPY',
                 pgmNm: src.pgmNm || '',
@@ -156,7 +156,7 @@
                 isUpdated: false,
                 isDeleted: false,
                 rowStatus: 'C'
-            }, false, selected[0]).then(function(row) {
+            }), false, selected[0]).then(function(row) {
                 grid.deselectRow();
                 row.select();
             });
@@ -185,7 +185,7 @@
             deletedRows.forEach(function(d) { payload.push(d); });
             grid.getRows().forEach(function(r) {
                 const d = r.getData();
-                if (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U') {
+                if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.rowStatus === 'C' || d.rowStatus === 'U')) {
                     payload.push(d);
                 }
             });

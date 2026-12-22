@@ -37,7 +37,7 @@
             const amount = value => typeof formatNumber === 'function' ? formatNumber(value, 0) : number(value).toLocaleString('ko-KR');
             const message = (value, type) => typeof showToast === 'function' ? showToast(value, type || 'info') : window.alert(value);
             const corpGr = () => typeof resolveCorpGr === 'function' ? resolveCorpGr(pane) : pane.dataset.corpGr;
-            const canEdit = () => ymd(field('filterYmd').value) >= ymd(pane.dataset.workDate);
+            const canEdit = () => AamsPastDateLock.canManageDate(pane, field('filterYmd').value);
             const json = async (url, options) => {
                 const response = await fetch(url, options);
                 const body = await response.json().catch(() => ({}));
@@ -123,7 +123,7 @@
             async function save() {
                 if (saving) return;
                 if (!canEdit()) return message('기준일 이전 거래는 수정할 수 없습니다.', 'warning');
-                const items = grid.getData().filter(row => row.isNew || row.isUpdated);
+                const items = grid.getData().filter(window.AamsNewRow.isModified).filter(row => row.isNew || row.isUpdated);
                 if (!items.length && !deletedList.length) return message('변경된 자료가 없습니다.', 'info');
                 saving = true;
                 try {

@@ -587,7 +587,6 @@
                 }
             });
 
-            const summaryRow = grid.getRows().find(r => r.getData() && r.getData().isSummaryRow);
             const rowObj = {
                 corpGr: corpGr(),
                 trYmd: fv.trYmd,
@@ -613,9 +612,9 @@
             };
 
             if (cudManager) {
-                cudManager.addRow(rowObj, true, summaryRow);
+                cudManager.addRow(rowObj, true);
             } else {
-                grid.addRow(rowObj, true, summaryRow);
+                grid.addRow(rowObj, true);
             }
             recalcSummaryRow();
         }
@@ -628,7 +627,7 @@
                 return;
             }
 
-            const changed = (cudManager ? cudManager.getChangedRows() : []).filter(d => !d.isSummaryRow);
+            const changed = (cudManager ? cudManager.getChangedRows().filter(window.AamsNewRow.isModified) : []).filter(d => !d.isSummaryRow);
             if (changed.length === 0) {
                 notify('변경된 내역이 없습니다.', 'info');
                 return;

@@ -607,8 +607,8 @@
         async function saveData() {
             if (!grid || !gridBuilt) return;
             const changes = window.getAamsGridChanges
-                ? window.getAamsGridChanges(grid, cudManager)
-                : grid.getData().filter(d => d && (d.isNew || d.isUpdated || d.isDeleted));
+                ? window.getAamsGridChanges(grid, cudManager).filter(window.AamsNewRow.isModified)
+                : grid.getData().filter(window.AamsNewRow.isModified).filter(d => d && (d.isNew || d.isUpdated || d.isDeleted));
 
             if (!changes || changes.length === 0) {
                 notify('변경된 내역이 없습니다.', 'info');

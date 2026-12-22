@@ -340,11 +340,8 @@
                 </div>
             </div>
             <div class="modal-footer" style="padding: 10px 18px; background: #f1f5f9; border-top: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
-                <div style="display: flex; gap: 6px;">
-                    <button type="button" class="t-btn btn-action" id="btnPopupAddRow" style="height: 28px; font-size: 12px; padding: 0 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer;">
-                        <i class="fa-solid fa-plus"></i> 행추가
-                    </button>
-                    <button type="button" class="t-btn btn-action" id="btnPopupDeleteRow" style="height: 28px; font-size: 12px; padding: 0 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer; color: #dc2626;">
+                <div class="grid-nav-group" data-target-grid="#gridPopup" data-buttons="0000010000" style="display: flex; gap: 6px;">
+                    <button type="button" class="t-btn btn-action nav-delete" id="btnPopupDeleteRow" style="height: 28px; font-size: 12px; padding: 0 10px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 4px; cursor: pointer; color: #dc2626;">
                         <i class="fa-solid fa-trash-can"></i> 행삭제
                     </button>
                 </div>
@@ -490,9 +487,10 @@
                 const toolbar = pane.querySelector('.view-toolbar') || pane.closest('.tab-pane') || pane;
                 if (!toolbar) return;
 
-                // 1) 상시 활성화 버튼: [조회], [새로고침], [엑셀], [닫기]
+                pane.toolbarReadOnly = targetTab === 't1';
+                const canWrite = !window.ButtonRole.isReadOnly(pane);
                 setBtnState(toolbar.querySelector('.btn-search'), true);
-                setBtnState(toolbar.querySelector('.btn-refresh'), true);
+                setBtnState(toolbar.querySelector('.btn-refresh'), canWrite);
                 setBtnState(toolbar.querySelector('.btn-excel'), true);
                 setBtnState(toolbar.querySelector('.btn-close'), true);
 
@@ -503,7 +501,7 @@
                 setBtnState(toolbar.querySelector('.btn-print'), false);
 
                 // 3) [저장]: 탭 1(예상배당공시)은 단순 조회용 -> 비활성화, 탭 2~5는 인라인 수정 가능 -> 활성화
-                const isSaveAllowed = (targetTab !== 't1');
+                const isSaveAllowed = canWrite;
                 setBtnState(toolbar.querySelector('.btn-save'), isSaveAllowed);
             }
 
@@ -1729,29 +1727,7 @@
                 const btnClose = pane.querySelector('#btnClosePopupModal');
                 if (btnClose) btnClose.addEventListener('click', closePopupModal);
 
-                // 팝업 행 추가
-                const btnPopupAdd = pane.querySelector('#btnPopupAddRow');
-                if (btnPopupAdd) {
-                    btnPopupAdd.addEventListener('click', function () {
-                        if (gridPopup) {
-                            gridPopup.addRow({
-                                isNew: true,
-                                rowStatus: "C",
-                                corpGr: popupContext.corpGr,
-                                trYmd: popupContext.trYmd,
-                                trCd: popupContext.trCd,
-                                balhCo: popupContext.balhCo,
-                                jmCd: "",
-                                jmNm: "",
-                                baedAek: 0,
-                                cashPer: 0,
-                                stockPer: 0
-                            }, false);
-                        }
-                    });
-                }
-
-                // 팝업 행 삭제
+                // w_ja021b_popup.dw_1 서브버튼 0000010000
                 const btnPopupDelete = pane.querySelector('#btnPopupDeleteRow');
                 if (btnPopupDelete) {
                     btnPopupDelete.addEventListener('click', function () {
@@ -1781,7 +1757,7 @@
                     btnPopupSave.addEventListener('click', function () {
                         if (!gridPopup) return;
                         const rows = gridPopup.getData();
-                        const changedItems = rows.filter(d => d.isNew || d.isUpdated || d.isDeleted);
+                        const changedItems = rows.filter(window.AamsNewRow.isModified).filter(d => d.isNew || d.isUpdated || d.isDeleted);
                         if (changedItems.length === 0) {
                             if (typeof showToast === 'function') showToast("변경된 데이터가 없습니다.", "info");
                             return;
@@ -1828,7 +1804,7 @@
                     }
 
                     const rows = activeGrid.getData();
-                    const changedMasters = rows.filter(d => d.isNew || d.isUpdated || d.isDeleted);
+                    const changedMasters = rows.filter(window.AamsNewRow.isModified).filter(d => d.isNew || d.isUpdated || d.isDeleted);
                     if (changedMasters.length === 0) {
                         if (typeof showToast === 'function') showToast("변경된 데이터가 없습니다.", "info");
                         return;

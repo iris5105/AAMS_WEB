@@ -675,6 +675,16 @@
         if (btnMoveUp) btnMoveUp.addEventListener('click', function() { moveSelected('up'); });
         if (btnMoveDown) btnMoveDown.addEventListener('click', function() { moveSelected('down'); });
 
+        let initialProgram;
+        let newProgramModified = false;
+        function hasProgramChanges() {
+            if (!isNewMode) return false;
+            if (!newProgramModified && JSON.stringify(programValues()) !== initialProgram) newProgramModified = true;
+            return newProgramModified;
+        }
+        pane.hasUnsavedChanges = hasProgramChanges;
+        pane.addEventListener('input', hasProgramChanges);
+        pane.addEventListener('change', hasProgramChanges);
         function handleInput() {
             if (!selectedKey || !nodeByKey.has(selectedKey)) {
                 showToast('먼저 상위 메뉴 또는 기준 폴더를 선택하세요.', 'warning', 5000);
@@ -697,11 +707,13 @@
                 platformType2: '1',
                 platformType3: '0'
             });
+            initialProgram = JSON.stringify(programValues());
+            newProgramModified = false;
             f.pgmNm.focus();
         }
 
-        async function handleSave() {
-            const payload = {
+        function programValues() {
+            return {
                 isNew: isNewMode || !f.pgmNo.value,
                 sysId: f.sysId.value || 'SY',
                 pgmNo: f.pgmNo.value || '',
@@ -729,7 +741,11 @@
                 linkedUrl: f.linkedUrl.value,
                 pgmDesc: f.pgmDesc.value
             };
+        }
 
+        async function handleSave() {
+            const payload = programValues();
+            if (isNewMode && !hasProgramChanges()) return;
             try {
                 const res = await fetch('/api/systemmanagement/fw-pgm-mst/save', {
                     method: 'POST',

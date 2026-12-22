@@ -4,7 +4,6 @@ import com.kfp.aams.common.service.RdReportService;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010hMasterDto;
 import com.kfp.aams.domain.dailyadvisory.mapper.Ja010hMapper;
 import com.kfp.aams.domain.dailyadvisory.repository.Szm0iaRepository;
-import com.kfp.aams.home.entity.Szx0aa;
 import com.kfp.aams.home.repository.Szx0aaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -78,7 +77,11 @@ public class Ja010hService {
      */
     @Transactional
     public void executePyungjan(String corpGr, String fundCd, LocalDate ymd) {
-        ja010hMapper.callSrPyungjan(corpGr, fundCd, ymd);
+        if (fundCd == null || fundCd.isBlank() || getFundList(corpGr, ymd).stream()
+                .noneMatch(row -> fundCd.equals(row.getFundCd()))) {
+            throw new IllegalArgumentException("해당 회사와 조회일자의 계좌를 선택해주세요.");
+        }
+        ja010hMapper.callSrPyungjan(corpGr, fundCd, ymd.toString().replace('-', '.'));
     }
 
     /**
@@ -136,7 +139,7 @@ public class Ja010hService {
             return null;
         }
         return szx0aaRepository.findById(corpGr.trim())
-                .map(Szx0aa::getJunyongYmd)
+                .map(company -> company.getJunyongYmd())
                 .filter(s -> !s.isBlank())
                 .map(s -> {
                     String digits = s.replaceAll("[^0-9]", "");
@@ -213,8 +216,22 @@ public class Ja010hService {
      * 보유자산 종합 엑셀 리포트 생성 (w_ja010h1.srw cb_1)
      */
     public RdReportService.ExportResult exportTotalExcel(String corpGr, LocalDate ymd) throws Exception {
+        if (corpGr == null || corpGr.isBlank() || ymd == null) throw new IllegalArgumentException("회사와 조회일자를 확인해주세요.");
         String sunJasan = ja010hMapper.selectSunJasanSigaAek(corpGr, ymd);
-        String ymdStr = (ymd != null) ? ymd.toString() : "";
-        return rdReportService.generateJa010hTotalReport(corpGr, ymdStr, sunJasan, "excel");
+        String suffix = "2402".equals(corpGr) ? "_2402.mrd" : ".mrd";
+        var params = java.util.Map.<String, Object>of("ymd", ymd.toString().replace('-', '.'));
+        try (var book = new org.apache.poi.xssf.usermodel.XSSFWorkbook();
+             var out = new java.io.ByteArrayOutputStream()) {
+            var total = rdReportService.generateJa010hTotalReport(corpGr, ymd.toString(), sunJasan, "excel");
+            Ja010hWorkbook.append(book, total.getData(), "종합");
+            for (String[] report : new String[][]{{"jm", "주식비중"}, {"01", "예수금"}, {"deposit", "고객계약금+월별평가금"}}) {
+                var result = rdReportService.generateReport(corpGr, "rd_ja010h_" + report[0] + suffix,
+                        new java.util.LinkedHashMap<>(params), "excel", report[1]);
+                Ja010hWorkbook.append(book, result.getData(), report[1]);
+            }
+            book.write(out);
+            return new RdReportService.ExportResult(out.toByteArray(), "보유자산종합현황(" + ymd.toString().replace("-", "") + ").xlsx",
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        }
     }
 }

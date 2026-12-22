@@ -108,39 +108,60 @@
     <!-- 5. FTP_QLOG 등록 -->
     <insert id="insertFtpQlog" parameterType="java.util.Map">
         INSERT INTO FTP_QLOG (
-            QKEY, CORP_GR, YMD, SEND_GB, SEND_IP, SEND_USER, TITLE, FNAME, OBJ_ID, OBJ_NM, SEND_PC
-        ) VALUES (
+            QKEY,
+                              CORP_GR,
+                              YMD,
+                              SEND_GB,
+                              SEND_IP,
+                              SEND_USER,
+                              TITLE,
+                              FNAME,
+                              OBJ_ID,
+                              OBJ_NM,
+                              SEND_PC
+        )
+          VALUES (
             #{qkey, jdbcType=VARCHAR},
-            #{corpGr, jdbcType=VARCHAR},
-            TO_DATE(REGEXP_REPLACE(#{ymd}, '[^0-9]', ''), 'YYYYMMDD'),
-            'SFTP',
-            #{sendIp, jdbcType=VARCHAR},
-            #{sendUser, jdbcType=VARCHAR},
-            #{title, jdbcType=VARCHAR},
-            #{fname, jdbcType=VARCHAR},
-            'table_conv_aams',
-            '(H2O) 자료 교환용 자료 생성',
-            #{sendPc, jdbcType=VARCHAR}
+                  #{corpGr, jdbcType=VARCHAR},
+                  TO_DATE(REGEXP_REPLACE(#{ymd}, '[^0-9]', ''), 'YYYYMMDD'),
+                  'SFTP',
+                  #{sendIp, jdbcType=VARCHAR},
+                  #{sendUser, jdbcType=VARCHAR},
+                  #{title, jdbcType=VARCHAR},
+                  #{fname, jdbcType=VARCHAR},
+                  'table_conv_aams',
+                  '(H2O) 자료 교환용 자료 생성',
+                  #{sendPc, jdbcType=VARCHAR}
         )
     </insert>
 
     <!-- 6. SFTP_Q 등록 -->
     <insert id="insertSftpQ" parameterType="java.util.Map">
         INSERT INTO SFTP_Q (
-            SFTP_KEY, YMD, SEND_GB, SFTP_IP, SFTP_PORT, SFTP_USER, SFTP_PW,
-            REMOTE_DIR, FNAME, LOCAL_DIR, STATUS
-        ) VALUES (
+            SFTP_KEY,
+                            YMD,
+                            SEND_GB,
+                            SFTP_IP,
+                            SFTP_PORT,
+                            SFTP_USER,
+                            SFTP_PW,
+                            REMOTE_DIR,
+                            FNAME,
+                            LOCAL_DIR,
+                            STATUS
+        )
+          VALUES (
             #{sftpKey, jdbcType=VARCHAR},
-            TO_DATE(REGEXP_REPLACE(#{ymd}, '[^0-9]', ''), 'YYYYMMDD'),
-            's',
-            #{sftpIp, jdbcType=VARCHAR},
-            #{sftpPort, jdbcType=VARCHAR},
-            #{sftpUser, jdbcType=VARCHAR},
-            #{sftpPw, jdbcType=VARCHAR},
-            #{remoteDir, jdbcType=VARCHAR},
-            #{fname, jdbcType=VARCHAR},
-            #{localDir, jdbcType=VARCHAR},
-            '0'
+                  TO_DATE(REGEXP_REPLACE(#{ymd}, '[^0-9]', ''), 'YYYYMMDD'),
+                  's',
+                  #{sftpIp, jdbcType=VARCHAR},
+                  #{sftpPort, jdbcType=VARCHAR},
+                  #{sftpUser, jdbcType=VARCHAR},
+                  #{sftpPw, jdbcType=VARCHAR},
+                  #{remoteDir, jdbcType=VARCHAR},
+                  #{fname, jdbcType=VARCHAR},
+                  #{localDir, jdbcType=VARCHAR},
+                  '0'
         )
     </insert>
 

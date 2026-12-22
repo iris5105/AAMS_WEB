@@ -9,7 +9,6 @@ import org.apache.ibatis.annotations.Param;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Map;
 
 /**
  * MyBatis Mapper for W_JA032E_CALL (USPM 운용지시 CALL배분작업)
@@ -89,8 +88,5 @@ public interface Ja032eCallMapper {
                    @Param("yjCd") String yjCd,
                    @Param("hangsaGa") BigDecimal hangsaGa);
 
-    /**
-     * 변동성재계산 오라클 프로시저 호출 (SR_JA032A)
-     */
-    void callSrJa032a(Map<String, Object> params);
+
 }

@@ -422,7 +422,7 @@
                 }
 
                 // 4) 중복 조회 방지 가드 (동일 키인 경우 status 중복 호출 차단)
-                if (lastLoadedCronKey === cronKey) return;
+                if (cronKey && lastLoadedCronKey === cronKey) return;
                 lastLoadedCronKey = cronKey;
 
                 // 5) 우측 실행 상태 이력 비동기 조회
@@ -473,6 +473,7 @@
                 fetch('/api/usportfoliomodel/cron-q/status?cronKey=' + encodeURIComponent(cronKey))
                     .then(res => res.json())
                     .then(list => {
+                        if (lastLoadedCronKey !== cronKey) return;
                         if (gridCronStatus) {
                             gridCronStatus.setData(list || []);
                         }
@@ -502,7 +503,7 @@
                     rowStatus: "C"
                 };
 
-                gridCronList.addRow(newRowData, false).then(row => {
+                gridCronList.addRow(newRowData, true).then(row => {
                     gridCronList.deselectRow();
                     row.select();
                     syncDetail(row, newRowData);
@@ -556,7 +557,7 @@
                 const changedList = [];
 
                 for (let d of allData) {
-                    if (d.isNew || d._isNew || d.isUpdated || d.isDeleted || d.rowStatus === "C" || d.rowStatus === "U" || d.rowStatus === "D") {
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d._isNew || d.isUpdated || d.isDeleted || d.rowStatus === "C" || d.rowStatus === "U" || d.rowStatus === "D")) {
                         if ((d.isNew || d._isNew) && (!d.cronKey || !d.cronKey.trim())) {
                             if (typeof showToast === 'function') showToast("신규 행의 KEY를 입력해주세요.", "warning");
                             return;

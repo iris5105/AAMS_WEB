@@ -28,14 +28,20 @@
         SELECT DISTINCT
                t2.sj_cd                                  AS sjCd
              , t2.sj_nm                                  AS xxSjCd
-             , t2.koscom_cd                              AS bigo
+             , '신규 생성종목'                           AS bigo
+             , src.close                                 AS sourceClose
+             , src.preclose                              AS sourcePreclose
              , NVL(t3.close, 0)                          AS preclose
              , #{ymd}                                    AS ymd
           FROM ssm0km t1
              , ssx0kj t2
                LEFT OUTER JOIN sjt1tg t3
                  ON  t3.ymd       = #{junilYmd}
-                 AND t3.koscom_cd = t2.sj_cd
+           AND t3.koscom_cd = t2.sj_cd
+               LEFT OUTER JOIN sjt1tg src
+                 ON TRIM(t2.koscom_cd) IS NULL
+           AND src.ymd = #{ymd}
+           AND src.koscom_cd = SUBSTR(t2.sj_cd, 4, 8)
          WHERE t1.corp_gr = #{corpGr}
            AND t1.ymd     = #{ymd}
            AND t2.corp_gr = t1.corp_gr
@@ -50,6 +56,7 @@
                t2.sj_cd                                  AS sjCd
              , t2.sj_nm                                  AS xxSjCd
              , 0                                         AS preclose
+             , #{ymd}                                    AS ymd
              , '신규생성 주식 결제지수'                  AS bigo
           FROM ssx0kj t1
              , ssx0kj t2
@@ -68,6 +75,7 @@
                t2.sj_cd                                  AS sjCd
              , t2.sj_nm                                  AS xxSjCd
              , 0                                         AS preclose
+             , #{ymd}                                    AS ymd
              , '신규생성 국고채 결제지수'                AS bigo
           FROM ssx0kj t1
              , ssx0kj t2

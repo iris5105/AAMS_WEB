@@ -13,8 +13,9 @@
              , hj.fund_cd                         AS fundCd
              , ia.fund_nm                         AS fundNm
           FROM SHM0HJ hj
-          LEFT OUTER JOIN SZM0IA ia  ON ia.corp_gr = hj.corp_gr
-                                    AND ia.fund_cd = hj.fund_cd
+          LEFT OUTER JOIN SZM0IA ia
+            ON ia.corp_gr = hj.corp_gr
+           AND ia.fund_cd = hj.fund_cd
          WHERE hj.corp_gr    = #{corpGr}
            AND hj.cash_cd    IN ('ZS','ZF')
            AND hj.sanghw_ymd >= #{ymd}

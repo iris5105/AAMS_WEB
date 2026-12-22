@@ -91,7 +91,7 @@
              , t1.TAX_GB AS taxGb
         FROM SZX0GM t1
         WHERE (t1.GWAMOK_GB IN ('4', '5') OR t1.GWAMOK BETWEEN 'A0201' AND 'A0399')
-          AND t1.GWAMOK != 'A0252'
+           AND t1.GWAMOK != 'A0252'
         ORDER BY t1.GWAMOK ASC
     </select>
 
@@ -105,7 +105,7 @@
             FROM SZX0CC c
             WHERE c.GWAMOK = 'B0411'
         )
-          AND t1.TAX_GB = '1'
+           AND t1.TAX_GB = '1'
         ORDER BY t1.GWAMOK ASC
     </select>
 
@@ -115,7 +115,7 @@
              , t1.GWAMOK_GB AS gwamokGb
         FROM SZX0GM t1
         WHERE REGEXP_LIKE(t1.GWAMOK, '[5|6][9]')
-          AND t1.TAX_GB = '1'
+           AND t1.TAX_GB = '1'
         ORDER BY t1.GWAMOK ASC
     </select>
 
@@ -128,28 +128,40 @@
             FROM SZX0CC c
             WHERE c.GWAMOK IN ('90102', '90103')
         )
-          AND t1.TAX_GB = '1'
+           AND t1.TAX_GB = '1'
         ORDER BY t1.GWAMOK ASC
     </select>
 
     <!-- 계정과목 코드 변경 시 연쇄 업데이트 -->
     <update id="updateSkt5bgGwamok">
-        UPDATE SKT5BG SET GWAMOK = #{newGwamok} WHERE GWAMOK = #{oldGwamok}
+        UPDATE SKT5BG
+           SET GWAMOK = #{newGwamok}
+         WHERE GWAMOK = #{oldGwamok}
     </update>
     <update id="updateSzx0bzGwamok">
-        UPDATE SZX0BZ SET GWAMOK = #{newGwamok} WHERE GWAMOK = #{oldGwamok}
+        UPDATE SZX0BZ
+           SET GWAMOK = #{newGwamok}
+         WHERE GWAMOK = #{oldGwamok}
     </update>
     <update id="updateSzx0ccHabGwamok">
-        UPDATE SZX0CC SET HAB_GWAMOK = #{newGwamok} WHERE HAB_GWAMOK = #{oldGwamok}
+        UPDATE SZX0CC
+           SET HAB_GWAMOK = #{newGwamok}
+         WHERE HAB_GWAMOK = #{oldGwamok}
     </update>
     <update id="updateSzx0ckGwamok">
-        UPDATE SZX0CK SET GWAMOK = #{newGwamok} WHERE GWAMOK = #{oldGwamok}
+        UPDATE SZX0CK
+           SET GWAMOK = #{newGwamok}
+         WHERE GWAMOK = #{oldGwamok}
     </update>
     <update id="updateSzx0gaGwamok">
-        UPDATE SZX0GA SET GWAMOK = #{newGwamok} WHERE GWAMOK = #{oldGwamok}
+        UPDATE SZX0GA
+           SET GWAMOK = #{newGwamok}
+         WHERE GWAMOK = #{oldGwamok}
     </update>
     <update id="updateSzx0weGwamok">
-        UPDATE SZX0WE SET GWAMOK = #{newGwamok} WHERE GWAMOK = #{oldGwamok}
+        UPDATE SZX0WE
+           SET GWAMOK = #{newGwamok}
+         WHERE GWAMOK = #{oldGwamok}
     </update>
 
 </mapper>

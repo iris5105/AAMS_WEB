@@ -69,6 +69,7 @@ public class Ja035cController {
     @PostMapping("/api/usportfoliomodel/ja035c/save") @ResponseBody
     public ResponseEntity<Map<String, Object>> save(@RequestParam String corpGr, @RequestParam String ymd, @RequestParam String trCd,
                                                      @RequestBody List<Ja035cDto> rows) {
+        workDateService.requireInputDate(corpGr, ymd);
         return ResponseEntity.ok(Map.of("success", true, "count", service.save(corpGr, ymd, trCd, rows), "message", "저장되었습니다."));
     }
     private String principalCorpGr(Object principal) {

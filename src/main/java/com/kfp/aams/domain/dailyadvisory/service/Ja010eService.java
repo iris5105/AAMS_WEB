@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 import java.io.BufferedReader;
-import java.io.InputStreamReader;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -37,6 +36,7 @@ import java.util.Map;
 @Transactional(readOnly = true)
 public class Ja010eService {
 
+    private final com.kfp.aams.common.service.WorkDateService workDates;
     private final Ja010eMapper ja010eMapper;
     private final com.kfp.aams.domain.dailyadvisory.mapper.querydsl.Ja010eQueryDslRepository ja010eQueryDslRepository;
     private final Sjm0jjRepository sjm0jjRepository;
@@ -110,6 +110,8 @@ public class Ja010eService {
         if (corpGr == null || corpGr.isBlank() || trYmd == null || trCoCd == null || trCoCd.isBlank()) {
             throw new IllegalArgumentException("회사그룹, 매매일자 및 매매증권사를 확인해주세요.");
         }
+        if ("%".equals(trCoCd.trim()) || !trYmd.toString().equals(workDates.getWorkDate(corpGr.trim())))
+            throw new IllegalArgumentException("작업일자와 개별 매매증권사를 선택하세요.");
         return ja010eQueryDslRepository.deleteLoadedSjt1jg(corpGr.trim(), trYmd, trCoCd.trim());
     }
 
@@ -134,10 +136,13 @@ public class Ja010eService {
                 continue;
             }
             List<List<String>> rows = readRows(file);
-            for (RawTrade rawTrade : parseBrokerRows(normalizedCorpGr, normalizedTrCoCd, file.getOriginalFilename(), rows)) {
+            boolean opening = "2203".equals(normalizedCorpGr) && trYmd.equals(LocalDate.of(2022,12,26));
+            List<RawTrade> trades = opening ? openingBalances(normalizedTrCoCd, rows)
+                    : parseBrokerRows(normalizedCorpGr, normalizedTrCoCd, file.getOriginalFilename(), rows);
+            for (RawTrade rawTrade : trades) {
                 sourceCount++;
                 String normalizedAccount = normalizeAccount(rawTrade.acctNo());
-                Ja010eImportFundDto fund = "2203".equals(normalizedCorpGr) && "00002".equals(normalizedTrCoCd)
+                Ja010eImportFundDto fund = !opening && "2203".equals(normalizedCorpGr) && "00002".equals(normalizedTrCoCd)
                         ? ja010eMapper.selectImportFundByAccountSuffix(normalizedCorpGr, normalizedAccount)
                         : ja010eMapper.selectActiveImportFund(normalizedCorpGr, normalizedTrCoCd, normalizedAccount);
                 if (fund == null) {
@@ -205,6 +210,12 @@ public class Ja010eService {
         if (corpGr == null || corpGr.isBlank() || trYmd == null || trCoCd == null || trCoCd.isBlank()) {
             throw new IllegalArgumentException("회사그룹, 매매일자 및 매매증권사를 확인해 주세요.");
         }
+        List<String> brokers = switch (corpGr.trim()) {
+            case "2201", "2202" -> List.of("00010","00020","00030","00056");
+            case "2203" -> List.of("00002","00010","00021","00030");
+            default -> List.of();
+        };
+        if (!brokers.contains(trCoCd.trim())) throw new IllegalArgumentException("체결등록 미지원 증권사입니다.");
         int savedCount = 0;
         int duplicateCount = 0;
         if (itemList != null) {
@@ -213,16 +224,14 @@ public class Ja010eService {
                         || dto.getOfferNo() == null) {
                     continue;
                 }
+                if (!trCoCd.equals(dto.getTrCoCd()) || (dto.getTrYmd() != null && !trYmd.equals(dto.getTrYmd()))
+                        || (dto.getCorpGr() != null && !corpGr.equals(dto.getCorpGr())))
+                    throw new IllegalArgumentException("체결자료의 회사, 일자 또는 증권사가 다릅니다.");
                 dto.setCorpGr(corpGr.trim());
                 dto.setTrYmd(trYmd);
                 dto.setTrCoCd(trCoCd.trim());
-                if (ja010eQueryDslRepository.existsImportedTrade(dto.getCorpGr(), dto.getTrYmd(), dto.getTrCd(),
-                        dto.getFundCd(), dto.getJmCd(), dto.getTrCoCd(), dto.getOfferNo())) {
-                    duplicateCount++;
-                    continue;
-                }
-                ja010eQueryDslRepository.insertSjt1jg(dto);
-                savedCount++;
+                if (ja010eMapper.insertImportedTrade(dto) == 1) savedCount++;
+                else duplicateCount++;
             }
         }
         Map<String, Object> result = new HashMap<>();
@@ -230,6 +239,119 @@ public class Ja010eService {
         result.put("savedCount", savedCount);
         result.put("duplicateCount", duplicateCount);
         result.put("message", String.format("체결자료 %d건을 등록했습니다.", savedCount));
+        return result;
+    }
+
+    // 통합 문서1.xlsm Module2의 F1부터 시작하는 증권사별 열 번호
+    record Layout(int side, int order, int code, int name, int quantity, int price, int account, int holder) {}
+    record Group(String side, String code, String name, String account, String holder) {}
+
+    List<RawTrade> aggregate(String broker, List<List<String>> rows) {
+        Layout l = switch (broker) {
+            case "00010" -> new Layout(3,1,5,6,9,10,13,14);
+            case "00020" -> new Layout(7,2,0,6,12,13,4,5);
+            case "00030" -> new Layout(6,5,1,2,9,11,3,4);
+            default -> throw new IllegalArgumentException("NEW체결 미지원 증권사입니다.");
+        };
+        Map<Group,RawTrade> groups = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < rows.size(); i++) {
+            String side = cell(rows,i,l.side()-1);
+            if (!side.contains("매수") && !side.contains("매도")) continue;
+            BigDecimal quantity = number(cell(rows,i,l.quantity()-1));
+            if (quantity.signum() == 0) continue;
+            String code = cell(rows,i,l.code()-1);
+            String name = cell(rows,i,l.name()-1);
+            String account = cell(rows,i,l.account()-1);
+            Group key = new Group(tradeCode(side),code,name,account,cell(rows,i,l.holder()-1));
+            BigDecimal order = number(cell(rows,i,l.order()-1));
+            BigDecimal amount = quantity.multiply(number(cell(rows,i,l.price()-1)));
+            if (account.isBlank() || (l.code()==0 ? name : code).isBlank() || order.signum() <= 0 || amount.signum() <= 0)
+                throw new IllegalArgumentException((i+1) + "행 주문번호, 계좌, 종목 및 체결금액을 확인하세요.");
+            RawTrade prev = groups.get(key);
+            long min = order.longValueExact();
+            if (prev != null) {
+                quantity = quantity.add(prev.quantity());
+                amount = amount.add(prev.amount());
+                min = Math.min(prev.offerNo(), min);
+            }
+            groups.put(key, new RawTrade(i+1,account,l.code()==0 ? name : null,leftPadCode(code),
+                    key.side(),min,quantity,amount,BigDecimal.ZERO,BigDecimal.ZERO));
+        }
+        return new ArrayList<>(groups.values());
+    }
+
+    @Transactional(rollbackFor = Exception.class)
+    public Map<String,Object> newTrades(String corp, LocalDate date, String broker, List<MultipartFile> files) throws Exception {
+        validateImportRequest(corp,date,broker,files);
+        LocalDate settlement = ja010eMapper.settlement(date);
+        if (settlement == null) throw new IllegalArgumentException("결제일을 확인하세요.");
+        int saved = 0, duplicates = 0;
+        List<String> errors = new ArrayList<>();
+        for (var file : files) {
+            if (file == null || file.isEmpty()) continue;
+            for (var raw : aggregate(broker, readRows(file))) {
+                String account = normalizeAccount(raw.acctNo());
+                var fund = ja010eMapper.selectActiveImportFund(corp,broker,account);
+                if (fund == null) fund = ja010eMapper.selectActiveImportFund(corp,broker,"0" + account);
+                var types = List.of("A","C","D");
+                var stock = (raw.jjNm() == null
+                        ? sjm0jjRepository.findFirstByKoscomCdAndDancGbIn(raw.koscomCd(),types)
+                        : sjm0jjRepository.findFirstByJjNmAndDancGbIn(raw.jjNm(),types)).orElse(null);
+                if (stock == null || fund == null) {
+                    errors.add(file.getOriginalFilename() + " " + raw.rowNumber() + "행 " + (stock == null ? "종목" : "계좌") + " 확인");
+                    continue;
+                }
+                Ja010eDto dto = Ja010eDto.builder().corpGr(corp).trYmd(date)
+                        .trCoCd(broker).trCd(raw.trCd()).fundCd(fund.getFundCd()).encAcctNo(fund.getEncAcctNo())
+                        .jmCd(stock.getJmCd()).koscomCd(raw.koscomCd()).dancGb(stock.getDancGb())
+                        .offerNo(raw.offerNo()).trJusu(raw.quantity()).trAek(raw.amount()).sudoYmd(settlement).build();
+                if (ja010eMapper.insertImportedTrade(dto) == 1) saved++;
+                else duplicates++;
+            }
+        }
+        if (saved == 0 && duplicates == 0 && errors.isEmpty())
+            throw new IllegalArgumentException("선택한 증권사 양식에 맞는 체결자료가 없습니다.");
+        return Map.of("success",true,"savedCount",saved,"duplicateCount",duplicates,"errors",errors);
+    }
+
+    // cb_2402: 각 시트의 펀드로 증권사를 결정하고 저장 전 입고 행만 반환한다.
+    public List<Ja010eDto> balances(String corp, LocalDate date, MultipartFile file) throws Exception {
+        if (!"2402".equals(corp)) throw new IllegalArgumentException("2402 전용 기능입니다.");
+        List<Ja010eDto> result = new ArrayList<>();
+        long offer = ja010eQueryDslRepository.getNextOfferNo(corp,date);
+        LocalDate settlement = date.toString().compareTo(workDates.getWorkDateOrDefault(corp)) < 0 ? date : null;
+        try (var stream = file.getInputStream(); Workbook book = WorkbookFactory.create(stream)) {
+            DataFormatter fmt = new DataFormatter(Locale.KOREA);
+            for (int i=0; i<book.getNumberOfSheets(); i++) {
+                Sheet sheet = book.getSheetAt(i);
+                Row header = sheet.getRow(0);
+                if (header == null) continue;
+                int col = "종목번호".equals(fmt.formatCellValue(header.getCell(1)).trim()) ? 1
+                        : "종목번호".equals(fmt.formatCellValue(header.getCell(2)).trim()) ? 2 : -1;
+                if (col < 0) continue;
+                String code = sheet.getSheetName().trim();
+                Ja010eDto fund = ja010eMapper.balanceFund(corp,code);
+                if (fund == null || fund.getTrCoCd() == null) throw new IllegalArgumentException(code+" 펀드와 증권사를 확인하세요.");
+                for (int j=1; j<=sheet.getLastRowNum(); j++) {
+                    Row row = sheet.getRow(j);
+                    if (row == null || !"주식".equals(fmt.formatCellValue(row.getCell(0)).trim())) break;
+                    String value = fmt.formatCellValue(row.getCell(col)).trim();
+                    if (col == 1 && value.length() > 6) value = value.substring(1);
+                    if (value.isBlank()) throw new IllegalArgumentException(code+" "+(j+1)+"행 종목번호가 없습니다.");
+                    String koscom = leftPadCode(value);
+                    var stock = sjm0jjRepository.findFirstByKoscomCdAndDancGbIn(koscom,List.of("A","C"))
+                            .orElseThrow(() -> new IllegalArgumentException(code+" 종목번호 확인 "+koscom));
+                    BigDecimal qty = number(fmt.formatCellValue(row.getCell(4)));
+                    BigDecimal amount = number(fmt.formatCellValue(row.getCell(7)));
+                    result.add(Ja010eDto.builder().isNew(true).corpGr(corp).trYmd(date).trCd("F").offerNo(offer++)
+                            .fundCd(code).fundNm(fund.getFundNm()).acctNo(fund.getAcctNo()).encAcctNo(fund.getEncAcctNo())
+                            .trCoCd(fund.getTrCoCd()).koscomCd(koscom).jmCd(stock.getJmCd()).jjNm(stock.getJjNm())
+                            .dancGb(stock.getDancGb()).trJusu(qty).trAek(amount).sudoYmd(settlement)
+                            .susu(BigDecimal.ZERO).tax(BigDecimal.ZERO).build());
+                }
+            }
+        }
+        if (result.isEmpty()) throw new IllegalArgumentException("종목번호가 B열 또는 C열인 주식 잔고 시트를 확인하세요.");
         return result;
     }
 
@@ -317,8 +439,46 @@ public class Ja010eService {
             String sourceCode = cell(rows, row, 3).trim();
             String koscomCode = sourceCode.startsWith("J") ? sourceCode : trimLeadingCharacter(sourceCode);
             result.add(new RawTrade(row + 1, cell(rows, row, 0), null, koscomCode,
-                    tradeCode(cell(rows, row, 5)), (long) row + 1, quantity, number(cell(rows, row, 8)),
+                    cell(rows,row,5).contains("정정") ? "J" : tradeCode(cell(rows, row, 5)), (long) row + 1, quantity, number(cell(rows, row, 8)),
                     number(cell(rows, row, 9)), number(cell(rows, row, 10))));
+        }
+        return result;
+    }
+
+    // PB w_import_sjt1jg: 2203 최초 잔고 이관일
+    private List<RawTrade> openingBalances(String broker, List<List<String>> rows) {
+        List<RawTrade> result = new ArrayList<>();
+        for (int i = "00002".equals(broker) ? 21 : 0; i < rows.size(); i++) {
+            String account, code, name = null;
+            BigDecimal qty, amount;
+            switch (broker) {
+                case "00002" -> {
+                    account = cell(rows,5,9).replace("***","011");
+                    code = cell(rows,i,1);
+                    if (!code.startsWith("A")) continue;
+                    code = code.substring(1);
+                    qty = number(cell(rows,i,19));
+                    amount = number(cell(rows,i,34)).subtract(number(cell(rows,i,28)));
+                }
+                case "00010" -> {
+                    account = cell(rows,i,0);
+                    code = cell(rows,i,3);
+                    if (code.startsWith("A")) code = code.substring(1);
+                    else name = code;
+                    qty = number(cell(rows,i,4));
+                    amount = number(cell(rows,i,5));
+                }
+                case "00021","00030" -> {
+                    boolean hanwha = broker.equals("00021");
+                    account = hanwha ? "500-662563-11" : "7132428916-01";
+                    code = trimLeadingCharacter(cell(rows,i,0));
+                    qty = number(cell(rows,i,2));
+                    amount = number(cell(rows,i,hanwha ? 5 : 11));
+                }
+                default -> throw new IllegalArgumentException("잔고 이관 양식이 없습니다.");
+            }
+            if (qty.signum() != 0) result.add(new RawTrade(i+1,account,name,code,"F",(long)i+1,qty,amount,
+                    BigDecimal.ZERO,BigDecimal.ZERO));
         }
         return result;
     }
@@ -335,8 +495,8 @@ public class Ja010eService {
     }
 
     private List<RawTrade> parse2203Shinhan(String filename, List<List<String>> rows) {
-        String account = filename == null ? "" : filename.replaceFirst("(?i)\\.(xlsx|xls|csv)$", "");
-        account = account.length() > 11 ? account.substring(account.length() - 11, account.length() - 5) : account;
+        String account = filename == null ? "" : filename;
+        account = account.length() >= 11 ? account.substring(account.length() - 11, account.length() - 5) : account;
         List<RawTrade> result = new ArrayList<>();
         for (int row = 1; row < rows.size(); row++) {
             BigDecimal quantity = number(cell(rows, row, 4));
@@ -381,7 +541,7 @@ public class Ja010eService {
             result.add(new RawTrade(row + 1, account, null, trimLeadingCharacter(cell(rows, row, codeColumn)),
                     tradeCode(cell(rows, row + tradeRowOffset, tradeColumn)), (long) row + 1, quantity,
                     number(cell(rows, row, amountColumn)),
-                    number(cell(rows, row + feeRowOffset, amountColumn)), number(cell(rows, row, taxColumn)).add(number(cell(rows, row + taxRowOffset, taxColumn)))));
+                    number(cell(rows, row + feeRowOffset, amountColumn)), (step == 3 ? BigDecimal.ZERO : number(cell(rows, row, taxColumn))).add(number(cell(rows, row + taxRowOffset, taxColumn)))));
         }
         return result;
     }
@@ -391,11 +551,13 @@ public class Ja010eService {
         if (filename.endsWith(".csv")) {
             return readCsvRows(file);
         }
-        try (Workbook workbook = WorkbookFactory.create(file.getInputStream())) {
+        try (var stream = file.getInputStream(); Workbook workbook = WorkbookFactory.create(stream)) {
             Sheet sheet = workbook.getSheetAt(0); // PB imports the first worksheet only.
             DataFormatter formatter = new DataFormatter(Locale.KOREA);
             List<List<String>> rows = new ArrayList<>();
-            for (Row row : sheet) {
+            for (int i = 0; i <= sheet.getLastRowNum(); i++) {
+                Row row = sheet.getRow(i);
+                if (row == null) { rows.add(List.of()); continue; }
                 List<String> values = new ArrayList<>();
                 int lastCell = Math.max(row.getLastCellNum(), 0);
                 for (int column = 0; column < lastCell; column++) {
@@ -409,7 +571,14 @@ public class Ja010eService {
 
     private List<List<String>> readCsvRows(MultipartFile file) throws Exception {
         List<List<String>> rows = new ArrayList<>();
-        try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), StandardCharsets.UTF_8))) {
+        byte[] bytes = file.getBytes();
+        String csv;
+        try {
+            csv = StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(bytes)).toString();
+        } catch (java.nio.charset.CharacterCodingException e) {
+            csv = new String(bytes, java.nio.charset.Charset.forName("MS949"));
+        }
+        try (BufferedReader reader = new BufferedReader(new java.io.StringReader(csv.replaceFirst("^\uFEFF","")))) {
             String line;
             while ((line = reader.readLine()) != null) {
                 rows.add(parseCsvLine(line));
@@ -472,7 +641,8 @@ public class Ja010eService {
     }
 
     private String normalizeKoscomCode(String code) {
-        return code == null ? "" : code.trim();
+        String value = code == null ? "" : code.trim();
+        return value.matches("[0-9]{1,5}") ? leftPadCode(value) : value;
     }
 
     private String leftPadCode(String code) {
@@ -490,7 +660,7 @@ public class Ja010eService {
         return filename + " " + rowNumber + "행: " + message + " (" + (reference == null ? "" : reference) + ")";
     }
 
-    private record RawTrade(int rowNumber, String acctNo, String jjNm, String koscomCd,
+    record RawTrade(int rowNumber, String acctNo, String jjNm, String koscomCd,
                             String trCd, Long offerNo, BigDecimal quantity, BigDecimal amount,
                             BigDecimal fee, BigDecimal tax) {
     }

@@ -582,7 +582,7 @@
                     isNew: true,
                     _isNew: true
                 });
-                const addPromise = cudManagerDetail ? cudManagerDetail.addRow(copiedData, false) : gridDetail.addRow(copiedData, false, selectedRows[0]);
+                const addPromise = cudManagerDetail ? cudManagerDetail.addRow(window.AamsNewRow.markCopied(copiedData), false) : gridDetail.addRow(window.AamsNewRow.markCopied(copiedData), false, selectedRows[0]);
                 if (addPromise) {
                     addPromise.then(function(row) {
                         if (row) {
@@ -664,7 +664,7 @@
                     isNew: true,
                     _isNew: true
                 });
-                const addPromise = cudManagerIo ? cudManagerIo.addRow(copiedData, false) : gridIo.addRow(copiedData, false, selectedRows[0]);
+                const addPromise = cudManagerIo ? cudManagerIo.addRow(window.AamsNewRow.markCopied(copiedData), false) : gridIo.addRow(window.AamsNewRow.markCopied(copiedData), false, selectedRows[0]);
                 if (addPromise) {
                     addPromise.then(function(row) {
                         if (row) {
@@ -736,7 +736,14 @@
             let lastLoadedMasterKey = null;
             function fetchJa010bSubGrids(fundCd, masterRowData) {
                 const targetFundCd = fundCd || (masterRowData ? masterRowData.fundCd : "");
-                if (!targetFundCd) return;
+                if (masterRowData?.isNew || !String(targetFundCd).trim()) {
+                    cudManagerDetail?.reset();
+                    cudManagerIo?.reset();
+                    lastLoadedMasterKey = null;
+                    if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                    if (gridIo && typeof gridIo.clearData === 'function') gridIo.clearData();
+                    return;
+                }
 
                 const filterSelect = pane ? pane.querySelector("#filterCorpGr") : document.getElementById("filterCorpGr");
                 let corpGr = (masterRowData && masterRowData.corpGr) ? masterRowData.corpGr : (filterSelect ? filterSelect.value : "");
@@ -747,13 +754,15 @@
                     }
                 }
 
-                const currentKey = (corpGr || '') + '_' + targetFundCd;
+                if (!corpGr) return fetchJa010bSubGrids(null, null);
+                const currentKey = corpGr + '_' + targetFundCd;
                 if (lastLoadedMasterKey === currentKey) return;
                 lastLoadedMasterKey = currentKey;
 
                 fetch(`/api/account/ja010b/detail?corpGr=${encodeURIComponent(corpGr)}&fundCd=${encodeURIComponent(targetFundCd)}`)
                     .then(res => res.json())
                     .then(data => {
+                        if (lastLoadedMasterKey !== currentKey) return;
                         if (gridDetail) {
                             const formatted = cudManagerDetail ? cudManagerDetail.formatData(data) : (Array.isArray(data) ? data : []);
                             gridDetail.setData(formatted).then(() => {
@@ -769,6 +778,7 @@
                 fetch(`/api/account/ja010b/io?corpGr=${encodeURIComponent(corpGr)}&fundCd=${encodeURIComponent(targetFundCd)}`)
                     .then(res => res.json())
                     .then(data => {
+                        if (lastLoadedMasterKey !== currentKey) return;
                         if (gridIo) {
                             const formatted = cudManagerIo ? cudManagerIo.formatData(data) : (Array.isArray(data) ? data : []);
                             gridIo.setData(formatted).then(() => {
@@ -852,7 +862,8 @@
                                 if (row) {
                                     gridMaster.deselectRow();
                                     row.select();
-                                    syncJa010bDetail(row, row.getData());
+                                    // rowSelectionChanged에서 상세 초기화를 마친 뒤 New! 기준을 확정한다.
+                                    if (cudManagerMaster) cudManagerMaster.finishInsertStart(row);
                                     const cell = row.getCell("fundNm") || row.getCell("fundCd");
                                     if (cell) cell.edit();
                                 }

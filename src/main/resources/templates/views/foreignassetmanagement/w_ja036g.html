@@ -551,7 +551,14 @@
         }
 
         async function retrieveDetail(masterRow) {
-            if (!ensureGrids() || !masterRow) return;
+            if (!ensureGrids()) return;
+            if (!masterRow || !masterRow.fundCd || !masterRow.jmCd) {
+                lastLoadedMasterKey = null;
+                currentMasterRow = null;
+                updateDetailMeta(null);
+                if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                return;
+            }
             const range = getDateRange();
             const key = [range.fYmd, range.tYmd, masterRow.fundCd || '', masterRow.jmCd || ''].join('|');
             if (lastLoadedMasterKey === key) return;

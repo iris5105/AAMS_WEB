@@ -659,7 +659,7 @@
             const currentData = grid.getData();
             const payload = [];
             currentData.forEach(function(item) {
-                if (item.isNew || item.isUpdated || item.clobUpdated) {
+                if (window.AamsNewRow.isModified(item) && (item.isNew || item.isUpdated || item.clobUpdated)) {
                     payload.push(Object.assign({}, item, {
                         rowStatus: item.isNew ? 'C' : 'U'
                     }));

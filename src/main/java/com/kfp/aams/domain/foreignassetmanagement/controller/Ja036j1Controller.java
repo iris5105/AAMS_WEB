@@ -28,6 +28,7 @@ import java.util.Map;
 public class Ja036j1Controller {
     private final Ja036j1Service ja036j1Service;
     private final MenuService menuService;
+    private final com.kfp.aams.domain.usportfoliomodel.controller.PortfolioActions actions;
     private final WorkDateService workDateService;
 
     @GetMapping({"/views/w_ja036j1", "/views/foreignassetmanagement/w_ja036j1"})
@@ -62,6 +63,7 @@ public class Ja036j1Controller {
     public ResponseEntity<Map<String, Object>> save(@RequestParam String corpGr, @RequestParam String ymd,
                                                      @RequestBody List<Ja036j1Dto> rows) {
         try {
+            workDateService.requireInputDate(corpGr, ymd);
             return ResponseEntity.ok(Map.of("success", true, "count", ja036j1Service.save(corpGr, ymd, rows), "message", "저장되었습니다."));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("success", false, "message", e.getMessage()));
@@ -74,8 +76,11 @@ public class Ja036j1Controller {
     @PostMapping("/api/usportfoliomodel/ja036j1/import")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> importCloses(@RequestParam String corpGr, @RequestParam String ymd,
-                                                             @RequestBody List<Ja036j1ImportDto> rows) {
+                                                             @AuthenticationPrincipal Object principal, @RequestBody List<Ja036j1ImportDto> rows) {
+        if (!actions.allowed(principal, "W_JA036J1")) return ResponseEntity.status(403)
+                .body(Map.of("success", false, "message", "개별버튼 권한이 없습니다."));
         try {
+            workDateService.requireInputDate(corpGr, ymd);
             int count = ja036j1Service.importCloses(corpGr, ymd, rows);
             return ResponseEntity.ok(Map.of("success", true, "count", count, "message", count + "건의 종가를 반영했습니다."));
         } catch (IllegalArgumentException e) {

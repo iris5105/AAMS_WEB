@@ -5,8 +5,10 @@ import com.kfp.aams.domain.dailyadvisory.dto.ProposalMasterDto;
 import com.kfp.aams.domain.dailyadvisory.entity.ProposalAppend;
 import com.kfp.aams.domain.dailyadvisory.entity.QProposalAppend;
 import com.kfp.aams.home.entity.Proposal;
+import com.kfp.aams.home.entity.ProposalId;
 import com.kfp.aams.home.entity.QProposal;
 import com.querydsl.jpa.impl.JPAQueryFactory;
+import com.querydsl.core.types.Projections;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -41,27 +43,19 @@ public class ProposalQueryDslRepository {
         QProposal q = QProposal.proposal;
         LocalDate today = LocalDate.now();
 
-        List<Proposal> entities = queryFactory
-                .selectFrom(q)
+        List<ProposalMasterDto> rows = queryFactory
+                .select(Projections.bean(ProposalMasterDto.class,
+                        q.corpGr.as("corpGr"), q.ymd.as("ymd"), q.proposer.as("proposer"),
+                        q.title.as("title"), q.matter.as("matter"), q.contentYmd.as("contentYmd"),
+                        q.content.as("content"), q.fexp.as("fexp"), q.orgFname.as("orgFname")))
+                .from(q)
                 .where(q.corpGr.eq(corpGr.trim()))
                 .orderBy(q.ymd.desc())
                 .fetch();
 
-        return entities.stream().map(e -> {
-            boolean isToday = e.getYmd() != null && today.equals(e.getYmd().toLocalDate());
-            return ProposalMasterDto.builder()
-                    .corpGr(e.getCorpGr())
-                    .ymd(e.getYmd())
-                    .proposer(e.getProposer())
-                    .title(e.getTitle())
-                    .matter(e.getMatter())
-                    .contentYmd(e.getContentYmd())
-                    .content(e.getContent())
-                    .fexp(e.getFexp())
-                    .orgFname(e.getOrgFname())
-                    .saveVisible(isToday ? 1 : 0)
-                    .build();
-        }).collect(Collectors.toList());
+        return rows.stream().peek(row -> row.setSaveVisible(
+                row.getYmd() != null && today.equals(row.getYmd().toLocalDate()) ? 1 : 0))
+                .collect(Collectors.toList());
     }
 
     public List<ProposalCommentDto> findProposalCommentList(String corpGr, LocalDateTime pYmd, String proposer, String gsUser) {
@@ -113,16 +107,38 @@ public class ProposalQueryDslRepository {
         }
     }
 
+    public long updateAttachment(String corpGr, LocalDateTime ymd, String proposer,
+                                 byte[] data, String name, String extension) {
+        QProposal q = QProposal.proposal;
+        return queryFactory.update(q)
+                .set(q.data, data).set(q.orgFname, name).set(q.fexp, extension)
+                .where(q.corpGr.eq(corpGr.trim()), q.ymd.eq(ymd), q.proposer.eq(proposer.trim()))
+                .execute();
+    }
+
     public void saveProposal(Proposal proposal) {
         if (proposal != null) {
             em.merge(proposal);
         }
     }
 
+    public Proposal findProposal(String corpGr, LocalDateTime ymd, String proposer) {
+        if (corpGr == null || ymd == null || proposer == null) return null;
+        return em.find(Proposal.class, new ProposalId(corpGr.trim(), ymd, proposer.trim()));
+    }
+
     public void saveProposalAppend(ProposalAppend append) {
         if (append != null) {
             em.merge(append);
         }
+    }
+
+    public ProposalAppend findProposalAppend(String corpGr, LocalDateTime pYmd, String pProposer, LocalDateTime ymd) {
+        if (corpGr == null || pYmd == null || pProposer == null || ymd == null) return null;
+        QProposalAppend q = QProposalAppend.proposalAppend;
+        return queryFactory.selectFrom(q)
+                .where(q.corpGr.eq(corpGr.trim()), q.pYmd.eq(pYmd), q.pProposer.eq(pProposer.trim()), q.ymd.eq(ymd))
+                .fetchOne();
     }
 
     public long deleteProposalAppend(String corpGr, LocalDateTime pYmd, String pProposer, LocalDateTime ymd, String sbNm) {

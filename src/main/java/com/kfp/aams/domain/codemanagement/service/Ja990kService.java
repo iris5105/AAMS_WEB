@@ -151,12 +151,15 @@ public class Ja990kService {
         result.put("xxJasan", !asset.isEmpty() ? ja990kMapper.selectSzx0grName("A6", asset) : "");
 
         // 3. 종목코드(sjCd) & 종목명(sjNm) 자동 생성
-        if (!gb.isEmpty() && !asset.isEmpty() && (resolvedLsyYmd != null || "0".equals(gb))) {
+        if (!gb.isEmpty() && !asset.isEmpty()) {
             String base = "KR4" + gb + asset;
             String seq = "000";
             if ("0".equals(gb)) {
                 base += "00000";
             } else {
+                if (resolvedLsyYmd == null) {
+                    return result;
+                }
                 String yyyy = String.valueOf(resolvedLsyYmd.getYear());
                 String sY = ja990kMapper.selectYearDaeCd(yyyy);
                 if (sY == null || sY.isBlank()) {

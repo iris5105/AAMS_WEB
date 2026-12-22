@@ -12,7 +12,7 @@
           * 상승/하락일수: d_ja032c3_ud / d_ja032c3_ud_krx
           * 델타/감마/세타/베가/로: d_ja032c3_dgtvr
 -->
-<div class="view-container layout-split ja032c-container layout-mobile-stack-container" th:fragment="ja032cView" data-pgm-id="W_JA032C">
+<div data-nation-cd="US" class="view-container layout-split ja032c-container layout-mobile-stack-container" th:fragment="ja032cView" data-pgm-id="W_JA032C">
 
     <!-- 전용 스타일: 옵션 그릭스 대시보드 (Zero-Inline-Style 원칙 준수) -->
     <style>
@@ -932,10 +932,16 @@
         // 6-3. 종목 상세 현황 조회 (d_ja032c2 / d_ja032c2_krx)
         function loadDetailList(portData) {
             var corpGr = resolveCorpGr(currentPane);
-            var ymd = portData.tymd || getFilterYmd(currentPane);
-            var fundCd = portData.fundCd || '';
-            var portNum = portData.portNum || '';
-            var tt = portData.tt || '';
+            var ymd = (portData && portData.tymd) || getFilterYmd(currentPane);
+            var fundCd = (portData && portData.fundCd) || '';
+            var portNum = (portData && portData.portNum) || '';
+            var tt = (portData && portData.tt) || '';
+
+            if (!fundCd || !portNum) {
+                if (gridDetail && typeof gridDetail.clearData === 'function') gridDetail.clearData();
+                if (typeof clearAnalysisArea === 'function') clearAnalysisArea();
+                return;
+            }
 
             // 헤더 동적 타이틀 반영
             updateDetailHeaderTitles(portData);

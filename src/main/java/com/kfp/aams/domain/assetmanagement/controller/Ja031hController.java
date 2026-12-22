@@ -130,7 +130,7 @@ public class Ja031hController {
                 RdReportService.ExportResult result = rdReportService.generateReport(resolvedCorpGr, mrd, params, "excel", title);
                 byte[] xlsxBytes = result.getData();
 
-                if (i == 0) {
+                if (mergedWorkbook == null) {
                     // 1번째 리포트의 워크북을 베이스로 사용하여 첫 번째 시트명 지정 (100% 원본 서식 보존)
                     mergedWorkbook = new XSSFWorkbook(new ByteArrayInputStream(xlsxBytes));
                     if (mergedWorkbook.getNumberOfSheets() > 0) {
@@ -148,6 +148,9 @@ public class Ja031hController {
                 }
             }
 
+            if (mergedWorkbook == null) {
+                throw new IllegalStateException("병합할 엑셀 리포트가 없습니다.");
+            }
             ByteArrayOutputStream baos = new ByteArrayOutputStream();
             mergedWorkbook.write(baos);
             mergedWorkbook.close();

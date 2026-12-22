@@ -27,7 +27,7 @@
             </div>
 
             <!-- 종목LOAD 버튼 (파워빌더 w_ja033a.srw::cb_load 로직 일체화) -->
-            <button type="button" class="t-btn btn-action" id="btnLoadFile" title="주식 선물/옵션 종목 마스터 파일(fo_stk*.mst)을 일괄 업로드하여 등록합니다.">
+            <button type="button" class="t-btn btn-action" id="btnLoadFile" th:if="${isAdmin}" disabled title="주식 선물/옵션 종목 마스터 파일(fo_stk*.mst)을 일괄 업로드하여 등록합니다.">
                 <i class="fa-solid fa-file-arrow-up"></i> 종목LOAD
             </button>
             <input type="file" id="mstFileInput" accept=".mst,.txt,*.*" style="display: none;" />
@@ -325,50 +325,9 @@
 
             // [종목LOAD] 파일 업로드 처리 (파워빌더 w_ja033a.srw::cb_load 로직)
             function initFileLoader() {
-                const btnLoad = pane.querySelector('#btnLoadFile');
-                const fileInput = pane.querySelector('#mstFileInput');
-                if (!btnLoad || !fileInput) return;
+                window.bindPortfolioFile(pane, '#btnLoadFile', '#mstFileInput',
+                    '/api/usportfoliomodel/ja033a/load-master-file', loadData);
 
-                btnLoad.addEventListener('click', function () {
-                    fileInput.value = '';
-                    fileInput.click();
-                });
-
-                fileInput.addEventListener('change', function () {
-                    const file = fileInput.files[0];
-                    if (!file) return;
-
-                    const formData = new FormData();
-                    formData.append('file', file);
-
-                    if (typeof showToast === 'function') {
-                        showToast(`파일 [${file.name}] 등록을 진행합니다...`, "info");
-                    }
-
-                    fetch('/api/usportfoliomodel/ja033a/load-master-file', {
-                        method: 'POST',
-                        body: formData
-                    })
-                        .then(res => res.json())
-                        .then(res => {
-                            if (res.success) {
-                                if (typeof showToast === 'function') {
-                                    showToast(res.message || "주식 선물/옵션 종목 LOAD를 완료했습니다.", "success", 5000);
-                                }
-                                loadData();
-                            } else {
-                                if (typeof showToast === 'function') {
-                                    showToast(res.message || "종목 파일 LOAD 중 오류가 발생했습니다.", "error", 5000);
-                                }
-                            }
-                        })
-                        .catch(err => {
-                            console.error("파일 업로드 실패:", err);
-                            if (typeof showToast === 'function') {
-                                showToast("파일 업로드 처리 중 통신 오류가 발생했습니다.", "error");
-                            }
-                        });
-                });
             }
 
             // [상단 툴바 표준 계약] (규정 08-1: 단순 조회 화면)

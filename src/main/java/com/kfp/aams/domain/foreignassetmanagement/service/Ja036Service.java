@@ -3,7 +3,6 @@ package com.kfp.aams.domain.foreignassetmanagement.service;
 import com.kfp.aams.domain.foreignassetmanagement.dto.Ja036Dto;
 import com.kfp.aams.domain.foreignassetmanagement.dto.Ja036GuganDto;
 import com.kfp.aams.domain.foreignassetmanagement.mapper.Ja036Mapper;
-import com.kfp.aams.domain.usportfoliomodel.entity.Szx0wa;
 import com.kfp.aams.domain.usportfoliomodel.repository.Szx0waRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -46,7 +45,7 @@ public class Ja036Service {
             return "";
         }
         String cur = szx0waRepository.findFirstByNationCd(nationCd.trim().toUpperCase())
-                .map(Szx0wa::getCurrency)
+                .map(record -> record.getCurrency())
                 .orElse(null);
         return cur != null ? cur.trim() : "";
     }

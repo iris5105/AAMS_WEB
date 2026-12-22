@@ -74,6 +74,7 @@
                     <div class="pane-header">
                         <span><i class="fa-solid fa-users"></i> 권한 멤버 <small class="js-selected-role-label" style="font-weight: 400; color: #64748b; margin-left: 4px;"></small></span>
                         <span class="pane-count js-role-memb-count">0건</span>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='.btn-role-memb-grid', fileName='권한 멤버', buttons='0001010000')}"></div>
                     </div>
                     <div class="pane-body">
                         <div class="btn-role-memb-grid tabulator-aams-grid"></div>

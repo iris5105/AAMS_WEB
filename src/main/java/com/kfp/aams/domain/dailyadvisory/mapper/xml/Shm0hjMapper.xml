@@ -55,8 +55,9 @@
                     THEN 1
                     ELSE 0 END                                      AS pVisible
           FROM SHM0HJ hj
-          LEFT OUTER JOIN szx2mm mb ON mb.CORP_GR  = #{corpGr}
-                                   AND mb.TR_CO_CD = hj.BOJNG_CO
+          LEFT OUTER JOIN szx2mm mb
+            ON mb.CORP_GR  = #{corpGr}
+           AND mb.TR_CO_CD = hj.BOJNG_CO
              , SZM0IA ia
          WHERE hj.CORP_GR               = #{corpGr}
            AND hj.SANGHW_YMD            >= #{ymd}

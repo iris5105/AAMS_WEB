@@ -127,7 +127,8 @@
            AND sc.JM_CD    = t2.JM_CD
            AND sc.BUY_DATE = t2.BUY_DATE
           LEFT OUTER JOIN (
-              SELECT CORP_GR, JM_CD
+              SELECT CORP_GR
+                   , JM_CD
                    , MAX(CASE WHEN IJA_GB = 'B' THEN GUGAN_IJA ELSE 0 END) AS GUGAN_MISU_IJA
                    , MAX(CASE WHEN IJA_GB IN ('I','J') THEN GUGAN_IJA ELSE 0 END) AS GUGAN_PR_IJA
                 FROM SCJ0IG

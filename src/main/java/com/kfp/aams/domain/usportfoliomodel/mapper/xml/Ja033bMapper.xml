@@ -49,24 +49,25 @@
     <insert id="insertFoIdxCode" parameterType="com.kfp.aams.domain.usportfoliomodel.dto.Ja033bDto">
         INSERT INTO FO_IDX_CODE (
             INFO_TYPE,
-            SHRN_ISCD,
-            STND_ISCD,
-            KOR_NAME,
-            ATM_CLS_CODE,
-            ACPR,
-            MMSC_CLS_CODE,
-            UNAS_SHRN_ISCD,
-            UNAS_KOR_NAME
-        ) VALUES (
+                                 SHRN_ISCD,
+                                 STND_ISCD,
+                                 KOR_NAME,
+                                 ATM_CLS_CODE,
+                                 ACPR,
+                                 MMSC_CLS_CODE,
+                                 UNAS_SHRN_ISCD,
+                                 UNAS_KOR_NAME
+        )
+          VALUES (
             #{infoType, jdbcType=VARCHAR},
-            #{shrnIscd, jdbcType=VARCHAR},
-            #{stndIscd, jdbcType=VARCHAR},
-            #{korName, jdbcType=VARCHAR},
-            #{atmClsCode, jdbcType=VARCHAR},
-            #{acpr, jdbcType=NUMERIC},
-            #{mmscClsCode, jdbcType=VARCHAR},
-            #{unasShrnIscd, jdbcType=VARCHAR},
-            #{unasKorName, jdbcType=VARCHAR}
+                  #{shrnIscd, jdbcType=VARCHAR},
+                  #{stndIscd, jdbcType=VARCHAR},
+                  #{korName, jdbcType=VARCHAR},
+                  #{atmClsCode, jdbcType=VARCHAR},
+                  #{acpr, jdbcType=NUMERIC},
+                  #{mmscClsCode, jdbcType=VARCHAR},
+                  #{unasShrnIscd, jdbcType=VARCHAR},
+                  #{unasKorName, jdbcType=VARCHAR}
         )
     </insert>
 
@@ -90,35 +91,37 @@
         USING DUAL
            ON (t.INFO_TYPE = #{infoType} AND t.STND_ISCD = #{stndIscd})
         WHEN MATCHED THEN
-             UPDATE SET
+             UPDATE
+                SET
                  t.SHRN_ISCD      = #{shrnIscd, jdbcType=VARCHAR},
-                 t.KOR_NAME       = #{korName, jdbcType=VARCHAR},
-                 t.ATM_CLS_CODE   = #{atmClsCode, jdbcType=VARCHAR},
-                 t.ACPR           = #{acpr, jdbcType=NUMERIC},
-                 t.MMSC_CLS_CODE  = #{mmscClsCode, jdbcType=VARCHAR},
-                 t.UNAS_SHRN_ISCD = #{unasShrnIscd, jdbcType=VARCHAR},
-                 t.UNAS_KOR_NAME  = #{unasKorName, jdbcType=VARCHAR}
+                    t.KOR_NAME       = #{korName, jdbcType=VARCHAR},
+                    t.ATM_CLS_CODE   = #{atmClsCode, jdbcType=VARCHAR},
+                    t.ACPR           = #{acpr, jdbcType=NUMERIC},
+                    t.MMSC_CLS_CODE  = #{mmscClsCode, jdbcType=VARCHAR},
+                    t.UNAS_SHRN_ISCD = #{unasShrnIscd, jdbcType=VARCHAR},
+                    t.UNAS_KOR_NAME  = #{unasKorName, jdbcType=VARCHAR}
         WHEN NOT MATCHED THEN
              INSERT (
                  INFO_TYPE,
-                 SHRN_ISCD,
-                 STND_ISCD,
-                 KOR_NAME,
-                 ATM_CLS_CODE,
-                 ACPR,
-                 MMSC_CLS_CODE,
-                 UNAS_SHRN_ISCD,
-                 UNAS_KOR_NAME
-             ) VALUES (
+                     SHRN_ISCD,
+                     STND_ISCD,
+                     KOR_NAME,
+                     ATM_CLS_CODE,
+                     ACPR,
+                     MMSC_CLS_CODE,
+                     UNAS_SHRN_ISCD,
+                     UNAS_KOR_NAME
+             )
+               VALUES (
                  #{infoType, jdbcType=VARCHAR},
-                 #{shrnIscd, jdbcType=VARCHAR},
-                 #{stndIscd, jdbcType=VARCHAR},
-                 #{korName, jdbcType=VARCHAR},
-                 #{atmClsCode, jdbcType=VARCHAR},
-                 #{acpr, jdbcType=NUMERIC},
-                 #{mmscClsCode, jdbcType=VARCHAR},
-                 #{unasShrnIscd, jdbcType=VARCHAR},
-                 #{unasKorName, jdbcType=VARCHAR}
+                       #{shrnIscd, jdbcType=VARCHAR},
+                       #{stndIscd, jdbcType=VARCHAR},
+                       #{korName, jdbcType=VARCHAR},
+                       #{atmClsCode, jdbcType=VARCHAR},
+                       #{acpr, jdbcType=NUMERIC},
+                       #{mmscClsCode, jdbcType=VARCHAR},
+                       #{unasShrnIscd, jdbcType=VARCHAR},
+                       #{unasKorName, jdbcType=VARCHAR}
              )
     </insert>
 

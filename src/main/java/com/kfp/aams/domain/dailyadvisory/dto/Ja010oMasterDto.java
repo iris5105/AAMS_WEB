@@ -35,7 +35,7 @@ public class Ja010oMasterDto {
     private BigDecimal bfilBoyuJusu;   // 전일보유주수 (jm.bfil_boyu_jusu)
     private BigDecimal upJusu;         // 당일매수주수 (jm.up_jusu)
     private BigDecimal dwJusu;         // 당일매도주수 (jm.dw_jusu)
-    private String koscom_cd;          // 코스콤 단축코드 (jm.koscom_cd)
+    private String koscomCd;          // 코스콤 단축코드 (jm.koscom_cd)
     private String balhCo;             // 발행사코드 (jm.balh_co)
 
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")

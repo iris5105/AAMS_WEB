@@ -463,7 +463,7 @@
                 return;
             }
             const src = selected[0].getData();
-            const added = await grid.addRow({
+            const added = await grid.addRow(window.AamsNewRow.markCopied({
                 sqlRemark: src.sqlRemark || '',
                 dddwId: src.dddwId || '',
                 seq: (src.seq != null ? Number(src.seq) + 1 : 1),
@@ -474,7 +474,7 @@
                 isUpdated: false,
                 isDeleted: false,
                 rowStatus: 'C'
-            }, true);
+            }), true);
             if (added) {
                 grid.deselectRow();
                 added.select();
@@ -526,7 +526,7 @@
 
             const payload = [
                 ...deletedRows,
-                ...rows.filter(r => r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U')
+                ...rows.filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U')
             ];
             if (payload.length === 0) {
                 notify('변경된 내용이 없습니다.', 'info');

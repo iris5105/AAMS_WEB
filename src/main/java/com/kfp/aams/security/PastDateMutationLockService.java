@@ -11,6 +11,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
+import com.kfp.aams.common.service.WorkDateService;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -61,13 +62,20 @@ public class PastDateMutationLockService {
     private final ButtonAuthService buttonAuthService;
     private final MenuService menuService;
     private final Clock clock;
+    private final WorkDateService workDates;
 
     @Autowired
-    public PastDateMutationLockService(ButtonAuthService buttonAuthService, MenuService menuService) {
-        this(buttonAuthService, menuService, Clock.systemDefaultZone());
+    public PastDateMutationLockService(ButtonAuthService buttonAuthService, MenuService menuService, WorkDateService workDates) {
+        this(buttonAuthService, menuService, Clock.systemDefaultZone(), workDates);
     }
 
     PastDateMutationLockService(ButtonAuthService buttonAuthService, MenuService menuService, Clock clock) {
+        this(buttonAuthService, menuService, clock, null);
+    }
+
+    PastDateMutationLockService(ButtonAuthService buttonAuthService, MenuService menuService,
+                                Clock clock, WorkDateService workDates) {
+        this.workDates = workDates;
         this.buttonAuthService = buttonAuthService;
         this.menuService = menuService;
         this.clock = clock == null ? Clock.systemDefaultZone() : clock;
@@ -104,7 +112,9 @@ public class PastDateMutationLockService {
             return;
         }
 
-        LocalDate cutoffDate = LocalDate.now(clock).minusDays(LOCK_DAYS);
+        String workDate = workDates == null ? null : workDates.getWorkDate(principal.getCorpGr());
+        LocalDate cutoffDate = (workDate == null || workDate.isBlank()
+                ? LocalDate.now(clock) : LocalDate.parse(workDate)).minusDays(LOCK_DAYS);
         for (LocalDate filterDate : filterDates) {
             if (filterDate.isBefore(cutoffDate)) {
                 log.warn("Blocked mutation request for past filter date. userId={}, pgmNo={}, uri={}, filterDate={}, cutoffDate={}",
@@ -228,6 +238,8 @@ public class PastDateMutationLockService {
                 uri = uri.substring(contextPath.length());
             }
             String lowerUri = uri.toLowerCase(Locale.ROOT);
+            // These handlers validate the actual business date against F_TRADE_YMD, not today's date.
+            if (InputDateScreens.appliesToApi(lowerUri)) return true;
             for (String prefix : EXEMPT_URI_PREFIXES) {
                 if (lowerUri.startsWith(prefix)) {
                     return true;

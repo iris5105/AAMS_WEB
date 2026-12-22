@@ -9,6 +9,7 @@ import java.util.List;
 
 @Mapper
 public interface Ja010dMapper {
+    LocalDate selectInputDate(@Param("corpGr") String corpGr);
 
     List<Ja010dDto> selectJa010dList(@Param("corpGr") String corpGr, @Param("trYmd") LocalDate trYmd);
 

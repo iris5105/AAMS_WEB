@@ -129,6 +129,12 @@
             function initDddw() {
                 var dddwSelect = pane.querySelector('#filterDddw');
                 if (!dddwSelect) return;
+                function refreshInputDate() {
+                    pane.dispatchEvent(new CustomEvent('corpGrChanged', {
+                        bubbles: true, detail: { corpGr: dddwSelect.value.trim() }
+                    }));
+                }
+                dddwSelect.addEventListener('change', refreshInputDate);
 
                 var globalCorpGr = initialCorpGr || '';
                 if (!globalCorpGr && typeof resolveCorpGr === 'function') {
@@ -147,7 +153,7 @@
                         defaultVal: globalCorpGr,
                         codeTitle: '코드',
                         nameTitle: '회사명'
-                    }).catch(function (e) {
+                    }).then(refreshInputDate).catch(function (e) {
                         console.warn('[w_run] f_dddwctl load error:', e);
                     });
                 }
@@ -302,6 +308,10 @@
                     return;
                 }
 
+                if (!AamsPastDateLock.canManageDate(pane, fymdStr) || !AamsPastDateLock.canManageDate(pane, tymdStr)) {
+                    alert("작업회사의 작업일 기준 7영업일 전부터 실행할 수 있습니다.");
+                    return;
+                }
                 if (fymdStr > tymdStr) {
                     alert("작업 시작일이 종료일보다 큽니다.");
                     return;

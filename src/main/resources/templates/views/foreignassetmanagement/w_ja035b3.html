@@ -6,7 +6,7 @@
       - dw_c: dc_ymd_dddw (영업일자@매매구분, default: S10)
       - dw_list: d_ja035b3 (해외선물 매매내역, SYT0MG)
 -->
-<div class="view-container layout-single ja035b3-container layout-mobile-stack-container" th:fragment="ja035b3View">
+<div data-nation-cd="US" class="view-container layout-single ja035b3-container layout-mobile-stack-container" th:fragment="ja035b3View">
     <style>
         .ja035b3-container .tabulator .tabulator-footer,
         .ja035b3-container .tabulator .tabulator-footer .tabulator-calcs-holder,
@@ -597,7 +597,7 @@
         async function loadFilter() {
             if (!window.initFilterDddw) return;
             const date = ymd();
-            const oldDate = date && workDate && date < workDate;
+            const oldDate = date && !AamsPastDateLock.canManageDate(pane, date);
             const safeCorpGr = corpGr().replaceAll("'", "''");
             const where = "szx1pt.obj_id='W_JA035B3'" +
                 (oldDate
@@ -688,7 +688,7 @@
                 unitAek: 0
             };
 
-            grid.addRow(newRow).then(r => {
+            (cudManager || grid).addRow(newRow, true).then(r => {
                 r.select();
                 recalcSummaryRow();
                 const fundCell = r.getCell('fundCd');
@@ -734,8 +734,8 @@
         async function save() {
             if (window.aamsValidateGridDates && !window.aamsValidateGridDates(grid, ['gyuljeYmd'])) return;
             const changes = cudManager
-                ? cudManager.getChanges()
-                : grid.getData().filter(r => !isSummary(r) && (r.isNew || r.isUpdated || r.isDeleted));
+                ? cudManager.getChangedRows()
+                : grid.getData().filter(r => !isSummary(r) && window.AamsNewRow.isModified(r) && (r.isNew || r.isUpdated || r.isDeleted));
 
             if (!changes || !changes.length) {
                 return notify('저장할 변경 내역이 없습니다.', 'info');

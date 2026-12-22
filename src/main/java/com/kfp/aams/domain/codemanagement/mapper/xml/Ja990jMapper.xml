@@ -32,16 +32,22 @@
 
     <insert id="insertHoliday">
         INSERT INTO SZX0HL (
-            NATION_CD, HOLI_YMD, HOLI_NM, LUNAR, LUNAR_YUN, IU_DT
-        ) VALUES (
+            NATION_CD,
+                            HOLI_YMD,
+                            HOLI_NM,
+                            LUNAR,
+                            LUNAR_YUN,
+                            IU_DT
+        )
+          VALUES (
             #{nationCd},
-            TO_DATE(REPLACE(REPLACE(#{holiYmd}, '.', ''), '-', ''), 'YYYYMMDD'),
-            #{holiNm},
-            CASE WHEN #{lunar, jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{lunar, jdbcType=VARCHAR}) != ''
+                  TO_DATE(REPLACE(REPLACE(#{holiYmd}, '.', ''), '-', ''), 'YYYYMMDD'),
+                  #{holiNm},
+                  CASE WHEN #{lunar, jdbcType=VARCHAR} IS NOT NULL AND TRIM(#{lunar, jdbcType=VARCHAR}) != ''
                  THEN TO_DATE(REPLACE(REPLACE(#{lunar, jdbcType=VARCHAR}, '.', ''), '-', ''), 'YYYYMMDD')
                  ELSE NULL END,
-            #{lunarYun, jdbcType=VARCHAR},
-            SYSDATE
+                  #{lunarYun, jdbcType=VARCHAR},
+                  SYSDATE
         )
     </insert>
 

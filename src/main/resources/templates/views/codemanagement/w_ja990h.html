@@ -176,7 +176,10 @@
                                     </div>
                                     <div class="danga-field">
                                         <label for="dangaYmd">기준일자(D0)</label>
-                                        <input type="text" id="dangaYmd" class="filter-input danga-date-in" autocomplete="off">
+                                        <div style="display:flex;align-items:center;gap:3px">
+                                            <input type="text" id="dangaYmd" class="filter-input danga-date-in" style="min-width:0" autocomplete="off">
+                                            <button type="button" id="dangaDatePicker" class="btn-grid-addon btn-cal" title="기준일자 선택" aria-label="기준일자 선택"><i class="fa-regular fa-calendar-days"></i></button>
+                                        </div>
                                     </div>
                                 </div>
                                 <table class="danga-table">
@@ -1410,12 +1413,14 @@
                 });
                 fetch(`/api/codemanagement/ja990h/danga?${params.toString()}`)
                     .then(res => res.json())
-                    .then(renderDangaResult)
+                    .then(data => { if (lastLoadedBondKey === `${corpGr}|${jmCd}`) renderDangaResult(data); })
                     .catch(err => console.debug("[W_JA990H] danga error:", err));
             }
 
             function loadPeriodAndDanga(bondData, forceReload) {
                 if (!bondData || !bondData.jmCd) {
+                    lastLoadedBondKey = null;
+                    deletedPeriodList = [];
                     if (gridPeriod) gridPeriod.setData([]);
                     renderDangaResult(null);
                     return;
@@ -1444,6 +1449,7 @@
                 fetch(`/api/codemanagement/ja990h/periods?${params.toString()}`)
                     .then(res => res.json())
                     .then(data => {
+                        if (lastLoadedBondKey !== key) return;
                         if (gridPeriod) gridPeriod.setData(Array.isArray(data) ? data : []);
                     })
                     .catch(err => console.error("[W_JA990H] periods load error:", err));
@@ -1554,6 +1560,8 @@
                     defaultBalhCo = "101";
                 }
 
+                selectedBondData = null;
+                loadPeriodAndDanga(null);
                 gridBond.addRow({
                     corpGr: corpGr,
                     bondAttr: bondAttr,
@@ -1595,7 +1603,7 @@
                 if (activeTab === "T1") {
                     src.jmCd = "";
                 }
-                targetGrid.addRow(src, true);
+                targetGrid.addRow(window.AamsNewRow.markCopied(src), true);
             }
 
             function handleDelete() {
@@ -1627,7 +1635,7 @@
                 let payload = { corpGr: corpGr, tabType: activeTab };
                 if (activeTab === "T2") {
                     const rows = gridBondType ? gridBondType.getData() : [];
-                    const changed = rows.filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === "C" || r.rowStatus === "U"));
+                    const changed = rows.filter(window.AamsNewRow.isModified).filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === "C" || r.rowStatus === "U"));
                     const all = [...deletedBondTypeList, ...changed];
                     if (all.length === 0) {
                         if (typeof showToast === "function") showToast("변경된 내역이 없습니다.", "info");
@@ -1636,11 +1644,11 @@
                     payload.bondTypeList = all;
                 } else {
                     const bondRows = gridBond ? gridBond.getData() : [];
-                    const bondChanged = bondRows.filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === "C" || r.rowStatus === "U"));
+                    const bondChanged = bondRows.filter(window.AamsNewRow.isModified).filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === "C" || r.rowStatus === "U"));
                     const bondAll = [...deletedBondList, ...bondChanged];
 
                     const periodRows = gridPeriod ? gridPeriod.getData() : [];
-                    const periodChanged = periodRows.filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === "C" || r.rowStatus === "U"));
+                    const periodChanged = periodRows.filter(window.AamsNewRow.isModified).filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === "C" || r.rowStatus === "U"));
                     const periodAll = [...deletedPeriodList, ...periodChanged];
 
                     if (bondAll.length === 0 && periodAll.length === 0) {
@@ -1879,6 +1887,18 @@
 
                 // 단가 시뮬레이션 입력 이벤트
                 const dangaYmdInput = q("#dangaYmd");
+                q("#dangaDatePicker").addEventListener("click", function () {
+                    if (dangaYmdInput.disabled || dangaYmdInput.readOnly) return;
+                    window.AamsCalendar.openDatePicker({
+                        anchorEl: this,
+                        initialYmd: dangaYmdInput.value,
+                        format: "raw",
+                        onSelect(raw) {
+                            dangaYmdInput.value = formatDateDisplay(raw);
+                            dangaYmdInput.dispatchEvent(new Event("change", { bubbles: true }));
+                        }
+                    });
+                });
                 if (dangaYmdInput && !dangaYmdInput.value && INITIAL_YMD) {
                     dangaYmdInput.value = formatDateDisplay(INITIAL_YMD);
                 }

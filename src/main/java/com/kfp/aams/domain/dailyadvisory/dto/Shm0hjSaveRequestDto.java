@@ -15,6 +15,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Shm0hjSaveRequestDto {
+    private java.time.LocalDate ymd;
     private String corpGr;
     private List<Shm0hjMasterDto> insertList;
     private List<Shm0hjMasterDto> updateList;

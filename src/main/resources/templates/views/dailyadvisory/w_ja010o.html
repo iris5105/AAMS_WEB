@@ -13,11 +13,11 @@
     </div>
 
     <!-- Filter Bar (Row 2): Rule 14 & Rule 17 - dc_xx_ymd fragment matching dw_c in w_ja010o.srw -->
+    <input type="file" id="ja010oExcelFileInput" accept=".xls,.xlsx,.csv" hidden />
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_xx_ymd :: filter(labelYmd='기준일자', labelXx='관리번호')}"></div>
-            <input type="file" id="ja010oExcelFileInput" accept=".xls,.xlsx,.csv" style="display: none;" />
-            <button type="button" id="btnLoadExcel" class="t-btn btn-action" style="background: #2563eb; color: #ffffff; border-color: #1d4ed8;" title="엑셀 파일로부터 입/출잔고를 로드합니다.">
+            <button type="button" id="btnLoadExcel" disabled class="t-btn btn-action" style="background: #2563eb; color: #ffffff; border-color: #1d4ed8;" title="조회한 관리번호의 신용/대출 담보 잔고를 불러옵니다.">
                 <i class="fa-solid fa-file-excel"></i> 신용/대출잔고LOAD
             </button>
         </div>
@@ -86,7 +86,7 @@
     </div>
 
     <!-- SheetJS for Excel Reading (cb_1 client parsing) -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="/js/xlsx.full.min.js"></script>
 
 
     <!-- Page Specific Script for w_ja010o -->
@@ -101,6 +101,45 @@
             let lastYmd = null;
             let lastCorpGr = null;
 
+            let revision = 0;
+            let importing = false;
+            let saving = false;
+            let deleteList = [];
+
+            function matchesFilter(corp, date, fund) {
+                return !!fund && corp === resolveCorpGr(pane) && date === getFilterYmd(pane)
+                    && fund === pane.querySelector("#filterXx").value.trim();
+            }
+
+            function syncLoadButton() {
+                const button = pane.querySelector("#btnLoadExcel");
+                const enabled = !importing && !saving && matchesFilter(lastCorpGr, lastYmd, lastFundCd)
+                    && !window.ButtonRole.isReadOnly(pane);
+                window.ButtonRole._setElementEnabled(button, enabled);
+                return enabled;
+            }
+
+            function invalidateLoad() {
+                revision++;
+                lastFundCd = null;
+                syncLoadButton();
+            }
+
+            // PB f_add_months(기준일, 6, null_dt) 및 Oracle ADD_MONTHS의 월말 처리
+            function maturity(value) {
+                const [year, month, day] = value.replaceAll(".", "-").split("-").map(Number);
+                const end = new Date(Date.UTC(year, month + 6, 0));
+                if (day !== new Date(Date.UTC(year, month, 0)).getUTCDate())
+                    end.setUTCDate(Math.min(day, end.getUTCDate()));
+                return end.toISOString().slice(0, 10);
+            }
+
+            function withSummary(rows) {
+                if (!rows.length) return [];
+                const collateral = rows.reduce((sum, d) => sum + Number(d.collateral || 0), 0);
+                return [...rows, {isSummaryRow:true, collateral}];
+            }
+
             // Numeric Formatter (값이 없거나 0이 아니면 공백 반환, summaryRow면 공백)
             function numberFormatter(cell) {
                 const row = cell.getRow().getData();
@@ -109,7 +148,6 @@
                 if (val == null || val === "" || isNaN(val)) return "";
                 return Number(val).toLocaleString();
             }
-            // formatDateVal 및 addMonthsToYmd는 common.js의 전역 공통 함수 사용
 
 
             // Exception Rule 1 & Rule 5: Tabsequence-based in-line edit check
@@ -182,7 +220,7 @@
                         pane: pane,
                         getCorpGr: resolveCorpGr,
                         onSelect: function(code, name, rowData) {
-                            lastFundCd = null;
+                            if (code !== lastFundCd) invalidateLoad();
                         }
                     });
                 } else if (retryCount < 20) {
@@ -280,7 +318,7 @@
                                             const formattedStart = formatDateVal(dotYmd);
                                             row.update({
                                                 collStart: formattedStart,
-                                                collEnd: addMonthsToYmd(formattedStart, 6, '-'),
+                                                collEnd: maturity(formattedStart),
                                                 isEdited: true
                                             });
                                         }
@@ -296,7 +334,7 @@
                                     if (validStart) {
                                         row.update({
                                             collStart: validStart,
-                                            collEnd: addMonthsToYmd(validStart, 6, '-'),
+                                            collEnd: maturity(validStart),
                                             isEdited: true
                                         });
                                     }
@@ -501,42 +539,28 @@
 
                 const url = `/api/daily/ja010o/list?corpGr=${encodeURIComponent(corpGr)}&ymd=${encodeURIComponent(ymd)}&fundCd=${encodeURIComponent(fundCd)}`;
 
-                fetch(url)
+                invalidateLoad();
+                const request = revision;
+                return fetch(url)
                     .then(res => {
                         if (!res.ok) throw new Error("HTTP " + res.status);
                         return res.json();
                     })
-                    .then(data => {
+                    .then(async data => {
+                        if (request !== revision || !matchesFilter(corpGr, ymd, fundCd)) return;
+                        if (!Array.isArray(data)) throw new Error("조회 결과가 올바르지 않습니다.");
+                        await gridJa010o.setData(withSummary(data));
+                        if (request !== revision || !matchesFilter(corpGr, ymd, fundCd)) return;
+                        deleteList = [];
                         lastCorpGr = corpGr;
                         lastYmd = ymd;
                         lastFundCd = fundCd;
-
-                        if (window.ButtonRole && typeof window.ButtonRole.setSearchState === "function") {
-                            window.ButtonRole.setSearchState(pane, true);
-                        }
-
-                        if (gridJa010o) {
-                            if (!data || data.length === 0) {
-                                // 데이터가 없을 때: 빈 배열 바인딩하여 Placeholder 정중앙 단일 표출 (첫 번째 이미지 규격)
-                                gridJa010o.setData([]);
-                            } else {
-                                // 데이터가 있을 때: 실제 데이터 끝에 Summary(합계) 행 추가 (두 번째 이미지 및 PB d_ja010o1.srd 규격)
-                                const totalCollateral = data.reduce((acc, cur) => acc + (Number(cur.collateral) || 0), 0);
-                                const listWithSummary = [
-                                    ...data,
-                                    { isSummaryRow: true, collateral: totalCollateral }
-                                ];
-                                gridJa010o.setData(listWithSummary).then(() => {
-                                    // Rule 15: Select first row automatically on data binding
-                                    const rows = gridJa010o.getRows();
-                                    if (rows && rows.length > 1) {
-                                        rows[0].select();
-                                    }
-                                });
-                            }
-                        }
+                        window.ButtonRole.setSearchState(pane, true);
+                        syncLoadButton();
+                        gridJa010o.getRows()[0]?.select();
                     })
                     .catch(err => {
+                        if (request !== revision) return;
                         console.error("Error loading w_ja010o data:", err);
                         alert("데이터 조회 중 오류가 발생했습니다: " + err.message);
                     });
@@ -544,19 +568,21 @@
 
             // 4. Save Data Function (SJM0JM_COLL)
             function saveJa010oData() {
-                if (!gridJa010o) return;
+                if (!gridJa010o || !syncLoadButton()) return;
                 const rows = gridJa010o.getRows();
                 const saveList = [];
 
                 rows.forEach(r => {
                     const data = r.getData();
                     if (data && data.isSummaryRow) return; // Summary 행은 저장 대상에서 제외
-                    if (data.isEdited || data.collStatus === 'load' || data.collStatus === 'new') {
-                        saveList.push(data);
+                    if (data.isEdited || data.collStatus === 'load') {
+                        const {jmCd, collJusu, collateral, collStart, collEnd} = data;
+                        saveList.push({jmCd, collJusu, collateral,
+                            collStart:collStart?.replaceAll(".", "-") || null, collEnd:collEnd?.replaceAll(".", "-") || null});
                     }
                 });
 
-                if (saveList.length === 0) {
+                if (!saveList.length && !deleteList.length) {
                     alert("저장할 수정 내역이 없습니다.");
                     return;
                 }
@@ -566,7 +592,7 @@
                     if (!aamsValidateGridDates(gridJa010o, ["collStart", "collEnd"])) return;
                 }
 
-                if (!confirm(`총 ${saveList.length}건의 담보 내역을 저장하시겠습니까?`)) {
+                if (!confirm(`담보 ${saveList.length}건을 저장하고 기존 잔고 ${deleteList.length}건을 삭제하시겠습니까?`)) {
                     return;
                 }
 
@@ -581,10 +607,13 @@
                     ymd: ymd,
                     fundCd: fundCd,
                     saveList: saveList,
-                    deleteList: []
+                    deleteList
                 };
 
-                fetch('/api/daily/ja010o/save', {
+                const request = revision;
+                saving = true;
+                syncLoadButton();
+                return fetch('/api/daily/ja010o/save', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify(payload)
@@ -593,7 +622,7 @@
                 .then(result => {
                     if (result.success) {
                         alert(result.message || "저장이 완료되었습니다.");
-                        loadJa010oData(true);
+                        if (request === revision) return loadJa010oData(true);
                     } else {
                         alert("저장 실패: " + result.message);
                     }
@@ -601,104 +630,126 @@
                 .catch(err => {
                     console.error("Error saving ja010o collateral:", err);
                     alert("저장 중 오류가 발생했습니다: " + err.message);
+                }).finally(() => {
+                    saving = false;
+                    syncLoadButton();
                 });
             }
 
-            // 5. Excel Import Function (cb_1 logic in w_ja010o.srw)
-            function initExcelImport() {
-                const btnLoadExcel = pane ? pane.querySelector("#btnLoadExcel") : document.getElementById("btnLoadExcel");
-                const fileInput = pane ? pane.querySelector("#ja010oExcelFileInput") : document.getElementById("ja010oExcelFileInput");
-
-                if (!btnLoadExcel || !fileInput) return;
-
-                btnLoadExcel.onclick = function() {
-                    if (!gridJa010o || gridJa010o.getData().length === 0) {
-                        alert("먼저 해당 펀드의 데이터를 조회한 후 입/출잔고 LOAD를 실행하세요.");
-                        return;
+            // PB cb_1: Excel의 활성 시트에서 담보 잔고만 읽는다.
+            async function readCollateral(file) {
+                const bytes = await file.arrayBuffer();
+                let book;
+                if (/\.csv$/i.test(file.name)) {
+                    let text;
+                    try { text = new TextDecoder("utf-8", {fatal:true}).decode(bytes); }
+                    catch { text = new TextDecoder("euc-kr").decode(bytes); }
+                    book = XLSX.read(text, {type:"string", raw:true});
+                } else {
+                    book = XLSX.read(bytes, {type:"array"});
+                }
+                let index = Number(book.Workbook?.Views?.[0]?.activeTab);
+                if (!book.SheetNames[index]) {
+                    index = 0;
+                    if (book.SheetNames.length > 1) {
+                        const choice = prompt("담보 잔고 시트 번호를 선택하세요.\n" +
+                            book.SheetNames.map((name,i) => (i+1) + ". " + name).join("\n"), "1");
+                        if (choice === null) return null;
+                        index = Number(choice) - 1;
                     }
-                    fileInput.value = "";
-                    fileInput.click();
-                };
+                }
+                const sheet = book.Sheets[book.SheetNames[index]];
+                if (!sheet?.["!ref"]) throw new Error("시트와 데이터 범위를 확인하세요.");
+                const entries = new Map();
+                function amount(address) {
+                    const cell = sheet[address];
+                    const text = String(cell?.v ?? "").trim();
+                    if (cell?.t === "e" || (cell?.f && cell.v == null) ||
+                        (text && text !== "-" && !/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(text)))
+                        throw new Error(address + " 셀의 숫자를 확인하세요.");
+                    return text === "-" ? 0 : Number(text.replaceAll(",", ""));
+                }
+                const last = XLSX.utils.decode_range(sheet["!ref"]).e.r + 1;
+                for (let r = 2; r <= last; r++) {
+                    const name = String(sheet["A"+r]?.v ?? "").trim();
+                    if (!name) break;
+                    const code = name.match(/\(A([^)]+)\)/)?.[1].trim();
+                    if (!code || !String(sheet["B"+r]?.v ?? "").includes("담보")) continue;
+                    entries.set(code, {collJusu:amount("C"+r), collateral:amount("I"+r)});
+                }
+                return entries;
+            }
 
-                fileInput.onchange = function(e) {
-                    const file = e.target.files[0];
-                    if (!file) return;
-
-                    const reader = new FileReader();
-                    reader.onload = function(evt) {
-                        try {
-                            const data = new Uint8Array(evt.target.result);
-                            const workbook = XLSX.read(data, { type: 'array' });
-                            const firstSheetName = workbook.SheetNames[0];
-                            const sheet = workbook.Sheets[firstSheetName];
-                            const rows = XLSX.utils.sheet_to_json(sheet, { header: 1 });
-
-                            const currentYmd = getFilterYmd(pane, 'YYYY.MM.DD');
-
-                            let matchCount = 0;
-                            const gridRows = gridJa010o.getRows();
-
-                            // Rows loop matching koscom_cd (similar to w_ja010o.srw cb_1)
-                            for (let r = 1; r < rows.length; r++) {
-                                const rowCells = rows[r];
-                                if (!rowCells || rowCells.length === 0) continue;
-
-                                let rawCd = String(rowCells[0] || "").trim();
-                                if (!rawCd) continue;
-
-                                // Match koscom_cd extraction: POS(rawCd, '(A')
-                                let koscomCd = rawCd;
-                                if (rawCd.includes('(A')) {
-                                    const startIdx = rawCd.indexOf('(A') + 2;
-                                    const endIdx = rawCd.indexOf(')', startIdx);
-                                    koscomCd = endIdx > startIdx ? rawCd.substring(startIdx, endIdx) : rawCd.substring(startIdx);
-                                } else if (rawCd.startsWith('A')) {
-                                    koscomCd = rawCd.substring(1);
-                                }
-
-                                const collJusu = Number(rowCells[2]) || 0; // cell(r, 3)
-                                const collateral = Number(rowCells[8]) || 0; // cell(r, 9)
-
-                                // Find in grid by koscom_cd or jm_cd
-                                for (let gr of gridRows) {
-                                    const gd = gr.getData();
-                                    const targetKoscom = gd.koscom_cd || gd.jmCd || "";
-                                    if (targetKoscom.trim() === koscomCd.trim() || gd.jmCd.trim() === koscomCd.trim()) {
-                                        let collStart = gd.collStart || currentYmd;
-                                        let collEnd = gd.collEnd || addMonthsToYmd(collStart, 6);
-
-                                        gr.update({
-                                            collJusu: collJusu,
-                                            collateral: collateral,
-                                            collStart: collStart,
-                                            collEnd: collEnd,
-                                            collStatus: 'load',
-                                            isEdited: true
-                                        });
-                                        matchCount++;
-                                        break;
-                                    }
-                                }
-                            }
-
-                            // Delete rows where collStatus is 'jango' (unmatched old jango in PowerBuilder)
-                            gridRows.forEach(gr => {
-                                const gd = gr.getData();
-                                if (gd.collStatus === 'jango') {
-                                    gr.delete();
-                                }
-                            });
-
-                            // Summary(합계) 행 실시간 재계산
-                            recalcSummaryRow();
-
-                            alert(`입/출잔고 Load가 완료되었습니다.\n(반영 종목: ${matchCount}건)`);
-                        } catch (err) {
-                            console.error("Error parsing excel file:", err);
-                            alert("엑셀 파일 로드 중 오류가 발생했습니다: " + err.message);
+            function applyCollateral(data, entries, date) {
+                const items = [], removed = [], matched = new Set();
+                let selected;
+                for (const row of data) {
+                    if (row.isSummaryRow) continue;
+                    const code = String(row.koscomCd ?? "").trim();
+                    if (entries.has(code) && !matched.has(code)) {
+                        matched.add(code);
+                        const values = {...row, ...entries.get(code), collStatus:"load", isEdited:true};
+                        if (!row.collStart) {
+                            values.collStart = date;
+                            values.collEnd = maturity(date);
                         }
-                    };
-                    reader.readAsArrayBuffer(file);
+                        items.push(values);
+                        selected = values;
+                    } else if (row.collStatus === "jango") {
+                        removed.push({jmCd:row.jmCd});
+                    } else items.push(row);
+                }
+                if (!matched.size) throw new Error("조회 종목과 일치하는 담보 자료가 없습니다. 파일과 관리번호를 확인하세요.");
+                return {items, removed, selected, count:matched.size};
+            }
+
+            function initExcelImport() {
+                const button = pane.querySelector("#btnLoadExcel");
+                const input = pane.querySelector("#ja010oExcelFileInput");
+                pane.addEventListener("buttonSearchStateChanged", event => {
+                    if (!event.detail.isSearched) invalidateLoad();
+                    else syncLoadButton();
+                });
+                pane.addEventListener("pastDateLockChanged", syncLoadButton);
+                for (const control of pane.querySelectorAll("#filterYmd, #filterXx")) {
+                    control.addEventListener("change", invalidateLoad);
+                    control.addEventListener("input", invalidateLoad);
+                }
+                let selectedRevision;
+                button.onclick = () => {
+                    if (!syncLoadButton()) return;
+                    selectedRevision = revision;
+                    input.value = "";
+                    input.click();
+                };
+                input.onchange = async () => {
+                    const file = input.files[0];
+                    if (!file || selectedRevision !== revision || !syncLoadButton()) return;
+                    const request = revision;
+                    importing = true;
+                    syncLoadButton();
+                    try {
+                        const entries = await readCollateral(file);
+                        if (!entries || revision !== request || !matchesFilter(lastCorpGr,lastYmd,lastFundCd)
+                            || window.ButtonRole.isReadOnly(pane)) return;
+                        const result = applyCollateral(gridJa010o.getRows().map(row => row.getData()), entries, lastYmd);
+                        await gridJa010o.setData(withSummary(result.items));
+                        if (revision !== request) return;
+                        deleteList.push(...result.removed);
+                        const selected = gridJa010o.getRows().find(row => row.getData().jmCd === result.selected.jmCd);
+                        if (selected) {
+                            gridJa010o.deselectRow();
+                            selected.select();
+                            selected.scrollTo("center", false).catch(() => {});
+                        }
+                        alert("신용/대출잔고 " + result.count + "종목 반영, 기존 잔고 " + result.removed.length +
+                            "건 삭제 예정입니다.\n내역을 확인한 후 저장하세요.");
+                    } catch (error) {
+                        alert("신용/대출잔고 LOAD 실패\n" + error.message);
+                    } finally {
+                        importing = false;
+                        syncLoadButton();
+                    }
                 };
             }
 
@@ -721,28 +772,34 @@
             function bindToolbarActions() {
                 if (!pane) return;
                 pane.onSearch = function() {
-                    loadJa010oData(true);
+                    return loadJa010oData(true);
                 };
+                pane.onRetrieve = pane.onSearch;
                 pane.onSave = function() {
-                    saveJa010oData();
+                    return saveJa010oData();
                 };
                 pane.onExcel = function() {
                     exportJa010oExcel();
                 };
                 pane.onCorpGrChange = function(newCorpGr) {
+                    invalidateLoad();
+                    deleteList = [];
+                    gridJa010o?.clearData();
                     if (codeSearchInstance) {
                         codeSearchInstance.clear();
                     }
                     lastCorpGr = null;
                     lastFundCd = null;
                 };
+                pane.addEventListener("corpGrChanged", () => pane.onCorpGrChange());
                 pane.onRefresh = function() {
+                    invalidateLoad();
+                    deleteList = [];
                     if (codeSearchInstance) {
                         codeSearchInstance.clear();
                     }
                     if (gridJa010o) {
                         gridJa010o.clearData();
-                        updateSummaryVisibility();
                     }
                     lastCorpGr = null;
                     lastFundCd = null;

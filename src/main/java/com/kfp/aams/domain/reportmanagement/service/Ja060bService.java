@@ -73,9 +73,15 @@ public class Ja060bService {
         }
         YearMonth ym = YearMonth.of(Integer.parseInt(ymDigits.substring(0, 4)), Integer.parseInt(ymDigits.substring(4, 6)));
         LocalDate toDate = ym.atEndOfMonth();
+        String last = mapper.selectMaxSicsFundYmd(corpGr);
+        if (last == null || last.isBlank()) last = mapper.selectMinFstSeoljYmd(corpGr);
+        if (last != null && !last.isBlank() && LocalDate.parse(last).isAfter(toDate)) {
+            throw new IllegalArgumentException("최종 생성일 이전에는 생성할 수 없습니다.");
+        }
         Date sqlToDate = Date.valueOf(toDate);
 
         String reGu = (mode == null || mode.isBlank()) ? "all" : mode.trim();
+        if (!List.of("all", "force", "check").contains(reGu)) throw new IllegalArgumentException("생성 구분을 확인하세요.");
         String sbnm = (userNm == null || userNm.isBlank()) ? "SYSTEM" : userNm.trim();
 
         List<Map<String, Object>> results = new ArrayList<>();

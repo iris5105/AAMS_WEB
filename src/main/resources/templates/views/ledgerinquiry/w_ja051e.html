@@ -235,8 +235,8 @@
                         body: JSON.stringify({
                             corpGr: getCorpGr(),
                             ymd: getYmd(),
-                            selectSql: d.selectSql || '',
-                            headerNm: d.headerNm || ''
+                            tableNm: d.tableNm,
+                            tableSeq: d.tableSeq
                         })
                     });
                     const body = await res.json();
@@ -279,7 +279,13 @@
                 }
             }
 
+            let version = 0, ready = false;
+            const generate = window.bindPortfolioAction(pane, '#btnJa051eGenerate', () => ready && getCorpGr() && getYmd());
+            pane.addEventListener('change', generate.sync);
             async function loadMasterData() {
+                const current = ++version;
+                ready = false;
+                generate.sync();
                 if (!masterGrid) return;
                 lastLoadedMasterKey = null;
                 if (detailGrid) detailGrid.setData([]);
@@ -291,7 +297,11 @@
                         return;
                     }
                     const rows = await res.json();
+                    if (current !== version) return;
                     await masterGrid.setData(Array.isArray(rows) ? rows : []);
+                    if (current !== version) return;
+                    ready = !!rows?.length;
+                    generate.sync();
                     const firstRow = masterGrid.getRows()[0];
                     if (firstRow) {
                         firstRow.select();
@@ -320,12 +330,12 @@
                         body: JSON.stringify({
                             corpGr: getCorpGr(),
                             ymd: getYmd(),
-                            rows: selectedRows
+                            rows: selectedRows.map(({tableNm, tableSeq}) => ({tableNm, tableSeq}))
                         })
                     });
                     const body = await res.json();
                     if (!res.ok || !body.success) {
-                        if (typeof showToast === 'function') showToast(body.error || '자료생성에 실패했습니다.', 'error');
+                        if (typeof showToast === 'function') showToast(body.error || body.message || '자료생성에 실패했습니다.', 'error');
                         return;
                     }
                     if (typeof showToast === 'function') showToast(body.message || '생성이 완료 되었습니다.', 'success');
@@ -336,7 +346,7 @@
             }
 
             if (btnGenerate) {
-                btnGenerate.addEventListener('click', generateData);
+                btnGenerate.addEventListener('click', () => generate.run(generateData));
             }
 
             pane.onSearch = function () {
@@ -364,6 +374,7 @@
             };
 
             // 초기화 및 진입 시 자동 조회 (w_ja051e.srw: eb_direct_retrieve = true)
+            window.initFilterCalendar?.(pane, /*[[${initialYmd}]]*/ '');
             initMasterGrid();
             initDetailGrid();
             loadSendGroupOptions().then(function () {

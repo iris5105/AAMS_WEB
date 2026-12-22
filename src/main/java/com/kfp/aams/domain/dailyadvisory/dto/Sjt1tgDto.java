@@ -30,6 +30,9 @@ public class Sjt1tgDto {
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate ymd;      // 기준일 (LocalDate)
 
+    // 코스콤 코드 미등록 종목의 당일 단축코드 시세
+    private BigDecimal sourceClose;
+    private BigDecimal sourcePreclose;
     private String bigo;        // 비고
     private Integer pVisible;   // 버튼 표출 여부 (1)
 

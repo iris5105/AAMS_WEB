@@ -73,8 +73,11 @@ function onToolbarInput(btn) {
     if (!pane) return;
     if (window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return;
 
-    // 화면 내부 탭이 있으면 현재 활성 탭의 MASTER Tabulator에 신규 행을 추가한다.
-    // 탭이 없는 화면은 기존 pane.onInput/onInsert 및 자동 탐색 로직을 그대로 사용한다.
+    // 화면별 입력 대상, 채번, 초기값 및 입력 제한을 먼저 적용한다.
+    if (typeof pane.onInput === 'function') return pane.onInput(btn);
+    if (typeof pane.onInsert === 'function') return pane.onInsert(btn);
+
+    // 전용 입력 처리가 없을 때만 활성 탭의 그리드를 자동 탐색한다.
     const internalTabs = pane.querySelectorAll('[role="tab"][data-tab]');
     if (internalTabs.length) {
         const activePage = pane.querySelector('[role="tabpanel"].active, .ja021h-page.active, .tab-page.active') || pane.querySelector('.tab-pane.active');
@@ -83,25 +86,16 @@ function onToolbarInput(btn) {
         const table = Array.isArray(tableList) ? tableList[0] : tableList;
         if (table && typeof table.addRow === 'function') {
             const newRowData = Object.assign({isNew: true}, typeof pane.getNewRowData === 'function' ? (pane.getNewRowData() || {}) : {});
-            table.addRow(newRowData, true).then(function(newRow) {
+            (table._cudManager || table).addRow(newRowData, true).then(function(newRow) {
                 table.deselectRow(); newRow.select();
                 // 신규행을 상단에 추가한 뒤 No. 표시용 필드를 1부터 다시 정렬한다.
                 resequenceMasterRows(table);
                 try { newRow.scrollTo(); } catch (e) {}
                 pane.dispatchEvent(new CustomEvent('masterRowInserted', {bubbles: true, detail: {row: newRow, data: newRow.getData(), tab: activePage && activePage.dataset ? activePage.dataset.page || activePage.dataset.tab : null}}));
+                window.AamsNewRow.finish(newRow.getData());
             }).catch(function(err) { console.warn('Tabulator tab insert warning:', err); });
             return;
         }
-    }
-
-    // 1. Check pane-scoped custom onInput / onInsert handler
-    if (typeof pane.onInput === 'function') {
-        pane.onInput(btn);
-        return;
-    }
-    if (typeof pane.onInsert === 'function') {
-        pane.onInsert(btn);
-        return;
     }
 
     // 2. Generic Automatic Master Grid Discovery and Row Insertion
@@ -126,7 +120,7 @@ function onToolbarInput(btn) {
                 }
             }
 
-            table.addRow(newRowData, true).then(function(newRow) {
+            (table._cudManager || table).addRow(newRowData, true).then(function(newRow) {
                 table.deselectRow();
                 newRow.select();
                 resequenceMasterRows(table);
@@ -140,6 +134,7 @@ function onToolbarInput(btn) {
                     bubbles: true,
                     detail: { row: newRow, data: newRow.getData() }
                 }));
+                window.AamsNewRow.finish(newRow.getData());
             }).catch(function(err) {
                 console.warn("Tabulator addRow warning:", err);
             });
@@ -242,10 +237,12 @@ function hasUnsavedChangesInPane(pane) {
             }
             if (typeof tbl.getData === 'function') {
                 const rows = tbl.getData() || [];
-                const dirty = rows.some(r => {
-                    if (!r || r.isSummaryRow || r.isGroupSummaryRow) return false;
-                    return !!(r.isNew || r._isNew || r.isUpdated || r._isUpdated || r.isDeleted || r._isDeleted ||
-                        r.rowStatus === 'C' || r.rowStatus === 'U' || r.rowStatus === 'D');
+                const manager = tbl._cudManager;
+                const dirty = rows.some(row => {
+                    // getChanges에서 이미 판정한 신규 행은 getData 복사본으로 다시 판정하지 않는다.
+                    if (row && row.isNew && manager && manager.insertMap &&
+                        manager.insertMap.has(row[manager.keyField])) return false;
+                    return window.AamsNewRow.isDirty(row);
                 });
                 if (dirty) return true;
             }
@@ -665,6 +662,7 @@ function onToolbarCopy(btn) {
 
     addPromise.then(function(newRow) {
         if (!newRow) return;
+        window.AamsNewRow.markCopied(newRow.getData());
         table.deselectRow();
         newRow.select();
         resequenceMasterRows(table);
@@ -1171,6 +1169,18 @@ function getGridNavKeySuffix(btn, pane, detailGrid) {
     return parts.join('_').slice(0, 140);
 }
 
+function onGridNavSave(btn) {
+    const pane = getActiveTabPane(btn);
+    if (typeof pane?.onDetailSave === 'function') return pane.onDetailSave(btn);
+    return onToolbarSave(btn);
+}
+
+function onGridNavLoad(btn) {
+    const pane = getActiveTabPane(btn);
+    if (typeof pane?.onDetailLoad === 'function') return pane.onDetailLoad(btn);
+    return onToolbarSearch(btn);
+}
+
 function onGridNavExcel(btn) {
     if (btn && (btn.disabled || btn.classList.contains('disabled'))) return;
     const pane = (typeof getActiveTabPane === 'function')
@@ -1178,7 +1188,7 @@ function onGridNavExcel(btn) {
         : (btn ? (btn.closest('.tab-pane') || btn.closest('.view-container')) : null);
     if (!pane) return;
 
-    if (pane && typeof pane.onDetailExcel === 'function') {
+    if (!btn.closest('[data-grid-nav-local]') && typeof pane.onDetailExcel === 'function') {
         pane.onDetailExcel(btn);
         return;
     }
@@ -1226,23 +1236,13 @@ function onGridNavAdd(btn) {
     const summaryRow = rows.find(r => r.getData() && r.getData().isSummaryRow);
     const newRowData = { isNew: true, _isNew: true };
     
-    if (summaryRow) {
-        grid.addRow(newRowData, true, summaryRow).then(newRow => {
-            if (newRow) {
-                grid.deselectRow();
-                newRow.select();
-                newRow.scrollTo();
-            }
-        });
-    } else {
-        grid.addRow(newRowData, false).then(newRow => {
-            if (newRow) {
-                grid.deselectRow();
-                newRow.select();
-                newRow.scrollTo();
-            }
-        });
-    }
+    return (grid._cudManager || grid).addRow(newRowData, !!summaryRow, summaryRow).then(newRow => {
+        if (!newRow) return;
+        grid.deselectRow();
+        newRow.select();
+        window.AamsNewRow.finish(newRow.getData());
+        newRow.scrollTo();
+    });
 }
 
 function onGridNavCopy(btn) {
@@ -1266,8 +1266,10 @@ function onGridNavCopy(btn) {
     if (srcData && srcData.isSummaryRow) return;
     
     const copiedData = Object.assign({}, srcData, { isNew: true, _isNew: true, isUpdated: false, isDeleted: false });
-    grid.addRow(copiedData, false, targetRow).then(newRow => {
+    delete copiedData._rowId;
+    (grid._cudManager || grid).addRow(copiedData, false, targetRow).then(newRow => {
         if (newRow) {
+            window.AamsNewRow.markCopied(newRow.getData());
             grid.deselectRow();
             newRow.select();
             newRow.scrollTo();
@@ -1297,7 +1299,8 @@ function onGridNavDelete(btn) {
     if (data && data.isSummaryRow) return;
     
     if (data.isNew || data._isNew) {
-        targetRow.delete();
+        if (grid._cudManager) grid._cudManager.deleteRow(targetRow);
+        else targetRow.delete();
         if (typeof showToast === 'function') showToast('신규 행이 삭제되었습니다.', 'info');
     } else {
         targetRow.update({ isDeleted: true, _isDeleted: true });
@@ -1308,7 +1311,7 @@ function onGridNavDelete(btn) {
 
 function onGridNavFirst(btn) {
     const pane = (typeof getActiveTabPane === 'function') ? getActiveTabPane(btn) : null;
-    if (pane && typeof pane.onDetailFirst === 'function') {
+    if (!btn.closest('[data-grid-nav-local]') && pane && typeof pane.onDetailFirst === 'function') {
         pane.onDetailFirst(btn);
         return;
     }
@@ -1383,7 +1386,7 @@ function onGridNavNext(btn) {
 
 function onGridNavLast(btn) {
     const pane = (typeof getActiveTabPane === 'function') ? getActiveTabPane(btn) : null;
-    if (pane && typeof pane.onDetailLast === 'function') {
+    if (!btn.closest('[data-grid-nav-local]') && pane && typeof pane.onDetailLast === 'function') {
         pane.onDetailLast(btn);
         return;
     }
@@ -1402,7 +1405,7 @@ function onGridNavLast(btn) {
 /**
  * 파워빌더 DataWindow 서브버튼(fw_u_dw2subbtn) 동적 마스크 제어 함수
  * @param {HTMLElement|string} targetEl .grid-nav-group 또는 그 컨테이너
- * @param {string} [mask] 10자리 마스크 코드('0010001001') 또는 쉼표 구분 키워드('excel,first,last')
+ * @param {string} [mask] 10-bit PowerBuilder mask
  */
 function applyGridNavMask(targetEl, mask) {
     const groups = (typeof targetEl === 'string')
@@ -1411,42 +1414,15 @@ function applyGridNavMask(targetEl, mask) {
             ? [targetEl]
             : (targetEl ? targetEl.querySelectorAll('.grid-nav-group') : document.querySelectorAll('.grid-nav-group'));
 
+    const actions = ['save', 'load', 'excel', 'add', 'copy', 'delete', 'first', 'prev', 'next', 'last'];
     groups.forEach(group => {
-        const m = (mask || group.getAttribute('data-buttons') || '0011111001').trim();
-        const btnMap = {
-            excel: group.querySelector('.nav-excel'),
-            add: group.querySelector('.nav-add'),
-            copy: group.querySelector('.nav-copy'),
-            del: group.querySelector('.nav-delete'),
-            first: group.querySelector('.nav-first'),
-            prev: group.querySelector('.nav-prev'),
-            next: group.querySelector('.nav-next'),
-            last: group.querySelector('.nav-last')
-        };
-
-        if (m.length === 10) {
-            // 파워빌더 10자리 표준 마스크: 1:save, 2:load, 3:excel, 4:input, 5:copy, 6:delete, 7:first, 8:prior, 9:next, 10:last
-            if (btnMap.excel) btnMap.excel.style.display = (m.charAt(2) === '1') ? '' : 'none';
-            if (btnMap.add)   btnMap.add.style.display   = (m.charAt(3) === '1') ? '' : 'none';
-            if (btnMap.copy)  btnMap.copy.style.display  = (m.charAt(4) === '1') ? '' : 'none';
-            if (btnMap.del)   btnMap.del.style.display   = (m.charAt(5) === '1') ? '' : 'none';
-            if (btnMap.first) btnMap.first.style.display = (m.charAt(6) === '1') ? '' : 'none';
-            if (btnMap.prev)  btnMap.prev.style.display  = (m.charAt(7) === '1') ? '' : 'none';
-            if (btnMap.next)  btnMap.next.style.display  = (m.charAt(8) === '1') ? '' : 'none';
-            if (btnMap.last)  btnMap.last.style.display  = (m.charAt(9) === '1') ? '' : 'none';
-        } else {
-            // 쉼표 구분 키워드 (예: 'excel,first,last')
-            const parts = m.toLowerCase().split(',').map(s => s.trim());
-            const isAll = parts.includes('all');
-            if (btnMap.excel) btnMap.excel.style.display = (isAll || parts.includes('excel')) ? '' : 'none';
-            if (btnMap.add)   btnMap.add.style.display   = (isAll || parts.includes('add') || parts.includes('input')) ? '' : 'none';
-            if (btnMap.copy)  btnMap.copy.style.display  = (isAll || parts.includes('copy')) ? '' : 'none';
-            if (btnMap.del)   btnMap.del.style.display   = (isAll || parts.includes('del') || parts.includes('delete')) ? '' : 'none';
-            if (btnMap.first) btnMap.first.style.display = (isAll || parts.includes('first')) ? '' : 'none';
-            if (btnMap.prev)  btnMap.prev.style.display  = (isAll || parts.includes('prev') || parts.includes('prior')) ? '' : 'none';
-            if (btnMap.next)  btnMap.next.style.display  = (isAll || parts.includes('next')) ? '' : 'none';
-            if (btnMap.last)  btnMap.last.style.display  = (isAll || parts.includes('last')) ? '' : 'none';
-        }
+        const allowed = group.dataset.buttons || '';
+        const active = mask == null ? allowed : String(mask).trim();
+        const valid = /^[01]{10}$/.test(allowed) && /^[01]{10}$/.test(active);
+        actions.forEach((name, index) => {
+            const button = group.querySelector('.nav-' + name);
+            if (button) button.style.display = valid && allowed[index] === '1' && active[index] === '1' ? '' : 'none';
+        });
     });
 }
 

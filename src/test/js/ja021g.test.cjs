@@ -27,16 +27,17 @@ class Row{
 }
 class Table{
  constructor(el,options){this.el=el;this.options=options;this.rows=[];this.events={};grids.set(el.id,this);
+  context.AamsNewRow.bind(this);
   setImmediate(()=>{this.built=true;this.events.tableBuilt?.();});}
  on(event,fn){this.events[event]=fn;}
  redraw(){assert.equal(this.built,true,'redraw must wait for tableBuilt');}
  setData(data){assert.equal(this.built,true);this.rows=data.map(d=>new Row(this,d));return Promise.resolve();}
  clearData(){this.rows=[];return Promise.resolve();}
- getData(){return this.rows.map(r=>r.getData());}
+ getData(){return this.rows.map(r=>({...r.getData()}));}
  getRows(){return this.rows;}
  getSelectedRows(){return this.selected?[this.selected]:[];}
  deselectRow(){this.selected=null;}
- addRow(data){const row=new Row(this,data);this.rows.unshift(row);return Promise.resolve(row);}
+ addRow(data,first){const row=new Row(this,data);if(first)this.rows.unshift(row);else this.rows.push(row);this.events.rowAdded(row);return Promise.resolve(row);}
  download(){}
 }
 const codes=['G40','G43','G45','G47','G60','G92','G93'];
@@ -55,6 +56,10 @@ const context={document:{currentScript:{closest:()=>view},readyState:'complete',
   return {ok:true,json:async()=>url.includes('/save')?{success:true}:url.includes('/detail')?[detail]:[master]};
  }};
 context.window=context;
+const toolbar=fs.readFileSync('src/main/resources/static/js/button.js','utf8');
+vm.runInNewContext(toolbar.slice(toolbar.indexOf('function getActiveTabPane'),toolbar.indexOf('function collectTabulatorsInPane')),context);
+const common=fs.readFileSync('src/main/resources/static/js/common.js','utf8');
+vm.runInNewContext(common.slice(common.indexOf('window.AamsNewRow ='),common.indexOf('window.AamsCudManager =')),context);
 vm.runInNewContext(js,context);
 const settle=async()=>{for(let i=0;i<12;i++)await new Promise(setImmediate);};
 (async()=>{
@@ -74,14 +79,23 @@ const settle=async()=>{for(let i=0;i<12;i++)await new Promise(setImmediate);};
  const saved=requests.find(r=>r.url.includes('/save'));
  assert.equal(JSON.parse(saved.options.body).tab,'t7');
  assert.equal(JSON.parse(saved.options.body).detail[0].habJusu,25,'detail changes survive tab switch even when Tabulator copies input rows');
- await view.onInput();await settle();
- const master=grids.get('ja021g-master-t7'),newRow=master.rows[0];
+ const master=grids.get('ja021g-master-t7'),previous=master.rows[0];
+ const input={closest:()=>view,classList:{contains:()=>false}};
+ const query=view.querySelector;
+ view.querySelector=s=>s.includes('[role="tabpanel"]')?{querySelector(){throw Error('Bypassed the tab input handler');}}:query(s);
+ await context.onToolbarInput(input);await settle();
+ view.querySelector=query;
+ const newRow=master.rows[0];
+ assert.ok(previous);
+ assert.equal(master.rows[1],previous);
  assert.equal(newRow.getData().trCd,'G93');
+ assert.equal(master.getData().some(context.AamsNewRow.isDirty),false);
  const search=master.options.columns.find(c=>c.field==='p_xx_piHabCo');
  search.cellClick({stopPropagation(){}},{getData:()=>newRow.getData(),getRow:()=>newRow});
  await settle();
  assert.equal(newRow.getData().habCo,'11111');
  assert.equal(newRow.getData().isUpdated,true);
+ assert.equal(master.getData().some(context.AamsNewRow.isDirty),true);
  const cal=master.options.columns.find(c=>c.field==='p_dd_trYmd');
  cal.cellClick({stopPropagation(){}},{getData:()=>newRow.getData(),getRow:()=>newRow,getElement:()=>({})});
  await settle();

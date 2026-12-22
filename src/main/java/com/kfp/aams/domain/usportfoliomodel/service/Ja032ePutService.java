@@ -1,7 +1,6 @@
 package com.kfp.aams.domain.usportfoliomodel.service;
 
 import com.kfp.aams.domain.usportfoliomodel.dto.*;
-import com.kfp.aams.domain.usportfoliomodel.entity.Szx0gr;
 import com.kfp.aams.domain.usportfoliomodel.mapper.Ja032ePutMapper;
 import com.kfp.aams.domain.usportfoliomodel.repository.Szx0grRepository;
 import lombok.RequiredArgsConstructor;
@@ -77,7 +76,7 @@ public class Ja032ePutService {
     public String getTtTitle(String tt) {
         if (tt == null || tt.isBlank()) return "";
         return szx0grRepository.findFirstByGrCdAndSebuCd("TT", tt.trim())
-                .map(Szx0gr::getSebuCdEfnm)
+                .map(record -> record.getSebuCdEfnm())
                 .orElse("");
     }
 
@@ -100,7 +99,11 @@ public class Ja032ePutService {
         if (req.getFundList() != null) {
             for (Ja032ePutFundDto fund : req.getFundList()) {
                 if (Boolean.TRUE.equals(fund.getIsUpdated())) {
-                    portUpdated += ja032ePutMapper.updateUspmPort(fund);
+                    if (!req.getCorpGr().equals(fund.getCorpGr()) || !req.getYmd().equals(fund.getTymd())
+                            || ja032ePutMapper.updateUspmPort(fund) != 1) {
+                        throw new IllegalArgumentException("펀드 설정이 변경되었습니다. 다시 조회해주세요.");
+                    }
+                    portUpdated++;
                 }
             }
         }
@@ -109,7 +112,11 @@ public class Ja032ePutService {
         if (req.getPortList() != null) {
             for (Ja032ePutPortDto port : req.getPortList()) {
                 if (Boolean.TRUE.equals(port.getIsUpdated()) && !Boolean.TRUE.equals(port.getIsSummaryRow())) {
-                    uspmUpdated += ja032ePutMapper.updateUspm(port);
+                    if (!req.getCorpGr().equals(port.getCorpGr()) || !req.getYmd().equals(port.getYmd())
+                            || ja032ePutMapper.updateUspm(port) != 1) {
+                        throw new IllegalArgumentException("종목 설정이 변경되었습니다. 다시 조회해주세요.");
+                    }
+                    uspmUpdated++;
                 }
             }
         }
@@ -192,40 +199,5 @@ public class Ja032ePutService {
         return result;
     }
 
-    /**
-     * 6. 변동성재계산 오라클 프로시저 호출 (SR_JA032A)
-     */
-    @Transactional
-    public Map<String, Object> recalculateVolatility(String corpGr, String ymd) {
-        Map<String, Object> result = new HashMap<>();
-        if (corpGr == null || corpGr.isBlank() || ymd == null || ymd.isBlank()) {
-            result.put("success", false);
-            result.put("message", "회사그룹 또는 기준일자가 누락되었습니다.");
-            return result;
-        }
 
-        String ymdDot = ymd.trim().replace("-", ".");
-        Map<String, Object> params = new HashMap<>();
-        params.put("corpGr", corpGr.trim());
-        params.put("ymd", ymdDot);
-        params.put("mode", "ref");
-        params.put("outMsg", "");
-
-        try {
-            ja032ePutMapper.callSrJa032a(params);
-            String outMsg = (String) params.get("outMsg");
-            if (outMsg != null && outMsg.startsWith("Y")) {
-                result.put("success", true);
-                result.put("message", "변경된 조건으로 " + (outMsg.length() > 2 ? outMsg.substring(2) : "변동성 재계산") + " 완료!");
-            } else {
-                result.put("success", false);
-                result.put("message", outMsg != null ? outMsg : "변동성 재계산 실행 중 오류가 발생했습니다.");
-            }
-        } catch (Exception e) {
-            log.error("변동성 재계산 프로시저 오류:", e);
-            result.put("success", false);
-            result.put("message", "프로시저 호출 오류: " + e.getMessage());
-        }
-        return result;
-    }
 }

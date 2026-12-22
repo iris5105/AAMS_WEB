@@ -11,8 +11,8 @@
              , haeji_ymd
         FROM szm0ia t1
         WHERE t1.corp_gr = #{corpGr}
-          AND NVL(t1.haeji_ymd, #{tymd} + 1) > #{tymd}
-          AND type_gb IN ('5','6')
+           AND NVL(t1.haeji_ymd, #{tymd} + 1) > #{tymd}
+           AND type_gb IN ('5','6')
         ORDER BY fund_cd
     </select>
 

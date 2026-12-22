@@ -88,28 +88,39 @@
     <!-- 5. 마스터(SJT0BK) CUD -->
     <insert id="insertMaster">
         INSERT INTO SJT0BK (
-            CORP_GR, TR_YMD, TR_CD, BALH_CO,
-            BAED_MTH, BAEJ_MTH,
-            CASH_ILBAN_RT, CASH_WOOS_RT, STOCK_ILBAN_RT, STOCK_WOOS_RT,
-            BROK_YMD, JUCHONG_YMD, ILBAN_AEK, WOOS_AEK
-        ) VALUES (
+            CORP_GR,
+                            TR_YMD,
+                            TR_CD,
+                            BALH_CO,
+                            BAED_MTH,
+                            BAEJ_MTH,
+                            CASH_ILBAN_RT,
+                            CASH_WOOS_RT,
+                            STOCK_ILBAN_RT,
+                            STOCK_WOOS_RT,
+                            BROK_YMD,
+                            JUCHONG_YMD,
+                            ILBAN_AEK,
+                            WOOS_AEK
+        )
+          VALUES (
             #{corpGr},
-            TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
-            #{trCd},
-            #{balhCo},
-            #{baedMth},
-            #{baejMth},
-            #{cashIlbanRt},
-            #{cashWoosRt},
-            #{stockIlbanRt},
-            #{stockWoosRt},
-            TO_DATE(REPLACE(#{brokYmd}, '-', ''), 'YYYYMMDD'),
-            CASE WHEN #{juchongYmd} IS NOT NULL AND #{juchongYmd} != ''
+                  TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
+                  #{trCd},
+                  #{balhCo},
+                  #{baedMth},
+                  #{baejMth},
+                  #{cashIlbanRt},
+                  #{cashWoosRt},
+                  #{stockIlbanRt},
+                  #{stockWoosRt},
+                  TO_DATE(REPLACE(#{brokYmd}, '-', ''), 'YYYYMMDD'),
+                  CASE WHEN #{juchongYmd} IS NOT NULL AND #{juchongYmd} != ''
                  THEN TO_DATE(REPLACE(#{juchongYmd}, '-', ''), 'YYYYMMDD')
                  ELSE NULL
             END,
-            #{ilbanAek},
-            #{woosAek}
+                  #{ilbanAek},
+                  #{woosAek}
         )
     </insert>
 
@@ -145,17 +156,24 @@
     <!-- 6. 디테일(SJT0BJ) CUD -->
     <insert id="insertDetail">
         INSERT INTO SJT0BJ (
-            CORP_GR, TR_YMD, TR_CD, BALH_CO, JM_CD,
-            CASH_RT, STOCK_RT, BAED_AEK
-        ) VALUES (
+            CORP_GR,
+                            TR_YMD,
+                            TR_CD,
+                            BALH_CO,
+                            JM_CD,
+                            CASH_RT,
+                            STOCK_RT,
+                            BAED_AEK
+        )
+          VALUES (
             #{corpGr},
-            TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
-            #{trCd},
-            #{balhCo},
-            #{jjCd},
-            #{cashRt},
-            #{stockRt},
-            #{baedAek}
+                  TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD'),
+                  #{trCd},
+                  #{balhCo},
+                  #{jjCd},
+                  #{cashRt},
+                  #{stockRt},
+                  #{baedAek}
         )
     </insert>
 

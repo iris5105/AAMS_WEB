@@ -83,7 +83,7 @@ public class Ja033aService {
      * 파워빌더 w_ja033a.srw::cb_load 로직 100% 반영:
      * 마스터 파일(fo_stk*.mst) 파싱 후 FO_STK_CODE 등록
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> loadMasterFile(MultipartFile file) throws Exception {
         Map<String, Object> result = new HashMap<>();
         if (file == null || file.isEmpty()) {
@@ -106,7 +106,8 @@ public class Ja033aService {
                 totalCount++;
                 // 파워빌더 f_get_array(ls_rec, '|', la_data)
                 String[] tokens = line.split("\\|", -1);
-                if (tokens.length < 3) continue;
+                if (tokens.length < 9 || tokens[0].isBlank() || tokens[2].isBlank())
+                    throw new IllegalArgumentException(totalCount + "행에 종목 구분, 표준코드 또는 필수 열이 없습니다.");
 
                 String infoType = tokens[0].trim();
                 String shrnIscd = (tokens.length > 1) ? tokens[1].trim() : "";

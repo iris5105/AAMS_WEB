@@ -61,9 +61,7 @@ public class Ja032oService {
         }
 
         String corpGr = req.getCorpGr();
-        LocalDate ymd = (req.getYmd() != null && !req.getYmd().isBlank())
-                ? LocalDate.parse(req.getYmd())
-                : LocalDate.now();
+        LocalDate ymd = LocalDate.parse(req.getYmd());
         String trCoCd = req.getTrCoCd();
         String fundCd = req.getFundCd();
         String trustee = "(" + (req.getPortNum() != null ? req.getPortNum().trim() : "") + ")";
@@ -75,41 +73,44 @@ public class Ja032oService {
         }
 
         int createdCount = 0;
-        try {
-            for (Ja032oOrderCreateRequestDto.OrderItem item : req.getItems()) {
-                if (item.getOrderSu() == null || item.getOrderSu().compareTo(BigDecimal.ZERO) <= 0
-                        || item.getOrderAek() == null || item.getOrderAek().compareTo(BigDecimal.ZERO) <= 0) {
-                    continue;
-                }
-
-                String jmCd = item.getJmCd();
-                String trCd = (item.getTrCd() != null && !item.getTrCd().isBlank()) ? item.getTrCd().trim() : "S71";
-                String currency = (item.getCurrency() != null && !item.getCurrency().isBlank()) ? item.getCurrency().trim() : "USD";
-                BigDecimal su = item.getOrderSu();
-                BigDecimal aek = item.getOrderAek();
-                BigDecimal trAek = su.multiply(aek);
-
-                // 1) TR_SEQ 채번
-                Long trSeq = ja032oMapper.selectNextTrSeq(corpGr, ymd, fundCd, jmCd, trCd);
-
-                // 2) SYT1MG 환매수 거래 INSERT
-                ja032oMapper.insertSyt1mg(corpGr, ymd, trCd, fundCd, trCoCd, trustee, jmCd, currency, trSeq, su, aek, trAek);
-
-                createdCount++;
+        if (trCoCd == null || trCoCd.isBlank() || req.getPortNum() == null || req.getPortNum().isBlank()) {
+            return Map.of("success", false, "message", "매매처와 포트를 선택해주세요.");
+        }
+        var holdings = ja032oMapper.selectDetailList(corpGr, ymd, fundCd, req.getPortNum());
+        for (Ja032oOrderCreateRequestDto.OrderItem item : req.getItems()) {
+            if (item.getOrderSu() == null || item.getOrderSu().compareTo(BigDecimal.ZERO) <= 0
+                    || item.getOrderAek() == null || item.getOrderAek().compareTo(BigDecimal.ZERO) <= 0) {
+                continue;
             }
 
-            if (createdCount > 0) {
-                result.put("success", true);
-                result.put("count", createdCount);
-                result.put("message", "환매수 생성을 완료 했습니다. (생성건수: " + createdCount + "건)");
-            } else {
-                result.put("success", false);
-                result.put("message", "유효한 주문수량/주문단가가 입력된 행이 없습니다.");
-            }
-        } catch (Exception e) {
-            log.error("[W_JA032O] createRepurchaseOrders error: ", e);
+            String jmCd = item.getJmCd();
+            var holding = holdings.stream().filter(row -> jmCd != null && jmCd.equals(row.getJmCd())
+                    && row.getTrCd() != null && !row.getTrCd().isBlank() && row.getTrCd().equals(item.getTrCd())
+                    && java.util.Objects.equals(row.getYjCd(), item.getYjCd())).findFirst()
+                    .orElseThrow(() -> new IllegalArgumentException("보유내역이 변경되었습니다. 다시 조회해주세요."));
+            String trCd = holding.getTrCd();
+            String currency = holding.getCurrency();
+            BigDecimal su = item.getOrderSu();
+            BigDecimal aek = item.getOrderAek();
+            BigDecimal trAek = su.multiply(aek);
+
+            // 1) TR_SEQ 채번
+            Long trSeq = ja032oMapper.selectNextTrSeq(corpGr, ymd, fundCd, jmCd, trCd);
+
+            // 2) SYT1MG 환매수 거래 INSERT
+            if (ja032oMapper.insertSyt1mg(corpGr, ymd, trCd, fundCd, trCoCd, trustee, jmCd, currency, trSeq, su, aek, trAek) != 1)
+                throw new IllegalStateException("주문 저장 실패");
+
+            createdCount++;
+        }
+
+        if (createdCount > 0) {
+            result.put("success", true);
+            result.put("count", createdCount);
+            result.put("message", "환매수 생성을 완료 했습니다. (생성건수: " + createdCount + "건)");
+        } else {
             result.put("success", false);
-            result.put("message", "환매수 주문생성 중 오류가 발생했습니다: " + e.getMessage());
+            result.put("message", "유효한 주문수량/주문단가가 입력된 행이 없습니다.");
         }
 
         return result;

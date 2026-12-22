@@ -23,9 +23,14 @@
     <!-- 3. 마스터 등록/수정/삭제 (SZX0GR) -->
     <insert id="insertMaster" parameterType="com.kfp.aams.domain.usportfoliomodel.dto.Ja050fMasterDto">
         INSERT INTO SZX0GR (
-            GR_CD, SEBU_CD, SEBU_CD_NM
-        ) VALUES (
-            #{grCd}, #{sebuCd}, #{sebuCdNm, jdbcType=VARCHAR}
+            GR_CD,
+                            SEBU_CD,
+                            SEBU_CD_NM
+        )
+          VALUES (
+            #{grCd},
+                  #{sebuCd},
+                  #{sebuCdNm, jdbcType=VARCHAR}
         )
     </insert>
 
@@ -46,9 +51,16 @@
     <!-- 4. 디테일 등록/수정/삭제 (SZX0CK) -->
     <insert id="insertDetail" parameterType="com.kfp.aams.domain.usportfoliomodel.dto.Ja050fDetailDto">
         INSERT INTO SZX0CK (
-            CHK_NO, CHK_GB, CHK_GB_NM, GWAMOK
-        ) VALUES (
-            #{chkNo}, #{chkGb}, #{chkGbNm, jdbcType=VARCHAR}, #{gwamok, jdbcType=VARCHAR}
+            CHK_NO,
+                            CHK_GB,
+                            CHK_GB_NM,
+                            GWAMOK
+        )
+          VALUES (
+            #{chkNo},
+                  #{chkGb},
+                  #{chkGbNm, jdbcType=VARCHAR},
+                  #{gwamok, jdbcType=VARCHAR}
         )
     </insert>
 

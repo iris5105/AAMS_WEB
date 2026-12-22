@@ -69,7 +69,8 @@
           , BF_YMD
           , AF_YMD
           , BIGO
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , #{trYmd}
           , #{fundCd}

@@ -128,6 +128,7 @@ public class Shm0hjController {
     @PostMapping("/api/shm0hj/generate-interest")
     @ResponseBody
     public ResponseEntity<Map<String, Object>> generatePeriodInterest(@AuthenticationPrincipal Object principalObj,
+            @RequestParam("ymd") LocalDate ymd,
             @RequestParam(name = "corpGr", required = false) String paramCorpGr,
             @RequestParam(name = "jmCd", required = false) String jmCd,
             @CookieValue(name = "savedCorpGr", required = false) String cookieCorpGr1,
@@ -138,7 +139,7 @@ public class Shm0hjController {
 
         Map<String, Object> response = new HashMap<>();
         try {
-            shm0hjService.generatePeriodInterest(corpGr, jmCd);
+            shm0hjService.generatePeriodInterest(corpGr, jmCd, ymd);
             response.put("success", true);
             response.put("message", "구간이자가 정상적으로 생성되었습니다.");
             return ResponseEntity.ok(response);

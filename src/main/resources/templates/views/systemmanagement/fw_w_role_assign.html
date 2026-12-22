@@ -56,7 +56,7 @@
                         <span><i class="fa-solid fa-users"></i> 권한 멤버 <small class="js-selected-role-label" style="font-weight: 400; color: #64748b; margin-left: 4px;"></small></span>
                         <div style="display: flex; align-items: center; gap: 6px;">
                             <span class="pane-count" id="role-memb-count">0건</span>
-                            <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='.role-memb-grid', fileName='권한멤버', buttons='0001010000')}"></div>
+                            <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='.role-memb-grid', fileName='권한멤버', buttons='0011011001')}"></div>
                         </div>
                     </div>
                     <div class="pane-body">
@@ -206,9 +206,9 @@
 
     function hasUnsavedChanges() {
         const mstDirty = (deletedRoleMstRows.length > 0) ||
-            (roleMstTable ? roleMstTable.getData().some(r => r.isNew || r.isUpdated) : false);
+            (roleMstTable ? roleMstTable.getData().filter(window.AamsNewRow.isModified).some(r => r.isNew || r.isUpdated) : false);
         const membDirty = (deletedRoleMembRows.length > 0) ||
-            (roleMembTable ? roleMembTable.getData().some(r => r.isNew || r.isUpdated) : false);
+            (roleMembTable ? roleMembTable.getData().filter(window.AamsNewRow.isModified).some(r => r.isNew || r.isUpdated) : false);
         const pgmDirty = Object.keys(currentPgmChkMap).some(k => currentPgmChkMap[k] !== originalPgmChkMap[k]);
         return mstDirty || membDirty || pgmDirty;
     }
@@ -744,7 +744,7 @@
             roleDesc: '',
             isNew: true,
             rowStatus: 'C'
-        }, false).then(newRow => {
+        }, true).then(newRow => {
             roleMstTable.deselectRow();
             newRow.select();
             newRow.scrollTo();
@@ -855,11 +855,11 @@
     async function saveAll() {
         const mstChanged = [
             ...deletedRoleMstRows,
-            ...(roleMstTable ? roleMstTable.getData().filter(r => r.isNew || r.isUpdated) : [])
+            ...(roleMstTable ? roleMstTable.getData().filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated) : [])
         ];
         const membChanged = [
             ...deletedRoleMembRows,
-            ...(roleMembTable ? roleMembTable.getData().filter(r => r.isNew || r.isUpdated) : [])
+            ...(roleMembTable ? roleMembTable.getData().filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated) : [])
         ];
         const pgmChanges = [];
         Object.keys(currentPgmChkMap).forEach(pgmNo => {

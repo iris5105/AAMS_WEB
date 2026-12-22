@@ -75,6 +75,7 @@ public class Ja010dController {
     @GetMapping("/api/account/ja010d/list")
     @ResponseBody
     public List<Ja010dDto> getJa010dList(@AuthenticationPrincipal UserPrincipal principal,
+            jakarta.servlet.http.HttpServletResponse response,
             @RequestParam(name = "corpGr", required = false) String paramCorpGr,
             @RequestParam(name = "trYmd", required = false) @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd") LocalDate trYmd,
             @CookieValue(name = "savedCorpGr", required = false) String cookieCorpGr1,
@@ -84,6 +85,10 @@ public class Ja010dController {
         if (trYmd == null) {
             String defaultYmd = workDateService.getWorkDateOrDefault(corpGr);
             trYmd = (defaultYmd != null) ? LocalDate.parse(defaultYmd) : LocalDate.now();
+        }
+        if (principal == null || !"Y".equalsIgnoreCase(principal.getAdminYn())) {
+            LocalDate inputDate = ja010dService.getInputDate(corpGr);
+            if (inputDate != null) response.setHeader("X-AAMS-Input-Date", inputDate.toString());
         }
         return ja010dService.getJa010dList(corpGr, trYmd);
     }
@@ -113,11 +118,12 @@ public class Ja010dController {
                 var auth = org.springframework.security.core.context.SecurityContextHolder.getContext()
                         .getAuthentication();
                 if (auth != null && auth.getPrincipal() instanceof UserPrincipal p) {
+                    principal = p;
                     modUser = p.getEmail();
                 }
             }
 
-            ja010dService.saveJa010d(req, modUser);
+            ja010dService.saveJa010d(req, modUser, principal != null && "Y".equalsIgnoreCase(principal.getAdminYn()));
             return org.springframework.http.ResponseEntity.ok(java.util.Map.of("success", true, "message", "저장되었습니다."));
         } catch (Exception e) {
             org.slf4j.LoggerFactory.getLogger(Ja010dController.class).error("[Ja010dController] Error saving Ja010d: ",

@@ -18,8 +18,8 @@
          WHERE a.PGM_KIND_CODE = 'M'
          START WITH a.PARENT_PGM = 'ROOT'
         CONNECT BY PRIOR a.PGM_NO = a.PARENT_PGM
-               AND PRIOR a.SYS_ID = a.SYS_ID
-               AND a.PGM_KIND_CODE = 'M'
+           AND PRIOR a.SYS_ID = a.SYS_ID
+           AND a.PGM_KIND_CODE = 'M'
          ORDER SIBLINGS BY NVL(a.SORT_ORDER, 0), a.PGM_NO
     </select>
 

@@ -61,6 +61,7 @@ public class Ja036jController {
                                                      @RequestParam(name = "jasanGb", required = false) String jasanGb,
                                                      @RequestBody List<Ja036jDto> rows) {
         try {
+            workDateService.requireInputDate(corpGr, ymd);
             int count = ja036jService.save(corpGr, ymd, jasanGb, rows);
             return ResponseEntity.ok(Map.of("success", true, "count", count, "message", "저장되었습니다."));
         } catch (IllegalArgumentException e) {

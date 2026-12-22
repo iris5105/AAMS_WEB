@@ -702,7 +702,7 @@
 
                 // 소계 행 제외하고 실제 변경된 행 추출
                 const changedList = grid.getData().filter(function (d) {
-                    return d && !d.isItemSummaryRow && !d.isTypeSummaryRow && (d.isUpdated || d.isNew);
+                    return window.AamsNewRow.isModified(d) && (d && !d.isItemSummaryRow && !d.isTypeSummaryRow && (d.isUpdated || d.isNew));
                 });
 
                 if (changedList.length === 0) {

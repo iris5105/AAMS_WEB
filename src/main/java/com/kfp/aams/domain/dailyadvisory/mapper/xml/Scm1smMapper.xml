@@ -38,8 +38,8 @@
           FROM SCM0CM t1
                LEFT OUTER JOIN SCM1SM sm
                  ON  sm.corp_gr = t1.corp_gr
-                 AND sm.ymd     = f_open_ymd(t1.ymd, '-1')
-                 AND sm.jm_cd   = t1.jm_cd
+           AND sm.ymd     = f_open_ymd(t1.ymd, '-1')
+           AND sm.jm_cd   = t1.jm_cd
          WHERE t1.corp_gr = #{corpGr}
            AND t1.ymd     = #{ymd}
            AND NOT EXISTS (

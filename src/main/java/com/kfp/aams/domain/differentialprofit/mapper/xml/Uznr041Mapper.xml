@@ -17,8 +17,12 @@
             SELECT ta.FUND_CD
                  , ta.FUND_CURRENCY
                  , ta.WORK_GB
-                 , MAX(CASE WHEN ta.GWAMOK = '90106' THEN NVL(ta.JUNJ, 0) + NVL(ta.DR_AEK, 0) END) AS gijun_ga
-                 , MAX(CASE WHEN ta.GWAMOK = '90107' THEN NVL(ta.JUNJ, 0) + NVL(ta.DR_AEK, 0) END) AS ggijun_ga
+                 , MAX(CASE
+                     WHEN ta.GWAMOK = '90106' THEN NVL(ta.JUNJ, 0) + NVL(ta.DR_AEK, 0)
+                 END) AS gijun_ga
+                 , MAX(CASE
+                     WHEN ta.GWAMOK = '90107' THEN NVL(ta.JUNJ, 0) + NVL(ta.DR_AEK, 0)
+                 END) AS ggijun_ga
               FROM aams.SKM0AG ta
              WHERE ta.CORP_GR = #{corpGr}
                AND ta.YMD = TO_DATE(REGEXP_REPLACE(#{ymd}, '[^0-9]', ''), 'YYYYMMDD')

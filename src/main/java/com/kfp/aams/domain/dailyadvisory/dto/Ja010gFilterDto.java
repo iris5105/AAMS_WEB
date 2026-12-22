@@ -19,4 +19,7 @@ public class Ja010gFilterDto {
     @DateTimeFormat(pattern = "yyyy-MM-dd", fallbackPatterns = {"yyyyMMdd", "yyyy.MM.dd"})
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd")
     private LocalDate ymd;
+    private java.util.List<RowKey> rows;
+
+    public record RowKey(String fundCd, String trCoCd) {}
 }

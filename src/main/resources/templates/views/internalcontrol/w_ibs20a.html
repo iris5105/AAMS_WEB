@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<div class="view-container w-ibs20a-root"
+     data-pgm-id="W_IBS20A"
+     data-skip-workdate-sync="true"
+     th:attr="data-default-yyyy=${defaultYyyy},
+              data-work-date=${workDate},
+              data-user-id=${currentUserId},
+              data-user-nm=${currentUserNm},
+              data-is-admin=${isAdmin},
+              data-can-delete=${canDeleteIbs20a}">
+
+    <!-- 1. 상단 공통 툴바 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left">
+            <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
+        </div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+
+    <!-- 2. 조회 조건 바 (PB dw_c: dc_yyyy_dddw2 - 승인년도@승인종류) -->
+    <div class="filter-bar ibs20a-filter-bar">
+        <div class="filter-group">
+            <label class="filter-label">승인년도</label>
+            <div class="ibs20a-year-wrap">
+                <button type="button" class="ibs20a-year-btn ibs20a-year-prev" title="이전 연도">◀</button>
+                <input type="number" class="filter-input ibs20a-yyyy-input" min="1990" max="2099" step="1"
+                       th:value="${defaultYyyy}" />
+                <button type="button" class="ibs20a-year-btn ibs20a-year-next" title="다음 연도">▶</button>
+            </div>
+        </div>
+
+        <div class="filter-group">
+            <label class="filter-label">승인종류</label>
+            <select class="filter-select ibs20a-gu-select">
+                <option value="1" selected>1. 협회심사필</option>
+                <option value="2">2. 협회준감필</option>
+                <option value="3">3. 내부준감필</option>
+                <option value="4">4. 비심사광고</option>
+            </select>
+        </div>
+
+        <div class="ibs20a-status-wrap">
+            <span class="ibs20a-badge ibs20a-badge-total">조회 <strong class="ibs20a-total-count">0</strong>건</span>
+            <span class="ibs20a-badge ibs20a-badge-dirty" style="display:none;">미저장 <strong class="ibs20a-dirty-count">0</strong>건</span>
+        </div>
+    </div>
+
+    <!-- 3. 메인 그리드 영역 (PB dw_list: d_ibs20a_1~4) -->
+    <div class="ibs20a-grid-section">
+        <div class="ibs20a-grid-header">
+            <span class="ibs20a-grid-title">
+                <i class="fa-solid fa-table-list"></i>
+                <span class="ibs20a-grid-title-text">협회심사필 승인 내역</span>
+            </span>
+            <span class="ibs20a-grid-hint">신규 입력 시 순번 및 사전확인번호가 자동 채번됩니다.</span>
+        </div>
+        <div class="ibs20a-grid-wrap">
+            <div class="ibs20a-master-grid"></div>
+        </div>
+    </div>
+
+    <style>
+        .w-ibs20a-root {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+            min-height: 0;
+            gap: 6px;
+        }
+
+        .w-ibs20a-root .ibs20a-filter-bar {
+            display: flex;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 14px;
+            flex-shrink: 0;
+        }
+
+        .w-ibs20a-root .ibs20a-year-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 3px;
+        }
+
+        .w-ibs20a-root .ibs20a-yyyy-input {
+            width: 76px;
+            text-align: center;
+            font-weight: 600;
+        }
+
+        .w-ibs20a-root .ibs20a-year-btn {
+            height: 26px;
+            padding: 0 7px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            background: #ffffff;
+            color: #334155;
+            font-size: 11px;
+            cursor: pointer;
+        }
+
+        .w-ibs20a-root .ibs20a-year-btn:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+
+        .w-ibs20a-root .ibs20a-gu-select {
+            min-width: 150px;
+            font-weight: 500;
+        }
+
+        .w-ibs20a-root .ibs20a-status-wrap {
+            margin-left: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .w-ibs20a-root .ibs20a-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .w-ibs20a-root .ibs20a-badge-total {
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+        }
+
+        .w-ibs20a-root .ibs20a-badge-dirty {
+            background: #fef3c7;
+            color: #92400e;
+            border: 1px solid #fcd34d;
+        }
+
+        .w-ibs20a-root .ibs20a-grid-section {
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        .w-ibs20a-root .ibs20a-grid-header {
+            flex-shrink: 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 7px 12px;
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .w-ibs20a-root .ibs20a-grid-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #1e293b;
+        }
+
+        .w-ibs20a-root .ibs20a-grid-hint {
+            font-size: 11px;
+            color: #64748b;
+        }
+
+        .w-ibs20a-root .ibs20a-grid-wrap {
+            flex: 1 1 auto;
+            min-height: 0;
+            padding: 6px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .w-ibs20a-root .ibs20a-master-grid {
+            flex: 1 1 auto;
+            min-height: 0;
+        }
+
+        .w-ibs20a-root .tabulator-row.ibs20a-row-new {
+            background-color: #f0fdf4 !important;
+        }
+
+        .w-ibs20a-root .tabulator-row.ibs20a-row-updated {
+            background-color: #fffbeb !important;
+        }
+
+        .w-ibs20a-root .tabulator-row.ibs20a-row-deleted {
+            background-color: #fef2f2 !important;
+            text-decoration: line-through;
+            color: #991b1b !important;
+            opacity: 0.78;
+        }
+
+        .w-ibs20a-root .ibs20a-kofia-chk {
+            cursor: pointer;
+            width: 15px;
+            height: 15px;
+            accent-color: #2563eb;
+        }
+    </style>
+
+    <script th:inline="none">
+        (function () {
+            const currentScript = document.currentScript;
+            const pane = currentScript
+                ? (currentScript.closest('.tab-pane') || currentScript.closest('.view-container'))
+                : null;
+            if (!pane) return;
+
+            const root = pane.querySelector('.w-ibs20a-root') || pane;
+            const yyyyInput = root.querySelector('.ibs20a-yyyy-input');
+            const yearPrevBtn = root.querySelector('.ibs20a-year-prev');
+            const yearNextBtn = root.querySelector('.ibs20a-year-next');
+            const guSelect = root.querySelector('.ibs20a-gu-select');
+            const totalCountEl = root.querySelector('.ibs20a-total-count');
+            const dirtyBadgeEl = root.querySelector('.ibs20a-badge-dirty');
+            const dirtyCountEl = root.querySelector('.ibs20a-dirty-count');
+            const gridTitleEl = root.querySelector('.ibs20a-grid-title-text');
+            const gridEl = root.querySelector('.ibs20a-master-grid');
+
+            const defaultYyyy = (root.getAttribute('data-default-yyyy') || String(new Date().getFullYear())).trim();
+            const workDateRaw = (root.getAttribute('data-work-date') || '').replace(/[^0-9]/g, '');
+            const currentUserId = (root.getAttribute('data-user-id') || '').trim();
+            const currentUserNm = (root.getAttribute('data-user-nm') || '').trim();
+            const isAdmin = String(root.getAttribute('data-is-admin') || '').toLowerCase() === 'true';
+            let canDelete = String(root.getAttribute('data-can-delete') || '').toLowerCase() === 'true';
+
+            const GU_TITLES = {
+                '1': '협회심사필 승인 내역',
+                '2': '협회준감필 승인 내역',
+                '3': '내부준감필 승인 내역',
+                '4': '비심사광고 승인 내역'
+            };
+
+            const GU_PREFIX = {
+                '1': '가',
+                '2': '나',
+                '3': '다',
+                '4': '라'
+            };
+
+            let masterGrid = null;
+            let currentMaxSeq = 0;
+            let lastLoadedKey = '';
+            let dddwMaps = {
+                ad_cd: {},
+                ad_media: {},
+                ad_gb: {},
+                ad_ja: {},
+                format: {}
+            };
+            let dddwLoadedCorpGr = '__NONE__';
+
+            function notify(msg, type) {
+                if (typeof window.showToast === 'function') {
+                    window.showToast(msg, type || 'info');
+                } else {
+                    alert(msg);
+                }
+            }
+
+            function resolveCurrentCorpGr() {
+                if (typeof window.resolveCorpGr === 'function') {
+                    const resolved = window.resolveCorpGr(pane);
+                    if (resolved) return resolved;
+                }
+                return '';
+            }
+
+            function getCurrentYyyy() {
+                const raw = (yyyyInput && yyyyInput.value ? yyyyInput.value : defaultYyyy).replace(/[^0-9]/g, '');
+                if (raw.length === 4) return raw;
+                return defaultYyyy;
+            }
+
+            function getCurrentGu() {
+                return (guSelect && guSelect.value) ? guSelect.value : '1';
+            }
+
+            function getWorkDateCompact() {
+                if (workDateRaw.length === 8) return workDateRaw;
+                const now = new Date();
+                return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
+            }
+
+            function formatYmdDot(val) {
+                const digits = String(val || '').replace(/[^0-9]/g, '');
+                if (digits.length !== 8) return val || '';
+                return `${digits.slice(0, 4)}.${digits.slice(4, 6)}.${digits.slice(6, 8)}`;
+            }
+
+            function normalizeYmdInput(val) {
+                const digits = String(val || '').replace(/[^0-9]/g, '');
+                return digits.length === 8 ? digits : '';
+            }
+
+            function cellClickEdit(e, cell) {
+                if (typeof window.aamsCellEdit === 'function') {
+                    window.aamsCellEdit(e, cell);
+                } else if (cell && typeof cell.edit === 'function') {
+                    cell.edit();
+                }
+            }
+
+            async function loadDddwOptions(corpGr) {
+                const targetCorpGr = corpGr || '';
+                if (dddwLoadedCorpGr === targetCorpGr) return;
+
+                const ids = ['ad_cd', 'ad_media', 'ad_gb', 'ad_ja', 'format'];
+                try {
+                    const results = await Promise.all(ids.map(async (id) => {
+                        const params = new URLSearchParams();
+                        params.set('dddwId', id);
+                        params.set('seq', '1');
+                        if (targetCorpGr) params.set('corpGr', targetCorpGr);
+                        const res = await fetch(`/api/common/dddw?${params.toString()}`, { credentials: 'same-origin' });
+                        if (!res.ok) return [id, {}];
+                        const list = await res.json();
+                        const map = { '': '' };
+                        if (Array.isArray(list)) {
+                            list.forEach((item) => {
+                                const cd = item && item.cd != null ? String(item.cd).trim() : '';
+                                const dscr = item && item.dscr != null ? String(item.dscr).trim() : cd;
+                                if (cd !== '') map[cd] = dscr;
+                            });
+                        }
+                        return [id, map];
+                    }));
+
+                    results.forEach(([id, map]) => {
+                        dddwMaps[id] = map;
+                    });
+                    dddwLoadedCorpGr = targetCorpGr;
+                } catch (err) {
+                    console.error('[W_IBS20A] DDDW load error:', err);
+                }
+            }
+
+            function makeDddwColumn(title, field, dddwKey, width) {
+                const valuesMap = dddwMaps[dddwKey] || {};
+                return {
+                    title: title,
+                    field: field,
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    width: width,
+                    editor: 'list',
+                    editorParams: {
+                        values: valuesMap,
+                        clearable: true
+                    },
+                    formatter: (cell) => {
+                        const val = cell.getValue();
+                        if (val === null || val === undefined || val === '') return '';
+                        const key = String(val).trim();
+                        return Object.prototype.hasOwnProperty.call(valuesMap, key) ? valuesMap[key] : key;
+                    },
+                    cellClick: cellClickEdit
+                };
+            }
+
+            function makeDateColumn(title, field, width) {
+                return {
+                    title: title,
+                    field: field,
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    width: width,
+                    editor: 'input',
+                    formatter: (cell) => formatYmdDot(cell.getValue()),
+                    cellClick: cellClickEdit
+                };
+            }
+
+            function buildColumns(gu) {
+                const statusCol = {
+                    title: '상태',
+                    field: 'rowStatus',
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    width: 48,
+                    headerSort: false,
+                    formatter: (cell) => {
+                        const st = cell.getValue();
+                        if (st === 'C') return '<span style="color:#15803d;font-weight:700;">신규</span>';
+                        if (st === 'U') return '<span style="color:#b45309;font-weight:700;">수정</span>';
+                        if (st === 'D') return '<span style="color:#dc2626;font-weight:700;">삭제</span>';
+                        return '';
+                    }
+                };
+
+                const noCol = {
+                    title: 'No.',
+                    formatter: 'rownum',
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    width: 46,
+                    headerSort: false
+                };
+
+                if (gu === '3') {
+                    // d_ibs20a_3 (COMP1MA - 내부준감필)
+                    return [
+                        noCol,
+                        statusCol,
+                        makeDateColumn('등록일자', 'ymd', 96),
+                        { title: '순번', field: 'seq', hozAlign: 'center', headerHozAlign: 'center', width: 64, editor: 'number', cellClick: cellClickEdit },
+                        { title: '사전확인번호', field: 'confSeq', hozAlign: 'center', headerHozAlign: 'center', width: 112, editor: 'input', cellClick: cellClickEdit },
+                        { title: '순차', field: 'no', hozAlign: 'center', headerHozAlign: 'center', width: 56, editor: 'number', cellClick: cellClickEdit },
+                        makeDddwColumn('유형', 'adJa', 'ad_ja', 110),
+                        { title: '펀드명', field: 'fundNm', hozAlign: 'left', headerHozAlign: 'center', minWidth: 200, width: 240, editor: 'input', cellClick: cellClickEdit },
+                        { title: '사용처(판매사)', field: 'sellCo', hozAlign: 'left', headerHozAlign: 'center', width: 140, editor: 'input', cellClick: cellClickEdit },
+                        { title: '용도', field: 'use', hozAlign: 'left', headerHozAlign: 'center', width: 180, editor: 'input', cellClick: cellClickEdit },
+                        { title: '변경사항', field: 'chgMemo', hozAlign: 'left', headerHozAlign: 'center', minWidth: 220, width: 260, editor: 'input', cellClick: cellClickEdit },
+                        { title: '마케팅 확인번호', field: 'marketNo', hozAlign: 'center', headerHozAlign: 'center', width: 120, editor: 'input', cellClick: cellClickEdit },
+                        { title: '등록인', field: 'xxSbCd', hozAlign: 'center', headerHozAlign: 'center', width: 84 },
+                        { title: '비고', field: 'bigo', hozAlign: 'left', headerHozAlign: 'center', minWidth: 160, widthGrow: 1, editor: 'input', cellClick: cellClickEdit }
+                    ];
+                }
+
+                // d_ibs20a_1 / d_ibs20a_2 / d_ibs20a_4 (COMP0MA)
+                const cols = [
+                    noCol,
+                    statusCol,
+                    makeDateColumn('등록일', 'ymd', 96),
+                    { title: '순번', field: 'seq', hozAlign: 'center', headerHozAlign: 'center', width: 62, editor: 'number', cellClick: cellClickEdit }
+                ];
+
+                if (gu === '1') {
+                    cols.push({ title: '접수번호', field: 'gaRecNo', hozAlign: 'center', headerHozAlign: 'center', width: 108, editor: 'input', cellClick: cellClickEdit });
+                }
+
+                cols.push(
+                    { title: '협회심사번호', field: 'gaSimNo', hozAlign: 'center', headerHozAlign: 'center', width: 124, editor: 'input', cellClick: cellClickEdit },
+                    { title: '사전확인번호', field: 'confSeq', hozAlign: 'center', headerHozAlign: 'center', width: 112, editor: 'input', cellClick: cellClickEdit },
+                    makeDddwColumn('광고종류', 'adCd', 'ad_cd', 150),
+                    makeDddwColumn('광고매체', 'adMedia', 'ad_media', 110),
+                    { title: '광고상품명(펀드명)', field: 'fundNm', hozAlign: 'left', headerHozAlign: 'center', minWidth: 200, width: 240, editor: 'input', cellClick: cellClickEdit },
+                    makeDddwColumn('광고내용', 'adGb', 'ad_gb', 110),
+                    { title: '배포지역/대상', field: 'local', hozAlign: 'left', headerHozAlign: 'center', width: 150, editor: 'input', cellClick: cellClickEdit },
+                    makeDateColumn('사용시작일', 'frYmd', 96),
+                    makeDateColumn('사용종료일', 'toYmd', 96),
+                    makeDddwColumn('규격', 'format', 'format', 84),
+                    {
+                        title: '수량',
+                        field: 'cnt',
+                        hozAlign: 'right',
+                        headerHozAlign: 'center',
+                        width: 78,
+                        editor: 'number',
+                        formatter: (cell) => {
+                            const v = cell.getValue();
+                            if (v === null || v === undefined || v === '') return '';
+                            const n = Number(v);
+                            return Number.isFinite(n) ? n.toLocaleString('ko-KR') : String(v);
+                        },
+                        cellClick: cellClickEdit
+                    }
+                );
+
+                if (gu === '2' || gu === '4') {
+                    cols.push({
+                        title: '협회',
+                        field: 'naKofiaYn',
+                        hozAlign: 'center',
+                        headerHozAlign: 'center',
+                        width: 58,
+                        headerSort: false,
+                        formatter: (cell) => {
+                            const checked = String(cell.getValue() || '').toUpperCase() === 'Y' ? 'checked' : '';
+                            return `<input type="checkbox" class="ibs20a-kofia-chk" ${checked} />`;
+                        },
+                        cellClick: (e, cell) => {
+                            const row = cell.getRow();
+                            const data = row.getData();
+                            if (data.isDeleted) return;
+                            const nextVal = String(data.naKofiaYn || '').toUpperCase() === 'Y' ? 'N' : 'Y';
+                            markRowUpdated(row, { naKofiaYn: nextVal });
+                        }
+                    });
+                }
+
+                cols.push({
+                    title: '비고',
+                    field: 'bigo',
+                    hozAlign: 'left',
+                    headerHozAlign: 'center',
+                    minWidth: 160,
+                    widthGrow: 1,
+                    editor: 'input',
+                    cellClick: cellClickEdit
+                });
+
+                return cols;
+            }
+
+            function syncRowVisual(row) {
+                const el = row.getElement();
+                if (!el) return;
+                const d = row.getData();
+                el.classList.remove('ibs20a-row-new', 'ibs20a-row-updated', 'ibs20a-row-deleted');
+                if (d.isDeleted || d.rowStatus === 'D') {
+                    el.classList.add('ibs20a-row-deleted');
+                } else if (d.isNew || d.rowStatus === 'C') {
+                    el.classList.add('ibs20a-row-new');
+                } else if (d.isUpdated || d.rowStatus === 'U') {
+                    el.classList.add('ibs20a-row-updated');
+                }
+            }
+
+            function updateCounters() {
+                if (!masterGrid) return;
+                const rows = masterGrid.getData() || [];
+                const dirty = rows.filter((r) => r && (r.isNew || r.isUpdated || r.isDeleted || r.rowStatus === 'C' || r.rowStatus === 'U' || r.rowStatus === 'D'));
+                if (totalCountEl) totalCountEl.textContent = String(rows.length);
+                if (dirtyCountEl) dirtyCountEl.textContent = String(dirty.length);
+                if (dirtyBadgeEl) {
+                    dirtyBadgeEl.style.display = dirty.length > 0 ? 'inline-flex' : 'none';
+                }
+            }
+
+            function markRowUpdated(row, patch) {
+                const d = row.getData();
+                const updates = Object.assign({}, patch || {});
+                if (!d.isNew && !d.isDeleted) {
+                    updates.isUpdated = true;
+                    updates.rowStatus = 'U';
+                }
+                row.update(updates);
+                syncRowVisual(row);
+                updateCounters();
+            }
+
+            async function handleCellEdited(cell) {
+                const field = cell.getField();
+                const row = cell.getRow();
+                const data = row.getData();
+                if (data.isDeleted) return;
+
+                // 날짜 필드 정규화
+                if (field === 'ymd' || field === 'frYmd' || field === 'toYmd') {
+                    const norm = normalizeYmdInput(cell.getValue());
+                    markRowUpdated(row, { [field]: norm });
+                    return;
+                }
+
+                markRowUpdated(row, {});
+
+                const gu = getCurrentGu();
+                const yyyy = getCurrentYyyy();
+                const yy = yyyy.slice(2, 4);
+                const yyyyDash = `${yyyy}-`;
+                const corpGr = resolveCurrentCorpGr();
+
+                // PB itemchanged: seq 변경 시 자동 채번 및 COMP1MA 기존 건 연동
+                if (field === 'seq') {
+                    const seqVal = cell.getValue();
+                    if (seqVal === null || seqVal === undefined || seqVal === '') return;
+                    const prefix = GU_PREFIX[gu] || '가';
+                    const confSeq = `${yy}-${prefix}-${seqVal}`;
+
+                    if (gu === '1') {
+                        markRowUpdated(row, { gaRecNo: yyyyDash, gaSimNo: '제' + yyyyDash, confSeq: confSeq });
+                    } else if (gu === '2' || gu === '4') {
+                        markRowUpdated(row, { gaSimNo: '제' + yyyyDash, confSeq: confSeq });
+                    } else if (gu === '3') {
+                        markRowUpdated(row, { confSeq: confSeq });
+                        try {
+                            const params = new URLSearchParams({ yyyy: yyyy, seq: String(seqVal) });
+                            if (corpGr) params.set('corpGr', corpGr);
+                            const res = await fetch(`/api/internalcontrol/ibs20a/lookup-comp1ma?${params.toString()}`, { credentials: 'same-origin' });
+                            if (res.ok) {
+                                const info = await res.json();
+                                if (info && info.found) {
+                                    markRowUpdated(row, {
+                                        no: info.nextNo,
+                                        adJa: info.adJa || data.adJa,
+                                        fundNm: info.fundNm || data.fundNm
+                                    });
+                                    notify(`기존 순번(${seqVal}) 정보가 자동 반영되었습니다. (순차: ${info.nextNo})`, 'info');
+                                }
+                            }
+                        } catch (err) {
+                            console.error('[W_IBS20A] lookup-comp1ma error:', err);
+                        }
+                    }
+                    return;
+                }
+
+                // PB itemchanged: gaSimNo 변경 시 (gu = 2, 4 -> gu = 1 정보 자동 복사)
+                if (field === 'gaSimNo' && (gu === '2' || gu === '4')) {
+                    const simNo = String(cell.getValue() || '').trim();
+                    if (!simNo) return;
+                    try {
+                        const params = new URLSearchParams({ gaSimNo: simNo });
+                        if (corpGr) params.set('corpGr', corpGr);
+                        const res = await fetch(`/api/internalcontrol/ibs20a/lookup-sim-no?${params.toString()}`, { credentials: 'same-origin' });
+                        if (res.ok) {
+                            const info = await res.json();
+                            if (info && info.found) {
+                                markRowUpdated(row, {
+                                    fundNm: info.fundNm || data.fundNm,
+                                    adCd: info.adCd || data.adCd,
+                                    adMedia: info.adMedia || data.adMedia,
+                                    adGb: info.adGb || data.adGb,
+                                    toYmd: info.toYmd || data.toYmd,
+                                    format: info.format || data.format
+                                });
+                                notify(`협회심사번호(${simNo}) 기준 정보가 자동 반영되었습니다.`, 'info');
+                            }
+                        }
+                    } catch (err) {
+                        console.error('[W_IBS20A] lookup-sim-no error:', err);
+                    }
+                }
+            }
+
+            function initGrid(gu) {
+                if (!gridEl || typeof Tabulator === 'undefined') return;
+                if (masterGrid) {
+                    masterGrid.setColumns(buildColumns(gu));
+                    return;
+                }
+                masterGrid = new Tabulator(gridEl, {
+                    layout: 'fitDataFill',
+                    height: '100%',
+                    selectableRows: 1,
+                    placeholder: '조회된 승인 내역이 없습니다.',
+                    columns: buildColumns(gu),
+                    rowFormatter: (row) => syncRowVisual(row)
+                });
+                masterGrid.on('cellEdited', handleCellEdited);
+            }
+
+            async function loadData(force) {
+                const corpGr = resolveCurrentCorpGr();
+                const yyyy = getCurrentYyyy();
+                const gu = getCurrentGu();
+                const loadKey = `${corpGr}|${yyyy}|${gu}`;
+                if (!force && lastLoadedKey === loadKey) return;
+
+                if (gridTitleEl) {
+                    gridTitleEl.textContent = GU_TITLES[gu] || '승인 내역';
+                }
+
+                await loadDddwOptions(corpGr);
+                initGrid(gu);
+
+                try {
+                    const params = new URLSearchParams({ yyyy: yyyy, gu: gu });
+                    if (corpGr) params.set('corpGr', corpGr);
+
+                    const res = await fetch(`/api/internalcontrol/ibs20a/list?${params.toString()}`, {
+                        credentials: 'same-origin'
+                    });
+                    if (!res.ok) {
+                        let msg = '승인 내역 조회 중 오류가 발생했습니다.';
+                        try {
+                            const errBody = await res.json();
+                            if (errBody && errBody.message) msg = errBody.message;
+                        } catch (_e) { /* ignore */ }
+                        notify(msg, 'error');
+                        return;
+                    }
+
+                    const payload = await res.json();
+                    lastLoadedKey = loadKey;
+                    currentMaxSeq = Number(payload.maxSeq || 0);
+                    if (typeof payload.canDelete === 'boolean') {
+                        canDelete = payload.canDelete;
+                    }
+
+                    const rows = (Array.isArray(payload.list) ? payload.list : []).map((r) => Object.assign({}, r, {
+                        rowStatus: '',
+                        isNew: false,
+                        isUpdated: false,
+                        isDeleted: false
+                    }));
+
+                    masterGrid.setData(rows);
+                    updateCounters();
+
+                    if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
+                        window.ButtonRole.setSearchState(pane, true);
+                    }
+                } catch (err) {
+                    console.error('[W_IBS20A] loadData error:', err);
+                    notify('승인 내역 조회에 실패했습니다.', 'error');
+                }
+            }
+
+            function addNewRow(copySource) {
+                if (!masterGrid) return;
+                const gu = getCurrentGu();
+                const yyyy = getCurrentYyyy();
+                const yy = yyyy.slice(2, 4);
+                const yyyyDash = `${yyyy}-`;
+                const prefix = GU_PREFIX[gu] || '가';
+
+                const selectedRows = masterGrid.getSelectedRows();
+                const selectedData = selectedRows.length > 0 ? selectedRows[0].getData() : null;
+                const defaultYmd = (isAdmin && selectedData && selectedData.ymd)
+                    ? selectedData.ymd
+                    : getWorkDateCompact();
+
+                currentMaxSeq += 1;
+                const nextSeq = currentMaxSeq;
+                const confSeq = `${yy}-${prefix}-${nextSeq}`;
+
+                const baseRow = copySource ? Object.assign({}, copySource) : {};
+                const newRow = Object.assign(baseRow, {
+                    corpGr: resolveCurrentCorpGr(),
+                    gu: gu,
+                    ymd: defaultYmd,
+                    origYmd: null,
+                    seq: nextSeq,
+                    origSeq: null,
+                    no: gu === '3' ? 1 : null,
+                    origNo: null,
+                    gaRecNo: gu === '1' ? yyyyDash : null,
+                    gaSimNo: (gu === '1' || gu === '2' || gu === '4') ? ('제' + yyyyDash) : null,
+                    confSeq: confSeq,
+                    naKofiaYn: baseRow.naKofiaYn || 'N',
+                    useId: currentUserId,
+                    xxSbCd: gu === '3' ? currentUserNm : null,
+                    rowStatus: 'C',
+                    isNew: true,
+                    isUpdated: false,
+                    isDeleted: false
+                });
+
+                masterGrid.addRow(newRow, true).then((row) => {
+                    masterGrid.deselectRow();
+                    row.select();
+                    syncRowVisual(row);
+                    updateCounters();
+                });
+            }
+
+            function deleteSelectedRow() {
+                if (!masterGrid) return;
+                if (!canDelete) {
+                    notify('삭제 권한이 없습니다. (관리자 또는 지정 담당자만 삭제 가능)', 'warning');
+                    return;
+                }
+                const selected = masterGrid.getSelectedRows();
+                if (!selected || selected.length === 0) {
+                    notify('삭제할 행을 먼저 선택하세요.', 'warning');
+                    return;
+                }
+                const row = selected[0];
+                const d = row.getData();
+                if (d.isNew) {
+                    row.delete();
+                } else {
+                    const nextDeleted = !d.isDeleted;
+                    row.update({
+                        isDeleted: nextDeleted,
+                        rowStatus: nextDeleted ? 'D' : (d.isUpdated ? 'U' : '')
+                    });
+                    syncRowVisual(row);
+                }
+                updateCounters();
+            }
+
+            async function saveChanges() {
+                if (!masterGrid) return;
+                const allRows = masterGrid.getData() || [];
+                const dirtyRows = allRows.filter((r) => r && (r.isNew || r.isUpdated || r.isDeleted || r.rowStatus === 'C' || r.rowStatus === 'U' || r.rowStatus === 'D'));
+                if (dirtyRows.length === 0) {
+                    notify('저장할 변경 내역이 없습니다.', 'info');
+                    return;
+                }
+
+                for (let i = 0; i < dirtyRows.length; i++) {
+                    const r = dirtyRows[i];
+                    if (r.isDeleted) continue;
+                    const ymdDigits = String(r.ymd || '').replace(/[^0-9]/g, '');
+                    if (ymdDigits.length !== 8) {
+                        notify('등록일(YYYYMMDD)을 정확히 입력하세요.', 'warning');
+                        return;
+                    }
+                    if (r.seq === null || r.seq === undefined || r.seq === '') {
+                        notify('순번(SEQ)을 입력하세요.', 'warning');
+                        return;
+                    }
+                }
+
+                try {
+                    const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || '';
+                    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-XSRF-TOKEN';
+                    const headers = { 'Content-Type': 'application/json' };
+                    if (csrfToken) headers[csrfHeader] = csrfToken;
+
+                    const res = await fetch('/api/internalcontrol/ibs20a/save', {
+                        method: 'POST',
+                        credentials: 'same-origin',
+                        headers: headers,
+                        body: JSON.stringify({
+                            corpGr: resolveCurrentCorpGr(),
+                            gu: getCurrentGu(),
+                            rows: dirtyRows
+                        })
+                    });
+
+                    const result = await res.json().catch(() => ({}));
+                    if (!res.ok || result.success === false) {
+                        notify(result.message || '저장 중 오류가 발생했습니다.', 'error');
+                        return;
+                    }
+
+                    notify(result.message || '저장되었습니다.', 'success');
+                    await loadData(true);
+                } catch (err) {
+                    console.error('[W_IBS20A] save error:', err);
+                    notify('저장 요청 중 오류가 발생했습니다.', 'error');
+                }
+            }
+
+            // 필터 이벤트
+            if (yearPrevBtn) {
+                yearPrevBtn.addEventListener('click', () => {
+                    const y = parseInt(getCurrentYyyy(), 10) - 1;
+                    if (yyyyInput) yyyyInput.value = String(y);
+                    loadData(true);
+                });
+            }
+            if (yearNextBtn) {
+                yearNextBtn.addEventListener('click', () => {
+                    const y = parseInt(getCurrentYyyy(), 10) + 1;
+                    if (yyyyInput) yyyyInput.value = String(y);
+                    loadData(true);
+                });
+            }
+            if (yyyyInput) {
+                yyyyInput.addEventListener('change', () => loadData(true));
+            }
+            if (guSelect) {
+                guSelect.addEventListener('change', () => loadData(true));
+            }
+
+            // 공통 상단 툴바 계약 바인딩
+            pane.onSearch = () => loadData(true);
+            pane.onRefresh = () => {
+                lastLoadedKey = '';
+                if (yyyyInput) yyyyInput.value = defaultYyyy;
+                if (guSelect) guSelect.value = '1';
+                loadData(true);
+            };
+            pane.onInput = () => addNewRow(null);
+            pane.onCopy = () => {
+                if (!masterGrid) return;
+                const selected = masterGrid.getSelectedRows();
+                if (!selected || selected.length === 0) {
+                    notify('복사할 행을 먼저 선택하세요.', 'warning');
+                    return;
+                }
+                addNewRow(selected[0].getData());
+            };
+            pane.onDelete = () => deleteSelectedRow();
+            pane.onSave = () => saveChanges();
+            pane.onCorpGrChange = () => {
+                lastLoadedKey = '';
+                dddwLoadedCorpGr = '__NONE__';
+                loadData(true);
+            };
+            pane.onExcel = () => {
+                if (!masterGrid) return;
+                const gu = getCurrentGu();
+                const yyyy = getCurrentYyyy();
+                const title = (GU_TITLES[gu] || '승인내역').replace(/\s+/g, '_');
+                masterGrid.download('xlsx', `준법감시인승인내역_${title}_${yyyy}.xlsx`, { sheetName: title });
+            };
+
+            // 초기 구동
+            loadData(true);
+        })();
+    </script>
+</div>
+</html>

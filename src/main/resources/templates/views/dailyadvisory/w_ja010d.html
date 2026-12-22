@@ -51,7 +51,18 @@
             let cudManager = null;
 
             const initialData = /*[[${dataList}]]*/ [];
-            const rawInitialData = initialData;
+            const toolbar = pane.querySelector('.toolbar-button-group');
+            const dateInput = pane.querySelector('#filterTrYmd');
+            const admin = /*[[${adminYn == 'Y'}]]*/ false;
+            let loadedCorp = /*[[${corpGr}]]*/ "";
+            let loadedDate = /*[[${trYmd}]]*/ "";
+            if (admin) toolbar.dataset.editFrom = 'admin';
+            else if (!toolbar.dataset.editFrom) toolbar.dataset.editFrom = 'unavailable';
+
+            pane.canManageSearch = () => !!loadedDate && loadedDate === dateInput.value
+                && loadedCorp === resolveCorpGr(pane)
+                && window.AamsPastDateLock.canManageDate(pane, loadedDate);
+            const canEdit = () => pane.isSearched && pane.ibManageData === true && pane.canManageSearch();
             // numFmt 및 formatDateVal은 common.js의 전역 공통 함수 사용
 
             function initJa010dGrid() {
@@ -65,7 +76,7 @@
                     selectableRows: 1,
                     editTriggerEvent: "click",
                     placeholder: "<span>조회된 입.출금 내역 데이터가 없습니다.</span>",
-                    columnDefaults: { vertAlign: "middle", headerSortTristate: true },
+                    columnDefaults: { vertAlign: "middle", headerSortTristate: true, editable: canEdit },
                     columns: [
                         { title: "No.", headerSort: false, formatter: "rownum", hozAlign: "center", width: 45, resizable: false, widthGrow: 0 },
                         { title: "펀드번호", field: "fundCd", hozAlign: "center", width: 90, editor: "input", cellClick: aamsCellEdit },
@@ -88,7 +99,7 @@
                                 e.stopPropagation();
                                 const row = cell.getRow();
                                 const data = row.getData();
-                                if (!data.isNew && !data._isNew) {
+                                if (!canEdit() || (!data.isNew && !data._isNew)) {
                                     if (gridJa010d) { gridJa010d.deselectRow(); row.select(); }
                                     return;
                                 }
@@ -99,6 +110,7 @@
                                         seq: 1,
                                         initialKeyword: curVal,
                                         onSelect: function(code, name) {
+                                            if (!canEdit()) return;
                                             row.update({ fundCd: code, fundNm: name });
                                             if (cudManager) cudManager.trackChange(row);
                                         }
@@ -122,17 +134,31 @@
             }
 
             // Data retrieval function (Mapper / REST API)
-            window.loadJa010dData = function(selectedCorpGr) {
-                const corpGr = selectedCorpGr != null ? selectedCorpGr : resolveCorpGr(pane);
-                const filterTrYmdInput = pane ? pane.querySelector("#filterTrYmd") : document.getElementById("filterTrYmd");
-                const trYmd = filterTrYmdInput ? filterTrYmdInput.value : "";
+            let loadSequence = 0;
+            function loadJa010dData() {
+                const sequence = ++loadSequence;
+                const corpGr = resolveCorpGr(pane);
+                const trYmd = dateInput.value;
+                loadedDate = null;
+                window.ButtonRole.setSearchState(pane, false);
+                if (!corpGr || !trYmd) return;
+                const current = () => sequence === loadSequence && dateInput.value === trYmd
+                    && resolveCorpGr(pane) === corpGr;
 
-                fetch(`/api/account/ja010d/list?corpGr=${encodeURIComponent(corpGr)}&trYmd=${encodeURIComponent(trYmd)}`)
-                    .then(res => res.json())
-                    .then(data => {
+                return fetch(`/api/account/ja010d/list?corpGr=${encodeURIComponent(corpGr)}&trYmd=${encodeURIComponent(trYmd)}`)
+                    .then(async res => {
+                        if (!res.ok) throw new Error("입출금 조회 실패");
+                        const data = await res.json();
+                        if (!current()) return;
                         if (gridJa010d) {
+                            if (cudManager) cudManager.reset();
                             const formatted = cudManager ? cudManager.formatData(data) : (Array.isArray(data) ? data : []);
-                            gridJa010d.setData(formatted).then(() => {
+                            return gridJa010d.setData(formatted).then(() => {
+                                if (!current()) return;
+                                toolbar.dataset.editFrom = admin ? 'admin' : (res.headers.get('X-AAMS-Input-Date') || 'unavailable');
+                                loadedCorp = corpGr;
+                                loadedDate = trYmd;
+                                window.ButtonRole.setSearchState(pane, true);
                                 const rows = gridJa010d.getRows();
                                 if (rows && rows.length > 0) {
                                     gridJa010d.deselectRow();
@@ -141,17 +167,22 @@
                             });
                         }
                     })
-                    .catch(err => console.error("Error loading ja010d list:", err));
-            };
+                    .catch(err => {
+                        if (!current()) return;
+                        loadedDate = null;
+                        window.ButtonRole.setSearchState(pane, false);
+                        console.error("Error loading ja010d list:", err);
+                        window.showToast?.("입출금 조회에 실패했습니다.", "error");
+                    });
+            }
 
             // Register standard toolbar & CorpGr contract
             if (pane) {
-                pane.onSearch = function() { window.loadJa010dData(); };
-                pane.onRetrieve = function() { window.loadJa010dData(); };
+                pane.onSearch = pane.onRetrieve = loadJa010dData;
 
                 // 1. 신규 행 입력: insert 큐에 등록
                 pane.onInput = function() {
-                    if (!gridJa010d) return;
+                    if (!gridJa010d || !canEdit()) return;
                     const filterTrYmdInput = pane ? pane.querySelector("#filterTrYmd") : document.getElementById("filterTrYmd");
                     const trYmd = filterTrYmdInput ? filterTrYmdInput.value : "";
 
@@ -167,7 +198,7 @@
                         ioJo: null
                     };
 
-                    const addPromise = cudManager ? cudManager.addRow(newRowData, false) : gridJa010d.addRow(newRowData, false);
+                    const addPromise = cudManager ? cudManager.addRow(newRowData, true) : gridJa010d.addRow(newRowData, true);
                     if (addPromise) {
                         addPromise.then(function(newRow) {
                             if (newRow) {
@@ -181,7 +212,7 @@
 
                 // 행 삭제 처리 (요구사항 2, 3)
                 pane.onDelete = function() {
-                    if (!gridJa010d) return;
+                    if (!gridJa010d || !canEdit()) return;
                     const selectedRows = gridJa010d.getSelectedRows();
                     if (!selectedRows || selectedRows.length === 0) {
                         showToast("삭제할 행을 먼저 선택해주세요.", "warning");
@@ -200,7 +231,7 @@
 
                 // 저장 처리 (insert/update/delete 큐 일괄 반영)
                 pane.onSave = function() {
-                    if (!gridJa010d) return;
+                    if (!gridJa010d || !canEdit()) return;
                     const corpGr = resolveCorpGr(pane);
                     if (!corpGr) {
                         showToast("회사그룹을 선택해주세요.", "warning");
@@ -241,7 +272,7 @@
                         if (res.success) {
                             if (cudManager) cudManager.reset();
                             showToast(res.message || "정상적으로 저장되었습니다.", "success");
-                            window.loadJa010dData();
+                            loadJa010dData();
                         } else {
                             showToast(res.message || "저장 중 오류가 발생했습니다.", "error");
                         }
@@ -254,15 +285,19 @@
 
                 // 4. 새로고침 시 큐 reset
                 pane.onRefresh = function() {
+                    ++loadSequence;
+                    loadedDate = null;
+                    window.ButtonRole.setSearchState(pane, false);
                     if (cudManager) cudManager.reset();
                     if (gridJa010d) gridJa010d.clearData();
                     if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
 
                 pane.onCorpGrChange = function(val) {
+                    ++loadSequence;
+                    loadedDate = null;
+                    window.ButtonRole.setSearchState(pane, false);
                 };
-                pane.addEventListener("corpGrChanged", function(e) {
-                });
             }
 
             // Guideline 10: Single initialization entry point with isInitialized guard

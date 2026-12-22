@@ -317,14 +317,15 @@
             }
 
             function syncDetail(row, masterRowData) {
-                if (!row) return;
+                if (!row) return clearDetail();
                 if (!row.isSelected || !row.isSelected()) {
                     row.select();
                 }
                 const data = masterRowData || (row.getData ? row.getData() : null);
-                if (!data) return;
+                if (!data || !data.jmCd) return clearDetail();
 
                 const corpGr = resolveCorpGr(pane);
+                if (!corpGr) return clearDetail();
                 const currentKey = (corpGr || "") + "_" + (data.jmCd || "");
                 if (lastLoadedMasterKey === currentKey) return;
                 lastLoadedMasterKey = currentKey;
@@ -387,14 +388,20 @@
             }
 
             function loadDetail(jmCd) {
-                if (!jmCd || !isDetailTableBuilt) return;
-                const corpGr = resolveCorpGr(pane);
+                const requestedKey = lastLoadedMasterKey;
+                if (!isDetailTableBuilt || !gridDetail) return;
                 deletedDetailList = [];
+                if (!jmCd) {
+                    gridDetail.clearData();
+                    return;
+                }
+                const corpGr = resolveCorpGr(pane);
 
                 const url = `/api/daily/scm1pg/detail?corpGr=${encodeURIComponent(corpGr)}&jmCd=${encodeURIComponent(jmCd)}`;
                 fetch(url)
                     .then(res => res.json())
                     .then(data => {
+                        if (lastLoadedMasterKey !== requestedKey) return;
                         if (isDetailTableBuilt && gridDetail) {
                             gridDetail.setData(data || []);
                         }
@@ -461,7 +468,7 @@
                 const allData = gridDetail.getData();
                 const corpGr = resolveCorpGr(pane);
 
-                const createdRows = allData.filter(d => d.isNew || d.rowStatus === "C");
+                const createdRows = allData.filter(window.AamsNewRow.isModified).filter(d => d.isNew || d.rowStatus === "C");
                 const updatedRows = allData.filter(d => !d.isNew && (d.rowStatus === "U" || d.isUpdated));
 
                 if (createdRows.length === 0 && updatedRows.length === 0 && deletedDetailList.length === 0) {

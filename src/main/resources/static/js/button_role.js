@@ -220,18 +220,24 @@
             setTimeout(tryAutoRetrieve, 200);
         },
 
-        /**
-         * 화면 컨테이너에 실제로 노출되는 새로고침 버튼이 존재하는지 여부 확인
-         * @param {HTMLElement} container
-         * @returns {boolean}
-         */
+        _isButtonVisible: function(btn) {
+            return !!(btn && !btn.hidden && btn.style.display !== 'none' &&
+                !btn.classList.contains('d-none') && !btn.classList.contains('btn-auth-hidden') &&
+                (!window.getComputedStyle || !btn.isConnected || window.getComputedStyle(btn).display !== 'none'));
+        },
+
+        isReadOnly: function(container) {
+            const auth = container.buttonAuth;
+            const noEditPermission = auth && [auth.inputAuthYn, auth.ext1AuthYn, auth.deleteAuthYn, auth.updateAuthYn]
+                .every(value => value === false);
+            return container.ibManageData === false || container.toolbarReadOnly === true ||
+                (container.ebNewFalse && container.ebCopyFalse && container.ebDeleteFalse && container.ebSaveFalse) ||
+                noEditPermission || container._aamsPastDateLocked === true ||
+                window.AamsPastDateLock?.isPaneLocked?.(container) === true;
+        },
+
         _hasVisibleRefreshButton: function(container) {
-            if (!container) return false;
-            const btnRefresh = container.querySelector('.btn-refresh');
-            if (!btnRefresh) return false;
-            const isInlineNone = btnRefresh.style.display === 'none' || btnRefresh.classList.contains('d-none') || btnRefresh.classList.contains('btn-auth-hidden');
-            const computedDisplay = (window.getComputedStyle && btnRefresh.isConnected) ? window.getComputedStyle(btnRefresh).display : '';
-            return (!isInlineNone && computedDisplay !== 'none');
+            return this._isButtonVisible(container?.querySelector('.btn-refresh'));
         },
 
         /**
@@ -243,6 +249,7 @@
             if (!pane) return;
             const container = pane.closest ? (pane.closest('.tab-pane') || pane) : pane;
             container.isSearched = !!isSearched;
+            window.AamsPastDateLock?.setManageDataForSearch(container, !!isSearched);
             if (isSearched) {
                 container._aamsAutoRetrieveTriggered = true;
             }
@@ -256,53 +263,47 @@
 
             // 새로고침 / 조회 버튼 존재 및 실제 노출 여부 확인
             const hasRefreshButton = this._hasVisibleRefreshButton(container);
-            const hasSearchButton = !!(btnSearch &&
-                btnSearch.style.display !== 'none' &&
-                !btnSearch.classList.contains('d-none') &&
-                !btnSearch.classList.contains('btn-auth-hidden') &&
-                !btnSearch.hidden &&
-                (!window.getComputedStyle || !btnSearch.isConnected || window.getComputedStyle(btnSearch).display !== 'none'));
+            const hasSearchButton = this._isButtonVisible(btnSearch);
+            const readOnly = this.isReadOnly(container);
+            let searchEnabled = true;
 
             if (isSearched) {
                 // [조회 실행 완료 후]
                 // 1) 닫기 버튼: 활성화
                 if (btnClose) this._setElementEnabled(btnClose, true);
 
-                // 2) 조회 버튼: 새로고침 버튼이 노출(DISPLAY=TRUE)된 화면이면 비활성화,
-                //    새로고침 버튼이 숨김(DISPLAY=FALSE)인 화면이면 재조회를 위해 활성화 유지
-                //    keepSearchControlsEnabled를 설정한 보고서 화면은 조회 조건을 계속 변경할 수 있다.
-                if (btnSearch) this._setElementEnabled(btnSearch, !hasRefreshButton || container.keepSearchControlsEnabled === true);
-
-                // 3) 조회 버튼을 제외한 나머지 권한 버튼들: 활성화
-                //    단, 파워빌더 eb_new_false / eb_copy_false / eb_delete_false 설정이 true이거나
-                //    ib_managedata = false 또는 7일 이전 잠금(AamsPastDateLock) 상태인 화면은 변조 버튼 강제 비활성화 유지
-                const isManageDisabled = (container.ibManageData === false);
-                const isPastDateLocked = container._aamsPastDateLocked === true
-                    || (window.AamsPastDateLock && typeof window.AamsPastDateLock.isPaneLocked === 'function' && window.AamsPastDateLock.isPaneLocked(container));
+                // 조회 전용에서는 새로고침과 편집 버튼을 잠그고 조회 조건은 유지한다.
+                let hasEnabledMutation = false;
                 otherButtons.forEach(function(btn) {
                     const isMutationBtn = btn.classList.contains('btn-input')
                         || btn.classList.contains('btn-copy')
                         || btn.classList.contains('btn-delete')
                         || btn.classList.contains('btn-save');
                     const forceDisabled =
-                        (isPastDateLocked && isMutationBtn) ||
-                        ((container.ebNewFalse || isManageDisabled) && btn.classList.contains('btn-input')) ||
-                        ((container.ebCopyFalse || isManageDisabled) && btn.classList.contains('btn-copy')) ||
-                        ((container.ebDeleteFalse || isManageDisabled) && btn.classList.contains('btn-delete'));
+                        (readOnly && (isMutationBtn || btn.classList.contains('btn-refresh'))) ||
+                        (container.ebNewFalse && btn.classList.contains('btn-input')) ||
+                        (container.ebCopyFalse && btn.classList.contains('btn-copy')) ||
+                        (container.ebDeleteFalse && btn.classList.contains('btn-delete')) ||
+                        (container.ebSaveFalse && btn.classList.contains('btn-save'));
                     ButtonRole._setElementEnabled(btn, !forceDisabled);
+                    if (isMutationBtn && !forceDisabled && ButtonRole._isButtonVisible(btn)) {
+                        hasEnabledMutation = true;
+                    }
                 });
+
+                // 3) 편집 버튼이 활성화되면 새로고침 노출 및 조회 조건 유지 설정과 관계없이 재조회 차단
+                const editing = container.ibManageData === true && hasEnabledMutation;
+                const canRepeatSearch = readOnly || !hasRefreshButton || container.keepSearchControlsEnabled === true;
+                searchEnabled = !editing && canRepeatSearch;
             } else {
                 // [조회 실행 전 (초기 진입 또는 새로고침 후)]
                 // 1) 닫기 버튼: 활성화
                 if (btnClose) this._setElementEnabled(btnClose, true);
 
-                // 2) 조회 버튼: 활성화
-                if (btnSearch) this._setElementEnabled(btnSearch, true);
-
-                // 3) 닫기와 조회를 제외한 나머지 버튼들: 비활성화
+                // 2) 닫기와 조회를 제외한 나머지 버튼들: 비활성화
                 //    단, 조회 버튼 권한이 없고 새로고침만 있는 화면은 새로고침 버튼을 활성화 유지
                 otherButtons.forEach(function(btn) {
-                    if (!hasSearchButton && hasRefreshButton && btn.classList.contains('btn-refresh')) {
+                    if (!readOnly && !hasSearchButton && hasRefreshButton && btn.classList.contains('btn-refresh')) {
                         ButtonRole._setElementEnabled(btn, true);
                     } else {
                         ButtonRole._setElementEnabled(btn, false);
@@ -310,8 +311,9 @@
                 });
             }
 
-            // 2. filter-bar 내의 mastergrid 조건(Calendar, DDDW, Search 등) 및 서브 액션 버튼 제어
-            this._updateFilterBarState(container, !!isSearched);
+            // 조회 버튼과 dw_c 조회조건은 동일한 상태로 전환한다.
+            if (btnSearch) this._setElementEnabled(btnSearch, searchEnabled);
+            this._updateFilterBarState(container, searchEnabled);
 
             container.dispatchEvent(new CustomEvent('buttonSearchStateChanged', {
                 bubbles: true,
@@ -322,16 +324,12 @@
         /**
          * filter-bar 내부의 마스터그리드 조건 컨트롤과 서브 액션 버튼 활성화/비활성화
          * @param {HTMLElement} container - 탭 패널 컨테이너
-         * @param {boolean} isSearched - 조회 실행 여부 (방안 A: 필터는 항상 활성화 유지)
+         * @param {boolean} isConditionEnabled - 조회 버튼과 연동한 조회조건 입력 가능 여부
          */
-        _updateFilterBarState: function(container, isSearched) {
+        _updateFilterBarState: function(container, isConditionEnabled) {
             if (!container) return;
             const filterBars = container.querySelectorAll('.filter-bar');
             if (!filterBars || filterBars.length === 0) return;
-
-            // 새로고침 버튼이 존재하는 화면은 조회 완료 상태에서 필터를 잠그고, 새로고침 시 다시 활성화
-            const hasRefreshButton = this._hasVisibleRefreshButton(container);
-            const isConditionEnabled = container.keepSearchControlsEnabled === true || !hasRefreshButton || !isSearched;
 
             // Calendar, DDDW, Dynamic Search 관련 요소 판별 헬퍼
             function isConditionControl(el) {

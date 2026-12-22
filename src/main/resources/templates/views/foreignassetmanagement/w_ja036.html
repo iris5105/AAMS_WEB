@@ -1125,7 +1125,9 @@
             }
         }
 
+        let guganRequest = 0;
         async function loadGuganList(masterData) {
+            const requestId = ++guganRequest;
             if (!guganGrid) return;
             deletedGuganRows = [];
             selectedGuganRow = null;
@@ -1143,6 +1145,7 @@
                 const res = await fetch(api + '/gugan-list?' + qs.toString(), { credentials: 'same-origin' });
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const list = await res.json();
+                if (requestId !== guganRequest) return;
                 await guganGrid.replaceData(Array.isArray(list) ? list : []);
             } catch (_err) {
                 guganGrid.clearData();
@@ -1153,6 +1156,11 @@
             if (!row) return;
             const data = row.getData();
             bindFormFromRow(row);
+            if (!data || !data.jmCd) {
+                lastLoadedGuganKey = null;
+                loadGuganList(null);
+                return;
+            }
             const key = (data.corpGr || '') + '_' + (data.jmCd || '');
             if (lastLoadedGuganKey === key) return;
             lastLoadedGuganKey = key;
@@ -1269,7 +1277,7 @@
             src.isDeleted = false;
             src.rowStatus = 'C';
 
-            const row = await masterGrid.addRow(src, true);
+            const row = await masterGrid.addRow(window.AamsNewRow.markCopied(src), true);
             masterGrid.deselectRow();
             row.select();
             lastLoadedGuganKey = null;
@@ -1315,7 +1323,7 @@
 
             const payload = [];
             guganGrid.getData().forEach(function (d) {
-                if (d.isNew || d.isUpdated) {
+                if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated)) {
                     payload.push(Object.assign({}, d, {
                         jmCd: masterData.jmCd,
                         rowStatus: d.isNew ? 'C' : 'U'
@@ -1358,7 +1366,7 @@
             const allData = masterGrid.getData();
             for (let i = 0; i < allData.length; i++) {
                 const d = allData[i];
-                if (d.isNew || d.isUpdated) {
+                if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated)) {
                     if (!d.jmCd || !String(d.jmCd).trim()) {
                         if (typeof showToast === 'function') showToast('종목코드를 입력해 주세요.', 'warning');
                         return;
@@ -1496,7 +1504,7 @@
                 isDeleted: false,
                 rowStatus: 'C'
             });
-            const newRow = await guganGrid.addRow(copied, false, target);
+            const newRow = await guganGrid.addRow(window.AamsNewRow.markCopied(copied), false, target);
             if (newRow) {
                 guganGrid.deselectRow();
                 newRow.select();

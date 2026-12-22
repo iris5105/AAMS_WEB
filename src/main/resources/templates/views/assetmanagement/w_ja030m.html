@@ -226,7 +226,7 @@
                     balhYmd:dates.balhYmd,
                     sanghwYmd:dates.sanghwYmd
                 };
-                const newRow = await grid.addRow(row, false);
+                const newRow = await grid.addRow(window.AamsNewRow.markCopied(row), false);
                 grid.deselectRow();
                 newRow.select();
                 newRow.scrollTo();
@@ -237,7 +237,7 @@
                 rows.forEach(row => { const data = row.getData(); if (!data.isNew) deletedRows.push(data); row.delete(); });
             }
             async function save() {
-                const rows = grid.getData().filter(row => row.isNew || row.isUpdated || row.rowStatus === 'C' || row.rowStatus === 'U');
+                const rows = grid.getData().filter(window.AamsNewRow.isModified).filter(row => row.isNew || row.isUpdated || row.rowStatus === 'C' || row.rowStatus === 'U');
                 if (!rows.length && !deletedRows.length) { toast('저장할 변경사항이 없습니다.', 'info'); return; }
                 const response = await fetch('/api/assetmanagement/ja030m/save', { method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify({ rows, deletedRows }) });
                 const result = await response.json();

@@ -18,6 +18,12 @@ public class WorkDateController {
 
     private final WorkDateService workDateService;
 
+    @GetMapping("/input-date")
+    public Map<String, String> getInputDate(@RequestParam("corpGr") String corpGr) {
+        var cutoff = workDateService.getInputDate(corpGr);
+        return Map.of("editFrom", cutoff == null ? "unavailable" : cutoff.toString());
+    }
+
     /**
      * 회사그룹별 기준 작업일자 및 전영업일 공통 조회 API
      * GET /api/common/workdate?corpGr=2402

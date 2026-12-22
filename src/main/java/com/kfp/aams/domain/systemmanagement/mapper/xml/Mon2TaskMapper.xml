@@ -11,49 +11,81 @@
              , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN lb.USER_ID END)        AS sunUserId
              , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN lb.IMPORTANCE END)     AS sunImportance
              , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN lb.DESCRIPTION END)    AS sunDescription
-             , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS sunHoliYn
+             , MAX(CASE
+                 WHEN la.WEEKDAY_EN = 'SUN' THEN CASE
+                     WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y'
+                     ELSE 'N'
+                 END
+             END) AS sunHoliYn
              , MAX(CASE WHEN la.WEEKDAY_EN = 'SUN' THEN TRIM(la.REMARK) END)   AS sunHoliNm
 
              , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN la.YMD END)            AS monYmd
              , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN lb.USER_ID END)        AS monUserId
              , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN lb.IMPORTANCE END)     AS monImportance
              , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN lb.DESCRIPTION END)    AS monDescription
-             , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS monHoliYn
+             , MAX(CASE
+                 WHEN la.WEEKDAY_EN = 'MON' THEN CASE
+                     WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y'
+                     ELSE 'N'
+                 END
+             END) AS monHoliYn
              , MAX(CASE WHEN la.WEEKDAY_EN = 'MON' THEN TRIM(la.REMARK) END)   AS monHoliNm
 
              , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN la.YMD END)            AS tueYmd
              , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN lb.USER_ID END)        AS tueUserId
              , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN lb.IMPORTANCE END)     AS tueImportance
              , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN lb.DESCRIPTION END)    AS tueDescription
-             , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS tueHoliYn
+             , MAX(CASE
+                 WHEN la.WEEKDAY_EN = 'TUE' THEN CASE
+                     WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y'
+                     ELSE 'N'
+                 END
+             END) AS tueHoliYn
              , MAX(CASE WHEN la.WEEKDAY_EN = 'TUE' THEN TRIM(la.REMARK) END)   AS tueHoliNm
 
              , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN la.YMD END)            AS wedYmd
              , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN lb.USER_ID END)        AS wedUserId
              , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN lb.IMPORTANCE END)     AS wedImportance
              , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN lb.DESCRIPTION END)    AS wedDescription
-             , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS wedHoliYn
+             , MAX(CASE
+                 WHEN la.WEEKDAY_EN = 'WED' THEN CASE
+                     WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y'
+                     ELSE 'N'
+                 END
+             END) AS wedHoliYn
              , MAX(CASE WHEN la.WEEKDAY_EN = 'WED' THEN TRIM(la.REMARK) END)   AS wedHoliNm
 
              , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN la.YMD END)            AS thuYmd
              , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN lb.USER_ID END)        AS thuUserId
              , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN lb.IMPORTANCE END)     AS thuImportance
              , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN lb.DESCRIPTION END)    AS thuDescription
-             , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS thuHoliYn
+             , MAX(CASE
+                 WHEN la.WEEKDAY_EN = 'THU' THEN CASE
+                     WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y'
+                     ELSE 'N'
+                 END
+             END) AS thuHoliYn
              , MAX(CASE WHEN la.WEEKDAY_EN = 'THU' THEN TRIM(la.REMARK) END)   AS thuHoliNm
 
              , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN la.YMD END)            AS friYmd
              , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN lb.USER_ID END)        AS friUserId
              , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN lb.IMPORTANCE END)     AS friImportance
              , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN lb.DESCRIPTION END)    AS friDescription
-             , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN CASE WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS friHoliYn
+             , MAX(CASE
+                 WHEN la.WEEKDAY_EN = 'FRI' THEN CASE
+                     WHEN la.DAY_TYPE = 'HOL' OR TRIM(la.REMARK) IS NOT NULL THEN 'Y'
+                     ELSE 'N'
+                 END
+             END) AS friHoliYn
              , MAX(CASE WHEN la.WEEKDAY_EN = 'FRI' THEN TRIM(la.REMARK) END)   AS friHoliNm
 
              , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN la.YMD END)            AS satYmd
              , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN lb.USER_ID END)        AS satUserId
              , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN lb.IMPORTANCE END)     AS satImportance
              , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN lb.DESCRIPTION END)    AS satDescription
-             , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN CASE WHEN TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END END) AS satHoliYn
+             , MAX(CASE
+                 WHEN la.WEEKDAY_EN = 'SAT' THEN CASE WHEN TRIM(la.REMARK) IS NOT NULL THEN 'Y' ELSE 'N' END
+             END) AS satHoliYn
              , MAX(CASE WHEN la.WEEKDAY_EN = 'SAT' THEN TRIM(la.REMARK) END)   AS satHoliNm
 
           FROM FW_CALENDAR la

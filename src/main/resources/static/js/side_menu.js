@@ -792,6 +792,15 @@ window.addEventListener('resize', function() {
     }, 100);
 });
 
+// 브라우저가 이전 입력값을 복원해도 첫 검색 전에는 공란을 유지한다.
+window.addEventListener('pageshow', function(event) {
+    const input = document.getElementById('sidebarSearchInput');
+    if (!input || document.activeElement === input || (!event.persisted && !input.readOnly)) return;
+    input.readOnly = true;
+    input.value = '';
+    filterSidebarMenu('');
+});
+
 // Auto-load side menu for active top nav item on DOMContentLoaded (supports F5 refresh persistence)
 document.addEventListener("DOMContentLoaded", function() {
     if (window.location.pathname.includes('/login') || window.location.pathname.includes('/w_login_aams')) {

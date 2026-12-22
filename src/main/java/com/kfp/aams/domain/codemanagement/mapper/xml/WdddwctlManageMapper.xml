@@ -15,14 +15,20 @@
 
     <insert id="insertWdddwctl">
         INSERT INTO wdddwctl (
-            SQL_REMARK, DDDW_ID, SEQ, SQL_COLUMNS, SQL_TABLES, SQL_WHERE
-        ) VALUES (
+            SQL_REMARK,
+                              DDDW_ID,
+                              SEQ,
+                              SQL_COLUMNS,
+                              SQL_TABLES,
+                              SQL_WHERE
+        )
+          VALUES (
             #{sqlRemark, jdbcType=VARCHAR},
-            #{dddwId},
-            #{seq},
-            #{sqlColumns, jdbcType=VARCHAR},
-            #{sqlTables, jdbcType=VARCHAR},
-            #{sqlWhere, jdbcType=VARCHAR}
+                  #{dddwId},
+                  #{seq},
+                  #{sqlColumns, jdbcType=VARCHAR},
+                  #{sqlTables, jdbcType=VARCHAR},
+                  #{sqlWhere, jdbcType=VARCHAR}
         )
     </insert>
 

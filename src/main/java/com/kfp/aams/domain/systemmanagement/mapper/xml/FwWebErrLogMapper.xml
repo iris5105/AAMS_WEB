@@ -6,40 +6,41 @@
     <insert id="insertErrorLog">
         INSERT INTO KFP.FW_WEB_ERR_LOG (
             TRACE_ID,
-            OCCURRED_AT,
-            HTTP_STATUS,
-            ERROR_CODE,
-            SCREEN_ID,
-            REQUEST_METHOD,
-            REQUEST_URI,
-            USER_ID,
-            USER_NM,
-            CLIENT_IP,
-            CORP_GR,
-            ERROR_CLASS,
-            ERROR_SERVICE,
-            ERROR_MESSAGE,
-            REQUEST_PARAMS,
-            DETAIL_REPORT,
-            PROC_STATUS
-        ) VALUES (
+                                        OCCURRED_AT,
+                                        HTTP_STATUS,
+                                        ERROR_CODE,
+                                        SCREEN_ID,
+                                        REQUEST_METHOD,
+                                        REQUEST_URI,
+                                        USER_ID,
+                                        USER_NM,
+                                        CLIENT_IP,
+                                        CORP_GR,
+                                        ERROR_CLASS,
+                                        ERROR_SERVICE,
+                                        ERROR_MESSAGE,
+                                        REQUEST_PARAMS,
+                                        DETAIL_REPORT,
+                                        PROC_STATUS
+        )
+          VALUES (
             #{traceId},
-            SYSDATE,
-            #{httpStatus, jdbcType=NUMERIC},
-            #{errorCode, jdbcType=VARCHAR},
-            #{screenId, jdbcType=VARCHAR},
-            #{requestMethod, jdbcType=VARCHAR},
-            #{requestUri, jdbcType=VARCHAR},
-            #{userId, jdbcType=VARCHAR},
-            #{userNm, jdbcType=VARCHAR},
-            #{clientIp, jdbcType=VARCHAR},
-            #{corpGr, jdbcType=VARCHAR},
-            #{errorClass, jdbcType=VARCHAR},
-            #{errorService, jdbcType=VARCHAR},
-            #{errorMessage, jdbcType=VARCHAR},
-            #{requestParams, jdbcType=CLOB},
-            #{detailReport, jdbcType=CLOB},
-            'NEW'
+                  SYSDATE,
+                  #{httpStatus, jdbcType=NUMERIC},
+                  #{errorCode, jdbcType=VARCHAR},
+                  #{screenId, jdbcType=VARCHAR},
+                  #{requestMethod, jdbcType=VARCHAR},
+                  #{requestUri, jdbcType=VARCHAR},
+                  #{userId, jdbcType=VARCHAR},
+                  #{userNm, jdbcType=VARCHAR},
+                  #{clientIp, jdbcType=VARCHAR},
+                  #{corpGr, jdbcType=VARCHAR},
+                  #{errorClass, jdbcType=VARCHAR},
+                  #{errorService, jdbcType=VARCHAR},
+                  #{errorMessage, jdbcType=VARCHAR},
+                  #{requestParams, jdbcType=CLOB},
+                  #{detailReport, jdbcType=CLOB},
+                  'NEW'
         )
     </insert>
 
@@ -55,7 +56,9 @@
              , USER_NM                                            AS userNm
              , CLIENT_IP                                          AS clientIp
              , CORP_GR                                            AS corpGr
-             , (SELECT MAX(c.COMPANY_NAME) FROM SZX0AA c WHERE c.CORP_GR = FW_WEB_ERR_LOG.CORP_GR) AS corpNm
+             , (SELECT MAX(c.COMPANY_NAME)
+                  FROM SZX0AA c
+                 WHERE c.CORP_GR = FW_WEB_ERR_LOG.CORP_GR) AS corpNm
              , ERROR_CLASS                                        AS errorClass
              , ERROR_SERVICE                                      AS errorService
              , ERROR_MESSAGE                                      AS errorMessage
@@ -125,7 +128,9 @@
              , USER_NM                                            AS userNm
              , CLIENT_IP                                          AS clientIp
              , CORP_GR                                            AS corpGr
-             , (SELECT MAX(c.COMPANY_NAME) FROM SZX0AA c WHERE c.CORP_GR = FW_WEB_ERR_LOG.CORP_GR) AS corpNm
+             , (SELECT MAX(c.COMPANY_NAME)
+                  FROM SZX0AA c
+                 WHERE c.CORP_GR = FW_WEB_ERR_LOG.CORP_GR) AS corpNm
              , ERROR_CLASS                                        AS errorClass
              , ERROR_SERVICE                                      AS errorService
              , ERROR_MESSAGE                                      AS errorMessage
@@ -164,16 +169,17 @@
     <insert id="insertErrorHist">
         INSERT INTO KFP.FW_WEB_ERR_HIST (
             TRACE_ID,
-            PROC_STATUS,
-            PROC_USER_ID,
-            PROC_DT,
-            PROC_MEMO
-        ) VALUES (
+                                         PROC_STATUS,
+                                         PROC_USER_ID,
+                                         PROC_DT,
+                                         PROC_MEMO
+        )
+          VALUES (
             #{traceId},
-            #{procStatus},
-            #{procUserId, jdbcType=VARCHAR},
-            SYSDATE,
-            #{procMemo, jdbcType=VARCHAR}
+                  #{procStatus},
+                  #{procUserId, jdbcType=VARCHAR},
+                  SYSDATE,
+                  #{procMemo, jdbcType=VARCHAR}
         )
     </insert>
 

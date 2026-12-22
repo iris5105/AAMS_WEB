@@ -86,7 +86,8 @@ public class Szze370Controller {
     public ResponseEntity<Map<String, Object>> save(@AuthenticationPrincipal UserPrincipal principal,
                                                     @RequestBody Szze370SaveRequestDto req,
                                                     @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr) {
-        String resolvedCorpGr = resolveCorpGr(principal, req != null ? req.getCorpGr() : null, savedCorpGr);
+        String resolvedCorpGr = resolveCorpGr(principal, req.getCorpGr(), savedCorpGr);
+        workDateService.requireInputDate(resolvedCorpGr, req.getTrYmd());
         service.save(req, resolvedCorpGr);
         return ResponseEntity.ok(Map.of("success", true, "message", "저장되었습니다."));
     }
@@ -96,7 +97,8 @@ public class Szze370Controller {
     public ResponseEntity<Map<String, Object>> importLedger(@AuthenticationPrincipal UserPrincipal principal,
                                                             @RequestBody Map<String, Object> payload,
                                                             @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr) {
-        String resolvedCorpGr = resolveCorpGr(principal, payload != null ? String.valueOf(payload.getOrDefault("corpGr", "")) : null, savedCorpGr);
+        String resolvedCorpGr = resolveCorpGr(principal, String.valueOf(payload.getOrDefault("corpGr", "")), savedCorpGr);
+        workDateService.requireInputDate(resolvedCorpGr, String.valueOf(payload.get("trYmd")));
         int count = service.importLedger(resolvedCorpGr, payload);
         return ResponseEntity.ok(Map.of("success", true, "message", "총계정원장 IMPORT를 완료 했습니다. (" + count + "건)"));
     }
@@ -106,7 +108,8 @@ public class Szze370Controller {
     public ResponseEntity<Map<String, Object>> importMoFund(@AuthenticationPrincipal UserPrincipal principal,
                                                             @RequestBody Map<String, Object> payload,
                                                             @CookieValue(name = "savedCorpGr", required = false) String savedCorpGr) {
-        String resolvedCorpGr = resolveCorpGr(principal, payload != null ? String.valueOf(payload.getOrDefault("corpGr", "")) : null, savedCorpGr);
+        String resolvedCorpGr = resolveCorpGr(principal, String.valueOf(payload.getOrDefault("corpGr", "")), savedCorpGr);
+        workDateService.requireInputDate(resolvedCorpGr, String.valueOf(payload.get("trYmd")));
         int count = service.importMoFund(resolvedCorpGr, payload);
         return ResponseEntity.ok(Map.of("success", true, "message", "수익증권 보유현황 IMPORT를 완료 했습니다. (" + count + "건)"));
     }

@@ -707,7 +707,7 @@
                     rowStatus: 'C'
                 };
 
-                const addedRow = await gridList.addRow(newRowData, false);
+                const addedRow = await gridList.addRow(newRowData, true);
 
                 if (addedRow) {
                     gridList.deselectRow();
@@ -767,7 +767,7 @@
                 const changedRows = [];
                 gridList.getData().forEach(d => {
                     if (!d) return;
-                    if (d.isNew || d.isUpdated || d.isDeleted) {
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted)) {
                         changedRows.push(d);
                     }
                 });

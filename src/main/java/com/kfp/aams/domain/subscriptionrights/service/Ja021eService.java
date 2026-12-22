@@ -33,7 +33,9 @@ public class Ja021eService {
     public List<LocalDate> dates(String corpGr, String trCd) { return trades.findDates(corpGr, trCd); }
 
     public Ja021eDataDto query(Ja021eFilterDto filter) {
-        require(filter != null && nonblank(filter.getCorpGr()) && filter.getTrYmd()!=null && nonblank(filter.getTrCd()), "회사·권리일자·거래코드를 확인하십시오.");
+        if (filter == null || !nonblank(filter.getCorpGr()) || filter.getTrYmd() == null || !nonblank(filter.getTrCd())) {
+            throw new IllegalArgumentException("회사·권리일자·거래코드를 확인하십시오.");
+        }
         if (!nonblank(filter.getCjCd())) filter.setCjCd("%");
         LocalDate workDate=LocalDate.parse(workDates.getWorkDateOrDefault(filter.getCorpGr()));
         LocalDate systemDate=mapper.selectSystemDate();
@@ -59,7 +61,7 @@ public class Ja021eService {
         for (var row:rows) if (row.getIsNew()==null) row.setIsNew(false);
         var result=new Ja021eDataDto(); result.setRows(rows); result.setBond(bond);
         result.setClosePrice(close); result.setSystemDate(systemDate); result.setWorkDate(workDate);
-        result.setCanManage(!filter.getTrYmd().isBefore(workDate) && !filter.getCjCd().contains("%") && !filter.getCjCd().contains("_"));
+        result.setCanManage(workDates.canManage(filter.getCorpGr(), filter.getTrYmd()) && !filter.getCjCd().contains("%") && !filter.getCjCd().contains("_"));
         return result;
     }
 
@@ -70,7 +72,9 @@ public class Ja021eService {
 
     @Transactional
     public int save(Ja021eSaveDto request) {
-        require(request!=null && request.getFilter()!=null && request.getRows()!=null,"저장할 자료를 확인하십시오.");
+        if (request == null || request.getFilter() == null || request.getRows() == null) {
+            throw new IllegalArgumentException("저장할 자료를 확인하십시오.");
+        }
         var filter=request.getFilter();
         require(nonblank(filter.getCjCd()) && !filter.getCjCd().contains("%") && !filter.getCjCd().contains("_"),"채권종목을 지정하여 조회한 후 저장하십시오.");
         validateCode("dddw",filter.getCorpGr(),filter.getTrCd(),"szx1pt.obj_id='W_JA021E'");
@@ -85,15 +89,24 @@ public class Ja021eService {
         Set<String> visited=new HashSet<>();
         int count=0;
         for (var input:request.getRows()) {
-            require(input!=null && visited.add(key(input)),"중복 저장 행입니다.");
+            if (input == null || !visited.add(key(input))) {
+                throw new IllegalArgumentException("중복 저장 행입니다.");
+            }
             var before=baseline.get(key(input));
-            require(before!=null,"조회 자료가 변경되었습니다. 다시 조회하십시오.");
+            if (before == null) {
+                throw new IllegalArgumentException("조회 자료가 변경되었습니다. 다시 조회하십시오.");
+            }
             boolean isNew=Boolean.TRUE.equals(before.getIsNew());
             boolean deleting="D".equals(input.getRowStatus()) || Boolean.TRUE.equals(input.getIsDeleted());
-            Sct0cg entity=null;
-            if (!isNew) {
-                entity=trades.findForUpdate(new Sct0cgId(filter.getCorpGr(),filter.getTrYmd(),filter.getTrCd(),before.getSeqNo()));
-                require(entity!=null && Objects.equals(entity.getFundCd(),before.getFundCd()) && Objects.equals(entity.getJmCd(),filter.getCjCd()),"저장 대상이 변경되었습니다.");
+            Sct0cg entity;
+            if (isNew) {
+                entity = new Sct0cg();
+            } else {
+                entity = trades.findForUpdate(new Sct0cgId(filter.getCorpGr(), filter.getTrYmd(), filter.getTrCd(), before.getSeqNo()));
+                if (entity == null || !Objects.equals(entity.getFundCd(), before.getFundCd())
+                        || !Objects.equals(entity.getJmCd(), filter.getCjCd())) {
+                    throw new IllegalArgumentException("저장 대상이 변경되었습니다.");
+                }
             }
             boolean protectedReceipt=zero(before.getSuryProtect()).signum()!=0;
             if (deleting) {
@@ -114,7 +127,7 @@ public class Ja021eService {
             if (zero(input.getAek()).signum()==0) { receiptDate=null; checked="0"; }
 
             if (isNew) {
-                entity=new Sct0cg(); entity.setCorpGr(filter.getCorpGr()); entity.setTrYmd(filter.getTrYmd());
+                entity.setCorpGr(filter.getCorpGr()); entity.setTrYmd(filter.getTrYmd());
                 entity.setTrCd(filter.getTrCd()); entity.setSeqNo(next); next=next.add(BigDecimal.ONE);
                 entity.setFundCd(before.getFundCd()); entity.setJmCd(filter.getCjCd()); entity.setBuyDate(before.getBuyDate());
                 entity.setTrCoCd(before.getTrCoCd()); entity.setKoscomCd(before.getKoscomCd());

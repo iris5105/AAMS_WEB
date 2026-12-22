@@ -11,6 +11,7 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import jakarta.servlet.http.HttpSession;
 import java.time.LocalDate;
+import com.kfp.aams.security.SecurityPrincipalResolver;
 import java.util.List;
 import java.util.Objects;
 import java.util.UUID;
@@ -29,26 +30,29 @@ public class WeeklyService {
     public LocalDate initialDate() { return mapper.selectInitialDate(); }
     public LocalDate currentDate() { return mapper.selectNow().toLocalDate(); }
     public List<WeeklyDto> list(String corpGr, LocalDate ymd, String userNm) {
-        return markEditable(mapper.selectList(corpGr, ymd, userNm), corpGr, userNm);
+        return markEditable(mapper.selectList(corpGr, ymd, userNm), corpGr, ymd, userNm);
     }
     public List<WeeklyDto> search(String corpGr, String keyword, String userNm) {
         return mapper.search(corpGr, keyword, userNm);
     }
 
-    private List<WeeklyDto> markEditable(List<WeeklyDto> rows, String corpGr, String userNm) {
-        LocalDate inputDate = mapper.selectInputDate(corpGr);
+    private List<WeeklyDto> markEditable(List<WeeklyDto> rows, String corpGr, LocalDate ymd, String userNm) {
+        boolean admin = SecurityPrincipalResolver.isAdmin();
+        LocalDate inputDate = admin ? null : mapper.selectInputDate(corpGr);
         for (WeeklyDto row : rows) {
-            row.setEditable(inputDate != null && userNm.equals(row.getSbNm())
-                    && (row.getTymd() == null || !row.getTymd().isBefore(inputDate)));
+            row.setEditable(userNm.equals(row.getSbNm()) && (admin || (inputDate != null && ymd != null && !ymd.isBefore(inputDate)
+                    && (row.getTymd() == null || !row.getTymd().isBefore(inputDate)))));
         }
         return rows;
     }
 
     @Transactional
-    public int save(String corpGr, String userNm, List<WeeklyDto> rows, HttpSession session) {
+    public int save(String corpGr, String userNm, List<WeeklyDto> rows, LocalDate ymd, HttpSession session) {
         if (rows == null || rows.isEmpty()) throw new IllegalArgumentException("저장할 변경사항이 없습니다.");
-        LocalDate inputDate = mapper.selectInputDate(corpGr);
-        if (inputDate == null) throw new IllegalArgumentException("입력 기준일을 확인할 수 없습니다.");
+        boolean admin = SecurityPrincipalResolver.isAdmin();
+        LocalDate inputDate = admin ? null : mapper.selectInputDate(corpGr);
+        if (!admin && (inputDate == null || ymd == null || ymd.isBefore(inputDate)))
+            throw new IllegalArgumentException("조회기준일자가 입력 가능 기간을 벗어났습니다.");
         int count = 0;
         for (WeeklyDto row : rows) {
             String status = row.getRowStatus();
@@ -65,12 +69,14 @@ public class WeeklyService {
                     throw new IllegalArgumentException("본인이 작성한 업무만 변경할 수 있습니다.");
                 entity = em.find(Weekly.class, new WeeklyId(corpGr, userNm, row.getCreYmd()), LockModeType.PESSIMISTIC_WRITE);
                 if (entity == null) throw new IllegalArgumentException("업무가 삭제되었거나 존재하지 않습니다.");
-                if (entity.getTymd() != null && entity.getTymd().isBefore(inputDate))
+                if (!admin && entity.getTymd() != null && entity.getTymd().isBefore(inputDate))
                     throw new IllegalArgumentException("입력 기준일 이전에 완료된 업무는 변경할 수 없습니다.");
                 if ("D".equals(status)) { em.remove(entity); count++; continue; }
             } else {
                 throw new IllegalArgumentException("변경 상태가 올바르지 않습니다.");
             }
+            if (!admin && row.getTymd() != null && row.getTymd().isBefore(inputDate))
+                throw new IllegalArgumentException("완료일자는 " + inputDate + "부터 입력할 수 있습니다.");
             if (row.getYmd() == null || row.getBgroup() == null || row.getBgroup().isBlank())
                 throw new IllegalArgumentException("작업일자와 분류를 입력하세요.");
             if (row.getBgroup().length() > 20 || (row.getSubject() != null && row.getSubject().length() > 150))

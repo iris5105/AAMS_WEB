@@ -3,7 +3,6 @@ package com.kfp.aams.domain.assetmanagement.service;
 import com.kfp.aams.domain.assetmanagement.dto.Ja030eDetailDto;
 import com.kfp.aams.domain.assetmanagement.dto.Ja030eMasterDto;
 import com.kfp.aams.domain.assetmanagement.mapper.Ja030eMapper;
-import com.kfp.aams.home.entity.Szx0aa;
 import com.kfp.aams.home.repository.Szx0aaRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -79,7 +78,7 @@ public class Ja030eService {
         }
         try {
             String name = szx0aaRepository.findById(corpGr.trim())
-                    .map(Szx0aa::getCompanyName)
+                    .map(company -> company.getCompanyName())
                     .orElse(null);
             return name != null ? name.trim() : "";
         } catch (Exception e) {

@@ -7,7 +7,7 @@
       - dw_list: d_ja035j (SYT0YS)
       - eb_direct_retrieve = true
 -->
-<div class="view-container layout-single ja035j-container layout-mobile-stack-container" th:fragment="ja035jView">
+<div data-nation-cd="US" class="view-container layout-single ja035j-container layout-mobile-stack-container" th:fragment="ja035jView">
     <div class="view-toolbar">
         <div class="toolbar-left">
             <div th:replace="~{fragments/tab_header :: toolbarButtons}"></div>
@@ -76,7 +76,7 @@
 
         function canManage() {
             const curYmd = ymd();
-            if (workDate && curYmd && curYmd < workDate) return false;
+            if (!AamsPastDateLock.canManageDate(pane, curYmd)) return false;
             if (window.ButtonRole && typeof window.ButtonRole.isDisabled === 'function') {
                 const saveBtn = pane.querySelector('.toolbar-left [data-btn-id="save"]');
                 if (saveBtn && window.ButtonRole.isDisabled(saveBtn)) return false;

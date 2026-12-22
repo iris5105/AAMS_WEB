@@ -205,4 +205,114 @@ assert.strictEqual(PastDateLock.isPastDate('2026-12-16', NOW), true, '어제(과
     assert.strictEqual(state.locked, false, 'W_HISTORY는 과거 일자 잠금 예외여야 함');
 }
 
+{
+    const input = createInput({ name: 'trYmd', value: '2026-12-09', inFilterBar: true });
+    const pane = createMockPane({ buttonAuth: { inputAuthYn: true }, filterInputs: [input] });
+    pane.querySelector = sel => sel === '.toolbar-button-group[data-edit-from]' ? pane : null;
+    pane.dataset.editFrom = '2026-12-10';
+    pane.dataset.workDate = '2026-12-21';
+    assert.strictEqual(PastDateLock.canManageDate(pane, '20261209'), false);
+    assert.strictEqual(PastDateLock.canManageDate(pane, '2026.12.10'), true);
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, true);
+    input.value = '2026-12-10';
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, false);
+    input.value = '2026-12-11';
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, false);
+    const secondary = createInput({ name: 'baedGisanYmd', value: '2025-12-01', inFilterBar: true });
+    pane.querySelectorAll = sel => sel === '.filter-bar input' ? [input, secondary] : [];
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, false);
+    pane.dataset.editFrom = 'unavailable';
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, true);
+    pane.dataset.editFrom = 'admin';
+    assert.strictEqual(PastDateLock.canManageDate(pane, '2025-01-01'), true);
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, false);
+}
+
+{
+    const from = createInput({name:'fYmd', value:'2026.12.09', inFilterBar:true});
+    const to = createInput({name:'tYmd', value:'2026.12.17', inFilterBar:true});
+    const pane = createMockPane({filterInputs:[from, to]});
+    pane.querySelector = sel => sel === '.toolbar-button-group[data-edit-from]' ? pane : null;
+    pane.dataset.editFrom = '2026-12-10';
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, true);
+    from.value = '2026.12.10';
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, false);
+    pane.dataset.editFrom = '2026-12-11';
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, true);
+    pane.dataset.editFrom = 'admin';
+    assert.strictEqual(PastDateLock.evaluatePane(pane, NOW).locked, false);
+}
+{
+    const date = createInput({name:'ymd', value:'2026-12-09', inFilterBar:true});
+    const pane = createMockPane({filterInputs:[date]});
+    pane.querySelector = sel => sel === '.toolbar-button-group[data-edit-from]' ? pane : null;
+    pane.dataset.editFrom = '2026-12-10';
+    PastDateLock.setManageDataForSearch(pane, false);
+    assert.strictEqual(pane.ibManageData, false);
+    PastDateLock.setManageDataForSearch(pane, true);
+    assert.strictEqual(pane.ibManageData, false);
+    date.value = '2026-12-10';
+    PastDateLock.applyToPane(pane);
+    assert.strictEqual(PastDateLock.guardMutation(pane, true), true);
+    PastDateLock.setManageDataForSearch(pane, true);
+    assert.strictEqual(pane.ibManageData, true);
+    assert.strictEqual(PastDateLock.guardMutation(pane, true), false);
+    date.value = '2026-12-11';
+    assert.strictEqual(PastDateLock.guardMutation(pane, true), true);
+    pane.canManageSearch = () => false;
+    PastDateLock.setManageDataForSearch(pane, true);
+    assert.strictEqual(pane.ibManageData, false);
+}
+{
+    for (const [id, expected] of [['W_ADMIN_TABLE', false], ['w_ja031j', false],
+        ['W_JA990A', true], ['w_ja010b', true], ['fw_w_btn_assign', undefined]]) {
+        const pane = createMockPane({detailControls:[createInput({name:'ymd',value:'2000-01-01'})]});
+        pane.dataset.pgmId = id;
+        PastDateLock.setManageDataForSearch(pane, true);
+        assert.strictEqual(pane.ibManageData, expected, id);
+        assert.strictEqual(PastDateLock.isPaneLocked(pane), expected === false, id);
+    }
+    const pane = createMockPane({});
+    pane.dataset.pgmId = 'W_MANUAL';
+    pane.ibManageData = false;
+    PastDateLock.setManageDataForSearch(pane, true);
+    assert.strictEqual(pane.ibManageData, false);
+}
+{
+    const day = createInput({name:'ymd', value:'2026-12-18', inFilterBar:true});
+    const secondary = createInput({name:'krakYmd', value:'2020-01-01', inFilterBar:true});
+    const pane = createMockPane({buttonAuth:{inputAuthYn:true}, filterInputs:[day,secondary]});
+    pane.dataset.pgmId = 'W_JA021E';
+    pane.dataset.workDate = '20261218';
+    PastDateLock.setManageDataForSearch(pane, true);
+    assert.strictEqual(pane.ibManageData, true);
+    assert.deepStrictEqual(PastDateLock.collectFilterDates(pane).allIsoDates, ['2026-12-18']);
+    for (const [value, expected] of [['20261217',false], ['',false], ['20261219',true]]) {
+        day.value = value;
+        PastDateLock.setManageDataForSearch(pane, true);
+        assert.strictEqual(pane.ibManageData, expected);
+    }
+    pane.dataset.pgmId = 'W_JA032A';
+    assert.strictEqual(PastDateLock.canManageDate(pane, '20261219'), false);
+    assert.strictEqual(PastDateLock.canManageDate(pane, '20261218'), true);
+}
+for (const pgmId of ['W_WEEKLY', 'W_SHM0HJ']) {
+    const day = createInput({name:'ymd', value:'20261210', inFilterBar:true});
+    const detail = createInput({tagName:'TEXTAREA'});
+    const save = createButton(['btn-save']);
+    const pane = createMockPane({buttonAuth:{inputAuthYn:true}, filterInputs:[day],
+        detailControls:[detail], toolbarButtons:[save]});
+    Object.assign(pane.dataset, {pgmId, editFrom:'2026-12-11', workDate:'20261222'});
+    pane.querySelector = sel => sel === '.toolbar-button-group[data-edit-from]' ? pane : null;
+    for (const [date, editable] of [['20261210',false], ['20261211',true], ['20261210',false], ['20261214',true]]) {
+        day.value = date;
+        PastDateLock.setManageDataForSearch(pane, false);
+        assert.strictEqual(PastDateLock.guardMutation(pane, true), true);
+        PastDateLock.setManageDataForSearch(pane, true);
+        assert.strictEqual(pane.ibManageData, editable);
+        assert.strictEqual(save.disabled, !editable);
+        assert.strictEqual(detail.readOnly, !editable);
+        assert.strictEqual(PastDateLock.guardMutation(pane, true), !editable);
+    }
+}
 console.log('ALL past_date_lock.test.cjs assertions passed!');

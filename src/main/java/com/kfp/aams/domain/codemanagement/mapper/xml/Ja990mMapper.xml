@@ -11,8 +11,8 @@
              , mm.TR_CO_NM AS trCoNm
         FROM SZX2MM mm
         WHERE mm.CORP_GR = #{corpGr}
-          AND mm.TR_CO_CD LIKE #{susuGb}
-          AND mm.TR_GB = '9'
+           AND mm.TR_CO_CD LIKE #{susuGb}
+           AND mm.TR_GB = '9'
         ORDER BY mm.TR_CO_CD ASC
     </select>
 
@@ -29,7 +29,7 @@
              , ss.TO_GUGAN_AEK AS origToGuganAek
         FROM SSM0SS ss
         WHERE ss.CORP_GR = #{corpGr}
-          AND ss.TR_CO_CD = #{trCoCd}
+           AND ss.TR_CO_CD = #{trCoCd}
         ORDER BY ss.TR_CO_CD ASC, ss.FROM_GUGAN_AEK ASC, ss.TO_GUGAN_AEK ASC
     </select>
 

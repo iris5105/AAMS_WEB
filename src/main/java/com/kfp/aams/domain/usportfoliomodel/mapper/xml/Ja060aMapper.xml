@@ -62,19 +62,27 @@
 
     <insert id="insertRow" parameterType="com.kfp.aams.domain.usportfoliomodel.dto.Ja060aDto">
         INSERT INTO SPT1TX (
-            CORP_GR, FS_GB, FS_CD, YMD, TEXT_GB, TEXT, TEXT_GR, LOAD_EXP
-        ) VALUES (
+            CORP_GR,
+                            FS_GB,
+                            FS_CD,
+                            YMD,
+                            TEXT_GB,
+                            TEXT,
+                            TEXT_GR,
+                            LOAD_EXP
+        )
+          VALUES (
             #{corpGr},
-            #{fsGb},
-            #{fsCd},
-            TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD'),
-            #{textGb},
-            #{text, jdbcType=CLOB},
-            CASE WHEN #{textGr} IS NOT NULL AND TRIM(#{textGr}) != ''
+                  #{fsGb},
+                  #{fsCd},
+                  TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD'),
+                  #{textGb},
+                  #{text, jdbcType=CLOB},
+                  CASE WHEN #{textGr} IS NOT NULL AND TRIM(#{textGr}) != ''
                  THEN TO_DATE(REPLACE(REPLACE(#{textGr}, '-', ''), '.', ''), 'YYYYMMDD')
                  ELSE SYSDATE
             END,
-            #{loadExp}
+                  #{loadExp}
         )
     </insert>
 

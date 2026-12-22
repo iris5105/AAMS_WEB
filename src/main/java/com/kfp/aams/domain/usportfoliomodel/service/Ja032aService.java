@@ -33,7 +33,7 @@ public class Ja032aService {
      */
     @Transactional(readOnly = true)
     public String getWorkDate(String corpGr) {
-        return workDateService.getWorkDateOrDefault(corpGr);
+        return workDateService.getWorkDate(corpGr);
     }
 
     /**
@@ -103,6 +103,7 @@ public class Ja032aService {
             return result;
         }
 
+        workDateService.requireInputDate(req.getCorpGr(), req.getTrYmd());
         String corpGr = req.getCorpGr().trim();
 
         // 1. 마스터 업데이트 (SZT0IA_V 뷰 테이블)
@@ -158,6 +159,7 @@ public class Ja032aService {
      */
     @Transactional
     public Map<String, Object> deleteMaster(String corpGr, LocalDate ymd, String fundCd) {
+        workDateService.requireInputDate(corpGr, ymd);
         Map<String, Object> result = new HashMap<>();
         if (corpGr == null || corpGr.isBlank() || ymd == null || fundCd == null || fundCd.isBlank()) {
             result.put("success", false);
@@ -192,31 +194,26 @@ public class Ja032aService {
             return result;
         }
 
+        String date = ymd.trim().replace('.', '-');
+        if (!date.equals(getWorkDate(corpGr.trim()))) {
+            return Map.of("success", false, "message", "작업일자와 기준일자가 같은 경우에만 변동성 재계산이 가능합니다.");
+        }
+        workDateService.requireInputDate(corpGr.trim(), date);
+
         // ymd 형식 정규화 (YYYY.MM.DD)
         String formattedYmd = ymd.trim().replace("-", ".");
 
         Map<String, Object> params = new HashMap<>();
         params.put("corpGr", corpGr.trim());
         params.put("ymd", formattedYmd);
-        params.put("pMsg", "ref");
+        params.put("pMsg", null);
 
-        try {
-            ja032aMapper.callSrJa032a(params);
-            String pMsg = (String) params.get("pMsg");
-            if (pMsg != null && pMsg.startsWith("Y")) {
-                result.put("success", true);
-                String msgDetail = pMsg.length() > 2 ? pMsg.substring(2) : "변동성 재계산";
-                result.put("message", "변경된 조건으로 " + msgDetail + " 완료!!!");
-            } else {
-                result.put("success", false);
-                result.put("message", pMsg != null ? pMsg : "변동성 재계산 실행 중 오류가 발생하였습니다.");
-            }
-        } catch (Exception e) {
-            log.error("SR_JA032A 실행 실패: {}", e.getMessage(), e);
-            result.put("success", false);
-            result.put("message", "변동성 재계산 실행 중 예외가 발생하였습니다: " + e.getMessage());
+        ja032aMapper.callSrJa032a(params);
+        String pMsg = (String) params.get("pMsg");
+        if (pMsg == null || !pMsg.startsWith("Y")) {
+            throw new IllegalArgumentException(pMsg == null || pMsg.isBlank() ? "변동성 재계산 결과가 없습니다." : pMsg);
         }
-
-        return result;
+        String detail = pMsg.length() > 2 ? pMsg.substring(2) : "변동성 재계산";
+        return Map.of("success", true, "message", "변경된 조건으로 " + detail + " 완료!!!");
     }
 }

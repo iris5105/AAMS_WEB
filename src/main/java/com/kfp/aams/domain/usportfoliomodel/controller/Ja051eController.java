@@ -33,6 +33,7 @@ public class Ja051eController {
     private final Ja051eService ja051eService;
     private final WorkDateService workDateService;
     private final MenuService menuService;
+    private final com.kfp.aams.domain.usportfoliomodel.controller.PortfolioActions actions;
 
     @GetMapping({
         "/views/w_ja051e",
@@ -84,7 +85,7 @@ public class Ja051eController {
         try {
             String resolvedCorpGr = resolveCorpGr(request.getCorpGr(), cookieCorpGr, principal);
             Map<String, Object> result = ja051eService.retrieveDetail(
-                    request.getSelectSql(), request.getHeaderNm(), resolvedCorpGr, request.getYmd());
+                    request.getTableNm(), request.getTableSeq(), resolvedCorpGr, request.getYmd());
             return ResponseEntity.ok(result);
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
@@ -102,6 +103,8 @@ public class Ja051eController {
             @AuthenticationPrincipal UserPrincipal principal) {
         try {
             String resolvedCorpGr = resolveCorpGr(request.getCorpGr(), cookieCorpGr, principal);
+            if (!actions.allowed(principal, "W_JA051E")) return ResponseEntity.status(403)
+                .body(Map.of("success", false, "message", "개별버튼 권한이 없습니다."));
             Map<String, Object> result = ja051eService.generate(
                     resolvedCorpGr, request.getYmd(), request.getRows());
             return ResponseEntity.ok(result);
@@ -130,8 +133,8 @@ public class Ja051eController {
     public static class DetailRequest {
         private String corpGr;
         private String ymd;
-        private String selectSql;
-        private String headerNm;
+        private String tableNm;
+        private Long tableSeq;
     }
 
     @Data

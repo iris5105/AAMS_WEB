@@ -5,11 +5,9 @@ import com.kfp.aams.domain.usportfoliomodel.entity.Szx3ckId;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.util.List;
 
-@Repository
 public interface Szx3ckRepository extends JpaRepository<Szx3ck, Szx3ckId> {
 
     @Query("SELECT DISTINCT s.corpGr, s.errMsg, s.color FROM Szx3ck s " +

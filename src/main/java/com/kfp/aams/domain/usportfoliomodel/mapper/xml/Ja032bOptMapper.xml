@@ -71,10 +71,12 @@
              , TO_CHAR(hl.LOW_YMD, 'YYYY-MM-DD')           AS low_ymd
              , CASE WHEN t1.OVRS_EXCG_CD='KRX' THEN '2' ELSE '1' END AS ovrs_excg_cd
           FROM USPM t1
-          LEFT JOIN SYM0YA ya  ON ya.CORP_GR = t1.CORP_GR
-                              AND ya.JM_CD   = t1.JM_CD
-          LEFT JOIN SJM0JJ jj  ON jj.KOSCOM_CD = t1.JM_CD
-                              AND jj.DANC_GB   IN ('A','C')
+          LEFT JOIN SYM0YA ya
+            ON ya.CORP_GR = t1.CORP_GR
+           AND ya.JM_CD   = t1.JM_CD
+          LEFT JOIN SJM0JJ jj
+            ON jj.KOSCOM_CD = t1.JM_CD
+           AND jj.DANC_GB   IN ('A','C')
              , TABLE(F_HIGH_LOW(#{corpGr}, TO_DATE(#{fymd}, 'YYYY-MM-DD'), TO_DATE(#{tymd}, 'YYYY-MM-DD'))) hl
          WHERE t1.CORP_GR = #{corpGr}
            AND t1.FUND_CD = #{fundCd}

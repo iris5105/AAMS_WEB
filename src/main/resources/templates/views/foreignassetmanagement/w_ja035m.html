@@ -6,7 +6,7 @@
       - dw_c: dc_ymd_dddw (영업일자, 거래코드)
       - dw_list: d_ja035m (SYT0MA)
 -->
-<div class="view-container layout-single ja035m-container layout-mobile-stack-container" th:fragment="ja035mView">
+<div data-nation-cd="US" class="view-container layout-single ja035m-container layout-mobile-stack-container" th:fragment="ja035mView">
 
     <div class="view-toolbar">
         <div class="toolbar-left">
@@ -78,7 +78,7 @@
 
         function canManage() {
             const curYmd = ymd();
-            if (workDate && curYmd && curYmd < workDate) return false;
+            if (!AamsPastDateLock.canManageDate(pane, curYmd)) return false;
             if (window.ButtonRole && typeof window.ButtonRole.isDisabled === 'function') {
                 const saveBtn = pane.querySelector('.toolbar-left [data-btn-id="save"]');
                 if (saveBtn && window.ButtonRole.isDisabled(saveBtn)) return false;
@@ -342,7 +342,7 @@
                 return Promise.resolve([]);
             }
             const curYmd = targetYmd || ymd();
-            const isPast = workDate && curYmd && curYmd < workDate;
+            const isPast = !AamsPastDateLock.canManageDate(pane, curYmd);
             const ymdDot = (curYmd || '').replaceAll('-', '.');
             const addWhere = isPast
                 ? "szx1pt.obj_id='W_JA035M' and szx0gc.tr_cd in (select tr_cd from syt0ma where tr_ymd='" + ymdDot + "')"
@@ -437,7 +437,7 @@
                 taxAek: 0,
                 wonTaxAek: 0
             };
-            grid.addRow(newRow).then(r => {
+            (cudManager || grid).addRow(newRow, true).then(r => {
                 r.select();
                 const cell = r.getCell('fundCd');
                 if (cell) cell.edit();
@@ -483,8 +483,8 @@
                 return notify('작업일자 이전 데이터는 수정할 수 없습니다.', 'warning');
             }
             const changes = cudManager
-                ? cudManager.getChanges()
-                : grid.getData().filter(r => r.isNew || r.isUpdated || r.isDeleted);
+                ? cudManager.getChangedRows()
+                : grid.getData().filter(window.AamsNewRow.isModified).filter(r => r.isNew || r.isUpdated || r.isDeleted);
 
             if (!changes || !changes.length) {
                 return notify('저장할 변경 내역이 없습니다.', 'info');

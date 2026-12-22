@@ -285,7 +285,7 @@
                 const allRows = gridScm1sm.getRows();
                 for (let i = 0; i < allRows.length; i++) {
                     const d = allRows[i].getData();
-                    if (d.rowStatus === 'C' || d.isNew) {
+                    if ((d.rowStatus === 'C' || d.isNew) && window.AamsNewRow.isModified(d)) {
                         if (!d.asCjCd && !d.jmCd) {
                             if (typeof showToast === 'function') showToast(`${i + 1}번째 행의 종목코드를 입력해주세요.`, "warning");
                             else alert(`${i + 1}번째 행의 종목코드를 입력해주세요.`);

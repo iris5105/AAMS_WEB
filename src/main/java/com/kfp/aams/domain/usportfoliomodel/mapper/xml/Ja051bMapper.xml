@@ -45,15 +45,22 @@
     <!-- MAIL_CFG 신규 등록 -->
     <insert id="insertDetail" parameterType="com.kfp.aams.domain.usportfoliomodel.dto.Ja051bDetailDto">
         INSERT INTO MAIL_CFG (
-            CORP_GR, MAIL_GB, MAIL_CD, TO_ADDR, TO_NAME, TO_CC, BIGO
-        ) VALUES (
+            CORP_GR,
+                              MAIL_GB,
+                              MAIL_CD,
+                              TO_ADDR,
+                              TO_NAME,
+                              TO_CC,
+                              BIGO
+        )
+          VALUES (
             #{corpGr},
-            #{mailGb},
-            #{mailCd},
-            #{toAddr},
-            #{toName},
-            #{toCc},
-            #{bigo}
+                  #{mailGb},
+                  #{mailCd},
+                  #{toAddr},
+                  #{toName},
+                  #{toCc},
+                  #{bigo}
         )
     </insert>
 

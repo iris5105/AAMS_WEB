@@ -294,7 +294,7 @@
                 <div class="pane-right right-pane aams-grid-frame-owner">
                     <div class="pane-header" style="display: flex; justify-content: space-between; align-items: center;">
                         <span class="fw-bold small text-secondary"><i class="fa-solid fa-scale-unbalanced me-1"></i> 계정별 차이 내역</span>
-                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja050-detail-report', fileName='계정별차이내역', buttons='0010001111')}"></div>
+                        <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja050-detail-report', fileName='계정별차이내역', buttons='0010001001')}"></div>
                     </div>
                     <div class="pane-body">
                         <div id="ja050-detail-report" class="ja050-report-wrap">
@@ -311,6 +311,9 @@
         <div class="aams-modal-dialog" style="background: #ffffff; border-radius: 8px; width: min(1200px, 96vw); height: min(640px, 88vh); display: flex; flex-direction: column; box-shadow: 0 20px 45px rgba(0,0,0,0.25); overflow: hidden;">
             <div class="aams-modal-header" style="display: flex; align-items: center; justify-content: space-between; padding: 10px 16px; background: #1e293b; color: #ffffff;">
                 <span id="ja050SummaryTitle" style="font-size: 14px; font-weight: 600;"><i class="fa-solid fa-table-list me-2"></i>자가진단 결과요약</span>
+                <div data-grid-nav-local>
+                    <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#ja050-summary-grid', fileName='자가진단 결과요약', buttons='0010001001')}"></div>
+                </div>
                 <button type="button" id="btnCloseJa050Summary" style="background: transparent; border: none; color: #cbd5e1; font-size: 18px; cursor: pointer;" title="닫기">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
@@ -692,7 +695,9 @@
                     });
             }
 
+            let revision = 0;
             function loadMasterData() {
+                const current = ++revision;
                 const ymd = (typeof window.getFilterYmd === 'function') ? window.getFilterYmd(pane) : '';
                 if (!ymd) {
                     if (typeof window.showToast === 'function') window.showToast('기준일자를 선택해주세요.', 'warning');
@@ -705,8 +710,9 @@
                 if (gwamokGrid) gwamokGrid.setData([]);
                 renderDetailReport(null, [], {});
 
-                fetchJson(`${apiBase}/master?ymd=${encodeURIComponent(ymd)}`)
+                return fetchJson(`${apiBase}/master?ymd=${encodeURIComponent(ymd)}`)
                     .then(data => {
+                        if (current !== revision || ymd !== window.getFilterYmd(pane)) return;
                         if (data === null) {
                             if (typeof window.showToast === 'function') window.showToast('조회 중 오류가 발생했습니다.', 'error');
                             return;
@@ -733,6 +739,7 @@
             }
 
             function runDiagnose() {
+                const current = revision;
                 const ymd = (typeof window.getFilterYmd === 'function') ? window.getFilterYmd(pane) : '';
                 if (!ymd) {
                     if (typeof window.showToast === 'function') window.showToast('기준일자를 선택해주세요.', 'warning');
@@ -740,10 +747,7 @@
                 }
                 const chk = pane.querySelector('#chkJa050Adjust');
                 const adjustYn = !!(chk && chk.checked);
-                const btn = pane.querySelector('#btnJa050Diagnose');
-                if (btn) btn.disabled = true;
-
-                fetchJson(`${apiBase}/diagnose`, {
+                return fetchJson(`${apiBase}/diagnose`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({
@@ -758,17 +762,15 @@
                             return;
                         }
                         if (typeof window.showToast === 'function') {
-                            window.showToast(res.message || '처리가 완료되었습니다.', res.success ? 'success' : 'error');
+                            window.showToast(res.message || '처리가 완료되었습니다.', !res.success ? 'error' : res.errorCorps?.length ? 'warning' : 'success');
                         }
+                        if (!res.success || current !== revision || ymd !== window.getFilterYmd(pane)) return;
                         if (chk) chk.checked = false;
-                        loadMasterData();
+                        return loadMasterData();
                     })
                     .catch(err => {
                         console.error('ja050 diagnose error:', err);
                         if (typeof window.showToast === 'function') window.showToast('진단처리 중 오류가 발생했습니다.', 'error');
-                    })
-                    .finally(function () {
-                        if (btn) btn.disabled = false;
                     });
             }
 
@@ -819,8 +821,9 @@
 
                 modal.style.display = 'flex';
                 summaryGrid.setData([]);
-                fetchJson(`${apiBase}/summary?ymd=${encodeURIComponent(ymd)}`)
+                return fetchJson(`${apiBase}/summary?ymd=${encodeURIComponent(ymd)}`)
                     .then(data => {
+                        if (ymd !== window.getFilterYmd(pane)) return;
                         summaryGrid.setData(Array.isArray(data) ? data : []);
                         setTimeout(() => summaryGrid.redraw(true), 30);
                     });
@@ -1005,8 +1008,12 @@
                 const popModal = pane.querySelector('#ja050PopupModal');
                 const chkManual = pane.querySelector('#chkJa050PopupManual');
 
-                if (btnDiag) btnDiag.addEventListener('click', runDiagnose);
-                if (btnSum) btnSum.addEventListener('click', openSummaryModal);
+                const dated = () => !!window.getFilterYmd(pane);
+                const diagnose = window.bindPortfolioAction(pane, '#btnJa050Diagnose', dated);
+                const summary = window.bindPortfolioAction(pane, '#btnJa050Summary', dated);
+                pane.addEventListener('change', () => { diagnose.sync(); summary.sync(); });
+                if (btnDiag) btnDiag.addEventListener('click', () => diagnose.run(runDiagnose));
+                if (btnSum) btnSum.addEventListener('click', () => summary.run(openSummaryModal));
                 if (btnCloseSum && sumModal) btnCloseSum.addEventListener('click', () => { sumModal.style.display = 'none'; });
                 if (sumModal) sumModal.addEventListener('click', e => { if (e.target === sumModal) sumModal.style.display = 'none'; });
                 if (btnClosePop && popModal) btnClosePop.addEventListener('click', () => { popModal.style.display = 'none'; });
@@ -1109,6 +1116,8 @@
                 pane.onDetailLast = () => moveDetailReportSelection('last');
 
                 pane.onClear = pane.onRefresh = function () {
+                    ++revision;
+                    pane.querySelector('#chkJa050Adjust').checked = false;
                     if (masterGrid) masterGrid.clearData();
                     if (errGrid) errGrid.clearData();
                     if (gwamokGrid) gwamokGrid.clearData();

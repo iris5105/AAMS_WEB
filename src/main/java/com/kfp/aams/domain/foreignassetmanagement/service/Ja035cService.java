@@ -1,10 +1,8 @@
 package com.kfp.aams.domain.foreignassetmanagement.service;
 
 import com.kfp.aams.domain.foreignassetmanagement.dto.Ja035cDto;
-import com.kfp.aams.domain.foreignassetmanagement.entity.Szx2mm;
 import com.kfp.aams.domain.foreignassetmanagement.mapper.Ja035cMapper;
 import com.kfp.aams.domain.foreignassetmanagement.repository.Szx2mmRepository;
-import com.kfp.aams.domain.usportfoliomodel.entity.Syx2mm;
 import com.kfp.aams.domain.usportfoliomodel.repository.Syx2mmRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -38,14 +36,14 @@ public class Ja035cService {
     @Transactional(readOnly = true)
     public String getTrusteeCurrency(String corpGr, String trustee) {
         return syx2mmRepository.findFirstByCorpGrAndTrustee(corpGr, trustee)
-                .map(Syx2mm::getCurrency)
+                .map(record -> record.getCurrency())
                 .orElse(null);
     }
 
     @Transactional(readOnly = true)
     public String getTrusteeBankCurrency(String corpGr, String trustee) {
         return szx2mmRepository.findFirstByCorpGrAndTrCoCd(corpGr, trustee)
-                .map(Szx2mm::getBankCd)
+                .map(record -> record.getBankCd())
                 .orElse(null);
     }
 

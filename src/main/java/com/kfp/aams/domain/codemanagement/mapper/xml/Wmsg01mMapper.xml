@@ -15,14 +15,20 @@
 
     <insert id="insertWmsg">
         INSERT INTO wmsg01m (
-            ID, TITLE, TEXT, ICON, BUTTON, DEFAULT_VALUE
-        ) VALUES (
+            ID,
+                             TITLE,
+                             TEXT,
+                             ICON,
+                             BUTTON,
+                             DEFAULT_VALUE
+        )
+          VALUES (
             #{id},
-            #{title, jdbcType=VARCHAR},
-            #{text, jdbcType=VARCHAR},
-            #{icon, jdbcType=NUMERIC},
-            #{button, jdbcType=NUMERIC},
-            #{defaultValue, jdbcType=NUMERIC}
+                  #{title, jdbcType=VARCHAR},
+                  #{text, jdbcType=VARCHAR},
+                  #{icon, jdbcType=NUMERIC},
+                  #{button, jdbcType=NUMERIC},
+                  #{defaultValue, jdbcType=NUMERIC}
         )
     </insert>
 

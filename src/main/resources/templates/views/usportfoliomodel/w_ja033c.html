@@ -41,7 +41,7 @@
             </div>
 
             <!-- 종목LOAD 버튼 (파워빌더 w_ja033c.srw::cb_load 로직 일체화) -->
-            <button type="button" class="t-btn btn-action" id="btnLoadFile" title="통화/금리/상품 선물/옵션 종목 마스터 파일(fo_com*.mst)을 일괄 업로드하여 등록합니다.">
+            <button type="button" class="t-btn btn-action" id="btnLoadFile" th:if="${isAdmin}" disabled title="통화/금리/상품 선물/옵션 종목 마스터 파일(fo_com*.mst)을 일괄 업로드하여 등록합니다.">
                 <i class="fa-solid fa-file-arrow-up"></i> 종목LOAD
             </button>
             <input type="file" id="mstFileInput" accept=".mst,.txt,*.*" style="display: none;" />
@@ -367,50 +367,9 @@
 
             // [종목LOAD] 파일 업로드 바인딩 (관리자 전용)
             function initLoadFileFeature() {
-                const btnLoad = pane.querySelector('#btnLoadFile');
-                const fileInput = pane.querySelector('#mstFileInput');
-                if (!btnLoad || !fileInput) return;
+                window.bindPortfolioFile(pane, '#btnLoadFile', '#mstFileInput',
+                    '/api/usportfoliomodel/ja033c/load-master-file', loadMasterData);
 
-                btnLoad.addEventListener('click', function () {
-                    fileInput.value = '';
-                    fileInput.click();
-                });
-
-                fileInput.addEventListener('change', function (e) {
-                    const file = e.target.files[0];
-                    if (!file) return;
-
-                    const formData = new FormData();
-                    formData.append('file', file);
-
-                    if (typeof showToast === 'function') {
-                        showToast("종목 마스터 파일을 업로드하고 처리 중입니다...", "info");
-                    }
-
-                    fetch('/api/usportfoliomodel/ja033c/load-master-file', {
-                        method: 'POST',
-                        body: formData
-                    })
-                        .then(res => res.json())
-                        .then(res => {
-                            if (res.success) {
-                                if (typeof showToast === 'function') {
-                                    showToast(res.message || "상품 선물/옵션 종목 LOAD를 완료했습니다.", "success");
-                                }
-                                loadMasterData();
-                            } else {
-                                if (typeof showToast === 'function') {
-                                    showToast(res.message || "종목 LOAD 실패", "error");
-                                }
-                            }
-                        })
-                        .catch(err => {
-                            console.error("종목 LOAD 통신 실패:", err);
-                            if (typeof showToast === 'function') {
-                                showToast("파일 업로드 중 네트워크 오류가 발생했습니다.", "error");
-                            }
-                        });
-                });
             }
 
             // [초기화 3] 상단 공통 툴바 표준 계약 바인딩 (규정 08-1)

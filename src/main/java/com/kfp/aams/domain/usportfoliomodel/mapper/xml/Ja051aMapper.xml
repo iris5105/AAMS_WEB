@@ -27,20 +27,30 @@
     <!-- SHELL_CFG 신규 등록 -->
     <insert id="insertRow" parameterType="com.kfp.aams.domain.usportfoliomodel.dto.Ja051aDto">
         INSERT INTO SHELL_CFG (
-            BASENM, SR_FLAG, FTP_MODE, FTP_SVR, FTP_USER,
-            FTP_PSWD, FTP_PORT, LDIR, RDIR, LOCK_SEC, PASSIVE
-        ) VALUES (
+            BASENM,
+                               SR_FLAG,
+                               FTP_MODE,
+                               FTP_SVR,
+                               FTP_USER,
+                               FTP_PSWD,
+                               FTP_PORT,
+                               LDIR,
+                               RDIR,
+                               LOCK_SEC,
+                               PASSIVE
+        )
+          VALUES (
             #{basenm},
-            #{srFlag},
-            #{ftpMode},
-            #{ftpSvr},
-            #{ftpUser},
-            #{ftpPswd},
-            #{ftpPort},
-            #{ldir},
-            #{rdir},
-            #{lockSec},
-            #{passive}
+                  #{srFlag},
+                  #{ftpMode},
+                  #{ftpSvr},
+                  #{ftpUser},
+                  #{ftpPswd},
+                  #{ftpPort},
+                  #{ldir},
+                  #{rdir},
+                  #{lockSec},
+                  #{passive}
         )
     </insert>
 

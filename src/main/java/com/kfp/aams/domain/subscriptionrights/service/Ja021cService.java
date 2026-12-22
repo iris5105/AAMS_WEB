@@ -1,7 +1,6 @@
 package com.kfp.aams.domain.subscriptionrights.service;
 
 import com.kfp.aams.common.service.WorkDateService;
-import com.kfp.aams.domain.dailyadvisory.entity.Sjx0jb;
 import com.kfp.aams.domain.dailyadvisory.repository.Sjx0jbRepository;
 import com.kfp.aams.domain.subscriptionrights.dto.Ja021cDetailDto;
 import com.kfp.aams.domain.subscriptionrights.dto.Ja021cMasterDto;
@@ -76,7 +75,7 @@ public class Ja021cService {
     public BigDecimal getBalhAekm(String balhCo) {
         if (balhCo == null || balhCo.isBlank()) return BigDecimal.ZERO;
         return sjx0jbRepository.findById(balhCo)
-                .map(Sjx0jb::getAekm)
+                .map(record -> record.getAekm())
                 .orElse(BigDecimal.ZERO);
     }
 

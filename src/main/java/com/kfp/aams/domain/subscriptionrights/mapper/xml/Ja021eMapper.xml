@@ -13,7 +13,8 @@ WITH with_cg AS (
           , t2.sanghw_aek
           , COUNT(*) OVER (PARTITION BY t1.corp_gr,t1.tr_ymd,t1.tr_cd,t1.fund_cd,t1.jm_cd,t1.seq_no)  AS cnt
        FROM SCT1CG t1
-       LEFT OUTER JOIN sct1cg_tr t2  ON t2.corp_gr    = t1.corp_gr
+       LEFT OUTER JOIN sct1cg_tr t2
+         ON t2.corp_gr    = t1.corp_gr
                                     AND t2.tr_ymd     = t1.tr_ymd
                                     AND t2.fund_cd    = t1.fund_cd
                                     AND t2.jm_cd      = t1.jm_cd
@@ -58,20 +59,21 @@ WITH with_cg AS (
                                                       ELSE 0 END                    AS suryProtect
        , 1                                                                          AS pVisible
     FROM SCT0CG cg
-    LEFT OUTER JOIN with_cg t1  ON t1.fund_cd = cg.fund_cd
-                               AND t1.jm_cd   = cg.jm_cd
+    LEFT OUTER JOIN with_cg t1
+      ON t1.fund_cd = cg.fund_cd
+        AND t1.jm_cd   = cg.jm_cd
        , SZM0IA ia
        , SCM0CM cm
    WHERE cg.corp_gr = #{corpGr}
-     AND cg.tr_ymd  = #{trYmd}
-     AND cg.jm_cd   LIKE #{cjCd}
-     AND cg.tr_cd   = #{trCd}
-     AND ia.corp_gr = cg.corp_gr
-     AND ia.fund_cd = cg.fund_cd
-     AND cm.corp_gr = cg.corp_gr
-     AND cm.ymd     = cg.tr_ymd
-     AND cm.fund_cd = cg.fund_cd
-     AND cm.jm_cd   = cg.jm_cd
+        AND cg.tr_ymd  = #{trYmd}
+        AND cg.jm_cd   LIKE #{cjCd}
+        AND cg.tr_cd   = #{trCd}
+        AND ia.corp_gr = cg.corp_gr
+        AND ia.fund_cd = cg.fund_cd
+        AND cm.corp_gr = cg.corp_gr
+        AND cm.ymd     = cg.tr_ymd
+        AND cm.fund_cd = cg.fund_cd
+        AND cm.jm_cd   = cg.jm_cd
     </select>
 
     
@@ -87,7 +89,8 @@ WITH with_cg AS (
                  , t2.sanghw_aek
                  , COUNT(*) OVER (PARTITION BY t1.corp_gr,t1.tr_ymd,t1.tr_cd,t1.fund_cd,t1.jm_cd,t1.seq_no) AS cnt
               FROM SCT1CG t1
-              LEFT OUTER JOIN sct1cg_tr t2 ON t2.corp_gr=t1.corp_gr 
+              LEFT OUTER JOIN sct1cg_tr t2
+                ON t2.corp_gr=t1.corp_gr
                                           AND t2.tr_ymd=t1.tr_ymd
                                           AND t2.tr_cd=t1.tr_cd 
                                           AND t2.fund_cd=t1.fund_cd
@@ -109,10 +112,15 @@ WITH with_cg AS (
              , CASE WHEN t3.sanghw_ymd IS NOT NULL THEN '1' ELSE '0' END AS suryChk
              , t3.sanghw_ymd AS suryYmd
              , t3.aek AS aek
-             , CASE WHEN t3.sanghw_ymd <![CDATA[<]]> t1.ymd THEN 1 WHEN t3.cnt <![CDATA[>]]> 1 THEN 1 ELSE 0 END AS suryProtect
+             , CASE
+                 WHEN t3.sanghw_ymd <![CDATA[<]]> t1.ymd THEN 1
+                 WHEN t3.cnt <![CDATA[>]]> 1 THEN 1
+                 ELSE 0
+             END AS suryProtect
           FROM SCM0CM t1
-          LEFT OUTER JOIN with_cg t3 ON t3.fund_cd=t1.fund_cd
-                                    AND t3.jm_cd=t1.jm_cd,
+          LEFT OUTER JOIN with_cg t3
+            ON t3.fund_cd=t1.fund_cd
+           AND t3.jm_cd=t1.jm_cd,
                SZM0IA t2
          WHERE t1.corp_gr=#{corpGr}
            AND t1.jm_cd=#{cjCd}

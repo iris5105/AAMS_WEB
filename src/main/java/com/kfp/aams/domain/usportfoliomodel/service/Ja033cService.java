@@ -92,7 +92,7 @@ public class Ja033cService {
      * 마스터 파일(fo_com*.mst) 파싱 후 FO_COM_CODE 등록
      * (고정 자릿수 MidA 및 구분자(|) 파싱 지원)
      */
-    @Transactional
+    @Transactional(rollbackFor = Exception.class)
     public Map<String, Object> loadMasterFile(MultipartFile file) throws Exception {
         Map<String, Object> result = new HashMap<>();
         if (file == null || file.isEmpty()) {
@@ -108,8 +108,7 @@ public class Ja033cService {
         try (BufferedReader br = new BufferedReader(new InputStreamReader(file.getInputStream(), charset))) {
             String line;
             while ((line = br.readLine()) != null) {
-                line = line.trim();
-                if (line.isEmpty()) continue;
+                if (line.isBlank()) continue;
 
                 totalCount++;
 
@@ -158,7 +157,7 @@ public class Ja033cService {
                 }
 
                 if (comType.isEmpty() || infoType.isEmpty() || stndIscd.isEmpty()) {
-                    continue;
+                    throw new IllegalArgumentException(totalCount + "행 종목코드를 확인해주세요.");
                 }
 
                 BigDecimal acpr = null;

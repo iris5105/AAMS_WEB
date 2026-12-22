@@ -275,7 +275,7 @@
                 }
 
                 if (d.medoYmd && Number(d.medoAek) > 0) {
-                    const changedMaster = masterCud ? masterCud.getChangedRows() : [];
+                    const changedMaster = masterCud ? masterCud.getChangedRows().filter(window.AamsNewRow.isModified) : [];
                     try {
                         const res = await fetch(`${api}/medo-calc`, {
                             method: 'POST',
@@ -924,6 +924,7 @@
                 const url = `${api}/detail?corpGr=${encodeURIComponent(cGr)}&mcCode=${encodeURIComponent(mcCode)}&jmCd=${encodeURIComponent(d.jmCd)}&jmSeq=${encodeURIComponent(d.jmSeq)}&ymd=${encodeURIComponent(d.fstMeibYmd)}`;
                 const res = await fetch(url);
                 const rows = res.ok ? await res.json() : [];
+                if (lastLoadedDetailKey !== key) return;
                 if (detailGrid) {
                     await detailGrid.setData(rows);
                     if (detailCud) detailCud.reset();
@@ -941,7 +942,6 @@
                 notify('운용펀드를 먼저 선택하세요.', 'warning');
                 return;
             }
-            const summaryRow = masterGrid.getRows().find(r => r.getData() && r.getData().isSummaryRow);
             const rowObj = {
                 corpGr: corpGr(),
                 mcCode: mcCode,
@@ -951,10 +951,14 @@
                 isNew: true,
                 rowStatus: 'C'
             };
+            lastLoadedDetailKey = null;
+            detailGrid?.clearData();
+            detailCud?.reset();
+            currentMasterRow = null;
             if (masterCud) {
-                masterCud.addRow(rowObj, true, summaryRow);
+                masterCud.addRow(rowObj, true);
             } else {
-                masterGrid.addRow(rowObj, true, summaryRow);
+                masterGrid.addRow(rowObj, true);
             }
             recalcSummaryRow();
         }
@@ -981,8 +985,8 @@
         }
 
         async function saveAll() {
-            const masterList = (masterCud ? masterCud.getChangedRows() : []).filter(d => !d.isSummaryRow);
-            const detailList = detailCud ? detailCud.getChangedRows() : [];
+            const masterList = (masterCud ? masterCud.getChangedRows().filter(window.AamsNewRow.isModified) : []).filter(d => !d.isSummaryRow);
+            const detailList = detailCud ? detailCud.getChangedRows().filter(window.AamsNewRow.isModified) : [];
 
             if (masterList.length === 0 && detailList.length === 0) {
                 notify('변경된 내역이 없습니다.', 'info');
@@ -1061,8 +1065,8 @@
                 origFundCd: null,
                 origYmd: null
             });
-            if (detailCud) detailCud.addRow(src, true);
-            else detailGrid.addRow(src, true);
+            if (detailCud) detailCud.addRow(window.AamsNewRow.markCopied(src), true);
+            else detailGrid.addRow(window.AamsNewRow.markCopied(src), true);
         };
         pane.onDetailDelete = function () {
             if (!detailGrid) return;

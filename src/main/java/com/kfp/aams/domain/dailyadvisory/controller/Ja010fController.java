@@ -1,6 +1,12 @@
 package com.kfp.aams.domain.dailyadvisory.controller;
 
 import com.kfp.aams.common.service.WorkDateService;
+import com.kfp.aams.common.service.ButtonAuthService;
+import com.kfp.aams.domain.dailyadvisory.service.Ja010fImport;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import java.util.Map;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010fDto;
 import com.kfp.aams.domain.dailyadvisory.service.Ja010fService;
 import com.kfp.aams.menu.service.MenuService;
@@ -31,6 +37,35 @@ public class Ja010fController {
     private final Ja010fService ja010fService;
     private final MenuService menuService;
     private final WorkDateService workDateService;
+    private final ButtonAuthService buttonAuthService;
+
+    @PostMapping("/api/daily/ja010f/import")
+    @ResponseBody
+    public ResponseEntity<?> importBalances(@AuthenticationPrincipal UserPrincipal user,
+                                            @RequestBody Ja010fImport request) {
+        var forbidden = ResponseEntity.status(403).body(Map.of("message", "예수금 LOAD 권한이 없습니다."));
+        if (user == null || request.corpGr() == null || request.ymd() == null) return forbidden;
+        if (!"Y".equalsIgnoreCase(user.getAdminYn())) {
+            if (!request.corpGr().equals(user.getCorpGr())) return forbidden;
+            var menu = menuService.getMenuByPgmId("W_JA010F");
+            if (menu == null) menu = menuService.getMenuByPgmId("w_ja010f");
+            if (menu == null || menu.getPgmNo() == null || menu.getPgmNo().isBlank()) return forbidden;
+            var auth = buttonAuthService.getButtonAuth(user.getUserId(), user.getCorpGr(),
+                    user.getAdminYn(), user.getUserNm(), menu.getPgmNo());
+            if (auth == null || !auth.isCommBtnAuthYn() || !auth.isInputAuthYn() || !auth.isUpdateAuthYn())
+                return forbidden;
+            String workDate = workDateService.getWorkDate(request.corpGr());
+            if (workDate == null || workDate.isBlank() || request.ymd().isBefore(LocalDate.parse(workDate)))
+                return ResponseEntity.status(403).body(Map.of("message", "조회 전용 일자에는 LOAD할 수 없습니다."));
+        }
+        try {
+            return ResponseEntity.ok(ja010fService.importBalances(request));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(Map.of("message", e.getMessage()));
+        } catch (org.springframework.dao.DataAccessException e) {
+            return ResponseEntity.internalServerError().body(Map.of("message", "예수금 저장 오류로 LOAD를 취소했습니다."));
+        }
+    }
 
     @GetMapping({"/views/w_ja010f", "/views/dailyadvisory/w_ja010f"})
     public String viewJa010f(@AuthenticationPrincipal Object principalObj,

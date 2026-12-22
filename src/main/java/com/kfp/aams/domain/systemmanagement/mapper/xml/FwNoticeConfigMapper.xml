@@ -38,7 +38,8 @@
              , MAX_FILE_SIZE
              , REG_DT
              , REG_ID
-        ) VALUES (
+        )
+          VALUES (
                #{sysId}
              , #{boardNo}
              , #{boardNm,jdbcType=VARCHAR}

@@ -136,7 +136,10 @@
         UPDATE SICS_FUND
            SET BUNGI_STOCK_MAESU       = #{bungiStockMaesu}
              , BUNGI_STOCK_MAEDO       = #{bungiStockMaedo}
-             , BUNGI_STOCK_TURNOVER_RT = CASE WHEN #{bungiStockTurnoverRt} IS NOT NULL THEN #{bungiStockTurnoverRt} / 100 ELSE NULL END
+             , BUNGI_STOCK_TURNOVER_RT = CASE
+                 WHEN #{bungiStockTurnoverRt} IS NOT NULL THEN #{bungiStockTurnoverRt} / 100
+                 ELSE NULL
+             END
              , STOCK_MM_AEK            = #{stockMmAek}
              , STOCK_TURNOVER_RT       = CASE WHEN #{stockTurnoverRt} IS NOT NULL THEN #{stockTurnoverRt} / 100 ELSE NULL END
              , BUNGI_TSUSU             = #{bungiTsusu}

@@ -72,11 +72,22 @@
           AND  t.GIJUN_YMD = TO_DATE(#{ymd}, 'YYYY-MM-DD')
           AND  t.CURRENCY  = #{currency})
         WHEN MATCHED THEN
-             UPDATE SET t.GIJUN_RT = #{gijunRt}
+             UPDATE
+                SET t.GIJUN_RT = #{gijunRt}
                       , t.IP_YMD   = SYSDATE
         WHEN NOT MATCHED THEN
-             INSERT (CORP_GR, GIJUN_YMD, CURRENCY, GIJUN_RT, IP_YMD, BM_VAL)
-             VALUES (#{corpGr}, TO_DATE(#{ymd}, 'YYYY-MM-DD'), #{currency}, #{gijunRt}, SYSDATE, NULL)
+             INSERT (CORP_GR,
+                     GIJUN_YMD,
+                     CURRENCY,
+                     GIJUN_RT,
+                     IP_YMD,
+                     BM_VAL)
+             VALUES (#{corpGr},
+                     TO_DATE(#{ymd}, 'YYYY-MM-DD'),
+                     #{currency},
+                     #{gijunRt},
+                     SYSDATE,
+                     NULL)
     </update>
 
 </mapper>

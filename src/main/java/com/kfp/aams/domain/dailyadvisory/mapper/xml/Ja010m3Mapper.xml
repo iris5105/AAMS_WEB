@@ -97,4 +97,247 @@
         </choose>
     </select>
 
+    <!-- W_JA010M3 OpenHTMLtoPDF용 결산 단건 상세 조회 (SKT1GS_INDATA 우선, 없으면 SKT1GS) -->
+    <select id="selectJa010m3ReportDetail" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010m3Dto">
+        SELECT *
+          FROM (
+            SELECT t1.CORP_GR
+                 , t1.GYUL_YMD AS gyul_ymd
+                 , t1.FUND_CD
+                 , ia.FUND_NM AS xx_fund_cd
+                 , gs.MRD_NM
+                 , t1.TUJA_AEK
+                 , t1.TUJA_PJ
+                 , t1.NAV
+                 , t1.SONIK
+                 , t1.PJ_SUIK_PER
+                 , t1.TOTAL_BOSU
+                 , t1.BASIC_BOSU
+                 , t1.SUCCESS_BOSU
+                 , gs.PRE_BASIC
+                 , gs.BASIC_PER
+                 , gs.BM_PER
+                 , gs.SUCCESS_PER
+                 , t1.DOC_NO
+                 , t1.PRODUCT_NM
+                 , t1.CONTRACT_CONDITION
+                 , t1.SEND_MAIL_ADDR
+                 , t1.SEND_CC_ADDR
+                 , t1.SEND_DT AS send_dt
+                 , t1.SEND_USER
+                 , gs.CONTRACT_AEK
+                 , t1.RECONTRACT_AEK
+                 , t1.WM_SEOLJ_AEK
+                 , t1.WM_SONIK
+                 , t1.HAEJI_SAYU
+                 , 'a' AS tbl_gb
+              FROM SKT1GS_INDATA t1
+         LEFT JOIN SKT1GS gs
+                ON gs.CORP_GR = t1.CORP_GR
+               AND gs.FUND_CD = t1.FUND_CD
+               AND gs.GYUL_YMD = t1.GYUL_YMD
+              JOIN SZM0IA ia
+                ON ia.CORP_GR = t1.CORP_GR
+               AND ia.FUND_CD = t1.FUND_CD
+             WHERE t1.CORP_GR = #{corpGr}
+               AND t1.FUND_CD = #{fundCd}
+               AND t1.GYUL_YMD = TO_DATE(#{gyulYmd}, 'YYYYMMDD')
+            UNION ALL
+            SELECT t1.CORP_GR
+                 , t1.GYUL_YMD AS gyul_ymd
+                 , t1.FUND_CD
+                 , ia.FUND_NM AS xx_fund_cd
+                 , NULL AS MRD_NM
+                 , t1.TUJA_AEK
+                 , t1.TUJA_PJ
+                 , t1.NAV
+                 , t1.SONIK
+                 , t1.PJ_SUIK_PER
+                 , t1.TOTAL_BOSU
+                 , t1.BASIC_BOSU
+                 , t1.SUCCESS_BOSU
+                 , t1.PRE_BASIC
+                 , t1.BASIC_PER
+                 , t1.BM_PER
+                 , t1.SUCCESS_PER
+                 , t1.DOC_NO
+                 , t1.PRODUCT_NM
+                 , t1.CONTRACT_CONDITION
+                 , NULL AS SEND_MAIL_ADDR
+                 , NULL AS SEND_CC_ADDR
+                 , NULL AS send_dt
+                 , NULL AS SEND_USER
+                 , t1.CONTRACT_AEK
+                 , t1.RECONTRACT_AEK
+                 , t1.WM_SEOLJ_AEK
+                 , t1.WM_SONIK
+                 , NULL AS HAEJI_SAYU
+                 , 'b' AS tbl_gb
+              FROM SKT1GS t1
+              JOIN SZM0IA ia
+                ON ia.CORP_GR = t1.CORP_GR
+               AND ia.FUND_CD = t1.FUND_CD
+             WHERE t1.CORP_GR = #{corpGr}
+               AND t1.FUND_CD = #{fundCd}
+               AND t1.GYUL_YMD = TO_DATE(#{gyulYmd}, 'YYYYMMDD')
+             ORDER BY tbl_gb ASC
+          )
+         WHERE ROWNUM = 1
+    </select>
+
+    <!-- 회사명 조회 (SZX0AA) -->
+    <select id="selectCompanyName" resultType="string">
+        SELECT MAX(COMPANY_NAME)
+          FROM SZX0AA
+         WHERE CORP_GR = #{corpGr}
+    </select>
+
+    <!-- W_JA010M3 OpenHTMLtoPDF 3페이지 공식 보고서 통합 조회 -->
+    <select id="selectJa010m3FullReport" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010m3ReportDto">
+        SELECT *
+          FROM (
+            SELECT base.CORP_GR                                                  AS corpGr
+                 , base.FUND_CD                                                  AS fundCd
+                 , ia.FUND_NM                                                    AS fundNm
+                 , TO_CHAR(base.GYUL_YMD, 'YYYYMMDD')                            AS gyulYmd
+                 , TO_CHAR(F_OPEN_YMD(base.GYUL_YMD, '+1'), 'YYYYMMDD')          AS writeYmd
+                 , TO_CHAR(F_TRADE_YMD(base.GYUL_YMD, '+' || NVL(aa.DEPOSIT_DD, 5)), 'YYYYMMDD') AS payDueYmd
+                 , base.IN_DT                                                    AS inDt
+                 , base.PRODUCT_NM                                               AS productNm
+                 , F_TR_CO_NM(ia.CORP_GR, ia.MG_CD)                              AS brokerNm
+                 , TO_DECRYPTS(ia.ENC_ACCT_NO)                                   AS acctNo
+                 , TO_CHAR(ia.FST_SEOLJ_YMD, 'YYYYMMDD')                         AS fstSeoljYmd
+                 , TO_CHAR(NVL(base.BF_GYUL_YMD, ia.BF_GYUL_YMD), 'YYYYMMDD')    AS bfGyulYmd
+                 , TO_CHAR(ia.RE_SEOLJ_YMD, 'YYYYMMDD')                          AS reSeoljYmd
+                 , TO_CHAR(NVL(base.AF_GYUL_YMD, ia.AF_GYUL_YMD), 'YYYYMMDD')    AS afGyulYmd
+                 , ia.TARGET_JASAN                                               AS targetJasan
+                 , base.DOC_NO                                                   AS docNo
+                 , base.CONTRACT_AEK                                             AS contractAek
+                 , base.RECONTRACT_AEK                                           AS recontractAek
+                 , base.TUJA_AEK                                                 AS tujaAek
+                 , base.TUJA_PJ                                                  AS tujaPj
+                 , base.NAV                                                      AS nav
+                 , base.SONIK                                                    AS sonik
+                 , base.PJ_SUIK_PER                                              AS pjSuikPer
+                 , base.BASIC_PER                                                AS basicPer
+                 , base.BM_PER                                                   AS bmPer
+                 , base.SUCCESS_PER                                              AS successPer
+                 , base.PRE_BASIC                                                AS preBasic
+                 , base.BASIC_BOSU                                               AS basicBosu
+                 , base.SUCCESS_BOSU                                             AS successBosu
+                 , base.TOTAL_BOSU                                               AS totalBosu
+                 , NVL(base.DEPOSIT_ACCOUNT, aa.DEPOSIT_ACCOUNT)                 AS depositAccount
+                 , base.CONTRACT_CONDITION                                       AS contractCondition
+                 , base.HAEJI_SAYU                                               AS haejiSayu
+                 , aa.COMPANY_NAME                                               AS companyName
+                 , NVL(ab.COMPANY_NAME, aa.COMPANY_NAME)                         AS officialCompanyName
+                 , ab.JUSO                                                       AS companyAddr
+                 , ab.TEL_NO                                                     AS companyTel
+                 , ab.FAX_NO                                                     AS companyFax
+                 , ab.CEO_NM                                                     AS ceoNm
+                 , base.TBL_GB
+              FROM (
+                SELECT t1.CORP_GR
+                     , t1.GYUL_YMD
+                     , t1.FUND_CD
+                     , gs.BF_GYUL_YMD
+                     , gs.AF_GYUL_YMD
+                     , gs.IN_DT
+                     , NVL(t1.PRODUCT_NM, gs.PRODUCT_NM)                 AS PRODUCT_NM
+                     , NVL(t1.DOC_NO, gs.DOC_NO)                         AS DOC_NO
+                     , NVL(gs.CONTRACT_AEK, t1.TUJA_AEK)                 AS CONTRACT_AEK
+                     , NVL(t1.RECONTRACT_AEK, t1.NAV)                    AS RECONTRACT_AEK
+                     , t1.TUJA_AEK
+                     , t1.TUJA_PJ
+                     , t1.NAV
+                     , t1.SONIK
+                     , t1.PJ_SUIK_PER
+                     , gs.BASIC_PER
+                     , gs.BM_PER
+                     , gs.SUCCESS_PER
+                     , gs.PRE_BASIC
+                     , t1.BASIC_BOSU
+                     , t1.SUCCESS_BOSU
+                     , t1.TOTAL_BOSU
+                     , NVL(t1.DEPOSIT_ACCOUNT, gs.DEPOSIT_ACCOUNT)       AS DEPOSIT_ACCOUNT
+                     , NVL(t1.CONTRACT_CONDITION, gs.CONTRACT_CONDITION) AS CONTRACT_CONDITION
+                     , t1.HAEJI_SAYU
+                     , 'a'                                               AS TBL_GB
+                  FROM SKT1GS_INDATA t1
+             LEFT JOIN SKT1GS gs
+                    ON gs.CORP_GR  = t1.CORP_GR
+                   AND gs.FUND_CD  = t1.FUND_CD
+                   AND gs.GYUL_YMD = t1.GYUL_YMD
+                 WHERE t1.CORP_GR  = #{corpGr}
+                   AND t1.FUND_CD  = #{fundCd}
+                   AND t1.GYUL_YMD = TO_DATE(#{gyulYmd}, 'YYYYMMDD')
+                UNION ALL
+                SELECT t1.CORP_GR
+                     , t1.GYUL_YMD
+                     , t1.FUND_CD
+                     , t1.BF_GYUL_YMD
+                     , t1.AF_GYUL_YMD
+                     , t1.IN_DT
+                     , t1.PRODUCT_NM
+                     , t1.DOC_NO
+                     , NVL(t1.CONTRACT_AEK, t1.TUJA_AEK)                 AS CONTRACT_AEK
+                     , NVL(t1.RECONTRACT_AEK, t1.NAV)                    AS RECONTRACT_AEK
+                     , t1.TUJA_AEK
+                     , t1.TUJA_PJ
+                     , t1.NAV
+                     , t1.SONIK
+                     , t1.PJ_SUIK_PER
+                     , t1.BASIC_PER
+                     , t1.BM_PER
+                     , t1.SUCCESS_PER
+                     , t1.PRE_BASIC
+                     , t1.BASIC_BOSU
+                     , t1.SUCCESS_BOSU
+                     , t1.TOTAL_BOSU
+                     , t1.DEPOSIT_ACCOUNT
+                     , t1.CONTRACT_CONDITION
+                     , NULL                                              AS HAEJI_SAYU
+                     , 'b'                                               AS TBL_GB
+                  FROM SKT1GS t1
+                 WHERE t1.CORP_GR  = #{corpGr}
+                   AND t1.FUND_CD  = #{fundCd}
+                   AND t1.GYUL_YMD = TO_DATE(#{gyulYmd}, 'YYYYMMDD')
+              ) base
+              JOIN SZM0IA ia
+                ON ia.CORP_GR = base.CORP_GR
+               AND ia.FUND_CD = base.FUND_CD
+         LEFT JOIN SZX0AA aa
+                ON aa.CORP_GR = base.CORP_GR
+         LEFT JOIN (
+                SELECT CORP_GR
+                     , COMPANY_NAME
+                     , JUSO
+                     , TEL_NO
+                     , FAX_NO
+                     , CEO_NM
+                  FROM (
+                    SELECT CORP_GR
+                         , COMPANY_NAME
+                         , JUSO
+                         , TEL_NO
+                         , FAX_NO
+                         , CEO_NM
+                         , ROW_NUMBER() OVER (PARTITION BY CORP_GR ORDER BY YMD DESC) AS RN
+                      FROM SZX0AB
+                  )
+                 WHERE RN = 1
+              ) ab
+                ON ab.CORP_GR = base.CORP_GR
+             ORDER BY base.TBL_GB ASC
+          )
+         WHERE ROWNUM = 1
+    </select>
+
+    <!-- 성과수수료 정산내역 조회 (F_COMMISSION 테이블 함수) -->
+    <select id="selectJa010m3Commission" resultType="java.util.LinkedHashMap">
+        SELECT *
+          FROM TABLE(F_COMMISSION(#{corpGr}, #{fundCd}, #{gyulYmd}))
+         WHERE ROWNUM = 1
+    </select>
+
 </mapper>

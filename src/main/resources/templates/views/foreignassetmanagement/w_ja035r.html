@@ -992,7 +992,7 @@
             src.isDeleted = false;
             src.rowStatus = 'C';
 
-            const row = await grid.addRow(src, true);
+            const row = await grid.addRow(window.AamsNewRow.markCopied(src), true);
             grid.deselectRow();
             row.select();
             if (isMobileView()) {
@@ -1032,7 +1032,7 @@
 
             for (let i = 0; i < allData.length; i++) {
                 const d = allData[i];
-                if (d.isNew || d.isUpdated) {
+                if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated)) {
                     if (!d.jmCd || !String(d.jmCd).trim()) {
                         if (typeof showToast === 'function') showToast('종목코드를 입력해 주세요.', 'warning');
                         return;

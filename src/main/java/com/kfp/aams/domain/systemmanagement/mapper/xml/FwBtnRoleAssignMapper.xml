@@ -25,11 +25,11 @@
                  END)                                                  AS childCnt
           FROM KFP.FW_PGM_MST s01
          START WITH s01.SYS_ID = #{sysId}
-                AND s01.PARENT_PGM = 'ROOT'
-                AND s01.PGM_USE_YN = 'Y'
+           AND s01.PARENT_PGM = 'ROOT'
+           AND s01.PGM_USE_YN = 'Y'
         CONNECT BY PRIOR s01.PGM_NO = s01.PARENT_PGM
-               AND s01.SYS_ID = #{sysId}
-               AND s01.PGM_USE_YN = 'Y'
+           AND s01.SYS_ID = #{sysId}
+           AND s01.PGM_USE_YN = 'Y'
          ORDER SIBLINGS BY NVL(s01.SORT_ORDER, 0)
     </select>
 

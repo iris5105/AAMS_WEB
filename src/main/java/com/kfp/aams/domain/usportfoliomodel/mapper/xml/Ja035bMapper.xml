@@ -161,7 +161,8 @@
           , WON_PASS_IJA
           , TODAY_IJA
           , WON_TODAY_IJA
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr, jdbcType=VARCHAR}
           , TO_DATE(REPLACE(#{trYmd, jdbcType=VARCHAR}, '-', ''), 'YYYYMMDD')
           , #{trCd, jdbcType=VARCHAR}
@@ -273,4 +274,25 @@
          ORDER BY 1
     </select>
 
+    <insert id="ensureExcelSecurity">
+        INSERT INTO SYM0YA (CORP_GR,
+                            JM_CD,
+                            JM_NM,
+                            JASAN_GB,
+                            BALH_NATION,
+                            CURRENCY,
+                            SANGJ_YMD)
+        SELECT #{corpGr}
+             , #{yjCd}
+             , #{xxYjCd}
+             , '1'
+             , SUBSTR(#{currency},1,2)
+             , #{currency}
+             , SYSDATE
+          FROM DUAL
+         WHERE NOT EXISTS (SELECT 1
+                             FROM SYM0YA
+                            WHERE CORP_GR = #{corpGr}
+                              AND JM_CD = #{yjCd})
+    </insert>
 </mapper>

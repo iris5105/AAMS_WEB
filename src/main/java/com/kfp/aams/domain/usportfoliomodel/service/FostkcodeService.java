@@ -83,10 +83,8 @@ public class FostkcodeService {
 
         try (BufferedReader reader = new BufferedReader(new InputStreamReader(file.getInputStream(), charset))) {
             String line;
-            int lineCount = 0;
 
             while ((line = reader.readLine()) != null) {
-                lineCount++;
                 if (line.trim().isEmpty()) {
                     continue;
                 }

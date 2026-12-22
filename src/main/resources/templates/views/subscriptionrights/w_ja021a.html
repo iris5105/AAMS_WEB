@@ -668,7 +668,8 @@
 
             // [조회: 디테일]
             function loadDetailData(masterData) {
-                if (!masterData || !masterData.balhCo) {
+                if (!masterData || masterData.isNew || !String(masterData.balhCo || "").trim()) {
+                    lastLoadedMasterKey = null;
                     if (gridDetail) gridDetail.clearData();
                     return;
                 }
@@ -679,10 +680,13 @@
                 const selectCorp = pane.querySelector('#filterDddw2, select[name="dddw2"]');
                 const filterCorpGr = selectCorp ? (selectCorp.value || '%') : '%';
 
+                if (!ymd) { gridDetail?.clearData(); lastLoadedMasterKey = null; return; }
+                const requestedKey = lastLoadedMasterKey;
                 const url = `/api/subscriptionrights/ja021a/detail?corpGr=${encodeURIComponent(filterCorpGr)}&ymd=${encodeURIComponent(ymd)}&trCd=${encodeURIComponent(trCd)}&balhCo=${encodeURIComponent(masterData.balhCo)}`;
                 fetch(url)
                     .then(res => res.json())
                     .then(data => {
+                        if (lastLoadedMasterKey !== requestedKey) return;
                         if (gridDetail) {
                             gridDetail.setData(data || []);
                         }
@@ -810,8 +814,8 @@
                 const masterAll = gridMaster.getData();
                 const detailAll = gridDetail ? gridDetail.getData() : [];
 
-                const changedMaster = masterAll.filter(d => d.isNew || d.isUpdated || d.isDeleted || d.rowStatus);
-                const changedDetail = detailAll.filter(d => d.isNew || d.isUpdated || d.isDeleted || d.rowStatus);
+                const changedMaster = masterAll.filter(window.AamsNewRow.isModified).filter(d => d.isNew || d.isUpdated || d.isDeleted || d.rowStatus);
+                const changedDetail = detailAll.filter(window.AamsNewRow.isModified).filter(d => d.isNew || d.isUpdated || d.isDeleted || d.rowStatus);
 
                 if (changedMaster.length === 0 && changedDetail.length === 0) {
                     if (typeof showToast === 'function') showToast("변경된 데이터가 없습니다.", "info");
@@ -1234,7 +1238,7 @@
                     rowStatus: "C"
                 });
 
-                gridDetail.addRow(copiedData, false).then(newRow => {
+                gridDetail.addRow(window.AamsNewRow.markCopied(copiedData), false).then(newRow => {
                     gridDetail.deselectRow();
                     newRow.select();
                     if (typeof showToast === 'function') showToast("상세 행이 복사되었습니다.", "info");

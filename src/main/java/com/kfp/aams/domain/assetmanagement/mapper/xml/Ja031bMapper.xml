@@ -59,7 +59,8 @@
           , SEBU_CD
           , SEBU_CD_NM
           , SEBU_CD_EFNM
-        ) VALUES (
+        )
+          VALUES (
             #{corpGr}
           , NVL(#{grCd}, 'PP')
           , #{trCoCd}

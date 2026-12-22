@@ -31,7 +31,7 @@ public interface Ja010hMapper {
     /**
      * 평잔 재계산 프로시저 호출 (SR_PYUNGJAN)
      */
-    void callSrPyungjan(@Param("corpGr") String corpGr, @Param("fundCd") String fundCd, @Param("ymd") LocalDate ymd);
+    void callSrPyungjan(@Param("corpGr") String corpGr, @Param("fundCd") String fundCd, @Param("ymd") String ymd);
 
     /**
      * 2402 회사 원장생성 불일치 건수 체크 (UZM0UI NAV vs SKT0GI sun_jasan_aek)

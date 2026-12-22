@@ -37,6 +37,7 @@ public class WeeklyController {
         model.addAttribute("ymd", service.initialDate());
         model.addAttribute("weeklyUserNm", principal.getUserNm());
         model.addAttribute("weeklyCorpGr", principal.getCorpGr());
+        model.addAttribute("corpGr", principal.getCorpGr());
         model.addAttribute("weeklyToday", service.currentDate());
         return "views/codemanagement/w_weekly";
     }
@@ -61,7 +62,9 @@ public class WeeklyController {
 
     @PostMapping("/api/codemanagement/weekly/save")
     @ResponseBody
-    public Map<String, Object> save(@AuthenticationPrincipal UserPrincipal principal, @RequestBody List<WeeklyDto> rows, HttpSession session) {
+    public Map<String, Object> save(@AuthenticationPrincipal UserPrincipal principal, @RequestBody List<WeeklyDto> rows,
+                                    @RequestParam("ymd") @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate ymd,
+                                    HttpSession session) {
         requirePrincipal(principal);
         var menu = menuService.getMenuByPgmId("W_WEEKLY");
         if (!"Y".equalsIgnoreCase(principal.getAdminYn())) {
@@ -75,7 +78,7 @@ public class WeeklyController {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "저장 권한이 없습니다.");
         }
         try {
-            return Map.of("success", true, "count", service.save(principal.getCorpGr(), principal.getUserNm(), rows, session));
+            return Map.of("success", true, "count", service.save(principal.getCorpGr(), principal.getUserNm(), rows, ymd, session));
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
         }

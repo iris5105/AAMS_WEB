@@ -25,11 +25,16 @@
              , TO_DECRYPTS (t1.enc_acct_no)       AS acctNo
              , t1.load_time                       AS loadTime
              , 1                                  AS pVisible
-             , CASE WHEN NVL(t1.tr_jusu, 0) != 0 THEN TRUNC(t1.tr_aek / t1.tr_jusu) ELSE 0 END AS danga
+             , CASE
+                 WHEN NVL(t1.tr_jusu, 0) != 0 THEN TRUNC(t1.tr_aek / t1.tr_jusu)
+                 ELSE 0
+             END AS danga
           FROM SJT1JG t1
-          LEFT OUTER JOIN szm0ia ia  ON ia.corp_gr = t1.corp_gr
-                                    AND ia.fund_cd = t1.fund_cd
-          LEFT OUTER JOIN sjm0jj jj  ON jj.jm_cd = t1.jm_cd
+          LEFT OUTER JOIN szm0ia ia
+            ON ia.corp_gr = t1.corp_gr
+           AND ia.fund_cd = t1.fund_cd
+          LEFT OUTER JOIN sjm0jj jj
+            ON jj.jm_cd = t1.jm_cd
          WHERE t1.corp_gr  = #{corpGr}
            AND TRUNC(t1.tr_ymd) = #{trYmd}
            <if test="trCoCd != null">
@@ -74,9 +79,69 @@
            AND ROWNUM = 1
     </select>
 
-    <!-- PB w_import_sjt1jg::wue_postopen / ids_jj -->
+    <!-- wf_load 중복 키에는 펀드와 종목도 포함된다. -->
+    <insert id="insertImportedTrade">
+        INSERT INTO SJT1JG (corp_gr,
+                            tr_ymd,
+                            tr_cd,
+                            fund_cd,
+                            tr_co_cd,
+                            jm_cd,
+                            offer_no,
+                            tr_jusu,
+                            tr_aek,
+                            enc_acct_no,
+                            koscom_cd,
+                            danc_gb,
+                            susu,
+                            tax,
+                            sudo_ymd,
+                            load_time,
+                            load_user)
+        SELECT #{corpGr}
+             , #{trYmd}
+             , #{trCd}
+             , #{fundCd}
+             , #{trCoCd}
+             , #{jmCd}
+             , #{offerNo}
+             , #{trJusu}
+             , #{trAek}
+             , #{encAcctNo}
+             , #{koscomCd}
+             , #{dancGb}
+             , NVL(#{susu,jdbcType=NUMERIC},0)
+             , NVL(#{tax,jdbcType=NUMERIC},0)
+             , #{sudoYmd,jdbcType=DATE}
+             , SYSDATE
+             , 'JA010E'
+          FROM dual
+         WHERE NOT EXISTS (
+            SELECT 1
+              FROM SJT1JG
+             WHERE corp_gr=#{corpGr}
+               AND tr_ymd=#{trYmd}
+               AND tr_cd=#{trCd}
+               AND fund_cd=#{fundCd}
+               AND tr_co_cd=#{trCoCd}
+               AND jm_cd=#{jmCd}
+               AND offer_no=#{offerNo}
+         )
+    </insert>
 
+    <select id="settlement" resultType="java.time.LocalDate">
+        SELECT F_OPEN_YMD(#{ymd}, '+2')
+          FROM dual
+    </select>
 
-
+    <select id="balanceFund" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010eDto">
+        SELECT fund_nm AS fundNm
+             , mg_cd AS trCoCd
+             , enc_acct_no AS encAcctNo
+             , TO_DECRYPTS(enc_acct_no) AS acctNo
+          FROM SZM0IA
+         WHERE corp_gr = #{corpGr}
+           AND fund_cd = #{fundCd}
+    </select>
 </mapper>
 

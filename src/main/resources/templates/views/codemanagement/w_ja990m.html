@@ -184,7 +184,7 @@
                 }
             }
 
-            function addDetailRow() {
+            function addDetailRow(first = false) {
                 if (!selectedTrCoCd) {
                     notify('먼저 매매처를 선택해 주세요.', 'warning');
                     return;
@@ -199,7 +199,7 @@
                     csusuRt: 0,
                     isNew: true,
                     rowStatus: 'C'
-                }, false);
+                }, first);
             }
 
             function copyDetailRow() {
@@ -215,7 +215,7 @@
                 src.isUpdated = false;
                 src.isDeleted = false;
                 src.rowStatus = 'C';
-                detailGrid.addRow(src, false);
+                detailGrid.addRow(window.AamsNewRow.markCopied(src), false);
             }
 
             function deleteDetailRow() {
@@ -237,7 +237,7 @@
 
             async function saveDetails() {
                 const rows = detailGrid.getData();
-                const changed = rows.filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U'));
+                const changed = rows.filter(window.AamsNewRow.isModified).filter(r => r && (r.isNew || r.isUpdated || r.rowStatus === 'C' || r.rowStatus === 'U'));
                 const details = deletedDetails.concat(changed);
                 if (details.length === 0) {
                     notify('저장할 변경 내역이 없습니다.', 'info');
@@ -284,7 +284,7 @@
 
             function bindToolbar() {
                 pane.onSearch = () => loadMasterList();
-                pane.onInput = () => addDetailRow();
+                pane.onInput = () => addDetailRow(true);
                 pane.onCopy = () => copyDetailRow();
                 pane.onDelete = () => deleteDetailRow();
                 pane.onSave = () => saveDetails();

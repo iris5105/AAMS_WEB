@@ -181,7 +181,12 @@
                 }
 
                 const data = masterRowData || (row.getData ? row.getData() : null);
-                if (!data || !data.fundCd) return;
+                if (!data || !data.fundCd) {
+                    lastLoadedMasterKey = null;
+                    currentSelectedRowData = null;
+                    if (reportViewer && typeof reportViewer.clear === 'function') reportViewer.clear();
+                    return;
+                }
 
                 currentSelectedRowData = data;
 

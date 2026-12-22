@@ -47,30 +47,41 @@
 
     <insert id="insertRow" parameterType="com.kfp.aams.domain.reportmanagement.dto.Ja060dDto">
         INSERT INTO SPT1TX (
-            CORP_GR, FS_GB, FS_CD, YMD, TEXT_GB, TEXT, TEXT_GR,
-            POSITION_TEL, START_YMD, END_YMD, MANAGEMENT_AMT, MANAGEMENT_COUNT
-        ) VALUES (
+            CORP_GR,
+                            FS_GB,
+                            FS_CD,
+                            YMD,
+                            TEXT_GB,
+                            TEXT,
+                            TEXT_GR,
+                            POSITION_TEL,
+                            START_YMD,
+                            END_YMD,
+                            MANAGEMENT_AMT,
+                            MANAGEMENT_COUNT
+        )
+          VALUES (
             #{corpGr},
-            #{fsGb},
-            #{fsCd},
-            TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD'),
-            #{textGb},
-            #{text, jdbcType=CLOB},
-            CASE WHEN #{textGr} IS NOT NULL AND TRIM(#{textGr}) != ''
+                  #{fsGb},
+                  #{fsCd},
+                  TO_DATE(REPLACE(REPLACE(#{ymd}, '-', ''), '.', ''), 'YYYYMMDD'),
+                  #{textGb},
+                  #{text, jdbcType=CLOB},
+                  CASE WHEN #{textGr} IS NOT NULL AND TRIM(#{textGr}) != ''
                  THEN TO_DATE(REPLACE(REPLACE(#{textGr}, '-', ''), '.', ''), 'YYYYMMDD')
                  ELSE SYSDATE
             END,
-            #{positionTel},
-            CASE WHEN #{startYmd} IS NOT NULL AND TRIM(#{startYmd}) != ''
+                  #{positionTel},
+                  CASE WHEN #{startYmd} IS NOT NULL AND TRIM(#{startYmd}) != ''
                  THEN TO_DATE(REPLACE(REPLACE(#{startYmd}, '-', ''), '.', ''), 'YYYYMMDD')
                  ELSE NULL
             END,
-            CASE WHEN #{endYmd} IS NOT NULL AND TRIM(#{endYmd}) != ''
+                  CASE WHEN #{endYmd} IS NOT NULL AND TRIM(#{endYmd}) != ''
                  THEN TO_DATE(REPLACE(REPLACE(#{endYmd}, '-', ''), '.', ''), 'YYYYMMDD')
                  ELSE NULL
             END,
-            #{managementAmt},
-            #{managementCount}
+                  #{managementAmt},
+                  #{managementCount}
         )
     </insert>
 

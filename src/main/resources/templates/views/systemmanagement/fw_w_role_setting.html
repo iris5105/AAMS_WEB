@@ -235,6 +235,13 @@
             openModal('수정', row.getData());
         });
 
+        let initialRole;
+        let newRoleModified = false;
+        function trackRoleChanges() {
+            if (isNewMode && JSON.stringify(roleValues()) !== initialRole) newRoleModified = true;
+        }
+        modalOverlay.addEventListener('input', trackRoleChanges);
+        modalOverlay.addEventListener('change', trackRoleChanges);
         function openModal(mode, data) {
             isNewMode = mode === '추가';
             const d = data || {};
@@ -251,6 +258,8 @@
             if (radio) radio.checked = true;
             if (previewBox) previewBox.classList.remove('open');
             modalOverlay.classList.add('open');
+            if (isNewMode) initialRole = JSON.stringify(roleValues());
+            newRoleModified = false;
             fNm.focus();
         }
 
@@ -304,9 +313,9 @@
             }
         });
 
-        q('.btn-rs-save').addEventListener('click', async function() {
+        function roleValues() {
             const checkedRadio = pane.querySelector('input[name="rsSearchType"]:checked');
-            const payload = {
+            return {
                 isNew: isNewMode,
                 sysId: currentSysId,
                 roleCatNo: isNewMode ? '' : fNo.value,
@@ -317,6 +326,10 @@
                 searchType: checkedRadio ? checkedRadio.value : 'popup',
                 roleCatDesc: (fDesc.value || '').trim()
             };
+        }
+        q('.btn-rs-save').addEventListener('click', async function() {
+            const payload = roleValues();
+            if (isNewMode && !newRoleModified && JSON.stringify(payload) === initialRole) return;
             try {
                 const res = await fetch('/api/systemmanagement/fw-role-setting/save', {
                     method: 'POST',

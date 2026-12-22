@@ -253,13 +253,18 @@
                 }
             }
 
-            // Master grid conditional edit check (신규 행만 수정 허용)
+            // PB dw_list::ue_protect compares the original purchase date for existing items.
+            function canEditMaster(data) {
+                if (!data || !pane.canManageSearch()) return false;
+                return data.isNew || data._isNew || data.isNewRow ||
+                    AamsPastDateLock.canManageDate(pane, data.originalMeibYmd || data.meibYmd);
+            }
+
             function isMasterRowEditable(cell) {
                 if (!cell) return false;
-                const row = typeof cell.getRow === "function" ? cell.getRow() : null;
-                if (!row) return false;
-                const data = row.getData();
-                return !!(data && (data.isNew === true || data._isNew === true || data.isNewRow === true));
+                const data = cell.getRow().getData();
+                if (cell.getField() === 'jmCd' && !data.isNew) return false;
+                return canEditMaster(data);
             }
 
             // Detail grid conditional edit check
@@ -268,7 +273,7 @@
                 const row = typeof cell.getRow === "function" ? cell.getRow() : null;
                 if (!row) return false;
                 const data = row.getData();
-                return !!(data && (data.isNew === true || data._isNew === true || data.isNewRow === true));
+                return canEditMaster(selectedMasterData) && !!(data && (data.isNew === true || data._isNew === true || data.isNewRow === true));
             }
 
             // Init Master Grid (d_shm0hj.srd) - Edit settings configured based on tabsequence (New rows only)
@@ -342,7 +347,7 @@
                             headerSort: false,
                             resizable: false,
                             formatter: function(cell) {
-                                const isNew = cell.getRow().getData().isNew;
+                                const isNew = isMasterRowEditable(cell);
                                 const disClass = isNew ? "" : "disabled";
                                 return `<button type="button" class="btn-grid-addon btn-search ${disClass}" title="펀드 검색"><i class="fa-solid fa-magnifying-glass"></i></button>`;
                             },
@@ -350,7 +355,7 @@
                                 e.stopPropagation();
                                 const row = cell.getRow();
                                 const data = row.getData();
-                                if (!data.isNew && !data._isNew) {
+                                if (!isMasterRowEditable(cell)) {
                                     if (gridMaster) { gridMaster.deselectRow(); row.select(); }
                                     return;
                                 }
@@ -361,7 +366,7 @@
                                         seq: 1,
                                         initialKeyword: curVal,
                                         onSelect: function(code, name) {
-                                            row.update({ fundCd: code, fundNm: name });
+                                            row.update({ fundCd: code, fundNm: name }).then(() => cudManagerMaster.trackChange(row));
                                         }
                                     });
                                 }
@@ -400,12 +405,12 @@
                             formatter: window.aamsDatePickerFormatter,
                             _calTitle: "발행일 선택",
                             _isCalDisabled: function(cell) {
-                                return !cell.getRow().getData().isNew;
+                                return !isMasterRowEditable(cell);
                             },
                             _openCalendar: function(e, cell) {
                                 const row = cell.getRow();
                                 const data = row.getData();
-                                if (!data.isNew && !data._isNew) {
+                                if (!isMasterRowEditable(cell)) {
                                     if (gridMaster) { gridMaster.deselectRow(); row.select(); }
                                     return;
                                 }
@@ -414,9 +419,9 @@
                                     window.AamsCalendar.openDatePicker({
                                         anchorEl: cell.getElement(),
                                         initialYmd: curVal,
-                                        format: 'raw',
+                                        format: 'dash',
                                         onSelect: function(rawYmd) {
-                                            row.update({ balhYmd: rawYmd, isUpdated: true });
+                                            row.update({ balhYmd: rawYmd, isUpdated: true }).then(() => cudManagerMaster.trackChange(row));
                                             recalculateMasterRow(row);
                                         }
                                     });
@@ -438,12 +443,12 @@
                             formatter: window.aamsDatePickerFormatter,
                             _calTitle: "매입일 선택",
                             _isCalDisabled: function(cell) {
-                                return !cell.getRow().getData().isNew;
+                                return !isMasterRowEditable(cell);
                             },
                             _openCalendar: function(e, cell) {
                                 const row = cell.getRow();
                                 const data = row.getData();
-                                if (!data.isNew && !data._isNew) {
+                                if (!isMasterRowEditable(cell)) {
                                     if (gridMaster) { gridMaster.deselectRow(); row.select(); }
                                     return;
                                 }
@@ -452,9 +457,11 @@
                                     window.AamsCalendar.openDatePicker({
                                         anchorEl: cell.getElement(),
                                         initialYmd: curVal,
-                                        format: 'raw',
+                                        format: 'dash',
                                         onSelect: function(rawYmd) {
-                                            row.update({ meibYmd: rawYmd, isUpdated: true });
+                                            if (!AamsPastDateLock.canManageDate(pane, rawYmd))
+                                                return showToast("매입일은 작업일 7영업일 전부터 입력할 수 있습니다.", "warning");
+                                            row.update({ meibYmd: rawYmd, isUpdated: true }).then(() => cudManagerMaster.trackChange(row));
                                             recalculateMasterRow(row);
                                         }
                                     });
@@ -646,8 +653,7 @@
                 });
 
                 function syncShm0hjDetail(row, data) {
-                    if (!data) return;
-                    selectedMasterData = data;
+                    selectedMasterData = data || null;
                     loadDetailList(data, false);
                 }
 
@@ -825,12 +831,18 @@
             }
 
             // Load Master List
+            let masterRequestId = 0;
+            let matchesLoadedMaster = () => false;
             function loadMasterList() {
+                const requestId = ++masterRequestId;
+                window.ButtonRole.setSearchState(pane, false);
                 const corpGr = resolveCorpGr(pane);
                 const filterDddw = pane ? pane.querySelector("#filterDddw") : document.getElementById("filterDddw");
 
                 const ymd = getFilterYmd(pane);
                 const cashCd = filterDddw ? filterDddw.value : "%";
+                const current = () => requestId === masterRequestId && corpGr === resolveCorpGr(pane)
+                    && ymd === getFilterYmd(pane) && cashCd === (filterDddw ? filterDddw.value : "%");
 
                 if (!corpGr) {
                     if (typeof showToast === 'function') showToast("회사코드를 확인할 수 없습니다.", "warning");
@@ -846,12 +858,20 @@
                 if (cudManagerMaster) cudManagerMaster.reset();
                 const url = `/api/shm0hj/master?corpGr=${encodeURIComponent(corpGr)}&ymd=${encodeURIComponent(ymd)}&cashCd=${encodeURIComponent(cashCd)}`;
 
-                fetch(url)
-                    .then(res => res.json())
+                return fetch(url)
+                    .then(res => {
+                        if (!res.ok) throw new Error(String(res.status));
+                        return res.json();
+                    })
                     .then(data => {
-                        if (gridMaster) {
+                        if (current() && gridMaster) {
                             const formatted = cudManagerMaster ? cudManagerMaster.formatData(data || []) : (data || []);
-                            gridMaster.setData(formatted).then(() => {
+                            formatted.forEach(row => { row.originalMeibYmd = row.meibYmd; });
+                            return gridMaster.setData(formatted).then(() => {
+                                if (!current()) return;
+                                matchesLoadedMaster = current;
+                                window.ButtonRole.setSearchState(pane, true);
+                                gridMaster.redraw(true);
                                 if (data && data.length > 0) {
                                     const rows = gridMaster.getRows();
                                     if (rows && rows.length > 0) {
@@ -870,6 +890,8 @@
                         }
                     })
                     .catch(err => {
+                        if (!current()) return;
+                        window.ButtonRole.setSearchState(pane, false);
                         console.error("Master fetch error:", err);
                         if (typeof showToast === 'function') showToast("데이터 조회 중 오류가 발생했습니다.", "error");
                         else alert("데이터 조회 중 오류가 발생했습니다.");
@@ -877,10 +899,13 @@
             }
 
             let lastLoadedMasterKey = "";
+            let detailRequest = 0;
+            let detailReady = false;
+            let generatingInterest = false;
 
             // Load Detail List for selected Master row
             function loadDetailList(masterData, force = false) {
-                if (!masterData) return;
+                masterData = masterData || {};
                 const corpGr = masterData.corpGr || resolveCorpGr(pane);
                 const jmCd = masterData.jmCd || "";
 
@@ -889,7 +914,8 @@
                     detailTitle.innerHTML = `<i class="fa-solid fa-list-ol"></i> ■ [${masterData.hjNm || jmCd}] 종목별 이자구간 상세`;
                 }
 
-                if (!jmCd) {
+                if (!corpGr || !jmCd.trim() || masterData.isNew) {
+                    lastLoadedMasterKey = null;
                     if (gridDetail) gridDetail.setData([]);
                     return;
                 }
@@ -899,14 +925,23 @@
                     return;
                 }
                 lastLoadedMasterKey = currentKey;
+                const request = ++detailRequest;
+                detailReady = false;
 
                 const url = `/api/shm0hj/detail?corpGr=${encodeURIComponent(corpGr)}&jmCd=${encodeURIComponent(jmCd)}`;
 
                 fetch(url)
-                    .then(res => res.json())
+                    .then(res => {
+                        if (!res.ok) throw new Error("Detail HTTP " + res.status);
+                        return res.json();
+                    })
                     .then(data => {
+                        if (request !== detailRequest || lastLoadedMasterKey !== currentKey) return;
+                        if (!Array.isArray(data)) throw new Error("Invalid detail response");
                         if (gridDetail) {
-                            gridDetail.setData(data || []).then(() => {
+                            return gridDetail.setData(data).then(() => {
+                                if (request !== detailRequest || lastLoadedMasterKey !== currentKey) return;
+                                detailReady = true;
                                 if (data && data.length > 0) {
                                     const detailRows = gridDetail.getRows();
                                     if (detailRows && detailRows.length > 0) {
@@ -917,39 +952,52 @@
                         }
                     })
                     .catch(err => {
+                        if (request !== detailRequest || lastLoadedMasterKey !== currentKey) return;
+                        lastLoadedMasterKey = null;
+                        gridDetail.setData([]);
+                        showToast("이자구간 상세 조회에 실패했습니다. 다시 조회해주세요.", "error");
                         console.error("Detail fetch error:", err);
                     });
             }
 
             // Generate Period Interest (SR_SHJ0IG)
             function generateInterest() {
+                if (generatingInterest) return;
                 if (!selectedMasterData) {
                     if (typeof showToast === 'function') showToast("구간이자를 생성할 종목을 상단 목록에서 먼저 선택해주세요.", "warning");
                     else alert("구간이자를 생성할 종목을 상단 목록에서 먼저 선택해주세요.");
                     return;
                 }
 
+                if (!canEditMaster(selectedMasterData)) return showToast("입력 기준일 이전 종목은 구간이자를 생성할 수 없습니다.", "warning");
                 const corpGr = selectedMasterData.corpGr || resolveCorpGr(pane);
                 const jmCd = selectedMasterData.jmCd;
-                const hjNm = selectedMasterData.hjNm || jmCd;
-
-                const confirmMsg = `[${hjNm}] 종목의 구간이자를 생성하시겠습니까?\n(기존 이자구간이 있는 경우 삭제 후 재생성됩니다.)`;
-                if (!confirm(confirmMsg)) return;
+                if (selectedMasterData.isNew || !jmCd?.trim()) return showToast("종목을 먼저 저장해주세요.", "warning");
+                const key = corpGr + "_" + jmCd;
+                if (!detailReady || lastLoadedMasterKey !== key) {
+                    return showToast("이자구간 상세 조회가 완료된 후 실행해주세요.", "warning");
+                }
+                const action = gridDetail.getDataCount() === 0
+                    ? "구간이자 생성" : "구간이자 재생성(기존구간 삭제)";
+                if (!confirm("[" + (selectedMasterData.hjNm || jmCd) + "] " + action + "을 실행하시겠습니까?")) return;
 
                 const formData = new FormData();
                 formData.append("corpGr", corpGr);
                 formData.append("jmCd", jmCd);
+                formData.append("ymd", getFilterYmd(pane));
 
-                fetch("/api/shm0hj/generate-interest", {
+                generatingInterest = true;
+                gridDetail.setData([])
+                .then(() => fetch("/api/shm0hj/generate-interest", {
                     method: "POST",
                     body: formData
-                })
+                }))
                 .then(res => res.json())
                 .then(result => {
                     if (result && result.success) {
                         if (typeof showToast === 'function') showToast(result.message || "구간이자가 정상적으로 생성되었습니다.", "success");
                         else alert(result.message || "구간이자가 정상적으로 생성되었습니다.");
-                        loadDetailList(selectedMasterData, true);
+
                     } else {
                         if (typeof showToast === 'function') showToast("구간이자 생성 실패: " + (result.message || "오류가 발생했습니다."), "error");
                         else alert("구간이자 생성 실패: " + (result.message || "오류가 발생했습니다."));
@@ -959,6 +1007,10 @@
                     console.error("Error generating interest:", err);
                     if (typeof showToast === 'function') showToast("구간이자 생성 요청 처리 중 오류가 발생했습니다.", "error");
                     else alert("구간이자 생성 요청 처리 중 오류가 발생했습니다.");
+                })
+                .finally(() => {
+                    generatingInterest = false;
+                    if (lastLoadedMasterKey === key) loadDetailList(selectedMasterData, true);
                 });
             }
 
@@ -968,6 +1020,8 @@
                 const corpGr = resolveCorpGr(pane);
                 const filterDddw = pane ? pane.querySelector("#filterDddw") : document.getElementById("filterDddw");
                 const ymd = getFilterYmd(pane);
+                if (!pane.canManageSearch())
+                    return showToast("발행기일은 작업일 7영업일 전부터 입력할 수 있습니다.", "warning");
                 const cashCd = filterDddw && filterDddw.value !== "%" ? filterDddw.value : "ZS";
 
                 const newRowData = {
@@ -1014,7 +1068,8 @@
                             newRow.select();
                             newRow.scrollTo();
                             selectedMasterData = newRow.getData();
-                            if (gridDetail) gridDetail.setData([]);
+                            lastLoadedMasterKey = null;
+                            if (gridDetail) gridDetail.clearData();
                             if (typeof showToast === 'function') showToast("신규 행이 추가되었습니다.", "info");
                         });
                     });
@@ -1030,6 +1085,9 @@
                     return;
                 }
 
+                if (selectedRows.some(row => !canEditMaster(row.getData()))) {
+                    return showToast("입력 기준일 이전 종목은 삭제할 수 없습니다.", "warning");
+                }
                 if (!confirm("선택한 행을 삭제하시겠습니까? (저장 시 DB에 반영됩니다)")) return;
 
                 selectedRows.forEach(row => {
@@ -1048,6 +1106,8 @@
             // Save Master List
             function handleSave() {
                 if (!gridMaster) return;
+                if (!pane.canManageSearch())
+                    return showToast("작업일 7영업일 전부터 저장할 수 있습니다.", "warning");
                 const corpGr = resolveCorpGr(pane);
                 if (!corpGr) {
                     if (typeof showToast === 'function') showToast("회사코드를 확인할 수 없습니다.", "warning");
@@ -1055,7 +1115,12 @@
                     return;
                 }
 
-                const changes = cudManagerMaster ? cudManagerMaster.getChanges() : { inserts: [], updates: [], deletes: [], hasChanges: false };
+                const changes = cudManagerMaster ? cudManagerMaster.getChanges({
+                    extraAllowedFields: ['cdJigubGb', 'pyomIyul', 'afIjaYmd', 'bojngGb', 'nowIjaHoicha',
+                        'yyIjaHoicha', 'ijaYySu', 'meibMkGb', 'meibSuikRt', 'totIjaGugan', 'offerCoCd',
+                        'giupGyumo', 'taxOfferGb', 'daeyeoGb', 'brokerCd', 'susuGa', 'bojngCo', 'sungCost',
+                        'opYmd', 'seqNo', 'susu09900']
+                }) : { inserts: [], updates: [], deletes: [], hasChanges: false };
                 const insertList = changes.inserts || [];
                 const updateList = changes.updates || [];
                 const deleteList = changes.deletes || [];
@@ -1081,6 +1146,7 @@
 
                 const payload = {
                     corpGr: corpGr,
+                    ymd: getFilterYmd(pane),
                     insertList: insertList,
                     updateList: updateList,
                     deleteList: deleteList
@@ -1114,6 +1180,8 @@
             function initEvents() {
                 if (pane) {
                     pane.onSearch = loadMasterList;
+                    pane.canManageSearch = () => pane.isSearched && matchesLoadedMaster()
+                        && AamsPastDateLock.canManageDate(pane, getFilterYmd(pane));
                     pane.onRetrieve = loadMasterList;
                     pane.onInput = addNewMasterRow;
                     pane.onInsert = addNewMasterRow;
@@ -1123,9 +1191,11 @@
                         return { isNew: true };
                     };
                     pane.onCorpGrChange = function(newCorpGr) {
+                        ++masterRequestId;
                         ue_dddw_retrieve(newCorpGr);
                     };
                     pane.onRefresh = function() {
+                        ++masterRequestId;
                         if (gridMaster) gridMaster.clearData();
                         if (gridDetail) gridDetail.clearData();
                         if (cudManagerMaster) cudManagerMaster.reset();

@@ -150,10 +150,9 @@
                 return s.length === 8 ? `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6, 8)}` : String(val || '');
             };
 
+            pane.canManageSearch = () => field('filterDddw')?.value === 'F57' || !!field('filterKoscomCd')?.value.trim();
             function isManageableDate() {
-                const ymd = toDashYmd(field('filterYmd') ? field('filterYmd').value : initialYmd);
-                const wDate = toDashYmd(workDate || initialYmd);
-                return !ymd || !wDate || ymd >= wDate;
+                return AamsPastDateLock.canManageDate(pane, field('filterYmd')?.value || initialYmd);
             }
 
             function currentFilters() {
@@ -323,7 +322,8 @@
             }
 
             function canEditCell(cell) {
-                if (!cell) return false;
+                if (!cell || !isManageableDate()) return false;
+                if (field('filterDddw')?.value !== 'F57' && !field('filterKoscomCd')?.value.trim()) return false;
                 const rowData = cell.getRow().getData();
                 if (!rowData || rowData.isSummaryRow) return false;
                 if (rowData.isNew) return true;
@@ -794,7 +794,7 @@
             }
 
             // 행 추가 (w_ja020c.srw dw_list::ue_insert)
-            async function addNewRow() {
+            async function addNewRow(first = false) {
                 if (!gridList) return;
                 const f = currentFilters();
                 if (f.dddw !== 'F57' && (!f.koscomCd || !f.xxJmCd)) {
@@ -830,12 +830,7 @@
                 };
 
                 const summaryRow = gridList.getRows().find(r => r.getData() && r.getData().isSummaryRow);
-                let addedRow;
-                if (summaryRow) {
-                    addedRow = await gridList.addRow(newRowData, true, summaryRow);
-                } else {
-                    addedRow = await gridList.addRow(newRowData, false);
-                }
+                const addedRow = await gridList.addRow(newRowData, first || !!summaryRow, first ? undefined : summaryRow);
                 recalcSummaryRow();
                 if (addedRow) {
                     gridList.deselectRow();
@@ -890,7 +885,7 @@
                 const changedRows = [];
                 gridList.getData().forEach(d => {
                     if (!d || d.isSummaryRow) return;
-                    if (d.isNew || d.isUpdated || d.isDeleted) {
+                    if (window.AamsNewRow.isModified(d) && (d.isNew || d.isUpdated || d.isDeleted)) {
                         changedRows.push(d);
                     }
                 });
@@ -984,7 +979,8 @@
                 }
 
                 pane.onSearch = () => loadData();
-                pane.onInput = pane.onDetailInput = addNewRow;
+                pane.onInput = () => addNewRow(true);
+                pane.onDetailInput = () => addNewRow();
                 pane.onDelete = pane.onDetailDelete = deleteSelectedRow;
                 pane.onSave = saveData;
                 pane.onExcel = pane.onDetailExcel = function () {

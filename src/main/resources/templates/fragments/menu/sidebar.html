@@ -9,10 +9,10 @@
          th:title="${adminYn != null and #strings.equalsIgnoreCase(adminYn, 'Y')} ? '회사 변경' : null">
         <img th:src="@{'/img/right_logo/fw_top_logo_right_' + ${corpGr} + '.png'}" src="/img/right_logo/fw_top_logo_right_2200.png" alt="Company Logo" class="sidebar-company-logo" onerror="this.src='/img/right_logo/fw_top_logo_right_2200.png'">
     </div>
-    <div class="sidebar-search" style="position: relative;">
-        <input type="text" id="sidebarSearchInput" class="search-input" placeholder="전체 프로그램 검색 (명칭/번호/ID)" oninput="filterSidebarMenu(this.value)" onfocus="filterSidebarMenu(this.value)" onkeydown="handleSidebarSearchKeydown(event)" autocomplete="off">
+    <form class="sidebar-search" role="search" autocomplete="off" onsubmit="return false" style="position: relative;">
+        <input type="search" id="sidebarSearchInput" name="programSearch" class="search-input" value="" readonly placeholder="전체 프로그램 검색 (명칭/번호/ID)" aria-label="전체 프로그램 검색 (명칭/번호/ID)" oninput="filterSidebarMenu(this.value)" onfocus="if (this.readOnly) { this.value = ''; this.readOnly = false; } filterSidebarMenu(this.value)" onkeydown="handleSidebarSearchKeydown(event)" autocomplete="off">
         <div id="sidebarSearchDropdown" class="search-dropdown-list" style="display: none;"></div>
-    </div>
+    </form>
     <div class="sidebar-menu" id="sidebarMenuContainer">
         <th:block th:if="${sideMenuList != null and not #lists.isEmpty(sideMenuList)}">
             <div th:each="item : ${sideMenuList}" 

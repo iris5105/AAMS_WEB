@@ -70,7 +70,8 @@
              , TITLE
              , FEXP
              , ORG_FNAME
-        ) VALUES (
+        )
+          VALUES (
                #{bfname}
              , TO_DATE(#{ymd}, 'YYYYMMDD')
              , #{sebuCd,jdbcType=VARCHAR}
@@ -103,7 +104,8 @@
         INSERT INTO KFP.HISTORY_BLOB (
                BFNAME
              , CLOB_S
-        ) VALUES (
+        )
+          VALUES (
                #{bfname}
              , #{clobS,jdbcType=CLOB}
         )
@@ -119,7 +121,8 @@
         INSERT INTO KFP.HISTORY_BLOB (
                BFNAME
              , BLOB_F
-        ) VALUES (
+        )
+          VALUES (
                #{bfname}
              , #{blobF,jdbcType=BLOB}
         )
