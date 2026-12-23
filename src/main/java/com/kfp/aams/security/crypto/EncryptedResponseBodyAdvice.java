@@ -7,7 +7,7 @@ import org.springframework.core.MethodParameter;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.HttpMessageConverter;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.http.server.ServerHttpRequest;
 import org.springframework.http.server.ServerHttpResponse;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -37,8 +37,8 @@ public class EncryptedResponseBodyAdvice implements ResponseBodyAdvice<Object> {
             return false;
         }
 
-        // Jackson JSON 변환기 대상만 지원
-        if (!MappingJackson2HttpMessageConverter.class.isAssignableFrom(converterType)) {
+        // Jackson JSON 변환기 대상만 지원 (Spring 7 / Jackson 3)
+        if (!JacksonJsonHttpMessageConverter.class.isAssignableFrom(converterType)) {
             return false;
         }
 

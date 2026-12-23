@@ -124,9 +124,7 @@ public class ProgramActionAuthorizationService {
             return false;
         }
 
-        java.util.Iterator<java.util.Map.Entry<String, JsonNode>> fields = node.fields();
-        while (fields.hasNext()) {
-            java.util.Map.Entry<String, JsonNode> field = fields.next();
+        for (java.util.Map.Entry<String, JsonNode> field : node.properties()) {
             String name = field.getKey().replace("_", "").toLowerCase(Locale.ROOT);
             JsonNode value = field.getValue();
             if (("isdeleted".equals(name) && value.asBoolean(false))

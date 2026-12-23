@@ -237,7 +237,7 @@ public class FwRoleAssignService {
         matcher.appendTail(sb);
 
         try {
-            return jdbcTemplate.query(sb.toString(), params.toArray(), (rs, rowNum) -> {
+            return jdbcTemplate.query(sb.toString(), (rs, rowNum) -> {
                 ResultSetMetaData meta = rs.getMetaData();
                 int colCount = meta.getColumnCount();
                 String code = colCount >= 1 && rs.getObject(1) != null ? String.valueOf(rs.getObject(1)).trim() : "";
@@ -246,7 +246,7 @@ public class FwRoleAssignService {
                 item.put("code", code);
                 item.put("name", name);
                 return item;
-            });
+            }, params.toArray());
         } catch (Exception e) {
             log.warn("Failed to execute category codeListSql [{}]: {}", rawSql, e.getMessage());
             return Collections.emptyList();

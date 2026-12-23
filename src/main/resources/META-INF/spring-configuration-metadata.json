@@ -1,0 +1,96 @@
+{
+  "groups": [
+    {
+      "name": "app.security.encryption",
+      "type": "com.kfp.aams.security.crypto.CryptoProperties",
+      "description": "API Payload 및 URL 쿼리 파라미터 암호화 설정"
+    },
+    {
+      "name": "app.security.cookie",
+      "type": "com.kfp.aams.security.CookieSecurityFilter",
+      "description": "브라우저 응답 쿠키(Set-Cookie) 전송 보안 속성 설정"
+    }
+  ],
+  "properties": [
+    {
+      "name": "app.security.encryption.enabled",
+      "type": "java.lang.String",
+      "sourceType": "com.kfp.aams.security.crypto.CryptoProperties",
+      "defaultValue": "auto",
+      "description": "Payload 및 URL 파라미터 암호화 활성화 모드 (auto: prod 프로파일 또는 Linux OS에서 자동 활성화, true: 강제 활성화, false: 비활성화)"
+    },
+    {
+      "name": "app.security.encryption.secret-key",
+      "type": "java.lang.String",
+      "sourceType": "com.kfp.aams.security.crypto.CryptoProperties",
+      "description": "Payload 및 URL 파라미터 암·복호화에 사용하는 대칭키"
+    },
+    {
+      "name": "app.security.cookie.secure",
+      "type": "java.lang.String",
+      "sourceType": "com.kfp.aams.security.CookieSecurityFilter",
+      "defaultValue": "auto",
+      "description": "Set-Cookie 응답 헤더의 Secure 플래그 부여 모드 (auto: HTTPS 요청 시 자동 부여, true: 항상 부여, false: 미부여)"
+    },
+    {
+      "name": "app.security.cookie.same-site",
+      "type": "java.lang.String",
+      "sourceType": "com.kfp.aams.security.CookieSecurityFilter",
+      "defaultValue": "Lax",
+      "description": "Set-Cookie 응답 헤더에 일괄 적용할 SameSite 속성값 (Lax, Strict, None)"
+    }
+  ],
+  "hints": [
+    {
+      "name": "app.security.encryption.enabled",
+      "values": [
+        {
+          "value": "auto",
+          "description": "prod 프로파일 또는 Linux OS 환경에서 자동 활성화 (로컬 Windows 개발 환경은 평문 유지)"
+        },
+        {
+          "value": "true",
+          "description": "환경과 무관하게 암호화 강제 활성화"
+        },
+        {
+          "value": "false",
+          "description": "암호화 강제 비활성화"
+        }
+      ]
+    },
+    {
+      "name": "app.security.cookie.secure",
+      "values": [
+        {
+          "value": "auto",
+          "description": "HTTPS 요청(request.isSecure() == true)인 경우에만 Secure 플래그 자동 부여"
+        },
+        {
+          "value": "true",
+          "description": "모든 쿠키에 Secure 플래그 강제 부여"
+        },
+        {
+          "value": "false",
+          "description": "Secure 플래그 미부여"
+        }
+      ]
+    },
+    {
+      "name": "app.security.cookie.same-site",
+      "values": [
+        {
+          "value": "Lax",
+          "description": "동일 사이트 및 최상위 네비게이션 요청 시 쿠키 전송 허용 (기본 권장값)"
+        },
+        {
+          "value": "Strict",
+          "description": "동일 사이트 요청에서만 쿠키 전송 허용"
+        },
+        {
+          "value": "None",
+          "description": "크로스 사이트 쿠키 전송 허용 (Secure=true 필수)"
+        }
+      ]
+    }
+  ]
+}

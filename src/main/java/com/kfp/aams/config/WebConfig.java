@@ -9,10 +9,16 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.http.MediaType;
 import org.springframework.http.converter.ByteArrayHttpMessageConverter;
-import org.springframework.http.converter.HttpMessageConverter;
+import org.springframework.http.converter.HttpMessageConverters;
 import org.springframework.http.converter.StringHttpMessageConverter;
-import org.springframework.http.converter.json.MappingJackson2HttpMessageConverter;
+import org.springframework.http.converter.json.JacksonJsonHttpMessageConverter;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
+import tools.jackson.core.JsonParser;
+import tools.jackson.databind.DeserializationContext;
+import tools.jackson.databind.DeserializationFeature;
+import tools.jackson.databind.ValueDeserializer;
+import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.module.SimpleModule;
 
 import com.kfp.aams.security.interceptor.ViewAccessInterceptor;
 import com.kfp.aams.security.CompanyGroupAuthorizationInterceptor;
@@ -102,7 +108,7 @@ public class WebConfig implements WebMvcConfigurer {
     }
 
     @Override
-    public void extendMessageConverters(List<HttpMessageConverter<?>> converters) {
+    public void configureMessageConverters(HttpMessageConverters.ServerBuilder builder) {
         // 1. ByteArrayHttpMessageConverter를 최상단(0순위)에 배치:
         // byte[] 응답(HTML 리포트, PDF, 엑셀 등)이 Jackson에 의해 Base64 인코딩 문자열로 변환되는 현상 원천 차단
         ByteArrayHttpMessageConverter byteArrayConverter = new ByteArrayHttpMessageConverter();
@@ -113,36 +119,48 @@ public class WebConfig implements WebMvcConfigurer {
         byteTypes.add(new MediaType("text", "html", StandardCharsets.UTF_8));
         byteTypes.add(MediaType.ALL);
         byteArrayConverter.setSupportedMediaTypes(byteTypes);
-        converters.add(0, byteArrayConverter);
 
         // 2. StringHttpMessageConverter (UTF-8 기본 적용)
         StringHttpMessageConverter stringConverter = new StringHttpMessageConverter(StandardCharsets.UTF_8);
-        converters.add(1, stringConverter);
 
-        // 3. MappingJackson2HttpMessageConverter 설정
-        ObjectMapper mapper = objectMapper();
+        // 3. JacksonJsonHttpMessageConverter (Spring 7 / Jackson 3 표준 JSON 변환기) 설정
+        SimpleModule localDateModule = new SimpleModule();
+        localDateModule.addDeserializer(java.time.LocalDate.class, new ValueDeserializer<>() {
+            @Override
+            public java.time.LocalDate deserialize(JsonParser p, DeserializationContext ctxt) {
+                return parseLocalDate(p.getString());
+            }
+        });
+        JsonMapper jsonMapper = JsonMapper.builder()
+                .addModule(localDateModule)
+                .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
+                .build();
+
+        JacksonJsonHttpMessageConverter jacksonConverter = new JacksonJsonHttpMessageConverter(jsonMapper);
         MediaType textHtmlUtf8 = new MediaType("text", "html", StandardCharsets.UTF_8);
         MediaType appJsonUtf8 = new MediaType("application", "json", StandardCharsets.UTF_8);
 
-        for (HttpMessageConverter<?> converter : converters) {
-            if (converter instanceof MappingJackson2HttpMessageConverter jacksonConverter) {
-                jacksonConverter.setObjectMapper(mapper);
-                List<MediaType> mediaTypes = new ArrayList<>(jacksonConverter.getSupportedMediaTypes());
-                if (!mediaTypes.contains(MediaType.APPLICATION_JSON)) {
-                    mediaTypes.add(MediaType.APPLICATION_JSON);
-                }
-                if (!mediaTypes.contains(appJsonUtf8)) {
-                    mediaTypes.add(appJsonUtf8);
-                }
-                // DTO 객체 직렬화 호환을 위해 text/html 도 지원하되, byte[]는 앞선 ByteArrayHttpMessageConverter가 우선 처리
-                if (!mediaTypes.contains(MediaType.TEXT_HTML)) {
-                    mediaTypes.add(MediaType.TEXT_HTML);
-                }
-                if (!mediaTypes.contains(textHtmlUtf8)) {
-                    mediaTypes.add(textHtmlUtf8);
-                }
-                jacksonConverter.setSupportedMediaTypes(mediaTypes);
-            }
+        List<MediaType> mediaTypes = new ArrayList<>(jacksonConverter.getSupportedMediaTypes());
+        if (!mediaTypes.contains(MediaType.APPLICATION_JSON)) {
+            mediaTypes.add(MediaType.APPLICATION_JSON);
         }
+        if (!mediaTypes.contains(appJsonUtf8)) {
+            mediaTypes.add(appJsonUtf8);
+        }
+        // DTO 객체 직렬화 호환을 위해 text/html 도 지원하되, byte[]는 앞선 ByteArrayHttpMessageConverter가 우선 처리
+        if (!mediaTypes.contains(MediaType.TEXT_HTML)) {
+            mediaTypes.add(MediaType.TEXT_HTML);
+        }
+        if (!mediaTypes.contains(textHtmlUtf8)) {
+            mediaTypes.add(textHtmlUtf8);
+        }
+        jacksonConverter.setSupportedMediaTypes(mediaTypes);
+
+        builder.withStringConverter(stringConverter)
+                .withJsonConverter(jacksonConverter)
+                .configureMessageConvertersList(converters -> {
+                    converters.removeIf(ByteArrayHttpMessageConverter.class::isInstance);
+                    converters.add(0, byteArrayConverter);
+                });
     }
 }

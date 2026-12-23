@@ -12,7 +12,6 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestBodyAdviceAd
 
 import java.lang.reflect.Type;
 import java.util.ArrayList;
-import java.util.Iterator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -69,9 +68,7 @@ public class CompanyGroupRequestBodyAdvice extends RequestBodyAdviceAdapter {
             return;
         }
 
-        Iterator<Map.Entry<String, JsonNode>> fields = node.fields();
-        while (fields.hasNext()) {
-            Map.Entry<String, JsonNode> field = fields.next();
+        for (Map.Entry<String, JsonNode> field : node.properties()) {
             if (isCorpGrName(field.getKey()) && field.getValue().isValueNode()) {
                 values.add(field.getValue().asText());
             }

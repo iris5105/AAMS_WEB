@@ -66,7 +66,6 @@ public class ManualController {
                                                 @RequestBody Map<String, Object> body) {
         requireUser(principal);
         String prevRtKey = body != null && body.get("prevRtKey") != null ? String.valueOf(body.get("prevRtKey")) : null;
-        @SuppressWarnings("unchecked")
         List<String> bfnames = body != null && body.get("bfnames") instanceof List<?> list
                 ? list.stream().map(v -> v == null ? "" : String.valueOf(v)).toList()
                 : List.of();

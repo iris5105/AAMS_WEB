@@ -81,20 +81,8 @@ public class Ja031jService {
         String metaText = "회사 : " + corpNm + "               기준년월(일) : " + yearStr + "년" + monthStr + "월";
 
         try (java.io.InputStream templateStream = getClass().getResourceAsStream("/excel/금감원보고서.xlsx");
-                ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-
-            Workbook workbook;
-            if (templateStream != null) {
-                workbook = new XSSFWorkbook(templateStream);
-            } else {
-                // 템플릿 파일이 없을 때 대비한 Fallback
-                log.warn("[Ja031jService] /excel/금감원보고서.xlsx 템플릿이 클래스패스에 없어 동적 생성합니다.");
-                workbook = new XSSFWorkbook();
-                for (String sheetName : new String[] { "GA179", "GA180", "GA181", "GA182", "GA186", "GA187", "GA188",
-                        "GA189", "GA191" }) {
-                    workbook.createSheet(sheetName);
-                }
-            }
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                Workbook workbook = openOrCreateReportWorkbook(templateStream)) {
 
             // 파워빌더 cb_xls::clicked 루프와 100% 동일하게 실행
             int sheetCount = workbook.getNumberOfSheets();
@@ -237,6 +225,20 @@ public class Ja031jService {
         }
     }
 
+    private Workbook openOrCreateReportWorkbook(java.io.InputStream templateStream) throws java.io.IOException {
+        if (templateStream != null) {
+            return new XSSFWorkbook(templateStream);
+        }
+        // 템플릿 파일이 없을 때 대비한 Fallback
+        log.warn("[Ja031jService] /excel/금감원보고서.xlsx 템플릿이 클래스패스에 없어 동적 생성합니다.");
+        Workbook workbook = new XSSFWorkbook();
+        for (String sheetName : new String[] { "GA179", "GA180", "GA181", "GA182", "GA186", "GA187", "GA188",
+                "GA189", "GA191" }) {
+            workbook.createSheet(sheetName);
+        }
+        return workbook;
+    }
+
     private void setValPreserveStyle(Row row, int colIndex, BigDecimal val) {
         Cell cell = row.getCell(colIndex);
         if (cell == null) {
@@ -285,9 +287,9 @@ public class Ja031jService {
                 throw new IllegalStateException("금감원보고서 템플릿 파일이 존재하지 않습니다.");
             }
 
-            Workbook workbook = new XSSFWorkbook(templateStream);
+            try (Workbook workbook = new XSSFWorkbook(templateStream)) {
 
-            // 1. 펀드 목록(fundCd 기준 그룹화) 추출 (순서 보장을 위해 LinkedHashMap 사용)
+                // 1. 펀드 목록(fundCd 기준 그룹화) 추출 (순서 보장을 위해 LinkedHashMap 사용)
             Map<String, List<Ja031jGa191Dto>> fundGroupMap = new java.util.LinkedHashMap<>();
             for (Ja031jGa191Dto dto : list) {
                 String fundCd = dto.getFundCd() != null ? dto.getFundCd().trim() : "";
@@ -385,9 +387,10 @@ public class Ja031jService {
                 }
             }
 
-            workbook.setForceFormulaRecalculation(true);
-            workbook.write(out);
-            return out.toByteArray();
+                workbook.setForceFormulaRecalculation(true);
+                workbook.write(out);
+                return out.toByteArray();
+            }
         } catch (Exception e) {
             log.error("[Ja031jService] exportGa191Excel 실패: ", e);
             throw new RuntimeException("점검자료 엑셀 생성 중 오류가 발생했습니다: " + e.getMessage(), e);
