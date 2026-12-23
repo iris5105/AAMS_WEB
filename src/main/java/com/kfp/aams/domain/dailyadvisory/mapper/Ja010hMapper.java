@@ -1,5 +1,6 @@
 package com.kfp.aams.domain.dailyadvisory.mapper;
 
+import com.kfp.aams.domain.dailyadvisory.dto.Ja010hIoRowDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010hMasterDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010hReportRowDto;
 import org.apache.ibatis.annotations.Mapper;
@@ -59,9 +60,17 @@ public interface Ja010hMapper {
             @Param("fundCd") String fundCd);
 
     /**
-     * W_JA010H JasperReports용 순자산/실자산 요약 조회
+     * W_JA010H JasperReports용 순자산/투자평잔/설정원본 요약 조회 (rd_ja010h.mrd 쿼리 2)
      */
     Map<String, Object> selectJa010hSummary(
+            @Param("corpGr") String corpGr,
+            @Param("ymd") LocalDate ymd,
+            @Param("fundCd") String fundCd);
+
+    /**
+     * W_JA010H JasperReports용 입출금(원본증감) 내역 조회 (rd_ja010h.mrd 쿼리 3)
+     */
+    List<Ja010hIoRowDto> selectJa010hIoList(
             @Param("corpGr") String corpGr,
             @Param("ymd") LocalDate ymd,
             @Param("fundCd") String fundCd);

@@ -114,6 +114,7 @@
                 var reportEngine = window.AamsReport;
                 reportViewer = (reportEngine && typeof reportEngine.bindViewer === 'function')
                     ? reportEngine.bindViewer(pane, {
+                        zoom: 150,
                         buildPreviewUrl: function (data) {
                             var corpGr = resolveCorpGr(pane);
                             var ymd = getFilterYmd(pane, 'YYYYMMDD');
@@ -122,7 +123,7 @@
                                 '&ymd=' + encodeURIComponent(ymd) +
                                 '&seriesGb=' + encodeURIComponent(seriesGb) +
                                 '&t=' + new Date().getTime();
-                            return reportEngine.formatPreviewUrl(rawUrl, 120);
+                            return reportEngine.formatPreviewUrl(rawUrl, 150);
                         },
                         buildExportUrl: function (data, format) {
                             var corpGr = resolveCorpGr(pane);

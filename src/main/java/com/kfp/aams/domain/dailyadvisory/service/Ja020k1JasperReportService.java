@@ -3,14 +3,17 @@ package com.kfp.aams.domain.dailyadvisory.service;
 import com.kfp.aams.common.service.KoreanReportFontResolver;
 import com.kfp.aams.common.service.RdReportService;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja020k1ReportRowDto;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja020k1YmdBlockDto;
 import com.kfp.aams.domain.dailyadvisory.mapper.Uzm0hyMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -28,6 +31,7 @@ import net.sf.jasperreports.engine.export.JRPdfExporter;
 import net.sf.jasperreports.engine.export.ooxml.JRXlsxExporter;
 import net.sf.jasperreports.export.SimpleExporterInput;
 import net.sf.jasperreports.export.SimpleHtmlExporterOutput;
+import net.sf.jasperreports.export.SimpleHtmlReportConfiguration;
 import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
 import net.sf.jasperreports.export.SimplePdfExporterConfiguration;
 import net.sf.jasperreports.export.SimpleXlsxReportConfiguration;
@@ -44,6 +48,7 @@ import org.springframework.stereotype.Service;
 public class Ja020k1JasperReportService {
 
     private static final String JRXML_PATH = "reports/ja020k1_weekly.jrxml";
+    private static final float HTML_PREVIEW_ZOOM_RATIO = 1.5f;
     private static final DateTimeFormatter PRINTED_AT_FMT = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
 
     private final Uzm0hyMapper uzm0hyMapper;
@@ -90,18 +95,38 @@ public class Ja020k1JasperReportService {
 
         configureKoreanPdfFont();
 
-        Map<String, Object> params = new HashMap<>();
-        params.put("REPORT_TITLE", "계좌(종목)별 주간 운용현황");
-        params.put("COMPANY_NAME", companyName != null && !companyName.isBlank() ? companyName : "AAMS");
-        params.put("CORP_GR", corpGr != null ? corpGr : "");
-        params.put("FUND_CD", fundCd != null ? fundCd : "");
-        params.put("FUND_NM", fundNm != null ? fundNm : "");
-        params.put("GUGAN_TEXT", guganText != null ? guganText : "");
-        params.put("PERIOD_TEXT", formatDotYmd(fymdClean) + " ~ " + formatDotYmd(tymdClean));
-        params.put("PRINTED_AT", LocalDateTime.now().format(PRINTED_AT_FMT));
-
         List<Ja020k1ReportRowDto> safeRows = rows != null ? rows : Collections.emptyList();
-        JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(safeRows);
+
+        String resolvedFundNm = (fundNm != null && !fundNm.isBlank()) ? fundNm.trim() : "";
+        String resolvedSeriesNm = "";
+        if (!safeRows.isEmpty()) {
+            Ja020k1ReportRowDto first = safeRows.get(0);
+            if (resolvedFundNm.isEmpty() && first.getFundNm() != null) {
+                resolvedFundNm = first.getFundNm().trim();
+            }
+            if (first.getSeriesNm() != null && !first.getSeriesNm().isBlank()) {
+                resolvedSeriesNm = first.getSeriesNm().trim();
+            }
+        }
+
+        StringBuilder titleBuilder = new StringBuilder();
+        if (!resolvedFundNm.isEmpty()) {
+            titleBuilder.append(resolvedFundNm).append(" ");
+        }
+        if (fundCd != null && !fundCd.isBlank()) {
+            titleBuilder.append("[").append(fundCd.trim()).append("] ");
+        }
+        if (!resolvedSeriesNm.isEmpty()) {
+            titleBuilder.append(resolvedSeriesNm).append(" ");
+        }
+        titleBuilder.append("주간 운용현황");
+
+        Map<String, Object> params = new HashMap<>();
+        params.put("REPORT_TITLE", titleBuilder.toString());
+        params.put("GUGAN_TEXT", guganText != null ? guganText : "");
+
+        List<Ja020k1YmdBlockDto> blocks = groupByYmd(safeRows);
+        JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(blocks);
         JasperPrint jasperPrint = JasperFillManager.fillReport(getCompiledReport(), params, dataSource);
 
         String safeFundNm = (fundNm != null && !fundNm.isBlank())
@@ -170,13 +195,7 @@ public class Ja020k1JasperReportService {
     }
 
     private byte[] exportHtml(JasperPrint jasperPrint) throws Exception {
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            HtmlExporter exporter = new HtmlExporter();
-            exporter.setExporterInput(new SimpleExporterInput(jasperPrint));
-            exporter.setExporterOutput(new SimpleHtmlExporterOutput(out, "UTF-8"));
-            exporter.exportReport();
-            return out.toByteArray();
-        }
+        return com.kfp.aams.common.service.JasperHtmlExportSupport.exportHtml(jasperPrint, HTML_PREVIEW_ZOOM_RATIO);
     }
 
     private byte[] exportXlsx(JasperPrint jasperPrint) throws Exception {
@@ -192,6 +211,22 @@ public class Ja020k1JasperReportService {
             exporter.exportReport();
             return out.toByteArray();
         }
+    }
+
+    private List<Ja020k1YmdBlockDto> groupByYmd(List<Ja020k1ReportRowDto> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return Collections.emptyList();
+        }
+        Map<String, List<Ja020k1ReportRowDto>> grouped = new LinkedHashMap<>();
+        for (Ja020k1ReportRowDto row : rows) {
+            String key = row.getYmd() != null ? row.getYmd() : "";
+            grouped.computeIfAbsent(key, k -> new ArrayList<>()).add(row);
+        }
+        List<Ja020k1YmdBlockDto> result = new ArrayList<>(grouped.size());
+        for (List<Ja020k1ReportRowDto> ymdRows : grouped.values()) {
+            result.add(Ja020k1YmdBlockDto.fromRows(ymdRows));
+        }
+        return result;
     }
 
     private String cleanCompactYmd(String raw) {

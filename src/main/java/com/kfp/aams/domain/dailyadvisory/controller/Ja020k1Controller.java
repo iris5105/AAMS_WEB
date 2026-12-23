@@ -105,36 +105,31 @@ public class Ja020k1Controller {
             @RequestParam("fundCd") String fundCd,
             @RequestParam(value = "fundNm", required = false) String fundNm,
             @RequestParam("ymd") @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd", fallbackPatterns = {"yyyyMMdd", "yyyy.MM.dd"}) java.time.LocalDate ymd,
-            @RequestParam(value = "gugan", defaultValue = "1") String gugan,
+            @RequestParam(value = "gugan", required = false) String gugan,
             @RequestParam(value = "format", defaultValue = "pdf") String format,
             @RequestHeader(value = "User-Agent", required = false) String userAgent,
             @CookieValue(name = "savedCorpGr", required = false) String cookieCorpGr1,
-            @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) {
-        try {
-            UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
-            String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
-            corpGr = resolveCorpGr(corpGr, cookieCorpGr, principal);
+            @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) throws Exception {
+        UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
+        String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
+        corpGr = resolveCorpGr(corpGr, cookieCorpGr, principal);
 
-            boolean isHtml = (format != null && format.toLowerCase().contains("htm"));
-            String effectiveFormat = isHtml ? "html" : "pdf";
+        boolean isHtml = (format != null && format.toLowerCase().contains("htm"));
+        String effectiveFormat = isHtml ? "html" : "pdf";
 
-            RdReportService.ExportResult exportResult = ja020k1Service.generateReport(
-                    corpGr, fundCd, fundNm, ymd, gugan, effectiveFormat);
+        RdReportService.ExportResult exportResult = ja020k1Service.generateReport(
+                corpGr, fundCd, fundNm, ymd, gugan, effectiveFormat);
 
-            if (isHtml) {
-                return ResponseEntity.ok()
-                        .contentType(MediaType.valueOf("text/html; charset=UTF-8"))
-                        .body(exportResult.getData());
-            }
-
+        if (isHtml) {
             return ResponseEntity.ok()
-                    .contentType(MediaType.APPLICATION_PDF)
-                    .header(HttpHeaders.CONTENT_DISPOSITION, com.kfp.aams.common.controller.RdReportController.buildContentDisposition("inline", exportResult.getFilename()))
+                    .contentType(MediaType.valueOf("text/html; charset=UTF-8"))
                     .body(exportResult.getData());
-        } catch (Exception e) {
-            log.error("계좌(종목)별 주간 운용현황 미리보기 오류: ", e);
-            return ResponseEntity.internalServerError().build();
         }
+
+        return ResponseEntity.ok()
+                .contentType(MediaType.APPLICATION_PDF)
+                .header(HttpHeaders.CONTENT_DISPOSITION, com.kfp.aams.common.controller.RdReportController.buildContentDisposition("inline", exportResult.getFilename()))
+                .body(exportResult.getData());
     }
 
     @GetMapping("/api/daily/ja020k1/export")
@@ -144,26 +139,21 @@ public class Ja020k1Controller {
             @RequestParam("fundCd") String fundCd,
             @RequestParam(value = "fundNm", required = false) String fundNm,
             @RequestParam("ymd") @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd", fallbackPatterns = {"yyyyMMdd", "yyyy.MM.dd"}) java.time.LocalDate ymd,
-            @RequestParam(value = "gugan", defaultValue = "1") String gugan,
+            @RequestParam(value = "gugan", required = false) String gugan,
             @RequestParam(value = "format", defaultValue = "pdf") String format,
             @CookieValue(name = "savedCorpGr", required = false) String cookieCorpGr1,
-            @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) {
-        try {
-            UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
-            String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
-            corpGr = resolveCorpGr(corpGr, cookieCorpGr, principal);
+            @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) throws Exception {
+        UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
+        String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
+        corpGr = resolveCorpGr(corpGr, cookieCorpGr, principal);
 
-            RdReportService.ExportResult exportResult = ja020k1Service.generateReport(
-                    corpGr, fundCd, fundNm, ymd, gugan, format);
+        RdReportService.ExportResult exportResult = ja020k1Service.generateReport(
+                corpGr, fundCd, fundNm, ymd, gugan, format);
 
-            return ResponseEntity.ok()
-                    .contentType(MediaType.parseMediaType(exportResult.getContentType()))
-                    .header(HttpHeaders.CONTENT_DISPOSITION, com.kfp.aams.common.controller.RdReportController.buildContentDisposition("attachment", exportResult.getFilename()))
-                    .body(exportResult.getData());
-        } catch (Exception e) {
-            log.error("계좌(종목)별 주간 운용현황 내보내기 오류: ", e);
-            return ResponseEntity.internalServerError().build();
-        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(exportResult.getContentType()))
+                .header(HttpHeaders.CONTENT_DISPOSITION, com.kfp.aams.common.controller.RdReportController.buildContentDisposition("attachment", exportResult.getFilename()))
+                .body(exportResult.getData());
     }
 
     /**

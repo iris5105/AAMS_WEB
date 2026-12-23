@@ -10,7 +10,7 @@
     'use strict';
 
     var AamsReport = {
-        DEFAULT_ZOOM: 120,
+        DEFAULT_ZOOM: 150,
         PREVIEW_FORMAT: 'html',
 
         /**
@@ -111,7 +111,7 @@
         /**
          * 모든 미리보기 URL에 공통 형식을 적용하고 PDF인 경우에만 배율을 부착한다.
          * @param {string} url - 원본 리포트 URL
-         * @param {number|string} [zoom] - 지정 확대 배율 (기본값: DEFAULT_ZOOM = 120)
+         * @param {number|string} [zoom] - 지정 확대 배율 (기본값: DEFAULT_ZOOM = 150)
          * @returns {string} 해시 파라미터가 포함된 최종 뷰어 URL
          */
         formatPreviewUrl: function(url, zoom) {

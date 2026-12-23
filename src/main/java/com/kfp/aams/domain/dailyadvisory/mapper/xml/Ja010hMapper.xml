@@ -140,75 +140,245 @@
 
     <!-- 파워빌더 w_ja010h1.srw wue_lastopen 명세: corp_gr='2402' 전용일자 조회 -->
 
-    <!-- W_JA010H JasperReports용 자산명세표 보유종목 조회 (UZM0UI + UZM0UH + SJM0JM_COLL) -->
+    <!-- W_JA010H JasperReports용 자산명세표 보유종목 조회 (rd_ja010h.mrd 쿼리 1 + 담보 컬럼) -->
     <select id="selectJa010hReportRows" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010hReportRowDto">
-        SELECT t1.JM_GR                                              AS jmGr
-             , CASE t1.JM_GR
-                    WHEN '1' THEN '주식'
-                    WHEN '2' THEN '채권'
-                    WHEN '3' THEN '현금/유동성'
-                    WHEN '4' THEN '수익증권'
-                    WHEN '5' THEN '파생상품'
-                    ELSE NVL(t1.JM_GR, '기타')
-               END                                                   AS jmGrNm
-             , t1.JM_CD                                              AS jmCd
-             , t1.JM_NM                                              AS jmNm
-             , CASE WHEN t1.BUY_DATE IS NOT NULL AND LENGTH(TRIM(t1.BUY_DATE)) = 8
-                    THEN SUBSTR(TRIM(t1.BUY_DATE), 1, 4) || '.' || SUBSTR(TRIM(t1.BUY_DATE), 5, 2) || '.' || SUBSTR(TRIM(t1.BUY_DATE), 7, 2)
-                    ELSE TRIM(t1.BUY_DATE)
-               END                                                   AS buyDate
-             , CASE WHEN t1.JM_GR = '2' AND SUBSTR(t1.JM_CD, 8, 2) = '90' THEN 0
-                    ELSE NVL(t1.AEKM, 0)
-               END                                                   AS aekm
-             , NVL(t1.SISE, 0)                                       AS sise
-             , NVL(t1.SIGA_AEK, 0)                                   AS sigaAek
-             , CASE WHEN NVL(uh.REAL_JASAN_AEK, 0) = 0 THEN 0
-                    ELSE ROUND(NVL(t1.SIGA_AEK, 0) * 100 / uh.REAL_JASAN_AEK, 2)
+        SELECT TO_CHAR(tt.ymd, 'YYYY.MM.DD')                         AS ymd
+             , tt.fund_cd                                            AS fundCd
+             , tt.fund_nm                                            AS fundNm
+             , tt.acct_no                                            AS acctNo
+             , tt.tr_co_nm                                           AS trCoNm
+             , tt.jm_cd                                              AS jmCd
+             , tt.jasan_nm                                           AS jasanNm
+             , tt.jm_nm                                              AS jmNm
+             , tt.jusu                                               AS jusu
+             , tt.sise                                               AS sise
+             , tt.siga_aek                                           AS sigaAek
+             , tt.sung_cost                                          AS sungCost
+             , tt.misu_ija                                           AS misuIja
+             , tt.chui_aek                                           AS chuiAek
+             , tt.pyunga_sonik                                       AS pyungaSonik
+             , tt.yesu_tax                                           AS yesuTax
+             , tt.sanghw_ymd                                         AS sanghwYmd
+             , tt.pyom_per                                           AS pyomPer
+             , tt.maemae_rt                                          AS maemaeRt
+             , tt.misu_baed_aek                                      AS misuBaedAek
+             , tt.anbun_aek                                          AS anbunAek
+             , tt.dang_misu_ija                                      AS dangMisuIja
+             , tt.sunn_tax                                           AS sunnTax
+             , tt.ilsu                                               AS ilsu
+             , tt.jm_gr                                              AS jmGr
+             , tt.sun_jasan_aek                                      AS sunJasanAek
+             , CASE WHEN NVL(tt.sun_jasan_aek, 0) = 0 THEN 0
+                    ELSE ROUND(NVL(tt.siga_aek, 0) * 100 / tt.sun_jasan_aek, 2)
                END                                                   AS weightPer
-             , NVL(cl.COLL_JUSU, 0)                                  AS collJusu
-             , NVL(cl.COLLATERAL, 0)                                 AS collateral
-             , CASE WHEN cl.COLL_START IS NOT NULL OR cl.COLL_END IS NOT NULL
-                    THEN NVL(TO_CHAR(cl.COLL_START, 'YY.MM.DD'), '') || '~' || NVL(TO_CHAR(cl.COLL_END, 'YY.MM.DD'), '')
-                    ELSE ''
-               END                                                   AS collPeriod
-          FROM UZM0UI t1
-          LEFT OUTER JOIN UZM0UH uh
-            ON uh.CORP_GR = t1.CORP_GR
-           AND uh.FUND_CD = t1.FUND_CD
-           AND uh.YMD     = t1.YMD
-          LEFT OUTER JOIN (
-                SELECT CORP_GR
-                     , FUND_CD
-                     , YMD
-                     , JM_CD
-                     , SUM(NVL(COLL_JUSU, 0))  AS COLL_JUSU
-                     , SUM(NVL(COLLATERAL, 0)) AS COLLATERAL
-                     , MIN(COLL_START)         AS COLL_START
-                     , MAX(COLL_END)           AS COLL_END
-                  FROM SJM0JM_COLL
-                 WHERE CORP_GR = #{corpGr}
-                   AND FUND_CD = #{fundCd}
-                   AND YMD     = #{ymd}
-                 GROUP BY CORP_GR, FUND_CD, YMD, JM_CD
-          ) cl
-            ON cl.CORP_GR = t1.CORP_GR
-           AND cl.FUND_CD = t1.FUND_CD
-           AND cl.YMD     = t1.YMD
-           AND cl.JM_CD   = t1.JM_CD
-         WHERE t1.CORP_GR = #{corpGr}
-           AND t1.FUND_CD = #{fundCd}
-           AND t1.YMD     = #{ymd}
-         ORDER BY t1.JM_GR ASC, t1.SIGA_AEK DESC, t1.JM_CD ASC
+             , tt.coll_jusu                                          AS collJusu
+             , tt.collateral                                         AS collateral
+             , tt.coll_period                                        AS collPeriod
+          FROM (
+                SELECT t1.ymd
+                     , t1.fund_cd
+                     , ia.fund_nm
+                     , CASE WHEN ia.type_gb = '0' THEN TO_DECRYPTS(ia.enc_acct_no)
+                            ELSE ''
+                       END                                           AS acct_no
+                     , mm.tr_co_nm
+                     , CASE WHEN t1.jm_gr = '2' AND SUBSTR(t1.jm_cd, 8, 2) = '90'
+                            THEN ''
+                            ELSE t1.jm_cd
+                       END                                           AS jm_cd
+                     , CASE t1.jm_gr
+                            WHEN '1'  THEN '채권'
+                            WHEN '2Z' THEN '전단채'
+                            WHEN '2'  THEN CASE WHEN SUBSTR(t1.jm_cd, 8, 2) = '90'
+                                                THEN '예금'
+                                                ELSE '현금'
+                                           END
+                            WHEN '3'  THEN '주식'
+                            WHEN '3E' THEN 'ETF'
+                            WHEN '6'  THEN '펀드'
+                            ELSE t1.jm_gr
+                       END                                           AS jasan_nm
+                     , CASE t1.jm_gr
+                            WHEN '4' THEN CASE t1.jm_cd
+                                               WHEN '0' THEN ''
+                                               ELSE CASE WHEN INSTR('135', t1.chasu) = 0
+                                                         THEN '매도-'
+                                                         ELSE '매수-'
+                                                    END
+                                          END
+                            ELSE ''
+                       END || t1.jm_nm || CASE WHEN NVL(t1.buy_date, '%') = '%' THEN ''
+                                               ELSE '_' || t1.buy_date
+                                          END                        AS jm_nm
+                     , CASE t1.jm_gr
+                            WHEN '1' THEN t1.aekm / 1000
+                            WHEN '6' THEN t1.aekm / 1000
+                            WHEN '2' THEN CASE WHEN SUBSTR(t1.jm_cd, 8, 2) = '90' OR t1.jm_cd IN ('10103', '12001', '20201')
+                                               THEN 0
+                                               ELSE t1.aekm / 1000
+                                          END
+                            ELSE t1.aekm
+                       END                                           AS jusu
+                     , NVL(t1.sise, 0)                               AS sise
+                     , t1.siga_aek
+                     , t1.sung_cost
+                     , t1.misu_ija
+                     , t1.chui_aek
+                     , t1.pyunga_sonik
+                     , t1.yesu_tax
+                     , t1.sanghw_ymd
+                     , t1.jokyong_rt * 100                           AS pyom_per
+                     , NVL(t1.maemae_rt, 0)                          AS maemae_rt
+                     , NVL(t1.misu_baed_aek, 0)                      AS misu_baed_aek
+                     , t1.anbun_aek
+                     , t1.dang_misu_ija
+                     , t1.sunn_tax
+                     , t1.ilsu
+                     , t1.jm_gr
+                     , uh.sun_jasan_aek
+                     , NVL(cl.coll_jusu, 0)                          AS coll_jusu
+                     , NVL(cl.collateral, 0)                         AS collateral
+                     , CASE WHEN cl.coll_start IS NOT NULL OR cl.coll_end IS NOT NULL
+                            THEN NVL(TO_CHAR(cl.coll_start, 'YY.MM.DD'), '') || '~' || NVL(TO_CHAR(cl.coll_end, 'YY.MM.DD'), '')
+                            ELSE ''
+                       END                                           AS coll_period
+                  FROM UZM0UI t1
+                  INNER JOIN SZM0IA ia
+                     ON ia.corp_gr = t1.corp_gr
+                    AND ia.fund_cd = t1.fund_cd
+                  LEFT OUTER JOIN SZX2MM mm
+                     ON mm.corp_gr  = ia.corp_gr
+                    AND mm.tr_co_cd = ia.mg_cd
+                  LEFT OUTER JOIN UZM0UH uh
+                     ON uh.corp_gr = t1.corp_gr
+                    AND uh.ymd     = t1.ymd
+                    AND uh.fund_cd = t1.fund_cd
+                  LEFT OUTER JOIN (
+                        SELECT corp_gr
+                             , fund_cd
+                             , ymd
+                             , jm_cd
+                             , SUM(NVL(coll_jusu, 0))  AS coll_jusu
+                             , SUM(NVL(collateral, 0)) AS collateral
+                             , MIN(coll_start)         AS coll_start
+                             , MAX(coll_end)           AS coll_end
+                          FROM SJM0JM_COLL
+                         WHERE corp_gr = #{corpGr}
+                           AND fund_cd = #{fundCd}
+                           AND ymd     = #{ymd}
+                         GROUP BY corp_gr, fund_cd, ymd, jm_cd
+                  ) cl
+                     ON cl.corp_gr = t1.corp_gr
+                    AND cl.fund_cd = t1.fund_cd
+                    AND cl.ymd     = t1.ymd
+                    AND cl.jm_cd   = t1.jm_cd
+                 WHERE t1.corp_gr = #{corpGr}
+                   AND t1.ymd     = #{ymd}
+                   AND t1.fund_cd = #{fundCd}
+                UNION ALL
+                SELECT t1.ymd
+                     , t1.fund_cd
+                     , ia.fund_nm
+                     , NULL
+                     , NULL
+                     , NULL
+                     , '예금'
+                     , 'D+2일예수금'
+                     , NULL
+                     , NULL
+                     , NVL(SUM(t1.siga_aek), 0)
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , NULL
+                     , '2'
+                     , uh.sun_jasan_aek
+                     , NULL
+                     , NULL
+                     , NULL
+                  FROM UZM0UI t1
+                  INNER JOIN SZM0IA ia
+                     ON ia.corp_gr = t1.corp_gr
+                    AND ia.fund_cd = t1.fund_cd
+                  LEFT OUTER JOIN SZX2MM mm
+                     ON mm.corp_gr  = ia.corp_gr
+                    AND mm.tr_co_cd = ia.mg_cd
+                  LEFT OUTER JOIN UZM0UH uh
+                     ON uh.corp_gr = t1.corp_gr
+                    AND uh.ymd     = t1.ymd
+                    AND uh.fund_cd = t1.fund_cd
+                 WHERE t1.corp_gr = #{corpGr}
+                   AND t1.ymd     = #{ymd}
+                   AND t1.fund_cd = #{fundCd}
+                   AND t1.jm_gr   = '2'
+                   AND (SUBSTR(t1.jm_cd, 8, 2) = '90' OR t1.jm_cd IN ('10103', '12001', '20201'))
+                 GROUP BY t1.ymd
+                        , t1.fund_cd
+                        , ia.fund_nm
+                        , uh.sun_jasan_aek
+               ) tt
+         ORDER BY CASE tt.jm_gr
+                       WHEN '2'  THEN CASE WHEN tt.jm_nm = 'D+2일예수금'
+                                           THEN 'ZZ'
+                                           ELSE SUBSTR(tt.jm_cd, 8, 2)
+                                      END
+                       WHEN '3'  THEN '0'
+                       WHEN '3E' THEN '1'
+                       ELSE tt.jm_gr
+                  END
+                , tt.jm_cd
     </select>
 
-    <!-- W_JA010H JasperReports용 순자산/실자산 요약 조회 (UZM0UH) -->
+    <!-- W_JA010H JasperReports용 순자산/투자평잔/설정원본 요약 조회 (rd_ja010h.mrd 쿼리 2) -->
     <select id="selectJa010hSummary" resultType="java.util.Map">
-        SELECT NVL(MAX(uh.SUN_JASAN_AEK), 0)  AS SUN_JASAN_AEK
-             , NVL(MAX(uh.REAL_JASAN_AEK), 0) AS REAL_JASAN_AEK
-          FROM UZM0UH uh
-         WHERE uh.CORP_GR = #{corpGr}
-           AND uh.FUND_CD = #{fundCd}
-           AND uh.YMD     = #{ymd}
+        SELECT NVL(t1.sun_jasan_aek, 0)       AS SUN_JASAN_AEK
+             , NVL(TRUNC(t1.tuja_pj_aek), 0)  AS PYUNG_JAN
+             , NVL(tt.seolj_aek, 0)           AS SEOLJ_AEK
+          FROM SKT0GI t1
+          LEFT OUTER JOIN (
+                SELECT SUM(NVL(junj, 0) + NVL(dr_aek, 0) - NVL(cr_aek, 0)) AS seolj_aek
+                  FROM SKM0AG
+                 WHERE corp_gr = #{corpGr}
+                   AND ymd     = #{ymd}
+                   AND fund_cd = #{fundCd}
+                   AND work_gb = 'A'
+                   AND gwamok  = 'A0402'
+          ) tt
+            ON 1 = 1
+         WHERE t1.corp_gr = #{corpGr}
+           AND t1.ymd     = #{ymd}
+           AND t1.work_gb = 'A'
+           AND t1.fund_cd = #{fundCd}
+    </select>
+
+    <!-- W_JA010H JasperReports용 입출금(원본증감) 내역 조회 (rd_ja010h.mrd 쿼리 3) -->
+    <select id="selectJa010hIoList" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010hIoRowDto">
+        SELECT TO_CHAR(io.tr_ymd, 'YYYY.MM.DD')                                          AS ioYmd
+             , NVL(io.wonbon_aek, 0)                                                     AS wonbonAek
+             , NVL(io.in_aek, 0)                                                         AS inAek
+             , NVL(io.out_aek, 0)                                                        AS outAek
+             , (TRUNC(CAST(#{ymd, jdbcType=DATE} AS DATE)) - TRUNC(io.tr_ymd) + 1)       AS ilsu
+          FROM SZM0IA ia
+          INNER JOIN SZM0GI gi
+             ON gi.corp_gr = ia.corp_gr
+            AND gi.fund_cd = ia.fund_cd
+          INNER JOIN SZT0IO io
+             ON io.corp_gr = ia.corp_gr
+            AND io.fund_cd = ia.fund_cd
+         WHERE ia.corp_gr = #{corpGr}
+           AND ia.fund_cd = #{fundCd}
+           AND TRUNC(CAST(#{ymd, jdbcType=DATE} AS DATE)) BETWEEN (TRUNC(gi.bf_gyul_ymd) + 1) AND TRUNC(gi.af_gyul_ymd)
+           AND TRUNC(io.tr_ymd)                           BETWEEN (TRUNC(gi.bf_gyul_ymd) + 1) AND TRUNC(CAST(#{ymd, jdbcType=DATE} AS DATE))
+         ORDER BY io.tr_ymd
     </select>
 
     <!-- 회사명 조회 (SZX0AA) -->

@@ -168,12 +168,14 @@ public class GlobalExceptionHandler {
         }
 
         String uri = request.getRequestURI();
-        boolean isViewRequest = uri.startsWith("/views/") || uri.endsWith(".html");
-        boolean isApiRequest = !isViewRequest && (
-                uri.startsWith("/api/") ||
-                "XMLHttpRequest".equalsIgnoreCase(request.getHeader("X-Requested-With")) ||
-                (request.getHeader("Accept") != null && request.getHeader("Accept").contains("application/json"))
-        );
+        String accept = request.getHeader("Accept");
+        boolean isAjax = "XMLHttpRequest".equalsIgnoreCase(request.getHeader("X-Requested-With"))
+                || (accept != null && accept.contains("application/json"));
+        boolean isReportBrowserRequest = !isAjax
+                && (uri.endsWith("/preview") || uri.endsWith("/export") || uri.endsWith("/download"))
+                && (accept != null && accept.contains("text/html"));
+        boolean isViewRequest = uri.startsWith("/views/") || uri.endsWith(".html") || isReportBrowserRequest;
+        boolean isApiRequest = !isViewRequest && (uri.startsWith("/api/") || isAjax);
 
         if (isApiRequest) {
             Map<String, Object> body = new HashMap<>();

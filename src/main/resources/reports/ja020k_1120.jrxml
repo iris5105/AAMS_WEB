@@ -1,0 +1,537 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xmlns:jr="http://jasperreports.sourceforge.net/jasperreports/components"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd http://jasperreports.sourceforge.net/jasperreports/components http://jasperreports.sourceforge.net/xsd/components.xsd"
+              name="ja020k_1120"
+              pageWidth="842" pageHeight="595" orientation="Landscape"
+              columnWidth="812" leftMargin="15" rightMargin="15" topMargin="20" bottomMargin="20"
+              whenNoDataType="AllSectionsNoDetail">
+
+    <property name="net.sf.jasperreports.export.xls.detect.cell.type" value="true"/>
+    <property name="net.sf.jasperreports.export.xls.white.page.background" value="false"/>
+
+    <style name="BaseFont" isDefault="true" fontName="SansSerif" fontSize="7" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+    <style name="TitleStyle" style="BaseFont" fontSize="13" isBold="true"/>
+    <style name="SubTitleStyle" style="BaseFont" fontSize="8.5"/>
+
+    <style name="HeaderWhite" style="BaseFont" fontSize="6.8" isBold="false" backcolor="#FFFFFF" mode="Opaque">
+        <box><pen lineWidth="0.5" lineColor="#000000"/></box>
+    </style>
+    <style name="HeaderTealDark" style="BaseFont" fontSize="6.8" isBold="false" backcolor="#85C7D8" mode="Opaque">
+        <box><pen lineWidth="0.5" lineColor="#000000"/></box>
+    </style>
+    <style name="HeaderTealLight" style="BaseFont" fontSize="6.8" isBold="false" backcolor="#DCF0F5" mode="Opaque">
+        <box><pen lineWidth="0.5" lineColor="#000000"/></box>
+    </style>
+
+    <style name="CellWhite" style="BaseFont" fontSize="6.8" backcolor="#FFFFFF" mode="Opaque">
+        <box><pen lineWidth="0.5" lineColor="#000000"/></box>
+    </style>
+    <style name="SumPeachCell" style="BaseFont" fontSize="6.8" backcolor="#FFCC99" mode="Opaque">
+        <box><pen lineWidth="0.5" lineColor="#000000"/></box>
+    </style>
+    <style name="RatioLavenderCell" style="BaseFont" fontSize="6.8" backcolor="#E6E8FA" mode="Opaque">
+        <box><pen lineWidth="0.5" lineColor="#000000"/></box>
+    </style>
+
+    <subDataset name="ItemDataset">
+        <field name="jmCd" class="java.lang.String"/>
+        <field name="jmNm" class="java.lang.String"/>
+        <field name="pgNm" class="java.lang.String"/>
+        <field name="aekm" class="java.math.BigDecimal"/>
+        <field name="bondSUnderAek" class="java.math.BigDecimal"/>
+        <field name="bondSWoAek" class="java.math.BigDecimal"/>
+        <field name="bondUnderAek" class="java.math.BigDecimal"/>
+        <field name="bondWoAek" class="java.math.BigDecimal"/>
+        <field name="nonPrimeBondAek" class="java.math.BigDecimal"/>
+        <field name="primeBondAek" class="java.math.BigDecimal"/>
+        <field name="cashAek" class="java.math.BigDecimal"/>
+    </subDataset>
+
+    <parameter name="REPORT_TITLE" class="java.lang.String"/>
+    <parameter name="YMD_TEXT" class="java.lang.String"/>
+
+    <field name="fund" class="java.lang.String"/>
+    <field name="fundNm" class="java.lang.String"/>
+    <field name="fstSeoljYmd" class="java.lang.String"/>
+    <field name="wonbon" class="java.math.BigDecimal"/>
+    <field name="totalAsset" class="java.math.BigDecimal"/>
+    <field name="bondSB" class="java.math.BigDecimal"/>
+    <field name="stockTot" class="java.math.BigDecimal"/>
+    <field name="items" class="java.util.List"/>
+    <field name="sumAekm" class="java.math.BigDecimal"/>
+    <field name="sumBondSUnderAek" class="java.math.BigDecimal"/>
+    <field name="sumBondSWoAek" class="java.math.BigDecimal"/>
+    <field name="sumBondUnderAek" class="java.math.BigDecimal"/>
+    <field name="sumBondWoAek" class="java.math.BigDecimal"/>
+    <field name="sumNonPrimeBondAek" class="java.math.BigDecimal"/>
+    <field name="sumPrimeBondAek" class="java.math.BigDecimal"/>
+    <field name="sumCashAek" class="java.math.BigDecimal"/>
+    <field name="ratioNonPrimeBond" class="java.math.BigDecimal"/>
+    <field name="ratioPrimeBond" class="java.math.BigDecimal"/>
+    <field name="ratioBondSB" class="java.math.BigDecimal"/>
+    <field name="ratioCash" class="java.math.BigDecimal"/>
+    <field name="ratioStockTot" class="java.math.BigDecimal"/>
+    <field name="ratioTotalAsset" class="java.math.BigDecimal"/>
+
+    <!-- Title Band -->
+    <title>
+        <band height="44" splitType="Stretch">
+            <textField isBlankWhenNull="true">
+                <reportElement style="TitleStyle" x="0" y="0" width="812" height="22"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$P{REPORT_TITLE}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="SubTitleStyle" x="0" y="24" width="812" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA["( 기준일자 : " + ($P{YMD_TEXT} != null ? $P{YMD_TEXT} : "") + " )"]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <!-- Column Header Band (17컬럼, 단기사채/사채 2단 헤더) -->
+    <columnHeader>
+        <band height="40" splitType="Stretch">
+            <staticText>
+                <reportElement style="HeaderWhite" x="0" y="0" width="116" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[계좌명]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderWhite" x="116" y="0" width="40" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[설정일자]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderWhite" x="156" y="0" width="48" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[설정액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderWhite" x="204" y="0" width="48" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[종목코드]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderWhite" x="252" y="0" width="68" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[종목명]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderWhite" x="320" y="0" width="22" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[신용
+등급]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderWhite" x="342" y="0" width="40" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[매입액면]]></text>
+            </staticText>
+
+            <!-- 단기사채 2단 그룹 헤더 -->
+            <staticText>
+                <reportElement style="HeaderTealDark" x="382" y="0" width="76" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[단기사채]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderTealLight" x="382" y="14" width="38" height="26"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[A3+이하
+(a1)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderTealLight" x="420" y="14" width="38" height="26"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[A2등급
+(a2)]]></text>
+            </staticText>
+
+            <!-- 사채 2단 그룹 헤더 -->
+            <staticText>
+                <reportElement style="HeaderTealDark" x="458" y="0" width="76" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[사채]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderTealLight" x="458" y="14" width="38" height="26"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[BBB+
+이하(b1)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderTealLight" x="496" y="14" width="38" height="26"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[A등급
+(b2)]]></text>
+            </staticText>
+
+            <!-- 비우량채권 / 우량채권 -->
+            <staticText>
+                <reportElement style="HeaderTealDark" x="534" y="0" width="42" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[비우량채권
+(A1=a1+b1)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderTealDark" x="576" y="0" width="42" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[우량채권
+(A2=a2+b2)]]></text>
+            </staticText>
+
+            <!-- 국내채권 합계 / 현금자산 / 주식 / 편입자산 합계 -->
+            <staticText>
+                <reportElement style="HeaderTealLight" x="618" y="0" width="44" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[국내채권
+합계
+①]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderTealLight" x="662" y="0" width="46" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[현금자산
+편입금액
+②]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderTealLight" x="708" y="0" width="52" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[주식
+편입금액
+③]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderTealLight" x="760" y="0" width="52" height="40"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[편입자산 합계
+(①+②+③)]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <!-- Detail Band: 계좌(펀드) 단위 블록 -->
+    <detail>
+        <band height="54" splitType="Prevent">
+            <!-- 좌측 계좌 단위 셀병합 (계좌명 수직·수평 가운데 정렬) -->
+            <textField textAdjust="ScaleFont" isBlankWhenNull="true">
+                <reportElement style="CellWhite" stretchType="ContainerHeight" x="0" y="0" width="116" height="54"/>
+                <box leftPadding="2" rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{fundNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="CellWhite" stretchType="ContainerHeight" x="116" y="0" width="40" height="54"/>
+                <box><pen lineWidth="0.5" lineColor="#000000"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{fstSeoljYmd}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                <reportElement style="CellWhite" stretchType="ContainerHeight" x="156" y="0" width="48" height="54"/>
+                <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{wonbon}]]></textFieldExpression>
+            </textField>
+
+            <!-- 상단 영역 Frame: 종목 상세 행들 + 합계 행 (x=204..812, width=608) -->
+            <frame>
+                <reportElement x="204" y="0" width="608" height="36"/>
+
+                <!-- 1) 종목코드 ~ 우량채권 상세 행 목록 (frameX=0..414) -->
+                <componentElement>
+                    <reportElement x="0" y="0" width="414" height="18"/>
+                    <jr:list printOrder="Vertical">
+                        <datasetRun subDataset="ItemDataset">
+                            <dataSourceExpression><![CDATA[new net.sf.jasperreports.engine.data.JRBeanCollectionDataSource($F{items})]]></dataSourceExpression>
+                        </datasetRun>
+                        <jr:listContents height="18" width="414">
+                            <textField textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="CellWhite" x="0" y="0" width="48" height="18"/>
+                                <box leftPadding="2" rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{jmCd}]]></textFieldExpression>
+                            </textField>
+                            <textField textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="BaseFont" mode="Opaque" backcolor="#FFFFFF" x="48" y="0" width="68" height="18"/>
+                                <box leftPadding="2" rightPadding="2">
+                                    <topPen lineWidth="0.5" lineColor="#000000"/>
+                                    <leftPen lineWidth="0.5" lineColor="#000000"/>
+                                    <bottomPen lineWidth="0.5" lineColor="#000000"/>
+                                    <rightPen lineWidth="0.5" lineStyle="Dotted" lineColor="#000000"/>
+                                </box>
+                                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{jmNm}]]></textFieldExpression>
+                            </textField>
+                            <textField textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="BaseFont" mode="Opaque" backcolor="#FFFFFF" x="116" y="0" width="22" height="18"/>
+                                <box>
+                                    <topPen lineWidth="0.5" lineColor="#000000"/>
+                                    <leftPen lineWidth="0.5" lineStyle="Dotted" lineColor="#000000"/>
+                                    <bottomPen lineWidth="0.5" lineColor="#000000"/>
+                                    <rightPen lineWidth="0.5" lineColor="#000000"/>
+                                </box>
+                                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{pgNm}]]></textFieldExpression>
+                            </textField>
+                            <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="CellWhite" x="138" y="0" width="40" height="18"/>
+                                <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{aekm} != null ? $F{aekm} : java.math.BigDecimal.ZERO]]></textFieldExpression>
+                            </textField>
+                            <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="CellWhite" x="178" y="0" width="38" height="18"/>
+                                <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{bondSUnderAek} != null ? $F{bondSUnderAek} : java.math.BigDecimal.ZERO]]></textFieldExpression>
+                            </textField>
+                            <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="CellWhite" x="216" y="0" width="38" height="18"/>
+                                <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{bondSWoAek} != null ? $F{bondSWoAek} : java.math.BigDecimal.ZERO]]></textFieldExpression>
+                            </textField>
+                            <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="CellWhite" x="254" y="0" width="38" height="18"/>
+                                <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{bondUnderAek} != null ? $F{bondUnderAek} : java.math.BigDecimal.ZERO]]></textFieldExpression>
+                            </textField>
+                            <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="CellWhite" x="292" y="0" width="38" height="18"/>
+                                <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{bondWoAek} != null ? $F{bondWoAek} : java.math.BigDecimal.ZERO]]></textFieldExpression>
+                            </textField>
+                            <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="CellWhite" x="330" y="0" width="42" height="18"/>
+                                <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{nonPrimeBondAek} != null ? $F{nonPrimeBondAek} : java.math.BigDecimal.ZERO]]></textFieldExpression>
+                            </textField>
+                            <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="CellWhite" x="372" y="0" width="42" height="18"/>
+                                <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{primeBondAek} != null ? $F{primeBondAek} : java.math.BigDecimal.ZERO]]></textFieldExpression>
+                            </textField>
+                        </jr:listContents>
+                    </jr:list>
+                </componentElement>
+
+                <!-- 1-합계) 종목코드 공란 + 합계 ~ 우량채권 합계 -->
+                <staticText>
+                    <reportElement style="BaseFont" mode="Opaque" backcolor="#FFFFFF" positionType="Float" x="0" y="18" width="48" height="18"/>
+                    <box>
+                        <topPen lineWidth="0.0"/>
+                        <leftPen lineWidth="0.5" lineColor="#000000"/>
+                        <bottomPen lineWidth="0.0"/>
+                        <rightPen lineWidth="0.5" lineColor="#000000"/>
+                    </box>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="SumPeachCell" positionType="Float" x="48" y="18" width="68" height="18"/>
+                    <box rightPadding="3">
+                        <topPen lineWidth="0.5" lineColor="#000000"/>
+                        <leftPen lineWidth="0.5" lineColor="#000000"/>
+                        <bottomPen lineWidth="0.5" lineColor="#000000"/>
+                        <rightPen lineWidth="0.0"/>
+                    </box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <text><![CDATA[합계]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="SumPeachCell" positionType="Float" x="116" y="18" width="22" height="18"/>
+                    <box>
+                        <topPen lineWidth="0.5" lineColor="#000000"/>
+                        <leftPen lineWidth="0.0"/>
+                        <bottomPen lineWidth="0.5" lineColor="#000000"/>
+                        <rightPen lineWidth="0.5" lineColor="#000000"/>
+                    </box>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="SumPeachCell" positionType="Float" x="138" y="18" width="40" height="18"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{sumAekm}]]></textFieldExpression>
+                </textField>
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="SumPeachCell" positionType="Float" x="178" y="18" width="38" height="18"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{sumBondSUnderAek}]]></textFieldExpression>
+                </textField>
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="SumPeachCell" positionType="Float" x="216" y="18" width="38" height="18"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{sumBondSWoAek}]]></textFieldExpression>
+                </textField>
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="SumPeachCell" positionType="Float" x="254" y="18" width="38" height="18"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{sumBondUnderAek}]]></textFieldExpression>
+                </textField>
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="SumPeachCell" positionType="Float" x="292" y="18" width="38" height="18"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{sumBondWoAek}]]></textFieldExpression>
+                </textField>
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="SumPeachCell" positionType="Float" x="330" y="18" width="42" height="18"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{sumNonPrimeBondAek}]]></textFieldExpression>
+                </textField>
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="SumPeachCell" positionType="Float" x="372" y="18" width="42" height="18"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{sumPrimeBondAek}]]></textFieldExpression>
+                </textField>
+
+                <!-- 2) 국내채권 합계 ① (상단 Frame 전체 세로 병합, 수직 가운데 정렬) -->
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="CellWhite" stretchType="ContainerHeight" x="414" y="0" width="44" height="36"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{bondSB}]]></textFieldExpression>
+                </textField>
+
+                <!-- 3) 현금자산 편입금액 ② 상세 목록 + 합계 (frameX=458..504) -->
+                <componentElement>
+                    <reportElement x="458" y="0" width="46" height="18"/>
+                    <jr:list printOrder="Vertical">
+                        <datasetRun subDataset="ItemDataset">
+                            <dataSourceExpression><![CDATA[new net.sf.jasperreports.engine.data.JRBeanCollectionDataSource($F{items})]]></dataSourceExpression>
+                        </datasetRun>
+                        <jr:listContents height="18" width="46">
+                            <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                                <reportElement style="CellWhite" x="0" y="0" width="46" height="18"/>
+                                <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                                <textFieldExpression><![CDATA[$F{cashAek} != null ? $F{cashAek} : java.math.BigDecimal.ZERO]]></textFieldExpression>
+                            </textField>
+                        </jr:listContents>
+                    </jr:list>
+                </componentElement>
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="SumPeachCell" positionType="Float" x="458" y="18" width="46" height="18"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{sumCashAek}]]></textFieldExpression>
+                </textField>
+
+                <!-- 4) 주식 편입금액 ③, 편입자산 합계 (상단 Frame 전체 세로 병합, 수직 가운데 정렬) -->
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="CellWhite" stretchType="ContainerHeight" x="504" y="0" width="52" height="36"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{stockTot}]]></textFieldExpression>
+                </textField>
+                <textField pattern="#,##0" textAdjust="ScaleFont" isBlankWhenNull="true">
+                    <reportElement style="CellWhite" stretchType="ContainerHeight" x="556" y="0" width="52" height="36"/>
+                    <box rightPadding="2"><pen lineWidth="0.5" lineColor="#000000"/></box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{totalAsset}]]></textFieldExpression>
+                </textField>
+            </frame>
+
+            <!-- 하단 비율 행 Frame (positionType="Float", x=204..812, y=36, h=18) -->
+            <frame>
+                <reportElement positionType="Float" x="204" y="36" width="608" height="18"/>
+
+                <staticText>
+                    <reportElement style="BaseFont" mode="Opaque" backcolor="#FFFFFF" x="0" y="0" width="48" height="18"/>
+                    <box>
+                        <topPen lineWidth="0.0"/>
+                        <leftPen lineWidth="0.5" lineColor="#000000"/>
+                        <bottomPen lineWidth="0.5" lineColor="#000000"/>
+                        <rightPen lineWidth="0.0"/>
+                    </box>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="RatioLavenderCell" x="48" y="0" width="68" height="18"/>
+                    <box rightPadding="3">
+                        <topPen lineWidth="0.5" lineColor="#000000"/>
+                        <leftPen lineWidth="0.0"/>
+                        <bottomPen lineWidth="0.5" lineColor="#000000"/>
+                        <rightPen lineWidth="0.5" lineColor="#000000"/>
+                    </box>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <text><![CDATA[비율]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="CellWhite" x="116" y="0" width="22" height="18"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="CellWhite" x="138" y="0" width="40" height="18"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="CellWhite" x="178" y="0" width="38" height="18"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="CellWhite" x="216" y="0" width="38" height="18"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="CellWhite" x="254" y="0" width="38" height="18"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="CellWhite" x="292" y="0" width="38" height="18"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+
+                <!-- 비우량채권 비율 -->
+                <textField pattern="#,##0.00" isBlankWhenNull="true">
+                    <reportElement style="RatioLavenderCell" x="330" y="0" width="42" height="18"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{ratioNonPrimeBond}]]></textFieldExpression>
+                </textField>
+                <!-- 우량채권 비율 -->
+                <textField pattern="#,##0.00" isBlankWhenNull="true">
+                    <reportElement style="RatioLavenderCell" x="372" y="0" width="42" height="18"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{ratioPrimeBond}]]></textFieldExpression>
+                </textField>
+                <!-- 국내채권 합계 비율 -->
+                <textField pattern="#,##0.00" isBlankWhenNull="true">
+                    <reportElement style="RatioLavenderCell" x="414" y="0" width="44" height="18"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{ratioBondSB}]]></textFieldExpression>
+                </textField>
+                <!-- 현금자산 비율 -->
+                <textField pattern="#,##0.00" isBlankWhenNull="true">
+                    <reportElement style="RatioLavenderCell" x="458" y="0" width="46" height="18"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{ratioCash}]]></textFieldExpression>
+                </textField>
+                <!-- 주식 편입금액 비율 -->
+                <textField pattern="#,##0.00" isBlankWhenNull="true">
+                    <reportElement style="RatioLavenderCell" x="504" y="0" width="52" height="18"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{ratioStockTot}]]></textFieldExpression>
+                </textField>
+                <!-- 편입자산 합계 비율 (100) -->
+                <textField pattern="#,##0.##" isBlankWhenNull="true">
+                    <reportElement style="RatioLavenderCell" x="556" y="0" width="52" height="18"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{ratioTotalAsset}]]></textFieldExpression>
+                </textField>
+            </frame>
+        </band>
+    </detail>
+</jasperReport>

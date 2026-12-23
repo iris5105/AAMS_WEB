@@ -27,7 +27,6 @@ import java.util.Map;
 public class Ja020kController {
 
     private final Ja020kService ja020kService;
-    private final RdReportService rdReportService;
     private final MenuService menuService;
 
     @GetMapping({"/views/w_ja020k", "/views/dailyadvisory/w_ja020k", "/views/subscriptionrights/w_ja020k"})
@@ -78,16 +77,23 @@ public class Ja020kController {
 
     @GetMapping("/api/daily/ja020k/preview")
     public ResponseEntity<byte[]> previewReport(
-            @RequestParam(value = "corpGr", required = false) String corpGr,
+            @AuthenticationPrincipal Object principalObj,
+            @RequestParam(value = "corpGr", required = false) String paramCorpGr,
             @RequestParam(value = "seriesGb", defaultValue = "1110") String seriesGb,
             @RequestParam("ymd") String ymd,
             @RequestParam(value = "format", defaultValue = "pdf") String format,
-            @RequestHeader(value = "User-Agent", required = false) String userAgent) {
+            @RequestHeader(value = "User-Agent", required = false) String userAgent,
+            @CookieValue(name = "savedCorpGr", required = false) String cookieCorpGr1,
+            @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) {
         try {
+            UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
+            String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
+            String corpGr = resolveCorpGr(paramCorpGr, cookieCorpGr, principal);
+
             boolean isHtml = (format != null && format.toLowerCase().contains("htm"));
             String effectiveFormat = isHtml ? "html" : "pdf";
 
-            RdReportService.ExportResult exportResult = rdReportService.generateJa020kReport(
+            RdReportService.ExportResult exportResult = ja020kService.generateReport(
                     corpGr, seriesGb, ymd, effectiveFormat);
 
             if (isHtml) {
@@ -108,12 +114,19 @@ public class Ja020kController {
 
     @GetMapping("/api/daily/ja020k/export")
     public ResponseEntity<byte[]> exportReport(
-            @RequestParam(value = "corpGr", required = false) String corpGr,
+            @AuthenticationPrincipal Object principalObj,
+            @RequestParam(value = "corpGr", required = false) String paramCorpGr,
             @RequestParam(value = "seriesGb", defaultValue = "1110") String seriesGb,
             @RequestParam("ymd") String ymd,
-            @RequestParam(value = "format", defaultValue = "pdf") String format) {
+            @RequestParam(value = "format", defaultValue = "pdf") String format,
+            @CookieValue(name = "savedCorpGr", required = false) String cookieCorpGr1,
+            @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) {
         try {
-            RdReportService.ExportResult exportResult = rdReportService.generateJa020kReport(
+            UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
+            String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
+            String corpGr = resolveCorpGr(paramCorpGr, cookieCorpGr, principal);
+
+            RdReportService.ExportResult exportResult = ja020kService.generateReport(
                     corpGr, seriesGb, ymd, format);
 
             return ResponseEntity.ok()

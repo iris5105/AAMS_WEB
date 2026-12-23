@@ -71,19 +71,35 @@
 
             // 회사코드 및 조회일자는 common.js의 전역 헬퍼 함수(resolveCorpGr, getFilterYmd) 사용
 
-            // AamsReport 통합 바인딩 (5종 내보내기, 새 창, 모바일 모달, 로딩 제어)
+            // AamsReport 통합 바인딩 (5종 내보내기, 새 창, 모바일 모달, 로딩 제어 - JasperReports 연동)
             var reportViewer = (window.AamsReport && typeof window.AamsReport.bindViewer === 'function')
                 ? window.AamsReport.bindViewer(pane, {
-                    reportFile: 'rd_ja010h1.mrd',
                     modalId: 'ja010h1MobileModal',
                     grid: function() { return grid; },
                     getCorpGr: function () { return resolveCorpGr(pane); },
-                    buildParams: function (data) {
-                        return {
-                            fund_cd: data.fundCd || '',
-                            fund_nm: data.fundNm || '',
-                            ymd: getFilterYmd(pane, 'YYYY.MM.DD')
-                        };
+                    buildPreviewUrl: function (data) {
+                        var corpGr = resolveCorpGr(pane);
+                        var ymd = getFilterYmd(pane);
+                        var fundCd = (data && data.fundCd) ? data.fundCd : '';
+                        var fundNm = (data && data.fundNm) ? data.fundNm : '';
+                        var rawUrl = '/api/daily/ja010h1/preview?corpGr=' + encodeURIComponent(corpGr) +
+                            '&ymd=' + encodeURIComponent(ymd) +
+                            '&fundCd=' + encodeURIComponent(fundCd) +
+                            '&fundNm=' + encodeURIComponent(fundNm) +
+                            '&t=' + new Date().getTime();
+                        return window.AamsReport.formatPreviewUrl(rawUrl, 150);
+                    },
+                    buildExportUrl: function (data, format) {
+                        var corpGr = resolveCorpGr(pane);
+                        var ymd = getFilterYmd(pane);
+                        var fundCd = (data && data.fundCd) ? data.fundCd : '';
+                        var fundNm = (data && data.fundNm) ? data.fundNm : '';
+                        return '/api/daily/ja010h1/export?corpGr=' + encodeURIComponent(corpGr) +
+                            '&ymd=' + encodeURIComponent(ymd) +
+                            '&fundCd=' + encodeURIComponent(fundCd) +
+                            '&fundNm=' + encodeURIComponent(fundNm) +
+                            '&format=' + encodeURIComponent(format || 'pdf') +
+                            '&t=' + new Date().getTime();
                     },
                     getTitle: function (data) {
                         return (data.fundNm || '') + ' (' + (data.fundCd || '') + ') 자산명세표1';

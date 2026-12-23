@@ -50,37 +50,115 @@
           FROM TABLE(F_GUGAN(#{corpGr}, #{fundCd}, #{ymd})) gu
     </select>
 
-    <!-- 3. W_JA020K1 JasperReports용 계좌(종목)별 운용현황 조회 (UZM0UI + UZM0UH) -->
+    <!-- 3. W_JA020K1 JasperReports용 계좌(종목)별 주간 운용현황 조회 -->
     <select id="selectJa020k1ReportRows" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja020k1ReportRowDto">
-        SELECT TO_CHAR(t1.YMD, 'YYYY.MM.DD') AS ymd
-             , t1.JM_GR                      AS jmGr
-             , CASE t1.JM_GR
-                    WHEN '1' THEN '주식'
-                    WHEN '2' THEN '채권'
-                    WHEN '3' THEN '현금/유동성'
-                    WHEN '4' THEN '수익증권'
-                    WHEN '5' THEN '파생상품'
-                    ELSE NVL(t1.JM_GR, '기타')
-               END                           AS jmGrNm
-             , t1.JM_CD                      AS jmCd
-             , t1.JM_NM                      AS jmNm
-             , CASE WHEN t1.JM_GR = '2' AND SUBSTR(t1.JM_CD, 8, 2) = '90' THEN 0
-                    ELSE NVL(t1.AEKM, 0)
-               END                           AS aekm
-             , NVL(t1.SISE, 0)               AS sise
-             , NVL(t1.SIGA_AEK, 0)           AS sigaAek
-             , CASE WHEN NVL(uh.REAL_JASAN_AEK, 0) = 0 THEN 0
-                    ELSE ROUND(NVL(t1.SIGA_AEK, 0) * 100 / uh.REAL_JASAN_AEK, 2)
-               END                           AS weightPer
-          FROM UZM0UI t1
-          LEFT OUTER JOIN UZM0UH uh
-            ON uh.CORP_GR = t1.CORP_GR
-           AND uh.FUND_CD = t1.FUND_CD
-           AND uh.YMD     = t1.YMD
-         WHERE t1.CORP_GR = #{corpGr}
-           AND t1.FUND_CD = #{fundCd}
-           AND t1.YMD BETWEEN TO_DATE(#{fymd}, 'YYYYMMDD') AND TO_DATE(#{tymd}, 'YYYYMMDD')
-         ORDER BY t1.YMD DESC, t1.JM_GR ASC, t1.SIGA_AEK DESC, t1.JM_CD ASC
+        SELECT TO_CHAR(tt.ymd, 'YYYY.MM.DD')                               AS ymd
+             , ia.fund_cd                                                  AS fund
+             , ia.fund_nm                                                  AS fundNm
+             , NVL(se.SERIES_NM, ' ')                                      AS seriesNm
+             , TO_CHAR(ia.fst_seolj_ymd, 'YYYY.MM.DD')                     AS fstSeoljYmd
+             , NVL(t1.INVEST_AMT, 0)                                       AS wonbon
+             , NVL(t1.TOTAL_ASSET, 0)                                      AS totalAsset
+             , NVL(t1.BOND_S_UNDER, 0)                                     AS bondSUnder
+             , NVL(t1.BOND_S_B, 0)                                         AS bond
+             , NVL(t1.STOCK_D, 0)                                          AS stockD
+             , NVL(t1.STOCK_TOT, 0)                                        AS stockTot
+             , NVL(t1.STOCK_TOT, 0) - NVL(t1.STOCK_D, 0)                   AS stockA
+             , tt.jm_cd                                                    AS jmCd
+             , tt.jm_nm                                                    AS jmNm
+             , tt.pg_nm                                                    AS pgNm
+             , NVL(SUM(tt.aekm), 0)                                        AS aekm
+             , NVL(SUM(tt.aek), 0)                                         AS aek
+             , NVL(CASE WHEN tt.jm_gr = '1BOND'
+                        THEN SUM(CASE WHEN NVL(tt.pg_cd, '0100') BETWEEN '0210' AND '0330'
+                                      THEN tt.siga_aek END) END, 0)        AS bondUnderAek
+             , NVL(CASE WHEN tt.jm_gr = '1BOND'
+                        THEN SUM(CASE WHEN NVL(tt.pg_cd, '0100') BETWEEN '0210' AND '0330'
+                                      THEN 0 ELSE tt.siga_aek END) END, 0) AS bondWoAek
+             , NVL(CASE WHEN tt.jm_gr = '2BOND'
+                        THEN SUM(CASE WHEN NVL(tt.pg_cd, '0100') BETWEEN '0210' AND '0330'
+                                      THEN tt.siga_aek END) END, 0)        AS bondSUnderAek
+             , NVL(CASE WHEN tt.jm_gr = '2BOND'
+                        THEN SUM(CASE WHEN NVL(tt.pg_cd, '0100') BETWEEN '0210' AND '0330'
+                                      THEN 0 ELSE tt.siga_aek END) END, 0) AS bondSWoAek
+             , NVL(SUM(CASE WHEN tt.jm_gr = '3CASH'
+                            THEN tt.siga_aek END), 0)                      AS cashAek
+          FROM SZM0IA ia
+          LEFT OUTER JOIN SZX0SE se
+            ON se.corp_gr   = ia.corp_gr
+           AND se.SERIES_GB = ia.SERIES_GB
+             , UZM0HY t1
+             , (SELECT t1.ymd
+                     , '1BOND'                                       AS jm_gr
+                     , t1.jm_cd
+                     , cj.cj_nm || '_' || t1.buy_date                AS jm_nm
+                     , NVL(t1.BFIL_AEKM, 0) + NVL(t1.MEIB_AEKM, 0)
+                                            - NVL(t1.MEDO_AEKM, 0)   AS AEKM
+                     , NVL(t1.BFIL_CHUI_AEK, 0) + NVL(t1.MEIB_AEK, 0)
+                                                - NVL(t1.MEDO_AEK, 0) AS aek
+                     , t1.siga_aek
+                     , j.pg_cd
+                     , F_SZX0GR('Y5', j.pg_cd)                       AS pg_nm
+                  FROM SCM0CM t1
+                     , SCM0CJ cj
+                     , SCM1J  j
+                 WHERE t1.corp_gr = #{corpGr}
+                   AND t1.fund_cd = #{fundCd}
+                   AND t1.ymd BETWEEN TO_DATE(#{fymd}, 'YYYYMMDD') AND TO_DATE(#{tymd}, 'YYYYMMDD')
+                   AND cj.corp_gr = t1.corp_gr
+                   AND cj.jm_cd   = t1.jm_cd
+                   AND j.corp_gr  = t1.corp_gr
+                   AND j.fund_cd  = t1.fund_cd
+                   AND j.jm_cd    = t1.jm_cd
+                   AND j.buy_date = t1.buy_date
+                UNION ALL
+                SELECT t1.ymd
+                     , CASE WHEN hj.cash_cd IN ('ZS', 'ZF')
+                            THEN '2BOND'
+                            ELSE '3CASH'
+                       END
+                     , t1.jm_cd
+                     , hj.hj_nm
+                     , NVL(t1.BFIL_AEKM, 0) + NVL(t1.MEIB_AEKM, 0)
+                                            - NVL(t1.MEDO_AEKM, 0)
+                     , NVL(t1.BFIL_CHUI_AEK, 0) + NVL(t1.MEIB_AEK, 0)
+                                                - NVL(t1.MEDO_AEK, 0)
+                     , t1.siga_aek
+                     , hj.pg_cd
+                     , F_SZX0GR('Y6', hj.pg_cd)                      AS pg_nm
+                  FROM SHM0HM t1
+                     , SHM0HJ hj
+                 WHERE t1.corp_gr = #{corpGr}
+                   AND t1.fund_cd = #{fundCd}
+                   AND t1.ymd BETWEEN TO_DATE(#{fymd}, 'YYYYMMDD') AND TO_DATE(#{tymd}, 'YYYYMMDD')
+                   AND hj.corp_gr = t1.corp_gr
+                   AND hj.jm_cd   = t1.jm_cd
+                UNION ALL
+                SELECT t1.ymd
+                     , '3CASH'
+                     , t1.jm_cd
+                     , t1.jm_nm
+                     , 0
+                     , 0
+                     , t1.siga_aek
+                     , NULL
+                     , NULL
+                  FROM UZM0UI t1
+                 WHERE t1.corp_gr        = #{corpGr}
+                   AND t1.fund_cd        = #{fundCd}
+                   AND t1.ymd BETWEEN TO_DATE(#{fymd}, 'YYYYMMDD') AND TO_DATE(#{tymd}, 'YYYYMMDD')
+                   AND LENGTH(t1.jm_cd)  = 5
+                   AND (t1.jm_nm LIKE '%미수입%' OR t1.jm_nm LIKE '%미지급%')
+               ) tt
+         WHERE ia.corp_gr = #{corpGr}
+           AND ia.fund_cd = #{fundCd}
+           AND t1.corp_gr = ia.corp_gr
+           AND t1.fund_cd = ia.fund_cd
+           AND tt.ymd     = t1.ymd
+         GROUP BY tt.ymd          , ia.fund_cd      , ia.fund_nm      , se.SERIES_NM    , ia.fst_seolj_ymd
+                , t1.INVEST_AMT   , t1.TOTAL_ASSET  , t1.BOND_S_UNDER , t1.BOND_S       , t1.BOND_B, t1.BOND_S_B
+                , t1.STOCK_D      , t1.STOCK_TOT    , tt.jm_gr        , tt.jm_cd        , tt.jm_nm        , tt.pg_nm
+         ORDER BY tt.ymd DESC, tt.jm_gr, tt.jm_cd, tt.jm_nm
     </select>
 
     <!-- 4. 회사명 조회 (SZX0AA) -->

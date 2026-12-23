@@ -308,6 +308,7 @@
                 var reportEngine = window.AamsReport;
                 reportViewer = (reportEngine && typeof reportEngine.bindViewer === 'function')
                     ? reportEngine.bindViewer(currentPane, {
+                        zoom: 150,
                         grid: function () { return grid; },
                         modalSelector: '#ja010hMobileModal',
                         buildPreviewUrl: function (data) {
@@ -318,7 +319,7 @@
                                 '&ymd=' + encodeURIComponent(ymd) +
                                 '&fundCd=' + encodeURIComponent(fundCd) +
                                 '&t=' + new Date().getTime();
-                            return reportEngine.formatPreviewUrl(rawUrl, 120);
+                            return reportEngine.formatPreviewUrl(rawUrl, 150);
                         },
                         buildExportUrl: function (data, format) {
                             var corpGr = resolveCorpGr(currentPane);

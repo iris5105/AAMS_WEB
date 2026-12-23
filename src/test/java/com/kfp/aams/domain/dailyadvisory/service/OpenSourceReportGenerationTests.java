@@ -23,33 +23,57 @@ class OpenSourceReportGenerationTests {
 
         List<Ja020k1ReportRowDto> sampleRows = List.of(
                 Ja020k1ReportRowDto.builder()
-                        .ymd("2026.12.22")
-                        .jmGr("1")
-                        .jmGrNm("주식")
-                        .jmCd("KR7005930003")
-                        .jmNm("삼성전자")
-                        .aekm(new BigDecimal("1000"))
-                        .sise(new BigDecimal("72000"))
-                        .sigaAek(new BigDecimal("72000000"))
-                        .weightPer(new BigDecimal("60.00"))
+                        .ymd("2026.09.30")
+                        .fund("2407")
+                        .fundNm("머니투데이방송")
+                        .seriesNm("일임")
+                        .fstSeoljYmd("2022.07.25")
+                        .wonbon(new BigDecimal("603209536"))
+                        .totalAsset(new BigDecimal("683772056"))
+                        .bondSUnder(BigDecimal.ZERO)
+                        .bond(BigDecimal.ZERO)
+                        .stockD(BigDecimal.ZERO)
+                        .stockTot(new BigDecimal("683699152"))
+                        .stockA(new BigDecimal("683699152"))
+                        .jmCd("KR9C72990011")
+                        .jmNm("예금(0%)")
+                        .aekm(BigDecimal.ZERO)
+                        .aek(BigDecimal.ZERO)
+                        .bondUnderAek(BigDecimal.ZERO)
+                        .bondWoAek(BigDecimal.ZERO)
+                        .bondSUnderAek(BigDecimal.ZERO)
+                        .bondSWoAek(BigDecimal.ZERO)
+                        .cashAek(new BigDecimal("72904"))
                         .build(),
                 Ja020k1ReportRowDto.builder()
-                        .ymd("2026.12.22")
-                        .jmGr("3")
-                        .jmGrNm("현금/유동성")
-                        .jmCd("CASH0001")
-                        .jmNm("예수금")
-                        .aekm(new BigDecimal("48000000"))
-                        .sise(BigDecimal.ONE)
-                        .sigaAek(new BigDecimal("48000000"))
-                        .weightPer(new BigDecimal("40.00"))
+                        .ymd("2026.09.29")
+                        .fund("2407")
+                        .fundNm("머니투데이방송")
+                        .seriesNm("일임")
+                        .fstSeoljYmd("2022.07.25")
+                        .wonbon(new BigDecimal("603209536"))
+                        .totalAsset(new BigDecimal("671744872"))
+                        .bondSUnder(BigDecimal.ZERO)
+                        .bond(BigDecimal.ZERO)
+                        .stockD(BigDecimal.ZERO)
+                        .stockTot(new BigDecimal("671671968"))
+                        .stockA(new BigDecimal("671671968"))
+                        .jmCd("KR9C72990011")
+                        .jmNm("예금(0%)")
+                        .aekm(BigDecimal.ZERO)
+                        .aek(BigDecimal.ZERO)
+                        .bondUnderAek(BigDecimal.ZERO)
+                        .bondWoAek(BigDecimal.ZERO)
+                        .bondSUnderAek(BigDecimal.ZERO)
+                        .bondSWoAek(BigDecimal.ZERO)
+                        .cashAek(new BigDecimal("72904"))
                         .build()
         );
 
         RdReportService.ExportResult pdf = service.renderReport(
-                "2402", "리코자산운용", "2406", "테스트 자문펀드",
-                "평균비율구간 : 2026.09.22 - 2026.12.22",
-                "20260922", "20261222", sampleRows, "pdf");
+                "2402", "리코자산운용", "2407", "머니투데이방송",
+                "평균비율구간 : 2026.07.01 - 2026.09.30",
+                "20260701", "20260930", sampleRows, "pdf");
 
         assertThat(pdf.getContentType()).isEqualTo("application/pdf");
         assertThat(pdf.getFilename()).endsWith(".pdf");
@@ -58,11 +82,20 @@ class OpenSourceReportGenerationTests {
         assertThat(new String(pdf.getData(), 0, 5, StandardCharsets.US_ASCII)).isEqualTo("%PDF-");
 
         RdReportService.ExportResult html = service.renderReport(
-                "2402", "리코자산운용", "2406", "테스트 자문펀드",
-                "평균비율구간 : 2026.09.22 - 2026.12.22",
-                "20260922", "20261222", sampleRows, "html");
+                "2402", "리코자산운용", "2407", "머니투데이방송",
+                "평균비율구간 : 2026.07.01 - 2026.09.30",
+                "20260701", "20260930", sampleRows, "html");
         assertThat(html.getContentType()).contains("text/html");
-        assertThat(new String(html.getData(), StandardCharsets.UTF_8)).contains("삼성전자");
+        String htmlText = new String(html.getData(), StandardCharsets.UTF_8);
+        assertThat(htmlText)
+                .contains("머니투데이방송 [2407] 일임 주간 운용현황")
+                .contains("평균비율구간 : 2026.07.01 - 2026.09.30")
+                .contains("2026.09.30일 합계")
+                .contains("2026.09.30일 비율")
+                .contains("683,699,152")
+                .contains("683,772,056")
+                .contains("0.01")
+                .contains("99.99");
     }
 
     @Test

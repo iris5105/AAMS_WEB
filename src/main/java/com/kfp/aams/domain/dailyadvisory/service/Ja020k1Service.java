@@ -94,10 +94,11 @@ public class Ja020k1Service {
         String fymd;
         String tymd;
 
+        String guganClean = (gugan != null) ? gugan.trim() : "";
         String ymdStr = (ymd != null) ? ymd.toString() : "";
         String ymdDot = (ymd != null) ? ymd.toString().replace("-", ".") : "";
 
-        if ("1".equals(gugan)) {
+        if ("1".equals(guganClean)) {
             mrdName = "rd_ja020k1w.mrd";
             BigDecimal m3Gu = (gu != null && gu.getM3Gu() != null) ? gu.getM3Gu() : BigDecimal.ZERO;
             if (m3Gu.compareTo(new BigDecimal("2")) <= 0) {
@@ -113,7 +114,7 @@ public class Ja020k1Service {
                 tymd = (gu != null && gu.getM3Tymd() != null) ? gu.getM3Tymd().toString() : ymdStr;
                 guganText = (gu != null) ? gu.getG1Text() : "";
             }
-        } else if ("2".equals(gugan)) {
+        } else if ("2".equals(guganClean)) {
             mrdName = "rd_ja020k2w.mrd";
             BigDecimal g3Gu = (gu != null && gu.getG3Gu() != null) ? gu.getG3Gu() : BigDecimal.ZERO;
             if (g3Gu.compareTo(BigDecimal.ONE) == 0) {
@@ -123,7 +124,7 @@ public class Ja020k1Service {
             } else if (g3Gu.compareTo(new BigDecimal("999")) == 0) {
                 fymd = (gu != null && gu.getG3bFymd() != null) ? gu.getG3bFymd().toString() : ymdStr;
                 tymd = (gu != null && gu.getG3bTymd() != null) ? gu.getG3bTymd().toString() : ymdStr;
-                guganText = "만기전 3개월 제외구간 : " + fymd + " - " + tymd;
+                guganText = "만기전 3개월 제외구간 : " + fymd.replace("-", ".") + " - " + tymd.replace("-", ".");
             } else {
                 fymd = (gu != null && gu.getG3bFymd() != null) ? gu.getG3bFymd().toString() : ymdStr;
                 tymd = (gu != null && gu.getG3bTymd() != null) ? gu.getG3bTymd().toString() : ymdStr;
@@ -135,6 +136,9 @@ public class Ja020k1Service {
             tymd = (gu != null && gu.getB3Tymd() != null) ? gu.getB3Tymd().toString() : ymdStr;
             guganText = (gu != null) ? gu.getG3Text() : "";
         }
+
+        log.debug("[JA020K1-GUGAN] corpGr={}, fundCd={}, ymd={}, gugan='{}', fymd={}, tymd={}, guganText={}",
+                corpGr, fundCd, ymdStr, guganClean, fymd, tymd, guganText);
 
         return GuganReportParam.builder()
                 .mrdName(mrdName)

@@ -2,6 +2,8 @@ package com.kfp.aams.domain.dailyadvisory.service;
 
 import com.kfp.aams.common.service.KoreanReportFontResolver;
 import com.kfp.aams.common.service.RdReportService;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja010hIoRowDto;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja010hJasanBlockDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010hReportRowDto;
 import com.kfp.aams.domain.dailyadvisory.mapper.Ja010hMapper;
 import java.io.ByteArrayOutputStream;
@@ -11,11 +13,13 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import net.sf.jasperreports.engine.DefaultJasperReportsContext;
@@ -30,6 +34,7 @@ import net.sf.jasperreports.engine.export.JRPdfExporter;
 import net.sf.jasperreports.engine.export.ooxml.JRXlsxExporter;
 import net.sf.jasperreports.export.SimpleExporterInput;
 import net.sf.jasperreports.export.SimpleHtmlExporterOutput;
+import net.sf.jasperreports.export.SimpleHtmlReportConfiguration;
 import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
 import net.sf.jasperreports.export.SimplePdfExporterConfiguration;
 import net.sf.jasperreports.export.SimpleXlsxReportConfiguration;
@@ -38,7 +43,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * 자산명세표 (W_JA010H) JasperReports 생성 서비스.
- * - 기존 rd_ja010h.mrd -> reports/ja010h_asset.jrxml
+ * - 기존 rd_ja010h.mrd (3개 쿼리: 보유종목 + SKT0GI/SKM0AG 요약 + SZT0IO 입출금) -> reports/ja010h_asset.jrxml
  * - 기존 rd_ja010h_coll.mrd -> reports/ja010h_coll.jrxml
  */
 @Slf4j
@@ -48,6 +53,7 @@ public class Ja010hJasperReportService {
 
     private static final String ASSET_JRXML_PATH = "reports/ja010h_asset.jrxml";
     private static final String COLL_JRXML_PATH = "reports/ja010h_coll.jrxml";
+    private static final float HTML_PREVIEW_ZOOM_RATIO = 1.5f;
     private static final DateTimeFormatter PRINTED_AT_FMT = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
 
     private final Ja010hMapper ja010hMapper;
@@ -65,17 +71,45 @@ public class Ja010hJasperReportService {
             String fundNm,
             String format) throws Exception {
 
+        // 1. rd_ja010h.mrd 쿼리 1: 보유종목 + D+2일예수금
         List<Ja010hReportRowDto> rows = ja010hMapper.selectJa010hReportRows(corpGr, ymd, fundCd);
         if (rows == null) {
             rows = Collections.emptyList();
         }
+
+        // 2. rd_ja010h.mrd 쿼리 2: 순자산총액 / 투자평잔 / 설정원본 (SKT0GI + SKM0AG)
         Map<String, Object> summary = ja010hMapper.selectJa010hSummary(corpGr, ymd, fundCd);
         BigDecimal sunJasanAek = extractBigDecimal(summary, "SUN_JASAN_AEK");
-        BigDecimal realJasanAek = extractBigDecimal(summary, "REAL_JASAN_AEK");
+        if (sunJasanAek.compareTo(BigDecimal.ZERO) == 0 && !rows.isEmpty() && rows.get(0).getSunJasanAek() != null) {
+            sunJasanAek = rows.get(0).getSunJasanAek();
+        }
+        BigDecimal pyungJan = extractBigDecimal(summary, "PYUNG_JAN");
+        BigDecimal seoljAek = extractBigDecimal(summary, "SEOLJ_AEK");
+
+        // 3. rd_ja010h.mrd 쿼리 3: 기간 중 입출금(원본증감) 내역 (SZM0IA + SZM0GI + SZT0IO)
+        List<Ja010hIoRowDto> ioList = ja010hMapper.selectJa010hIoList(corpGr, ymd, fundCd);
+        if (ioList == null) {
+            ioList = Collections.emptyList();
+        }
+
+        String acctNo = "";
+        String trCoNm = "";
+        for (Ja010hReportRowDto row : rows) {
+            if (acctNo.isEmpty() && row.getAcctNo() != null && !row.getAcctNo().isBlank()) {
+                acctNo = row.getAcctNo().trim();
+            }
+            if (trCoNm.isEmpty() && row.getTrCoNm() != null && !row.getTrCoNm().isBlank()) {
+                trCoNm = row.getTrCoNm().trim();
+            }
+            if (!acctNo.isEmpty() && !trCoNm.isEmpty()) {
+                break;
+            }
+        }
+
         String companyName = ja010hMapper.selectCompanyName(corpGr);
 
-        log.info("[JA010H-JASPER] isColl={}, corpGr={}, ymd={}, fundCd={}, rows={}, format={}",
-                isColl, corpGr, ymd, fundCd, rows.size(), format);
+        log.info("[JA010H-JASPER] isColl={}, corpGr={}, ymd={}, fundCd={}, rows={}, ioRows={}, format={}",
+                isColl, corpGr, ymd, fundCd, rows.size(), ioList.size(), format);
 
         return renderReport(
                 isColl,
@@ -83,11 +117,15 @@ public class Ja010hJasperReportService {
                 companyName,
                 fundCd,
                 fundNm,
+                acctNo,
+                trCoNm,
                 ymd != null ? ymd.toString() : "",
                 bfYmd != null ? bfYmd.toString() : "",
                 sunJasanAek,
-                realJasanAek,
+                pyungJan,
+                seoljAek,
                 rows,
+                ioList,
                 format);
     }
 
@@ -100,32 +138,43 @@ public class Ja010hJasperReportService {
             String companyName,
             String fundCd,
             String fundNm,
+            String acctNo,
+            String trCoNm,
             String ymdStr,
             String bfYmdStr,
             BigDecimal sunJasanAek,
-            BigDecimal realJasanAek,
+            BigDecimal pyungJan,
+            BigDecimal seoljAek,
             List<Ja010hReportRowDto> rows,
+            List<Ja010hIoRowDto> ioList,
             String format) throws Exception {
 
         configureKoreanPdfFont();
 
         String ymdClean = cleanCompactYmd(ymdStr);
         String bfYmdClean = cleanCompactYmd(bfYmdStr);
+        List<Ja010hIoRowDto> safeIoList = ioList != null ? ioList : Collections.emptyList();
 
         Map<String, Object> params = new HashMap<>();
-        params.put("REPORT_TITLE", isColl ? "자산명세표 (담보포함)" : "자산명세표");
+        params.put("REPORT_TITLE", isColl ? "자 산 현 황 (담보포함)" : "자 산 현 황");
         params.put("COMPANY_NAME", companyName != null && !companyName.isBlank() ? companyName : "AAMS");
         params.put("CORP_GR", corpGr != null ? corpGr : "");
         params.put("FUND_CD", fundCd != null ? fundCd : "");
         params.put("FUND_NM", fundNm != null ? fundNm : "");
-        params.put("YMD_TEXT", formatDotYmd(ymdClean));
+        params.put("ACCT_NO", acctNo != null ? acctNo : "");
+        params.put("TR_CO_NM", trCoNm != null ? trCoNm : "");
+        params.put("YMD_TEXT", formatKoreanYmd(ymdClean));
         params.put("BF_YMD_TEXT", formatDotYmd(bfYmdClean));
         params.put("SUN_JASAN_AEK", sunJasanAek != null ? sunJasanAek : BigDecimal.ZERO);
-        params.put("REAL_JASAN_AEK", realJasanAek != null ? realJasanAek : BigDecimal.ZERO);
+        params.put("PYUNG_JAN", pyungJan != null ? pyungJan : BigDecimal.ZERO);
+        params.put("SEOLJ_AEK", seoljAek != null ? seoljAek : BigDecimal.ZERO);
+        params.put("IO_DATA_SOURCE", new JRBeanCollectionDataSource(safeIoList));
+        params.put("HAS_IO_LIST", !safeIoList.isEmpty());
         params.put("PRINTED_AT", LocalDateTime.now().format(PRINTED_AT_FMT));
 
         List<Ja010hReportRowDto> safeRows = rows != null ? rows : Collections.emptyList();
-        JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(safeRows);
+        List<Ja010hJasanBlockDto> blocks = groupByJasan(safeRows);
+        JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(blocks);
         JasperReport report = isColl ? getCompiledCollReport() : getCompiledAssetReport();
         JasperPrint jasperPrint = JasperFillManager.fillReport(report, params, dataSource);
 
@@ -211,13 +260,7 @@ public class Ja010hJasperReportService {
     }
 
     private byte[] exportHtml(JasperPrint jasperPrint) throws Exception {
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            HtmlExporter exporter = new HtmlExporter();
-            exporter.setExporterInput(new SimpleExporterInput(jasperPrint));
-            exporter.setExporterOutput(new SimpleHtmlExporterOutput(out, "UTF-8"));
-            exporter.exportReport();
-            return out.toByteArray();
-        }
+        return com.kfp.aams.common.service.JasperHtmlExportSupport.exportHtml(jasperPrint, HTML_PREVIEW_ZOOM_RATIO);
     }
 
     private byte[] exportXlsx(JasperPrint jasperPrint) throws Exception {
@@ -233,6 +276,27 @@ public class Ja010hJasperReportService {
             exporter.exportReport();
             return out.toByteArray();
         }
+    }
+
+    private List<Ja010hJasanBlockDto> groupByJasan(List<Ja010hReportRowDto> rows) {
+        if (rows == null || rows.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Ja010hJasanBlockDto> blocks = new ArrayList<>();
+        String currentKey = rows.get(0).getJasanNm();
+        List<Ja010hReportRowDto> currentList = new ArrayList<>();
+        for (Ja010hReportRowDto row : rows) {
+            if (!Objects.equals(currentKey, row.getJasanNm())) {
+                blocks.add(Ja010hJasanBlockDto.fromRows(currentKey, currentList));
+                currentKey = row.getJasanNm();
+                currentList = new ArrayList<>();
+            }
+            currentList.add(row);
+        }
+        if (!currentList.isEmpty()) {
+            blocks.add(Ja010hJasanBlockDto.fromRows(currentKey, currentList));
+        }
+        return blocks;
     }
 
     private BigDecimal extractBigDecimal(Map<String, Object> map, String key) {
@@ -262,5 +326,10 @@ public class Ja010hJasperReportService {
     private String formatDotYmd(String compact) {
         if (compact == null || compact.length() != 8) return compact != null ? compact : "";
         return compact.substring(0, 4) + "." + compact.substring(4, 6) + "." + compact.substring(6, 8);
+    }
+
+    private String formatKoreanYmd(String compact) {
+        if (compact == null || compact.length() != 8) return compact != null ? compact : "";
+        return compact.substring(0, 4) + "년 " + compact.substring(4, 6) + "월 " + compact.substring(6, 8) + "일";
     }
 }

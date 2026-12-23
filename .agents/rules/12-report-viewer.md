@@ -76,7 +76,7 @@ var reportViewer = (window.AamsReport && typeof window.AamsReport.bindViewer ===
     ? window.AamsReport.bindViewer(currentPane, {
         reportFile: 'rd_ja010b.mrd',             // MRD 서식 파일명
         modalId: 'fundReportMobileModal',         // 모바일 모달 ID (생략 시 기본 reportMobileModal)
-        zoom: '120',                              // 줌 비율 (기본 120, 'page-width' 등 가능)
+        zoom: 150,                                // 줌 비율 (기본 150, 'page-width' 등 가능)
         
         // 1) 회사그룹 동적 반환
         getCorpGr: function () { 
@@ -169,3 +169,12 @@ currentPane.onExcel = function () {
     }
 };
 ```
+
+---
+
+## 7. JasperReports 미리보기 확대 비율 표준 (150% / 가로 자동 폭 맞춤)
+
+신규 및 전환되는 모든 **JasperReports** 리포트의 HTML 미리보기는 공통 유틸리티 `JasperHtmlExportSupport.exportHtml(jasperPrint)`를 사용합니다.
+- **세로(Portrait) 리포트**: 기본 확대 비율 **150%** (`zoomRatio = 1.5f`) 적용
+- **가로(Landscape) 리포트**: 뷰어 좌우 폭에 꽉 차도록 자동 맞춤(`fitLandscapeToWidth`) 적용 (창 리사이즈·스플리터 드래그 시 자동 재조정)
+- **프론트엔드 (`aams_report.js` / 각 화면 HTML)**: `AamsReport.DEFAULT_ZOOM` 기본값은 `150`이며, `AamsReport.bindViewer(..., { zoom: 150, ... })` 및 `AamsReport.formatPreviewUrl(rawUrl, 150)`을 사용합니다.

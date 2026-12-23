@@ -116,7 +116,7 @@ public class Ja010hController {
                                                 @RequestParam(value = "format", defaultValue = "pdf") String format,
                                                 @RequestHeader(value = "User-Agent", required = false) String userAgent,
                                                 @CookieValue(name = "savedCorpGr", required = false) String cookieCorpGr1,
-                                                @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) {
+                                                @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) throws Exception {
         UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
         String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
         String corpGr = resolveCorpGr(paramCorpGr, cookieCorpGr, principal);
@@ -125,27 +125,22 @@ public class Ja010hController {
         boolean isHtml = (format != null && format.toLowerCase().contains("htm"));
         String effectiveFormat = isHtml ? "html" : "pdf";
 
-        try {
-            LocalDate fallbackDate = LocalDate.parse(workDateService.getWorkDateOrDefault(corpGr));
-            RdReportService.ExportResult res = ja010hService.exportReport(corpGr, ymd != null ? ymd : fallbackDate, fundCd, effectiveFormat);
-            if (isHtml) {
-                return ResponseEntity.ok()
-                        .contentType(MediaType.valueOf("text/html; charset=UTF-8"))
-                        .body(res.getData());
-            }
-
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_PDF);
-            headers.setContentDisposition(ContentDisposition.inline()
-                    .filename(res.getFilename(), StandardCharsets.UTF_8)
-                    .build());
+        LocalDate fallbackDate = LocalDate.parse(workDateService.getWorkDateOrDefault(corpGr));
+        RdReportService.ExportResult res = ja010hService.exportReport(corpGr, ymd != null ? ymd : fallbackDate, fundCd, effectiveFormat);
+        if (isHtml) {
             return ResponseEntity.ok()
-                    .headers(headers)
+                    .contentType(MediaType.valueOf("text/html; charset=UTF-8"))
                     .body(res.getData());
-        } catch (Exception e) {
-            log.error("미리보기 생성 실패: {}", e.getMessage(), e);
-            return ResponseEntity.internalServerError().build();
         }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDisposition(ContentDisposition.inline()
+                .filename(res.getFilename(), StandardCharsets.UTF_8)
+                .build());
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(res.getData());
     }
 
     /**
@@ -158,27 +153,22 @@ public class Ja010hController {
                                                 @RequestParam("fundCd") String fundCd,
                                                 @RequestParam(name = "format", defaultValue = "pdf") String format,
                                                 @CookieValue(name = "savedCorpGr", required = false) String cookieCorpGr1,
-                                                @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) {
+                                                @CookieValue(name = "corpGr", required = false) String cookieCorpGr2) throws Exception {
         UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
         String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
         String corpGr = resolveCorpGr(paramCorpGr, cookieCorpGr, principal);
         LocalDate ymd = parseLocalDate(ymdStr);
 
-        try {
-            LocalDate fallbackDate = LocalDate.parse(workDateService.getWorkDateOrDefault(corpGr));
-            RdReportService.ExportResult res = ja010hService.exportReport(corpGr, ymd != null ? ymd : fallbackDate, fundCd, format);
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.parseMediaType(res.getContentType()));
-            headers.setContentDisposition(ContentDisposition.attachment()
-                    .filename(res.getFilename(), StandardCharsets.UTF_8)
-                    .build());
-            return ResponseEntity.ok()
-                    .headers(headers)
-                    .body(res.getData());
-        } catch (Exception e) {
-            log.error("리포트 다운로드 생성 실패 (format={}): {}", format, e.getMessage(), e);
-            return ResponseEntity.internalServerError().build();
-        }
+        LocalDate fallbackDate = LocalDate.parse(workDateService.getWorkDateOrDefault(corpGr));
+        RdReportService.ExportResult res = ja010hService.exportReport(corpGr, ymd != null ? ymd : fallbackDate, fundCd, format);
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.parseMediaType(res.getContentType()));
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename(res.getFilename(), StandardCharsets.UTF_8)
+                .build());
+        return ResponseEntity.ok()
+                .headers(headers)
+                .body(res.getData());
     }
 
     private LocalDate parseLocalDate(String ymdStr) {

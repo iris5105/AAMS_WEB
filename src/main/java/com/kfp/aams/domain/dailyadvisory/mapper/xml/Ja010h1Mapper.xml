@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.dailyadvisory.mapper.Ja010h1Mapper">
+
+    <!-- 쿼리 1: 계좌/기준가/수익률/순자산/평잔/계약액 헤더 정보 (rd_ja010h1.mrd) -->
+    <select id="selectJa010h1Header" resultType="java.util.Map">
+        SELECT t1.fund_cd                                                     AS FUND_CD
+             , ia.fund_nm || '( ' || t1.fund_cd || ' )'                       AS FUND_NM
+             , mm.tr_co_nm || ' ' || TO_DECRYPTS(ia.enc_acct_no)              AS SEC_NM
+             , TO_CHAR(ia.bf_gyul_ymd + 1, 'YYYY.MM.DD')                      AS SEOLJ_YMD
+             , TO_CHAR(ia.re_seolj_ymd, 'YYYY.MM.DD')                         AS RE_YMD
+             , CASE WHEN ss.re_pj = 0 THEN 0
+                    ELSE 1000 * (1 + (t1.sun_jasan_aek - (NVL(ag.junj, 0) + NVL(ag.dr_aek, 0) - NVL(ag.cr_aek, 0))) / ss.re_pj)
+               END                                                            AS GIJUN_GA
+             , CASE WHEN ss.re_pj = 0 THEN 0
+                    ELSE (t1.sun_jasan_aek - (NVL(ag.junj, 0) + NVL(ag.dr_aek, 0) - NVL(ag.cr_aek, 0))) * 100 / ss.re_pj
+               END                                                            AS SUIK_PER
+             , CASE WHEN (t1.ymd - gi.bf_gyul_ymd) = 0 OR ss.re_pj = 0 THEN 0
+                    ELSE (t1.sun_jasan_aek - (NVL(ag.junj, 0) + NVL(ag.dr_aek, 0) - NVL(ag.cr_aek, 0))) * 100 / ss.re_pj
+                         * (gi.af_gyul_ymd - gi.bf_gyul_ymd) / (t1.ymd - gi.bf_gyul_ymd)
+               END                                                            AS ANN_PER
+             , ss.re_pj                                                       AS PJ_AEK
+             , NVL(ag.junj, 0) + NVL(ag.dr_aek, 0) - NVL(ag.cr_aek, 0)        AS A0402
+             , TO_CHAR(t1.ymd, 'YYYY.MM.DD')                                  AS GIJUN_YMD
+             , t1.sun_jasan_aek                                               AS NAV
+          FROM SKT0GI t1
+          INNER JOIN SZM0GI gi
+             ON gi.corp_gr = t1.corp_gr
+            AND gi.fund_cd = t1.fund_cd
+          INNER JOIN SKM0AG ag
+             ON ag.corp_gr = t1.corp_gr
+            AND ag.ymd     = t1.ymd
+            AND ag.fund_cd = t1.fund_cd
+            AND ag.work_gb = 'A'
+            AND ag.gwamok  = 'A0402'
+          INNER JOIN SZM0IA ia
+             ON ia.corp_gr = t1.corp_gr
+            AND ia.fund_cd = t1.fund_cd
+          INNER JOIN SZX2MM mm
+             ON mm.corp_gr  = t1.corp_gr
+            AND mm.tr_co_cd = ia.mg_cd
+            AND mm.tr_gb    = '1'
+          INNER JOIN TABLE(F_FUND_SUIK_PER(t1.corp_gr, t1.fund_cd, TO_CHAR(t1.ymd, 'YYYYMMDD'))) ss
+             ON ss.fund_cd = t1.fund_cd
+         WHERE t1.corp_gr = #{corpGr}
+           AND t1.ymd     = #{ymd, jdbcType=DATE}
+           AND t1.fund_cd = #{fundCd}
+           AND t1.ymd     BETWEEN (gi.bf_gyul_ymd + 1) AND gi.af_gyul_ymd
+           AND t1.work_gb = 'A'
+    </select>
+
+    <!-- 쿼리 2: 주식 보유종목 (rd_ja010h1.mrd) -->
+    <select id="selectJa010h1StockRows" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010h1ReportRowDto">
+        SELECT '1'                                                            AS sectionOrder
+             , '주식'                                                         AS jasanNm
+             , t1.jm_nm                                                       AS jmNm
+             , t1.jm_cd                                                       AS jmCd
+             , CASE WHEN t1.danc_gb = 'A' AND t1.jm_gr IN ('3', '3E')                 THEN '거래소'
+                    WHEN t1.danc_gb = 'C' AND t1.jm_gr = '3'                          THEN '코스닥'
+                    WHEN t1.danc_gb = 'D' AND t1.jm_gr = '3'                          THEN '코넥스'
+                    WHEN t1.danc_gb = 'G' AND t1.jm_gr = '3'                          THEN 'ETN'
+                    WHEN t1.danc_gb = 'X' AND t1.jm_gr = '3'                          THEN '신주인수권'
+                    WHEN t1.danc_gb NOT IN ('A', 'C', 'D', 'G', 'X') AND t1.jm_gr = '3' THEN '기타'
+                    ELSE '기타'
+               END                                                            AS sosok
+             , t1.aekm                                                        AS aekm
+             , t1.chui_aek                                                    AS chuiAek
+             , t1.siga_aek                                                    AS sigaAek
+             , t1.pyunga_sonik                                                AS pyungaSonik
+             , ROUND(t1.tr_danga, 0)                                          AS danga
+             , ROUND(t1.sise, 0)                                              AS sise
+             , CASE WHEN NVL(t1.chui_aek, 0) = 0 THEN NULL
+                    ELSE t1.pyunga_sonik / t1.chui_aek * 100
+               END                                                            AS rateOrYield
+             , CASE WHEN NVL(t3.sun_jasan_aek, 0) = 0 THEN NULL
+                    ELSE t1.siga_aek / t3.sun_jasan_aek * 100
+               END                                                            AS per
+             , NVL(t1.misu_baed_aek, 0) + NVL(t1.sung_cost, 0)                AS miAek
+             , TRIM(TO_CHAR(ts.aekm, '999,999,999'))                          AS balhYmd
+             , CASE WHEN ts.gyul_mm IS NOT NULL THEN ts.gyul_mm || '월' ELSE '' END AS sanghwYmd
+          FROM UZM0UI t1
+          INNER JOIN SZX0GR gr
+             ON gr.gr_cd   = '96'
+            AND gr.sebu_cd = t1.jm_gr
+          INNER JOIN SKT0GI t3
+             ON t3.corp_gr = t1.corp_gr
+            AND t3.ymd     = t1.ymd
+            AND t3.fund_cd = t1.fund_cd
+            AND t3.work_gb = 'A'
+          LEFT OUTER JOIN (
+                SELECT t8.corp_gr
+                     , t8.fund_cd
+                     , t8.ymd
+                     , t8.jm_cd
+                     , MAX(t7.aekm)    AS aekm
+                     , MAX(t7.gyul_mm) AS gyul_mm
+                  FROM SJX0JB t7
+                  INNER JOIN SJM0JM t8
+                     ON t8.balh_co = t7.balh_co
+                 WHERE t8.corp_gr = #{corpGr}
+                   AND t8.ymd     = #{ymd, jdbcType=DATE}
+                   AND t8.fund_cd = #{fundCd}
+                 GROUP BY t8.corp_gr, t8.fund_cd, t8.ymd, t8.jm_cd
+          ) ts
+             ON ts.corp_gr = t1.corp_gr
+            AND ts.ymd     = t1.ymd
+            AND ts.jm_cd   = t1.jm_cd
+            AND ts.fund_cd = t1.fund_cd
+         WHERE t1.corp_gr = #{corpGr}
+           AND t1.ymd     = #{ymd, jdbcType=DATE}
+           AND t1.fund_cd = #{fundCd}
+           AND t1.jm_gr   IN ('3', '3E')
+           AND t1.aekm    &gt; 0
+         ORDER BY jasanNm, sosok, jmCd
+    </select>
+
+    <!-- 쿼리 3: 채권 보유종목 (rd_ja010h1.mrd) -->
+    <select id="selectJa010h1BondRows" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010h1ReportRowDto">
+        SELECT '2'                                                            AS sectionOrder
+             , NVL(gr.sebu_cd_nm, '기타') || CASE WHEN t1.currency IS NOT NULL
+                                                  THEN '(' || t1.currency || ')'
+                                                  ELSE ''
+                                             END                              AS jasanNm
+             , t1.jm_nm || '_' || t1.buy_date                                 AS jmNm
+             , t1.jm_cd                                                       AS jmCd
+             , t1.aekm                                                        AS aekm
+             , t1.chui_aek                                                    AS chuiAek
+             , t1.siga_aek                                                    AS sigaAek
+             , t1.pyunga_sonik                                                AS pyungaSonik
+             , TRUNC(t1.tr_danga, 2)                                          AS danga
+             , ROUND(t1.sise, 2)                                              AS sise
+             , t1.pyom_iyul * 100                                             AS rateOrYield
+             , CASE WHEN NVL(t3.sun_jasan_aek, 0) = 0 THEN NULL
+                    ELSE t1.siga_aek / t3.sun_jasan_aek * 100
+               END                                                            AS per
+             , NVL(t1.misu_baed_aek, 0) + NVL(t1.sung_cost, 0)                AS miAek
+             , t1.jy_pg_nm                                                    AS creditRate
+             , TRUNC(MONTHS_BETWEEN(t1.sanghw_ymd, t1.ymd))                   AS janMn
+             , CASE WHEN t1.buy_date IS NOT NULL AND LENGTH(TRIM(t1.buy_date)) = 8
+                    THEN SUBSTR(TRIM(t1.buy_date), 1, 4) || '.' || SUBSTR(TRIM(t1.buy_date), 5, 2) || '.' || SUBSTR(TRIM(t1.buy_date), 7, 2)
+                    ELSE TRIM(t1.buy_date)
+               END                                                            AS buyDate
+             , TO_CHAR(t1.balh_ymd, 'YYYY.MM.DD')                             AS balhYmd
+             , TO_CHAR(t1.sanghw_ymd, 'YYYY.MM.DD')                           AS sanghwYmd
+          FROM UZM0UI t1
+          INNER JOIN SZX0GR gr
+             ON gr.gr_cd   = '96'
+            AND gr.sebu_cd = t1.jm_gr
+          INNER JOIN SKT0GI t3
+             ON t3.corp_gr = t1.corp_gr
+            AND t3.ymd     = t1.ymd
+            AND t3.fund_cd = t1.fund_cd
+            AND t3.work_gb = 'A'
+         WHERE t1.corp_gr = #{corpGr}
+           AND t1.ymd     = #{ymd, jdbcType=DATE}
+           AND t1.fund_cd = #{fundCd}
+           AND t1.jm_gr   LIKE '1%'
+           AND t1.aekm    &gt; 0
+         ORDER BY gr.sebu_cd, t1.jm_cd, t1.buy_date
+    </select>
+
+    <!-- 쿼리 4: 기타 보유종목 (rd_ja010h1.mrd) -->
+    <select id="selectJa010h1EtcRows" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010h1ReportRowDto">
+        SELECT '3'                                                            AS sectionOrder
+             , NVL(gr.sebu_cd_nm, '기타') || CASE WHEN t1.currency IS NOT NULL
+                                                  THEN '(' || t1.currency || ')'
+                                                  ELSE ''
+                                             END                              AS jasanNm
+             , t1.jm_nm                                                       AS jmNm
+             , t1.jm_cd                                                       AS jmCd
+             , t1.aekm                                                        AS aekm
+             , t1.chui_aek                                                    AS chuiAek
+             , t1.siga_aek                                                    AS sigaAek
+             , t1.pyunga_sonik                                                AS pyungaSonik
+             , TRUNC(t1.tr_danga, 2)                                          AS danga
+             , ROUND(t1.sise, 2)                                              AS sise
+             , t1.pyom_iyul * 100                                             AS rateOrYield
+             , CASE WHEN NVL(t3.sun_jasan_aek, 0) = 0 THEN NULL
+                    ELSE t1.siga_aek / t3.sun_jasan_aek * 100
+               END                                                            AS per
+             , NVL(t1.misu_baed_aek, 0) + NVL(t1.sung_cost, 0)                AS miAek
+             , t1.jy_pg_nm                                                    AS creditRate
+             , TRUNC(MONTHS_BETWEEN(t1.sanghw_ymd, t1.ymd))                   AS janMn
+             , CASE WHEN t1.jm_cd IN ('12001', '20201') THEN NULL
+                    WHEN t1.buy_date IS NOT NULL AND LENGTH(TRIM(t1.buy_date)) = 8
+                    THEN SUBSTR(TRIM(t1.buy_date), 1, 4) || '.' || SUBSTR(TRIM(t1.buy_date), 5, 2) || '.' || SUBSTR(TRIM(t1.buy_date), 7, 2)
+                    ELSE TRIM(t1.buy_date)
+               END                                                            AS buyDate
+             , TO_CHAR(t1.balh_ymd, 'YYYY.MM.DD')                             AS balhYmd
+             , TO_CHAR(t1.sanghw_ymd, 'YYYY.MM.DD')                           AS sanghwYmd
+          FROM UZM0UI t1
+          INNER JOIN SZX0GR gr
+             ON gr.gr_cd   = '96'
+            AND gr.sebu_cd = t1.jm_gr
+          INNER JOIN SKT0GI t3
+             ON t3.corp_gr = t1.corp_gr
+            AND t3.ymd     = t1.ymd
+            AND t3.fund_cd = t1.fund_cd
+            AND t3.work_gb = 'A'
+         WHERE t1.corp_gr = #{corpGr}
+           AND t1.ymd     = #{ymd, jdbcType=DATE}
+           AND t1.fund_cd = #{fundCd}
+           AND NOT (t1.jm_gr IN ('3', '3E') OR t1.jm_gr LIKE '1%'
+                    OR (t1.jm_gr = '2' AND t1.jm_cd LIKE 'KR9____90___'))
+         ORDER BY CASE WHEN t1.jm_gr = '2Z' THEN '0' ELSE t1.jm_gr END
+                , t1.jm_cd
+    </select>
+
+    <!-- 쿼리 5: 예수금 잔액 (rd_ja010h1.mrd) -->
+    <select id="selectJa010h1CashSummary" resultType="java.util.Map">
+        SELECT NVL(SUM(CASE WHEN LENGTH(t1.jm_cd) = 12 THEN t1.siga_aek END), 0) AS D_AEK
+             , NVL(SUM(t1.siga_aek), 0)                                          AS D2_AEK
+             , CASE WHEN NVL(t3.sun_jasan_aek, 0) = 0 THEN NULL
+                    ELSE NVL(SUM(CASE WHEN LENGTH(t1.jm_cd) = 12 THEN t1.siga_aek END), 0) / t3.sun_jasan_aek * 100
+               END                                                               AS PER
+          FROM UZM0UI t1
+          INNER JOIN SKT0GI t3
+             ON t3.corp_gr = t1.corp_gr
+            AND t3.ymd     = t1.ymd
+            AND t3.fund_cd = t1.fund_cd
+            AND t3.work_gb = 'A'
+         WHERE t1.corp_gr = #{corpGr}
+           AND t1.ymd     = #{ymd, jdbcType=DATE}
+           AND t1.fund_cd = #{fundCd}
+           AND t1.jm_gr   = '2'
+           AND (t1.jm_cd LIKE 'KR9____90___' OR t1.jm_cd IN ('12001', '20201'))
+         GROUP BY t1.ymd
+                , t3.sun_jasan_aek
+    </select>
+
+</mapper>

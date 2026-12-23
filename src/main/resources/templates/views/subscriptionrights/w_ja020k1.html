@@ -322,6 +322,7 @@
                 var reportEngine = window.AamsReport;
                 reportViewer = (reportEngine && typeof reportEngine.bindViewer === 'function')
                     ? reportEngine.bindViewer(currentPane, {
+                        zoom: 150,
                         modalSelector: '#ja020k1MobileModal',
                         grid: function () { return grid; },
                         buildPreviewUrl: function (data) {
@@ -329,21 +330,21 @@
                             var ymd = getFilterYmd(currentPane);
                             var fundCd = (data && data.fundCd) ? data.fundCd : '';
                             var fundNm = (data && data.fundNm) ? data.fundNm : '';
-                            var gugan = (data && data.gugan) ? data.gugan : '1';
+                            var gugan = (data && data.gugan != null) ? String(data.gugan).trim() : '';
                             var rawUrl = '/api/daily/ja020k1/preview?corpGr=' + encodeURIComponent(corpGr) +
                                 '&fundCd=' + encodeURIComponent(fundCd) +
                                 '&fundNm=' + encodeURIComponent(fundNm) +
                                 '&ymd=' + encodeURIComponent(ymd) +
                                 '&gugan=' + encodeURIComponent(gugan) +
                                 '&t=' + new Date().getTime();
-                            return reportEngine.formatPreviewUrl(rawUrl, 120);
+                            return reportEngine.formatPreviewUrl(rawUrl, 150);
                         },
                         buildExportUrl: function (data, format) {
                         var corpGr = resolveCorpGr(currentPane);
                         var ymd = getFilterYmd(currentPane);
                         var fundCd = (data && data.fundCd) ? data.fundCd : '';
                         var fundNm = (data && data.fundNm) ? data.fundNm : '';
-                        var gugan = (data && data.gugan) ? data.gugan : '1';
+                        var gugan = (data && data.gugan != null) ? String(data.gugan).trim() : '';
                         return '/api/daily/ja020k1/export?corpGr=' + encodeURIComponent(corpGr) +
                             '&fundCd=' + encodeURIComponent(fundCd) +
                             '&fundNm=' + encodeURIComponent(fundNm) +
