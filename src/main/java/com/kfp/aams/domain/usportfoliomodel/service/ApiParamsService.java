@@ -4,7 +4,6 @@ import com.kfp.aams.domain.usportfoliomodel.dto.ApiParamsDto;
 import com.kfp.aams.domain.usportfoliomodel.entity.ApiParams;
 import com.kfp.aams.domain.usportfoliomodel.entity.ApiParamsId;
 import com.kfp.aams.domain.usportfoliomodel.mapper.ApiParamsMapper;
-import com.kfp.aams.domain.usportfoliomodel.repository.ApiParamsRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.stereotype.Service;
@@ -25,7 +24,6 @@ import java.util.List;
 public class ApiParamsService {
 
     private final ApiParamsMapper apiParamsMapper;
-    private final ApiParamsRepository apiParamsRepository;
 
     @PersistenceContext
     private EntityManager em;

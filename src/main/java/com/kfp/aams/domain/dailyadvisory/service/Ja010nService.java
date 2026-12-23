@@ -2,7 +2,6 @@ package com.kfp.aams.domain.dailyadvisory.service;
 
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010nDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010nSaveDto;
-import com.kfp.aams.domain.dailyadvisory.mapper.Ja010nMapper;
 import com.kfp.aams.domain.dailyadvisory.repository.Skt0bmRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -16,7 +15,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class Ja010nService {
 
-    private final Ja010nMapper ja010nMapper;
     private final com.kfp.aams.domain.dailyadvisory.mapper.querydsl.Ja010nQueryDslRepository ja010nQueryDslRepository;
     private final Skt0bmRepository skt0bmRepository;
 
