@@ -528,8 +528,9 @@
                         gridMaster.setData(data || []).then(function () {
                             var rows = gridMaster.getRows();
                             if (rows && rows.length > 0) {
-                                rows[0].select();
-                                syncDetail(rows[0], rows[0].getData());
+                                const fundRow = (window.AamsFundSync?.initialRow(gridMaster) || gridMaster.getRows()[0]);
+                                fundRow.select();
+                                syncDetail(fundRow, fundRow.getData());
                             } else {
                                 resetJisuSummary();
                                 if (gridDetail) gridDetail.clearData();

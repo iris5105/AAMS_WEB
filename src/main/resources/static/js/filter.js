@@ -2,12 +2,78 @@
  * Common Filter Bar Manager & Event Delegation (filter.js)
  * Handles all 24 PowerBuilder dc_* condition filter controls and event bindings
  */
+// pb_recource의 eb_direct_retrieve 선언 및 상속값 (기본값 FALSE)
+const PB_DIRECT_RETRIEVE = new Set([
+    'w_admin_table', 'w_api_params', 'w_batch', 'w_batch_run', 'w_batch_run_approval', 'w_comp_check_inp',
+    'w_comp_check_list', 'w_cron_q', 'w_cron_recvfile_look', 'w_dblink', 'w_dimension_mst', 'w_fencode',
+    'w_fostkcode', 'w_fw_user_mst', 'w_history_prt', 'w_ibs10k', 'w_ibs10k_approval', 'w_ibs20b_comp',
+    'w_ibs20c', 'w_ibs20d', 'w_ibs20d_approval', 'w_ibs20e', 'w_ibs20g', 'w_ibs21a',
+    'w_ibs21b_approval', 'w_ibs21c_approval', 'w_ibs21d', 'w_ibs21d_approval', 'w_ibs21e', 'w_ibs21f_approval',
+    'w_ibs21f_approval2', 'w_ibs21g', 'w_ibs21h', 'w_ibs21j', 'w_ibs21k', 'w_ibs21m',
+    'w_ibs22c', 'w_ibs22d', 'w_ibs22e', 'w_ibs22f', 'w_ibs22g', 'w_ibs22g_approval',
+    'w_ibs22i', 'w_ibs22i_approval', 'w_ibs23a', 'w_ibs23b', 'w_ibs23c', 'w_ibs23d',
+    'w_ibs23e', 'w_ibs23f', 'w_ibs23f_approval', 'w_import_sjt1jg', 'w_ja010a', 'w_ja010b',
+    'w_ja010h', 'w_ja010h1', 'w_ja010j', 'w_ja010m1', 'w_ja010m3', 'w_ja010n',
+    'w_ja010p', 'w_ja010p1', 'w_ja010q', 'w_ja015a', 'w_ja015d', 'w_ja020a',
+    'w_ja020k1', 'w_ja020q', 'w_ja021c', 'w_ja021f', 'w_ja021g', 'w_ja021h',
+    'w_ja030b', 'w_ja030b1', 'w_ja030e', 'w_ja030g', 'w_ja030j', 'w_ja030k',
+    'w_ja030m', 'w_ja031b', 'w_ja031e', 'w_ja032a', 'w_ja032b_dd', 'w_ja032b_fund',
+    'w_ja032b_opt', 'w_ja032b_ya', 'w_ja032c', 'w_ja032d', 'w_ja032e_call', 'w_ja032e_put',
+    'w_ja032f', 'w_ja032f_krx', 'w_ja032g', 'w_ja032h', 'w_ja032j', 'w_ja032k',
+    'w_ja032m', 'w_ja032n', 'w_ja032o', 'w_ja032p', 'w_ja033a', 'w_ja033b',
+    'w_ja033c', 'w_ja033e', 'w_ja035', 'w_ja035a', 'w_ja035g', 'w_ja035j',
+    'w_ja035r', 'w_ja036', 'w_ja036a', 'w_ja036b', 'w_ja036c', 'w_ja036e',
+    'w_ja036f', 'w_ja036h', 'w_ja036i', 'w_ja036j2', 'w_ja040a', 'w_ja040c',
+    'w_ja040d', 'w_ja050', 'w_ja050a', 'w_ja050d', 'w_ja050e', 'w_ja050f',
+    'w_ja051a', 'w_ja051b', 'w_ja051c', 'w_ja051d', 'w_ja051e', 'w_ja060a',
+    'w_ja060b', 'w_ja060d', 'w_ja990a', 'w_ja990b', 'w_ja990c', 'w_ja990d',
+    'w_ja990e', 'w_ja990f', 'w_ja990g', 'w_ja990j', 'w_ja990k', 'w_ja990m',
+    'w_ja990z', 'w_ja991a', 'w_ja999a', 'w_ksdcode', 'w_mon2task', 'w_pgm_mst_all',
+    'w_plan4calendar', 'w_plan4u', 'w_planuser', 'w_proposal', 'w_run', 'w_scm1pg',
+    'w_shm1pg', 'w_sjt0sc', 'w_sjt1tg', 'w_skkr040', 'w_skkr056_mc', 'w_skkr057',
+    'w_sonik_flow', 'w_sqlrun', 'w_syx1hy', 'w_syx2mm', 'w_szt0ck', 'w_szx0se',
+    'w_szx0wa', 'w_szx0ym', 'w_szze170', 'w_ujnr200', 'w_uzm0hy', 'w_uznr041',
+    'w_wdcs01m_manage', 'w_wdddwctl_manage', 'w_wfrm04m_manage', 'w_whlp00m_help_list', 'w_wlog01m_log_table', 'w_wmsg01m_manage'
+]);
+
 class FilterManager {
     constructor() {
+        this.pendingSearch = new WeakMap();
         this.initEventListeners();
     }
 
+    // PB p_retrieve.POST EVENT clicked(). 기간 선택 시 두 change를 한 번으로 묶는다.
+    postDirectRetrieve(target) {
+        if (!target.matches('input:not([type="hidden"]), select, textarea') ||
+            target.disabled || target.closest('.tabulator, .filter-actions')) return;
+        const pane = target.closest('.tab-pane.active');
+        if (!pane || !PB_DIRECT_RETRIEVE.has((pane.dataset.pgmId || '').trim().toLowerCase())) return;
+        if (this.pendingSearch.has(pane)) return;
+
+        const timer = setTimeout(() => {
+            this.pendingSearch.delete(pane);
+            if (!pane.isConnected || !pane.classList.contains('active')) return;
+            const button = pane.querySelector('.toolbar-buttons .btn-search');
+            if (!button || button.disabled || button.classList.contains('disabled') ||
+                button.closest('.btn-auth-hidden, .d-none, [hidden]') || !button.getClientRects().length) return;
+            button.click();
+        }, 0);
+        this.pendingSearch.set(pane, timer);
+    }
+
     initEventListeners() {
+        // 화면별 처리에서 이미 조회 버튼을 클릭했다면 예약된 중복 조회를 취소한다.
+        document.addEventListener('click', (e) => {
+            const pane = e.target.closest?.('.toolbar-buttons .btn-search')?.closest('.tab-pane');
+            if (!pane || !this.pendingSearch.has(pane)) return;
+            clearTimeout(this.pendingSearch.get(pane));
+            this.pendingSearch.delete(pane);
+        }, true);
+
+        document.addEventListener('change', (e) => {
+            if (e.target.closest?.('.filter-bar')) this.postDirectRetrieve(e.target);
+        }, true);
+
         // Global Unobtrusive 'change' Event Delegation for Filter Bar Controls
         document.addEventListener('change', (e) => {
             if (!e.target) return;

@@ -382,31 +382,14 @@
                                 if (rows && rows.length > 0) {
                                     if (!isMobileView()) {
                                         grid.deselectRow();
-                                        rows[0].select();
-                                        syncDetail(rows[0], rows[0].getData(), false);
+                                        const fundRow = (window.AamsFundSync?.initialRow(grid) || grid.getRows()[0]);
+                                        fundRow.select();
+                                        syncDetail(fundRow, fundRow.getData(), false);
 
-                                        // 가상 DOM 렌더링 완료 후 첫 번째 행 선택 및 포커스 하이라이트 확정 (규칙 15)
+                                        // Keep focus on the restored row only while it remains selected.
                                         setTimeout(function () {
-                                            if (request === version && grid && !isMobileView() && currentSelectedRowData === rows[0].getData()) {
-                                                var currentRows = grid.getRows();
-                                                if (currentRows && currentRows.length > 0) {
-                                                    var targetRow = currentRows[0];
-                                                    if (!targetRow.isSelected || !targetRow.isSelected()) {
-                                                        grid.deselectRow();
-                                                        targetRow.select();
-                                                    }
-                                                    var el = (typeof targetRow.getElement === 'function') ? targetRow.getElement() : null;
-                                                    if (el) {
-                                                        el.classList.add('tabulator-selected');
-                                                        if (!el.hasAttribute('tabindex')) {
-                                                            el.setAttribute('tabindex', '-1');
-                                                        }
-                                                        try {
-                                                            el.focus({ preventScroll: true });
-                                                        } catch (e) {}
-                                                    }
-                                                }
-                                            }
+                                            if (!grid || isMobileView() || !fundRow.isSelected?.()) return;
+                                            grid._aamsRowSelectionHelper?.focusRow(fundRow);
                                         }, 60);
                                     } else {
                                         grid.deselectRow();

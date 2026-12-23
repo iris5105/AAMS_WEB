@@ -162,7 +162,7 @@
                                 const rows = gridJa010d.getRows();
                                 if (rows && rows.length > 0) {
                                     gridJa010d.deselectRow();
-                                    rows[0].select();
+                                    (window.AamsFundSync?.initialRow(gridJa010d) || gridJa010d.getRows()[0]).select();
                                 }
                             });
                         }

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
-<div class="view-container layout-single run-container layout-mobile-stack-container" th:fragment="runView" style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background-color: #ffffff; position: relative;">
+<div class="view-container layout-single run-container layout-mobile-stack-container" th:fragment="runView"
+    style="display: flex; flex-direction: column; height: 100%; width: 100%; overflow: hidden; background-color: #ffffff; position: relative;">
 
     <!-- 원장생성 전체화면 로딩 마스킹 오버레이 (작업 중 화면 조작 완전 차단) -->
     <div id="runProgressAlert" class="view-loading-overlay d-none">
@@ -41,11 +42,14 @@
     <!-- 2. 필터바 (Row 2: 이미지와 100% 동일한 영업일자구간, 작업회사, 원장생성, 에러메세지CLEAR) -->
     <div class="filter-bar">
         <div class="filter-left">
-            <th:block th:replace="~{fragments/filter/dc_ftymd_dddw :: filter(labelFYmd='영업일자구간', labelDddw='작업회사')}"></th:block>
-            <button type="button" id="btnExecuteRun" class="btn-run-action btn-keep-text">
+            <th:block th:replace="~{fragments/filter/dc_ftymd_dddw :: filter(labelFYmd='영업일자구간', labelDddw='작업회사')}">
+            </th:block>
+            <button type="button" id="btnExecuteRun" class="btn-run-action btn-keep-text" title="계좌별 결제/매매/평가 반영잔고 생성작업"
+                disabled>
                 원장생성
             </button>
-            <button type="button" id="btnClearError" class="btn-run-action btn-keep-text">
+            <button type="button" id="btnClearError" class="btn-run-action btn-keep-text"
+                title="원장생성시 발생에러 Clear 처리(재작업 가능)" disabled>
                 에러메세지CLEAR
             </button>
         </div>
@@ -69,6 +73,20 @@
             var grid = null;
             var isInitialized = false;
             var isRunning = false;
+            var loading = false;
+            var programsReady = false;
+            var loadVersion = 0;
+
+            function syncActions() {
+                var run = pane.querySelector('#btnExecuteRun');
+                var clear = pane.querySelector('#btnClearError');
+                clear.disabled = isRunning || loading;
+                var from = getFilterFymd(pane, 'YYYYMMDD');
+                var to = getFilterTymd(pane, 'YYYYMMDD');
+                run.disabled = clear.disabled || !programsReady || !getSelectedRunCompany().corpGr ||
+                    !from || !to || from > to || !AamsPastDateLock.canManageDate(pane, from) ||
+                    !AamsPastDateLock.canManageDate(pane, to);
+            }
             // Server resolves the active company from the current session cookies/token
             // before this fragment is rendered. Keep it as the first DDDW default.
             var initialCorpGr = /*[[${corpGr}]]*/ '';
@@ -115,17 +133,19 @@
                     if (fEl && (!fEl.value || targetDate)) fEl.value = formatted;
                     if (tEl && (!tEl.value || targetDate)) tEl.value = formatted;
                 } else if (detectedCorpGr && typeof fetchCommonWorkDate === 'function') {
-                    fetchCommonWorkDate(detectedCorpGr, function(fetchedDate) {
+                    fetchCommonWorkDate(detectedCorpGr, function (fetchedDate) {
                         var fDate = formatYmdDot(fetchedDate);
                         if (fDate) {
                             if (fEl && (!fEl.value || targetDate)) fEl.value = fDate;
                             if (tEl && (!tEl.value || targetDate)) tEl.value = fDate;
+                            syncActions();
                         }
                     });
                 }
             }
 
             // DDDW 초기화: f_dddwctl (dw_c, 'dddw | corp_gr', gaa.corp_gr, '', 1, "")
+            var isCompanyBound = false;
             function initDddw() {
                 var dddwSelect = pane.querySelector('#filterDddw');
                 if (!dddwSelect) return;
@@ -133,8 +153,12 @@
                     pane.dispatchEvent(new CustomEvent('corpGrChanged', {
                         bubbles: true, detail: { corpGr: dddwSelect.value.trim() }
                     }));
+                    syncActions();
                 }
-                dddwSelect.addEventListener('change', refreshInputDate);
+                if (!isCompanyBound) {
+                    dddwSelect.addEventListener('change', refreshInputDate);
+                    isCompanyBound = true;
+                }
 
                 var globalCorpGr = initialCorpGr || '';
                 if (!globalCorpGr && typeof resolveCorpGr === 'function') {
@@ -170,27 +194,27 @@
                     selectable: 1,
                     data: [],
                     columns: [
-                        { 
+                        {
                             title: "No.",
-                            formatter: "rownum", 
-                            width: 50, 
-                            hozAlign: "center", 
+                            formatter: "rownum",
+                            width: 50,
+                            hozAlign: "center",
                             headerHozAlign: "center",
                             headerSort: false
                         },
-                        { 
-                            title: "프로그램ID", 
-                            field: "pgmId", 
-                            width: 120, 
-                            hozAlign: "center", 
-                            headerHozAlign: "center" 
+                        {
+                            title: "프로그램ID",
+                            field: "pgmId",
+                            width: 120,
+                            hozAlign: "center",
+                            headerHozAlign: "center"
                         },
-                        { 
-                            title: "프로그램명", 
-                            field: "pgmNm", 
-                            width: 250, 
-                            hozAlign: "left", 
-                            headerHozAlign: "center" 
+                        {
+                            title: "프로그램명",
+                            field: "pgmNm",
+                            width: 250,
+                            hozAlign: "left",
+                            headerHozAlign: "center"
                         },
                         {
                             title: "완료",
@@ -233,29 +257,32 @@
                 });
             }
 
-            function loadPrograms() {
-                fetch("/api/common/run/programs")
-                    .then(function (res) { return res.json(); })
-                    .then(function (data) {
-                        if (grid && typeof grid.setData === "function") {
-                            try {
-                                grid.setData(data || []).then(function () {
-                                    var rows = grid.getRows();
-                                    if (rows && rows.length > 0) {
-                                        rows[0].select();
-                                    }
-                                }).catch(function (e) {
-                                    console.warn("[w_run] grid.setData promise warning:", e);
-                                });
-                            } catch(e) {
-                                console.warn("[w_run] grid.setData call warning:", e);
-                            }
-                        }
-                    })
-                    .catch(function (err) {
-                        console.error("[w_run] 프로그램 목록 조회 실패:", err);
-                        if (typeof showToast === "function") showToast("조회 중 오류가 발생했습니다.", "error");
-                    });
+            async function loadPrograms() {
+                if (loading || isRunning) return;
+                var version = ++loadVersion;
+                loading = true;
+                programsReady = false;
+                syncActions();
+                try {
+                    var res = await fetch("/api/common/run/programs");
+                    if (!res.ok) throw new Error("HTTP " + res.status);
+                    var data = await res.json();
+                    if (version !== loadVersion) return;
+                    await grid.setData(data || []);
+                    if (version !== loadVersion) return;
+                    var rows = grid.getRows();
+                    if (rows.length) rows[0].select();
+                    programsReady = rows.length > 0;
+                } catch (err) {
+                    if (version !== loadVersion) return;
+                    console.error("[w_run] 프로그램 목록 조회 실패", err);
+                    showToast("프로그램 조회에 실패했습니다.", "error");
+                } finally {
+                    if (version === loadVersion) {
+                        loading = false;
+                        syncActions();
+                    }
+                }
             }
 
             function formatDate(d) {
@@ -296,7 +323,7 @@
             }
 
             async function executeRun() {
-                if (isRunning) return;
+                if (isRunning || loading || !programsReady) return;
 
                 var selectedCompany = getSelectedRunCompany();
                 var corpGr = selectedCompany.corpGr;
@@ -328,10 +355,7 @@
                 var progressText = pane.querySelector('#runProgressText');
                 if (progressAlert) progressAlert.classList.remove('d-none');
 
-                var btnRun = pane.querySelector('#btnExecuteRun');
-                var btnClear = pane.querySelector('#btnClearError');
-                if (btnRun) btnRun.disabled = true;
-                if (btnClear) btnClear.disabled = true;
+                syncActions();
 
                 var startDate = parseYmd(fymdStr);
                 var endDate = parseYmd(tymdStr);
@@ -414,29 +438,31 @@
                     // 원장생성 작업이 다 완료된 다음에 진행 마스킹 오버레이를 숨김
                     if (progressAlert) progressAlert.classList.add('d-none');
                     if (progressText) progressText.textContent = '작업을 준비하고 있습니다...';
-                    if (btnRun) btnRun.disabled = false;
-                    if (btnClear) btnClear.disabled = false;
+                    syncActions();
                 }
             }
 
-            function clearError() {
-                if (!confirm("오류메세지를 모두 삭제(CLEAR)하시겠습니까?")) return;
-
-                fetch("/api/common/run/clear-error", { method: "POST" })
-                    .then(function (res) { return res.json(); })
-                    .then(function (res) {
-                        if (res.success) {
-                            if (typeof showToast === "function") showToast(res.message || "삭제 완료", "success");
-                            else alert(res.message || "삭제 완료");
-                            loadPrograms();
-                        } else {
-                            if (typeof showToast === "function") showToast("삭제 실패: " + res.message, "error");
-                            else alert("삭제 실패: " + res.message);
-                        }
-                    })
-                    .catch(function (err) {
-                        console.error("[w_run] 오류메세지 삭제 실패:", err);
+            async function clearError() {
+                if (isRunning || loading) return;
+                if (!confirm("선택한 회사와 기간에 관계없이 모든 회사의 오류 메시지를 삭제하시겠습니까?")) return;
+                isRunning = true;
+                syncActions();
+                try {
+                    var res = await fetch("/api/common/run/clear-error", {
+                        method: "POST",
+                        headers: { "X-AAMS-Local-Sql-Error-Handling": "true" }
                     });
+                    var data = await res.json();
+                    if (!res.ok || !data.success) throw new Error(data.message || "삭제 요청 실패");
+                    showToast("오류 메시지 " + data.deletedCount + "건을 삭제했습니다.", "success");
+                } catch (err) {
+                    await showErrorDialog("오류 메시지 삭제 실패\n" + err.message, { title: "에러메세지CLEAR" });
+                    return;
+                } finally {
+                    isRunning = false;
+                    syncActions();
+                }
+                await loadPrograms();
             }
 
             function startInit() {
@@ -455,6 +481,15 @@
                     });
                 }
 
+                var filters = pane.querySelector('.run-container .filter-bar');
+                filters.addEventListener('input', syncActions);
+                filters.addEventListener('change', syncActions);
+                var marker = pane.querySelector('.toolbar-button-group[data-edit-from]');
+                if (marker) {
+                    new MutationObserver(syncActions).observe(marker, {
+                        attributes: true, attributeFilter: ['data-edit-from']
+                    });
+                }
                 initDddw();
                 initGrid();
 
@@ -480,7 +515,11 @@
                 };
                 pane.onRefresh = function () {
                     if (isRunning) return;
+                    loadVersion++;
+                    programsReady = false;
+                    loading = false;
                     if (grid) grid.clearData();
+                    syncActions();
                     initDefaultDates(initialRunDate);
                     if (typeof showToast === "function") {
                         showToast("화면이 초기화되었습니다.", "info");
@@ -495,7 +534,7 @@
                 // Fallback in case tableBuilt already fired
                 setTimeout(function () {
                     var rows = grid ? grid.getRows() : [];
-                    if (!rows || rows.length === 0) {
+                    if (!loadVersion && (!rows || rows.length === 0)) {
                         loadPrograms();
                     }
                 }, 300);
@@ -509,4 +548,5 @@
         })();
     </script>
 </div>
+
 </html>

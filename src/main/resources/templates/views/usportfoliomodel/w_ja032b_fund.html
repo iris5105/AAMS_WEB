@@ -522,7 +522,7 @@
                             gridMaster.setData(list).then(function () {
                                 var rows = gridMaster.getRows();
                                 if (rows && rows.length > 0) {
-                                    rows[0].select();
+                                    (window.AamsFundSync?.initialRow(gridMaster) || gridMaster.getRows()[0]).select();
                                 } else {
                                     if (gridDetail) gridDetail.clearData();
                                     updateDetailTitle(null);

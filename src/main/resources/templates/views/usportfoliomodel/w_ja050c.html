@@ -283,7 +283,7 @@
                                             var rows = grid.getRows();
                                             if (rows && rows.length > 0) {
                                                 grid.deselectRow();
-                                                var targetRow = rows[0];
+                                                var targetRow = (window.AamsFundSync?.initialRow(grid) || grid.getRows()[0]);
                                                 if (typeof targetRow.select === 'function') {
                                                     targetRow.select();
                                                 }

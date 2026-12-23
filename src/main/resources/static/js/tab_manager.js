@@ -399,7 +399,7 @@ class TabManager {
         if (!this.isRestoring && activePaneEl && window.AamsFundSync && typeof window.AamsFundSync.syncPane === 'function') {
             setTimeout(() => {
                 if (activePaneEl.classList.contains('active')) {
-                    window.AamsFundSync.syncPane(activePaneEl);
+                    window.AamsFundSync.syncPane(activePaneEl, { force: true });
                 }
             }, 30);
         }

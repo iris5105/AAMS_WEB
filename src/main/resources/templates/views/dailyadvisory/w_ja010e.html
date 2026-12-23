@@ -644,7 +644,7 @@
                                     const rows = gridJa010e.getRows();
                                     if (rows && rows.length > 0) {
                                         gridJa010e.deselectRow();
-                                        rows[0].select();
+                                        (window.AamsFundSync?.initialRow(gridJa010e) || gridJa010e.getRows()[0]).select();
                                     }
                                 });
                             } else {
@@ -652,7 +652,7 @@
                                     const rows = gridJa010e.getRows();
                                     if (rows && rows.length > 0) {
                                         gridJa010e.deselectRow();
-                                        rows[0].select();
+                                        (window.AamsFundSync?.initialRow(gridJa010e) || gridJa010e.getRows()[0]).select();
                                     }
                                 });
                             }

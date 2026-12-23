@@ -279,6 +279,10 @@
 
             var currentMasterRow = null;
             var currentDetailRow = null;
+            // PB w_ja032d 인스턴스 변수. 탭마다 독립적으로 보관한다.
+            var isCompany = '';
+            var isSnm = '';
+            var masterRequest = 0;
 
             var curPageIndex = 1;
             var totalPageCount = 0;
@@ -498,6 +502,7 @@
                 var elMaster = pane.querySelector('#gridMaster');
                 if (elMaster) {
                     gridMaster = new Tabulator(elMaster, {
+                        autoSelectFirst: false,
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,
@@ -647,7 +652,7 @@
                 if (!data) return;
 
                 currentMasterRow = data;
-                var currentKey = (data.company || "") + "_" + (data.url || "") + "_" + (data.dt || "");
+                var currentKey = JSON.stringify([data.company, data.snm, data.url, data.dt]);
                 if (lastLoadedMasterKey === currentKey) return; // 중복 호출 방지 가드
                 lastLoadedMasterKey = currentKey;
 
@@ -679,13 +684,21 @@
                     return;
                 }
 
+                // p_retrieve.clicked 에서 조회 직전 dw_list의 현재 행을 기억한다.
+                var selected = gridMaster?.getSelectedRows?.()[0]?.getData() || currentMasterRow;
+                if (selected) {
+                    isCompany = String(selected.company ?? '').trim();
+                    isSnm = String(selected.snm ?? '').trim();
+                }
+                var request = ++masterRequest;
                 showLoading(true, "API 요청 요약 현황을 조회하고 있습니다...", showOverlay);
 
                 var url = "/api/usportfoliomodel/ja032d/master-list?ymd=" + encodeURIComponent(ymd);
-                fetch(url)
+                return fetch(url)
                     .then(function (res) { return res.json(); })
                     .then(function (list) {
-                        lastLoadedMasterKey = null; // 재조회 시 첫 행 선택 보장
+                        if (request !== masterRequest) return;
+                        lastLoadedMasterKey = null;
                         lastLoadedDetailKey = null;
                         currentMasterRow = null;
                         currentDetailRow = null;
@@ -702,12 +715,20 @@
                         clearStatusForm();
 
                         if (gridMaster) {
-                            gridMaster.setData(list || []).then(function () {
+                            return gridMaster.setData(list || []).then(function () {
+                                if (request !== masterRequest) return;
                                 showLoading(false, null, showOverlay);
                                 var rows = gridMaster.getRows();
                                 if (rows && rows.length > 0) {
-                                    rows[0].select();
-                                    syncMasterToDetail(rows[0], rows[0].getData());
+                                    var match = isCompany && rows.find(function (row) {
+                                        var data = row.getData();
+                                        return String(data.company ?? '').trim() === isCompany &&
+                                            String(data.snm ?? '').trim() === isSnm;
+                                    });
+                                    var target = match || rows[0];
+                                    target.select();
+                                    target.scrollTo?.('center', false)?.catch?.(function () {});
+                                    syncMasterToDetail(target, target.getData());
                                 }
                             });
                         } else {
@@ -715,6 +736,7 @@
                         }
                     })
                     .catch(function (err) {
+                        if (request !== masterRequest) return;
                         showLoading(false, null, showOverlay);
                         console.error("마스터 목록 조회 실패:", err);
                         if (typeof window.showToast === 'function') window.showToast("마스터 목록 조회 중 오류가 발생했습니다.", "error");
@@ -1168,6 +1190,9 @@
                 };
 
                 pane.onRefresh = function () {
+                    masterRequest++;
+                    isCompany = isSnm = '';
+                    showLoading(false);
                     if (gridMaster && gridMaster.initialized) {
                         try { gridMaster.clearData(); } catch (e) {}
                     }

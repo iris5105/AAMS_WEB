@@ -152,7 +152,7 @@
                 restoreToolbarState();
                 await grid.setData(rows || []);
                 if (!isMobileView()) {
-                    const firstRow = grid.getRows()[0];
+                    const firstRow = (window.AamsFundSync?.initialRow(grid) || grid.getRows()[0]);
                     if (firstRow) {
                         firstRow.select();
                         syncReport(firstRow, firstRow.getData(), false);

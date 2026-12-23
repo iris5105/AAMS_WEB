@@ -538,7 +538,7 @@
                                     // Row Focus 2대 정책 (규정 05-4.2): 첫 번째 행 자동 선택
                                     const rows = gridFund.getRows();
                                     if (rows && rows.length > 0) {
-                                        rows[0].select();
+                                        (window.AamsFundSync?.initialRow(gridFund) || gridFund.getRows()[0]).select();
                                     }
                                 } else {
                                     if (gridDetail) gridDetail.clearData();

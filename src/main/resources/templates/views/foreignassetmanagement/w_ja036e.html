@@ -284,7 +284,7 @@
                 await grid.setData(rows);
 
                 if (!isMobileView()) {
-                    const firstRow = grid.getRows()[0];
+                    const firstRow = (window.AamsFundSync?.initialRow(grid) || grid.getRows()[0]);
                     if (firstRow) {
                         firstRow.select();
                         syncDetail(firstRow, firstRow.getData(), false);

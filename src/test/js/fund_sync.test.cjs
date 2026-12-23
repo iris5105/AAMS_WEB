@@ -16,6 +16,7 @@ function makeEl({ id = '', className = '', parent = null, attrs = {} } = {}) {
         nodeType: 1,
         id,
         className,
+        dataset: { pgmId: attrs.pgmId || 'W_JA010B' },
         parent,
         attrs,
         children,
@@ -305,6 +306,40 @@ const fundCols = [{ title: '펀드번호', field: 'fundCd' }, { title: '항목',
     assert.equal(AamsFundSync.syncPane(pane2), true, 'Tab 2 must sync using in-memory fallback');
     assert.equal(table2.getSelectedRows()[0].getData().fundCd, 'M002');
     assert.equal(table2.getSelectedRows()[0].getData().seq, 20);
+}
+
+{
+    const { AamsFundSync: sync, bodyEl } = createRuntime();
+    function list(pgmId, data) {
+        const pane = makeEl({ className: 'tab-pane', parent: bodyEl, attrs: { pgmId } });
+        const table = createMockTable(makeEl({ id: 'master-grid', parent: pane }), [], data);
+        sync.registerTable(table);
+        return { pane, table };
+    }
+    const source = list('w_ja010b', [{ fund_cd: ' 0012 ' }]);
+    sync.handleRowSelected(source.table, source.table.getRows()[0], true);
+    assert.equal(sync.getFundCd(), '0012');
+    const other = list('w_run', [{ fundCd: 'OTHER' }]);
+    sync.handleRowSelected(other.table, other.table.getRows()[0], true);
+    assert.equal(sync.syncPane(other.pane), false);
+    assert.equal(sync.getFundCd(), '0012');
+    const dest = list('W_JA032E_CALL', [
+        { FUND_CD: '0001' }, { FUND_CD: '0012' }, { FUND_CD: '0012' }
+    ]);
+    const rows = dest.table.getRows();
+    assert.equal(sync.initialRow(dest.table), rows[1]);
+    rows[0].select();
+    assert.equal(sync.getFundCd(), '0012');
+    assert.equal(sync.syncPane(dest.pane, {force: true}), true);
+    assert.equal(dest.table.getSelectedRows()[0], rows[1]);
+    rows[0].select();
+    assert.equal(sync.syncPane(dest.pane, {force: true}), true);
+    sync.setFundCd('NOT_FOUND');
+    assert.equal(sync.syncPane(dest.pane, {force: true}), false);
+    assert.equal(dest.table.getSelectedRows()[0], rows[1]);
+    assert.equal(sync.getFundCd(), 'NOT_FOUND');
+    const noCode = list('w_ja010j', [{corpGr: 'A'}]);
+    assert.equal(sync.syncPane(noCode.pane, {force: true}), false);
 }
 
 console.log('ALL AamsFundSync TESTS PASSED (sessionStorage + memory fallback)');

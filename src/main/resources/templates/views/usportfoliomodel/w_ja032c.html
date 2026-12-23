@@ -898,7 +898,7 @@
                             setTimeout(function () {
                                 var rows = gridPort.getRows();
                                 if (rows && rows.length > 0) {
-                                    rows[0].select();
+                                    (window.AamsFundSync?.initialRow(gridPort) || gridPort.getRows()[0]).select();
                                 }
                             }, 50);
                         } else {

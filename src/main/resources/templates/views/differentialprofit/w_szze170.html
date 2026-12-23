@@ -535,7 +535,7 @@
                 if (cudManager) cudManager.reset();
                 hasSucceededSearch = true;
                 syncToolbarButtonState();
-                const first = grid.getRows()[0];
+                const first = (window.AamsFundSync?.initialRow(grid) || grid.getRows()[0]);
                 if (first) first.select();
             } catch (e) {
                 console.error(e);

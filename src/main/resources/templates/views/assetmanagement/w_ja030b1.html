@@ -243,8 +243,9 @@
                                     if (!isMobileView()) {
                                         const rows = grid.getRows();
                                         if (rows && rows.length > 0) {
-                                            rows[0].select();
-                                            syncDetail(rows[0], rows[0].getData(), false);
+                                            const fundRow = (window.AamsFundSync?.initialRow(grid) || grid.getRows()[0]);
+                                            fundRow.select();
+                                            syncDetail(fundRow, fundRow.getData(), false);
                                         }
                                     }
                                 } else {

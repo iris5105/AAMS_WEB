@@ -794,7 +794,7 @@
                             if (data && data.length > 0) {
                                 var rows = gridFund.getRows();
                                 if (rows && rows.length > 0) {
-                                    rows[0].select();
+                                    (window.AamsFundSync?.initialRow(gridFund) || gridFund.getRows()[0]).select();
                                 }
                             } else {
                                 if (typeof showToast === 'function') showToast("조회된 펀드 내역이 없습니다.", "info");

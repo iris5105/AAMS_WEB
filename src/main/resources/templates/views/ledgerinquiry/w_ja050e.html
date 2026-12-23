@@ -59,6 +59,10 @@
             let grid = null;
             let lastLoadedMasterKey = null;
             let currentSelectedRowData = null;
+            // PB ia_value[1] / is_find. 사용자가 선택한 증권사 코드를 이 탭에서만 유지한다.
+            let selectedMgCd = '';
+            let restoringSelection = false;
+            let listRequest = 0;
 
             function getCorpGr() {
                 if (typeof window.resolveCorpGr === 'function') {
@@ -121,6 +125,7 @@
                 if (!data) return;
 
                 currentSelectedRowData = data;
+                if (isUserClick) selectedMgCd = String(data.mgCd ?? '').trim();
                 const currentKey = getCorpGr() + '_' + getYmd('YYYYMMDD') + '_' + (data.mgCd || '');
 
                 const isMobile = window.AamsReport && typeof window.AamsReport.isMobileView === 'function'
@@ -149,6 +154,7 @@
                     layout: "fitDataFill",
                     height: "100%",
                     selectableRows: 1,
+                    autoSelectFirst: false,
                     placeholder: "조회된 증권사가 없습니다.",
                     columns: [
                         {
@@ -179,6 +185,12 @@
                     ]
                 });
 
+                // 그리드 이동 버튼은 rowClick 없이 행 선택만 변경한다.
+                grid.on("rowSelected", function (row) {
+                    if (restoringSelection) return;
+                    selectedMgCd = String(row.getData().mgCd ?? '').trim();
+                    syncDetail(row, false);
+                });
                 grid.on("rowClick", function (e, row) {
                     row.select();
                     syncDetail(row, true);
@@ -187,6 +199,7 @@
 
             async function loadData() {
                 if (!grid) return;
+                const request = ++listRequest;
                 const cg = getCorpGr();
                 const ymd = getYmd('YYYYMMDD');
                 if (!cg || !ymd) return;
@@ -197,32 +210,44 @@
                 try {
                     const params = new URLSearchParams({ corpGr: cg, ymd: ymd });
                     const res = await fetch(apiBase + '/list?' + params.toString());
+                    if (request !== listRequest) return;
                     if (!res.ok) {
                         if (typeof showToast === 'function') showToast('조회에 실패했습니다.', 'error');
                         return;
                     }
                     const rows = await res.json();
+                    if (request !== listRequest) return;
                     await grid.setData(Array.isArray(rows) ? rows : []);
+                    if (request !== listRequest) return;
 
                     const isMobile = window.AamsReport && typeof window.AamsReport.isMobileView === 'function'
                         ? window.AamsReport.isMobileView(pane)
                         : (window.innerWidth <= 876);
 
-                    if (!isMobile) {
-                        const firstRow = grid.getRows()[0];
-                        if (firstRow) {
-                            firstRow.select();
-                            syncDetail(firstRow, false);
+                    const list = grid.getRows();
+                    const match = selectedMgCd && list.find(row =>
+                        String(row.getData().mgCd ?? '').trim() === selectedMgCd);
+                    const target = match || (!isMobile && list[0]);
+                    if (target) {
+                        restoringSelection = true;
+                        try {
+                            grid.deselectRow();
+                            target.select();
+                        } finally {
+                            restoringSelection = false;
                         }
+                        syncDetail(target, false);
+                        await target.scrollTo('center', true);
                     }
                 } catch (e) {
+                    if (request !== listRequest) return;
                     console.error('[W_JA050E] loadData error:', e);
                     if (typeof showToast === 'function') showToast('조회 중 오류가 발생했습니다.', 'error');
                 }
             }
 
             pane.onSearch = function () {
-                loadData();
+                return loadData();
             };
 
             pane.onExcel = function () {

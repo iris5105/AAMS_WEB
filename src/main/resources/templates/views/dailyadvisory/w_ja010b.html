@@ -447,8 +447,9 @@
                 gridMaster.on("tableBuilt", function() {
                     const rows = gridMaster.getRows();
                     if (rows && rows.length > 0) {
-                        rows[0].select();
-                        syncJa010bDetail(rows[0], rows[0].getData());
+                        const fundRow = (window.AamsFundSync?.initialRow(gridMaster) || gridMaster.getRows()[0]);
+                        fundRow.select();
+                        syncJa010bDetail(fundRow, fundRow.getData());
                     }
                 });
 
@@ -710,8 +711,9 @@
                                 setTimeout(() => {
                                     const rows = gridMaster.getRows();
                                     if (rows && rows.length > 0) {
-                                        rows[0].select();
-                                        const d = rows[0].getData();
+                                        const fundRow = (window.AamsFundSync?.initialRow(gridMaster) || gridMaster.getRows()[0]);
+                                        fundRow.select();
+                                        const d = fundRow.getData();
                                         const mle = pane ? pane.querySelector("#mleSpecialNote") : document.getElementById("mleSpecialNote");
                                         if (mle) mle.value = d.specialNote || "";
                                         if (d.fundCd) fetchJa010bSubGrids(d.fundCd, d);

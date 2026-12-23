@@ -400,7 +400,7 @@
                         if (!Array.isArray(data)) throw new Error("조회 실패");
                         await gridJa010f.setData(cudManager ? cudManager.formatData(data) : data);
                         if (sequence !== listRequest) return;
-                        const first = gridJa010f.getRows()[0];
+                        const first = (window.AamsFundSync?.initialRow(gridJa010f) || gridJa010f.getRows()[0]);
                         if (first) {
                             gridJa010f.deselectRow();
                             first.select();

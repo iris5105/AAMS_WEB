@@ -240,7 +240,7 @@
                     if (!response.ok || !Array.isArray(data)) throw new Error('조회 실패');
                     await grid.setData(data);
                     if (request !== version || key !== searchKey()) return;
-                    if (data.length) grid.getRows()[0].select();
+                    if (data.length) (window.AamsFundSync?.initialRow(grid) || grid.getRows()[0]).select();
                     retrieved = key;
                     updateButtonState();
                 } catch (err) {

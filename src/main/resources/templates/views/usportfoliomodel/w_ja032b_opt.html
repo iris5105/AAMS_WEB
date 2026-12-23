@@ -654,7 +654,7 @@
                             setTimeout(function () {
                                 var rows = gridFund.getRows();
                                 if (rows && rows.length > 0) {
-                                    rows[0].select();
+                                    (window.AamsFundSync?.initialRow(gridFund) || gridFund.getRows()[0]).select();
                                 } else {
                                     if (gridStock) gridStock.clearData();
                                     if (gridDetail) gridDetail.clearData();

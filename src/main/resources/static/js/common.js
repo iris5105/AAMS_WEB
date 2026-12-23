@@ -2525,11 +2525,23 @@ window.AamsFocusManager = AamsFocusManager;
  * 1. Maintains `fundCd` in sessionStorage with an in-memory fallback when browser storage is blocked.
  * 2. When entering a screen or loading masterGrid data with a `fundCd` column,
  *    selects the first row matching stored `fundCd` (or first row if none matches).
- * 3. Whenever the selected row's `fundCd` changes in any masterGrid, updates stored `fundCd`.
- * 4. When switching to an already-open tab, detects `fundCd` changes and selects the matching first row
- *    (or first row if no matching `fundCd` exists in that screen).
+ * 3. Only user selections in a PB is_find master list update the shared code.
+ * 4. Tab activation restores the first match, preserving the selection if there is no match.
  */
 const AamsFundSync = (function() {
+    // PB windows with a non-empty is_find expression.
+    const findWindows = new Set([
+        'w_fw_user_mst', 'w_ja010a', 'w_ja010b', 'w_ja010d', 'w_ja010e', 'w_ja010f',
+        'w_ja010g', 'w_ja010h', 'w_ja010h1', 'w_ja010j', 'w_ja010k', 'w_ja010m1',
+        'w_ja010m2', 'w_ja010m3', 'w_ja010p', 'w_ja010p1', 'w_ja010q', 'w_ja015d',
+        'w_ja020k1', 'w_ja020q', 'w_ja021b', 'w_ja030b1', 'w_ja032a', 'w_ja032b',
+        'w_ja032b_dd', 'w_ja032b_fund', 'w_ja032b_opt', 'w_ja032c', 'w_ja032d', 'w_ja032e_call',
+        'w_ja032e_put', 'w_ja032f', 'w_ja032g', 'w_ja032k', 'w_ja032m', 'w_ja032n',
+        'w_ja032o', 'w_ja032p', 'w_ja033e', 'w_ja036e', 'w_ja036i', 'w_ja040a',
+        'w_ja040c', 'w_ja040d', 'w_ja050a', 'w_ja050c', 'w_ja050e', 'w_ja051c',
+        'w_ja051d', 'w_ja051e', 'w_ja060c', 'w_skkr040', 'w_skkr056_mc', 'w_skkr057',
+        'w_sonik_flow', 'w_sqlrun', 'w_szze170', 'w_uzm0hy', 'w_uznr041', 'w_weekly'
+    ]);
     const STORAGE_KEY = 'fundCd';
     const registeredTables = new Set();
     let memoryFundCd = '';
@@ -2666,10 +2678,14 @@ const AamsFundSync = (function() {
         for (let i = 0; i < defs.length; i++) {
             const col = defs[i];
             if (!col) continue;
-            if (col.field === 'fundCd' || col.field === 'fund_cd') return true;
+            if (isFundField(col.field)) return true;
             if (Array.isArray(col.columns) && hasFieldInColumnDefs(col.columns)) return true;
         }
         return false;
+    }
+
+    function isFundField(field) {
+        return field === 'fundCd' || field === 'fund_cd' || field === 'FUND_CD';
     }
 
     function hasFundCdColumn(table) {
@@ -2684,12 +2700,22 @@ const AamsFundSync = (function() {
                 if (Array.isArray(cols)) {
                     for (let i = 0; i < cols.length; i++) {
                         const field = (typeof cols[i].getField === 'function') ? cols[i].getField() : null;
-                        if (field === 'fundCd' || field === 'fund_cd') return true;
+                        if (isFundField(field)) return true;
                     }
                 }
             }
+            // PB dw_list may carry an undisplayed fund_cd in the row data.
+            const first = table.getRows?.('active')?.[0]?.getData?.();
+            if (first && Object.keys(first).some(isFundField)) return true;
         } catch (e) {}
         return false;
+    }
+
+    function isFindWindow(table) {
+        const el = table?.element;
+        const id = el?.closest?.('.tab-pane')?.dataset?.pgmId ||
+            el?.closest?.('.view-container')?.dataset?.pgmId || '';
+        return findWindows.has(id.trim().toLowerCase()) && !isModalOrPopupElement(el);
     }
 
     function isFundSyncMasterGrid(table) {
@@ -2699,10 +2725,9 @@ const AamsFundSync = (function() {
             return false;
         }
         if (table._aamsFundSyncEnabled === false) return false;
+        if (!isFindWindow(table)) return false;
         if (table._aamsExplicitMasterGrid === false) return false;
         if (table._aamsExplicitMasterGrid === true) return true;
-
-        if (isModalOrPopupElement(el)) return false;
 
         // Exclude detail / sub / bottom / right panes in split layouts (also handles nested splits inside pane-bottom)
         if (typeof el.closest === 'function') {
@@ -2760,7 +2785,7 @@ const AamsFundSync = (function() {
         if (!row) return '';
         const d = (typeof row.getData === 'function') ? row.getData() : row;
         if (!d || typeof d !== 'object') return '';
-        const raw = (d.fundCd !== undefined && d.fundCd !== null) ? d.fundCd : d.fund_cd;
+        const raw = d.fundCd ?? d.fund_cd ?? d.FUND_CD;
         return normalizeFundCd(raw);
     }
 
@@ -2781,7 +2806,7 @@ const AamsFundSync = (function() {
         }
         if (!Array.isArray(rows) || rows.length === 0) return [];
         const normalRows = rows.filter(r => !(window.isAamsSummaryRow && window.isAamsSummaryRow(r)));
-        return normalRows.length > 0 ? normalRows : rows;
+        return normalRows;
     }
 
     function findFirstMatchingFundRow(table, targetFundCd) {
@@ -2815,6 +2840,12 @@ const AamsFundSync = (function() {
         };
     }
 
+    function initialRow(table) {
+        const result = resolveAutoSelectRow(table);
+        if (result.matched) result.row.scrollTo?.('nearest')?.catch?.(() => {});
+        return result.row || table.getRows()[0];
+    }
+
     function markUserInteraction(table) {
         if (table) {
             table._aamsLastUserInputAt = Date.now();
@@ -2830,18 +2861,8 @@ const AamsFundSync = (function() {
         if (!rowFundCd) return;
 
         const now = Date.now();
-        const loadedRecently = (now - (table._aamsDataLoadedAt || 0)) < 300;
         const userInteractedRecently = !!isExplicitUserEvent || ((now - (table._aamsLastUserInputAt || 0)) < 500);
-
-        if (loadedRecently && !userInteractedRecently) {
-            // Avoid overwriting existing localStorage fundCd when a screen's post-load script selects rows[0]
-            if (!getFundCd()) {
-                setFundCd(rowFundCd, table);
-            }
-            return;
-        }
-
-        setFundCd(rowFundCd, table);
+        if (userInteractedRecently) setFundCd(rowFundCd, table);
     }
 
     function syncTable(table, syncOptions = {}) {
@@ -2858,6 +2879,8 @@ const AamsFundSync = (function() {
         }
 
         const matchedRow = savedFundCd ? findFirstMatchingFundRow(table, savedFundCd) : null;
+        const selected = table.getSelectedRows?.()[0];
+        if (!matchedRow && selected) return false;
         const targetRow = matchedRow || rows[0];
 
         table._aamsLastSyncedVersion = version;
@@ -2865,9 +2888,8 @@ const AamsFundSync = (function() {
 
         if (!targetRow) return false;
 
-        const currentSelectedRows = (typeof table.getSelectedRows === 'function') ? table.getSelectedRows() : [];
-        const currentSelectedRow = (currentSelectedRows && currentSelectedRows.length > 0) ? currentSelectedRows[0] : null;
-        if (currentSelectedRow === targetRow) {
+        if (selected === targetRow) {
+            if (force && matchedRow) targetRow.scrollTo?.('nearest')?.catch?.(() => {});
             return false;
         }
 
@@ -2947,6 +2969,8 @@ const AamsFundSync = (function() {
 
             table.on('dataLoaded', function() {
                 table._aamsDataLoadedAt = Date.now();
+                table._aamsLastUserInputAt = 0;
+                table._aamsLastSyncedVersion = -1;
             });
 
             table.on('rowSelected', function(row) {
@@ -2956,7 +2980,7 @@ const AamsFundSync = (function() {
             table.on('cellEdited', function(cell) {
                 if (!cell || isSyncing()) return;
                 const field = (typeof cell.getField === 'function') ? cell.getField() : '';
-                if (field !== 'fundCd' && field !== 'fund_cd') return;
+                if (!isFundField(field)) return;
                 const row = (typeof cell.getRow === 'function') ? cell.getRow() : null;
                 if (!row) return;
                 const isSelected = (typeof row.isSelected === 'function') ? row.isSelected() : true;
@@ -2979,11 +3003,13 @@ const AamsFundSync = (function() {
         isSyncing,
         runWithoutWrite,
         hasFundCdColumn,
+        isFindWindow,
         isFundSyncMasterGrid,
         extractRowFundCd,
         getSelectableDataRows,
         findFirstMatchingFundRow,
         resolveAutoSelectRow,
+        initialRow,
         markUserInteraction,
         handleRowSelected,
         syncTable,
@@ -3168,7 +3194,7 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
             lastSelectedRowKey = currentRowKey;
             const d = (typeof rowComp.getData === 'function') ? rowComp.getData() : {};
 
-            // 0. Sync global localStorage fundCd when user changes row selection on a fundCd masterGrid
+            // Record user selection in the session's shared fund code.
             if (isUserClick && window.AamsFundSync) {
                 window.AamsFundSync.markUserInteraction(table);
                 window.AamsFundSync.handleRowSelected(table, rowComp, true);
@@ -3579,7 +3605,8 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
             if (row) doSelect(row, false, e);
         });
 
-        // 4. Reset lastSelectedRow and auto select first row on data load
+    let pendingRowSelection;
+    // 4. Reset lastSelectedRow and auto select first row on data load
         // [AAMS 표준 rowfocus 2대 정책]
         // 1. reportViewer가 있는 경우:
         //    1-1. 모바일 환경(<= 876px): 어디든 rowfocus를 강제하지 않음 (모달 팝업 자동 오픈 방지)
@@ -3587,6 +3614,7 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
         // 2. reportViewer가 없는 경우:
         //    - PC, 태블릿, 모바일 모든 환경에서 조회 또는 새로고침 시 모든 그리드는 첫 번째 행 rowfocus
         table.on("dataLoaded", function(data) {
+        clearTimeout(pendingRowSelection);
             lastSelectedRow = null;
             lastSelectedRowKey = null;
             table._aamsDataLoadedAt = Date.now();
@@ -3599,7 +3627,9 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
 
             if (options.autoSelectFirst !== false && shouldAutoFocus) {
                 if (Array.isArray(data) && data.length > 0) {
-                    setTimeout(() => {
+                    pendingRowSelection = setTimeout(() => {
+                        // PB is_find 또는 사용자가 이미 선택한 행을 첫 행으로 덮어쓰지 않는다.
+                        if (window.AamsFundSync?.isFindWindow(table) && table.getSelectedRows?.().length) return;
                         const rows = table.getRows();
                         if (rows && rows.length > 0) {
                             const fundSync = window.AamsFundSync;
@@ -3611,12 +3641,6 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
                                     doSelect(targetRow, true);
                                     focusRow(targetRow);
                                 });
-                                if (!resolved.savedFundCd) {
-                                    const firstFundCd = fundSync.extractRowFundCd(targetRow);
-                                    if (firstFundCd) {
-                                        fundSync.setFundCd(firstFundCd, table);
-                                    }
-                                }
                                 table._aamsLastSyncedVersion = fundSync.getVersion();
                                 table._aamsLastSyncedFundCd = fundSync.getFundCd();
                             } else {
@@ -3632,9 +3656,11 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
                         }
                     }, 80);
                 }
-            } else if (hasReport && isMobile) {
+            } else if (options.autoSelectFirst !== false && hasReport && isMobile &&
+                       !window.AamsFundSync?.isFindWindow(table)) {
+                // autoSelectFirst가 false인 화면은 직접 복원한 행 선택을 유지한다.
                 // reportViewer가 있는 화면의 모바일 환경: 조회 후 첫 번째 행으로 focus/select 자동 이동 방지
-                setTimeout(() => {
+                pendingRowSelection = setTimeout(() => {
                     if (typeof table.deselectRow === 'function') {
                         table.deselectRow();
                     }

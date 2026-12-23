@@ -20,13 +20,13 @@
             </div>
 
             <!-- Password Input for Session Extension -->
-            <div style="margin-top: 16px; margin-bottom: 12px; text-align: left;">
+            <form id="tokenExtendForm" method="post" onsubmit="event.preventDefault(); extendAccessToken();"
+                  style="margin-top: 16px; margin-bottom: 12px; text-align: left;">
                 <label for="extendTokenPassword" style="display: block; font-size: 12px; font-weight: 600; color: #94a3b8; margin-bottom: 6px;">
                     <i class="fa-solid fa-lock" style="margin-right: 4px;"></i> 로그인 비밀번호
                 </label>
                 <input type="password" id="extendTokenPassword" 
                        placeholder="비밀번호를 입력하세요" 
-                       onkeydown="if(event.key === 'Enter') extendAccessToken();"
                        style="width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 6px; border: 1px solid #334155; background-color: #1e293b; color: #f8fafc; font-size: 14px; outline: none; transition: border-color 0.2s;"
                        onfocus="this.style.borderColor='#38bdf8';" 
                        onblur="this.style.borderColor='#334155';"
@@ -34,10 +34,10 @@
                 <div id="extendTokenError" style="display: none; color: #f87171; font-size: 12px; margin-top: 6px; line-height: 1.4;">
                     <i class="fa-solid fa-circle-exclamation" style="margin-right: 4px;"></i><span id="extendTokenErrorText"></span>
                 </div>
-            </div>
+            </form>
 
             <div style="display: flex; gap: 10px; justify-content: center; margin-top: 20px;">
-                <button type="button" id="btnExtendToken" onclick="extendAccessToken()" style="flex: 1; padding: 10px; background-color: #2563eb; color: #ffffff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; transition: background 0.2s ease;">
+                <button type="submit" form="tokenExtendForm" id="btnExtendToken" style="flex: 1; padding: 10px; background-color: #2563eb; color: #ffffff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; transition: background 0.2s ease;">
                     <i class="fa-solid fa-hourglass-half"></i> 1시간 연장하기
                 </button>
                 <button type="button" onclick="handleLogout()" style="flex: 1; padding: 10px; background-color: #334155; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; font-weight: 600; font-size: 13px; cursor: pointer; transition: background 0.2s ease;">

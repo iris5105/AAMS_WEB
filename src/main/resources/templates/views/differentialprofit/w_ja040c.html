@@ -285,7 +285,7 @@
                                         const rows = grid.getRows();
                                         if (rows && rows.length > 0) {
                                             grid.deselectRow();
-                                            const targetRow = rows[0];
+                                            const targetRow = (window.AamsFundSync?.initialRow(grid) || grid.getRows()[0]);
                                             if (typeof targetRow.select === 'function') {
                                                 targetRow.select();
                                             }

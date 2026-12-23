@@ -877,8 +877,9 @@
                 const rows = masterGrid.getRows();
                 if (rows.length > 0) {
                     masterGrid.deselectRow();
-                    rows[0].select();
-                    await syncSubGrids(rows[0]);
+                    const fundRow = (window.AamsFundSync?.initialRow(masterGrid) || masterGrid.getRows()[0]);
+                    fundRow.select();
+                    await syncSubGrids(fundRow);
                 } else {
                     syncToolbarState();
                 }

@@ -501,8 +501,9 @@
                             if (list.length > 0) {
                                 const rows = grid.getRows();
                                 if (rows.length > 0) {
-                                    rows[0].select();
-                                    onSelectRow(rows[0]);
+                                    const fundRow = (window.AamsFundSync?.initialRow(grid) || grid.getRows()[0]);
+                                    fundRow.select();
+                                    onSelectRow(fundRow);
                                 }
                             }
                         });
