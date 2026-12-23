@@ -1,11 +1,13 @@
 package com.kfp.aams.domain.dailyadvisory.mapper;
 
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010hMasterDto;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja010hReportRowDto;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 /**
  * MyBatis Mapper for w_ja010h (d_szm0ia.srd / SZM0IA + UZM0UI UNION SKT0GS)
@@ -47,4 +49,25 @@ public interface Ja010hMapper {
      * 총 순자산시가액 조회 (w_ja010h1.srw cb_1 종합 엑셀용)
      */
     String selectSunJasanSigaAek(@Param("corpGr") String corpGr, @Param("ymd") LocalDate ymd);
+
+    /**
+     * W_JA010H JasperReports용 자산명세표 보유종목 조회
+     */
+    List<Ja010hReportRowDto> selectJa010hReportRows(
+            @Param("corpGr") String corpGr,
+            @Param("ymd") LocalDate ymd,
+            @Param("fundCd") String fundCd);
+
+    /**
+     * W_JA010H JasperReports용 순자산/실자산 요약 조회
+     */
+    Map<String, Object> selectJa010hSummary(
+            @Param("corpGr") String corpGr,
+            @Param("ymd") LocalDate ymd,
+            @Param("fundCd") String fundCd);
+
+    /**
+     * 회사명 조회 (SZX0AA)
+     */
+    String selectCompanyName(@Param("corpGr") String corpGr);
 }

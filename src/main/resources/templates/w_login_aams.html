@@ -12,6 +12,19 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet">
     <!-- Unified Stylesheet -->
     <link rel="stylesheet" th:href="@{/css/style.css}" href="/css/style.css">
+    <!-- Payload & URL Encryption Module (Prod/Linux Auto-Activation) -->
+    <script th:src="@{/js/aams_crypto.js(v='20261109_sql_error_dialog1')}" src="/js/aams_crypto.js?v=20261109_sql_error_dialog1"></script>
+    <script th:inline="javascript">
+        // 운영 또는 Linux 환경일 때 자동 활성화 (Windows 로컬은 평문 유지)
+        var isEncryptionEnabled = /*[[${encryptionEnabled}]]*/ false;
+        var encryptionKey = /*[[${encryptionKey}]]*/ '';
+        if (window.AamsCrypto) {
+            window.AamsCrypto.init({
+                enabled: isEncryptionEnabled,
+                key: encryptionKey
+            });
+        }
+    </script>
 </head>
 <body>
     <div class="login-wrapper">

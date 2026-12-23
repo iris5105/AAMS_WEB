@@ -140,5 +140,82 @@
 
     <!-- 파워빌더 w_ja010h1.srw wue_lastopen 명세: corp_gr='2402' 전용일자 조회 -->
 
+    <!-- W_JA010H JasperReports용 자산명세표 보유종목 조회 (UZM0UI + UZM0UH + SJM0JM_COLL) -->
+    <select id="selectJa010hReportRows" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010hReportRowDto">
+        SELECT t1.JM_GR                                              AS jmGr
+             , CASE t1.JM_GR
+                    WHEN '1' THEN '주식'
+                    WHEN '2' THEN '채권'
+                    WHEN '3' THEN '현금/유동성'
+                    WHEN '4' THEN '수익증권'
+                    WHEN '5' THEN '파생상품'
+                    ELSE NVL(t1.JM_GR, '기타')
+               END                                                   AS jmGrNm
+             , t1.JM_CD                                              AS jmCd
+             , t1.JM_NM                                              AS jmNm
+             , CASE WHEN t1.BUY_DATE IS NOT NULL AND LENGTH(TRIM(t1.BUY_DATE)) = 8
+                    THEN SUBSTR(TRIM(t1.BUY_DATE), 1, 4) || '.' || SUBSTR(TRIM(t1.BUY_DATE), 5, 2) || '.' || SUBSTR(TRIM(t1.BUY_DATE), 7, 2)
+                    ELSE TRIM(t1.BUY_DATE)
+               END                                                   AS buyDate
+             , CASE WHEN t1.JM_GR = '2' AND SUBSTR(t1.JM_CD, 8, 2) = '90' THEN 0
+                    ELSE NVL(t1.AEKM, 0)
+               END                                                   AS aekm
+             , NVL(t1.SISE, 0)                                       AS sise
+             , NVL(t1.SIGA_AEK, 0)                                   AS sigaAek
+             , CASE WHEN NVL(uh.REAL_JASAN_AEK, 0) = 0 THEN 0
+                    ELSE ROUND(NVL(t1.SIGA_AEK, 0) * 100 / uh.REAL_JASAN_AEK, 2)
+               END                                                   AS weightPer
+             , NVL(cl.COLL_JUSU, 0)                                  AS collJusu
+             , NVL(cl.COLLATERAL, 0)                                 AS collateral
+             , CASE WHEN cl.COLL_START IS NOT NULL OR cl.COLL_END IS NOT NULL
+                    THEN NVL(TO_CHAR(cl.COLL_START, 'YY.MM.DD'), '') || '~' || NVL(TO_CHAR(cl.COLL_END, 'YY.MM.DD'), '')
+                    ELSE ''
+               END                                                   AS collPeriod
+          FROM UZM0UI t1
+          LEFT OUTER JOIN UZM0UH uh
+            ON uh.CORP_GR = t1.CORP_GR
+           AND uh.FUND_CD = t1.FUND_CD
+           AND uh.YMD     = t1.YMD
+          LEFT OUTER JOIN (
+                SELECT CORP_GR
+                     , FUND_CD
+                     , YMD
+                     , JM_CD
+                     , SUM(NVL(COLL_JUSU, 0))  AS COLL_JUSU
+                     , SUM(NVL(COLLATERAL, 0)) AS COLLATERAL
+                     , MIN(COLL_START)         AS COLL_START
+                     , MAX(COLL_END)           AS COLL_END
+                  FROM SJM0JM_COLL
+                 WHERE CORP_GR = #{corpGr}
+                   AND FUND_CD = #{fundCd}
+                   AND YMD     = #{ymd}
+                 GROUP BY CORP_GR, FUND_CD, YMD, JM_CD
+          ) cl
+            ON cl.CORP_GR = t1.CORP_GR
+           AND cl.FUND_CD = t1.FUND_CD
+           AND cl.YMD     = t1.YMD
+           AND cl.JM_CD   = t1.JM_CD
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.FUND_CD = #{fundCd}
+           AND t1.YMD     = #{ymd}
+         ORDER BY t1.JM_GR ASC, t1.SIGA_AEK DESC, t1.JM_CD ASC
+    </select>
+
+    <!-- W_JA010H JasperReports용 순자산/실자산 요약 조회 (UZM0UH) -->
+    <select id="selectJa010hSummary" resultType="java.util.Map">
+        SELECT NVL(MAX(uh.SUN_JASAN_AEK), 0)  AS SUN_JASAN_AEK
+             , NVL(MAX(uh.REAL_JASAN_AEK), 0) AS REAL_JASAN_AEK
+          FROM UZM0UH uh
+         WHERE uh.CORP_GR = #{corpGr}
+           AND uh.FUND_CD = #{fundCd}
+           AND uh.YMD     = #{ymd}
+    </select>
+
+    <!-- 회사명 조회 (SZX0AA) -->
+    <select id="selectCompanyName" resultType="string">
+        SELECT MAX(COMPANY_NAME)
+          FROM SZX0AA
+         WHERE CORP_GR = #{corpGr}
+    </select>
 
 </mapper>

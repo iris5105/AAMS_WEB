@@ -6,6 +6,7 @@ import com.kfp.aams.auth.dto.UserDto;
 import com.kfp.aams.auth.mapper.querydsl.UserQueryDslRepository;
 import com.kfp.aams.security.JwtProvider;
 import com.kfp.aams.security.UserPrincipal;
+import com.kfp.aams.security.crypto.CryptoProperties;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -32,6 +33,7 @@ public class AuthController {
     private final JwtProvider jwtProvider;
     private final UserQueryDslRepository userQueryDslRepository;
     private final com.kfp.aams.common.service.WorkDateService workDateService;
+    private final CryptoProperties cryptoProperties;
 
     @GetMapping({ "/login", "/w_login_aams" })
     public String loginPage(@CookieValue(name = "savedEmail", required = false) String savedEmailCookie,
@@ -40,6 +42,9 @@ public class AuthController {
         String decryptedEmail = CookieCryptoUtil.decrypt(savedEmailCookie);
         model.addAttribute("savedEmail", decryptedEmail != null ? decryptedEmail : "");
         model.addAttribute("savedCorpGr", savedCorpGr != null ? savedCorpGr : "");
+        boolean encEnabled = cryptoProperties.isEncryptionEnabled();
+        model.addAttribute("encryptionEnabled", encEnabled);
+        model.addAttribute("encryptionKey", encEnabled ? cryptoProperties.getSecretKey() : "");
         return "w_login_aams";
     }
 

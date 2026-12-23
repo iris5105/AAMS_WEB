@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ja010h_coll"
+              pageWidth="842" pageHeight="595" orientation="Landscape"
+              columnWidth="782" leftMargin="30" rightMargin="30" topMargin="24" bottomMargin="24"
+              whenNoDataType="AllSectionsNoDetail">
+
+    <property name="net.sf.jasperreports.export.xls.detect.cell.type" value="true"/>
+    <property name="net.sf.jasperreports.export.xls.white.page.background" value="false"/>
+
+    <style name="BaseFont" isDefault="true" fontName="SansSerif" fontSize="8.5" pdfEncoding="Identity-H" isPdfEmbedded="true"/>
+    <style name="TitleStyle" style="BaseFont" fontSize="16" isBold="true"/>
+    <style name="HeaderStyle" style="BaseFont" fontSize="8.5" isBold="true" forecolor="#FFFFFF" backcolor="#1E3A5F" mode="Opaque"/>
+    <style name="CollHeaderStyle" style="BaseFont" fontSize="8.5" isBold="true" forecolor="#FFFFFF" backcolor="#334155" mode="Opaque"/>
+    <style name="RowStyle" style="BaseFont" fontSize="8" mode="Opaque">
+        <conditionalStyle>
+            <conditionExpression><![CDATA[$V{REPORT_COUNT} % 2 == 0]]></conditionExpression>
+            <style backcolor="#F8FAFC"/>
+        </conditionalStyle>
+    </style>
+
+    <parameter name="REPORT_TITLE" class="java.lang.String"/>
+    <parameter name="COMPANY_NAME" class="java.lang.String"/>
+    <parameter name="CORP_GR" class="java.lang.String"/>
+    <parameter name="FUND_CD" class="java.lang.String"/>
+    <parameter name="FUND_NM" class="java.lang.String"/>
+    <parameter name="YMD_TEXT" class="java.lang.String"/>
+    <parameter name="BF_YMD_TEXT" class="java.lang.String"/>
+    <parameter name="SUN_JASAN_AEK" class="java.math.BigDecimal"/>
+    <parameter name="REAL_JASAN_AEK" class="java.math.BigDecimal"/>
+    <parameter name="PRINTED_AT" class="java.lang.String"/>
+
+    <field name="jmGrNm" class="java.lang.String"/>
+    <field name="jmCd" class="java.lang.String"/>
+    <field name="jmNm" class="java.lang.String"/>
+    <field name="aekm" class="java.math.BigDecimal"/>
+    <field name="sise" class="java.math.BigDecimal"/>
+    <field name="sigaAek" class="java.math.BigDecimal"/>
+    <field name="weightPer" class="java.math.BigDecimal"/>
+    <field name="collJusu" class="java.math.BigDecimal"/>
+    <field name="collateral" class="java.math.BigDecimal"/>
+    <field name="collPeriod" class="java.lang.String"/>
+
+    <variable name="TOTAL_SIGA_AEK" class="java.math.BigDecimal" calculation="Sum">
+        <variableExpression><![CDATA[$F{sigaAek}]]></variableExpression>
+        <initialValueExpression><![CDATA[java.math.BigDecimal.ZERO]]></initialValueExpression>
+    </variable>
+    <variable name="TOTAL_COLLATERAL" class="java.math.BigDecimal" calculation="Sum">
+        <variableExpression><![CDATA[$F{collateral}]]></variableExpression>
+        <initialValueExpression><![CDATA[java.math.BigDecimal.ZERO]]></initialValueExpression>
+    </variable>
+
+    <!-- Title Band -->
+    <title>
+        <band height="78" splitType="Stretch">
+            <textField isBlankWhenNull="true">
+                <reportElement style="TitleStyle" x="0" y="0" width="540" height="26"/>
+                <textElement verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$P{REPORT_TITLE}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="BaseFont" x="540" y="2" width="242" height="14" forecolor="#475569"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA["출력일시: " + $P{PRINTED_AT}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="BaseFont" x="540" y="16" width="242" height="14" forecolor="#1E40AF"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="8" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$P{COMPANY_NAME} + " (" + $P{CORP_GR} + ")"]]></textFieldExpression>
+            </textField>
+
+            <line>
+                <reportElement x="0" y="32" width="782" height="1" forecolor="#1E3A5F"/>
+                <graphicElement>
+                    <pen lineWidth="1.5"/>
+                </graphicElement>
+            </line>
+
+            <rectangle>
+                <reportElement x="0" y="38" width="782" height="34" backcolor="#F1F5F9" forecolor="#CBD5E1"/>
+            </rectangle>
+
+            <textField isBlankWhenNull="true">
+                <reportElement style="BaseFont" x="8" y="41" width="420" height="14"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8.5" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA["펀드(계좌): " + ($P{FUND_NM} != null ? $P{FUND_NM} : "") + " [" + ($P{FUND_CD} != null ? $P{FUND_CD} : "") + "] (담보포함)"]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="BaseFont" x="430" y="41" width="344" height="14"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="8.5"/>
+                </textElement>
+                <textFieldExpression><![CDATA["기준일자: " + ($P{YMD_TEXT} != null ? $P{YMD_TEXT} : "") + (($P{BF_YMD_TEXT} != null && !$P{BF_YMD_TEXT}.isEmpty()) ? ("  (전기결산익일: " + $P{BF_YMD_TEXT} + ")") : "")]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="BaseFont" x="8" y="56" width="380" height="13" forecolor="#334155"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA["순자산총액(NAV): " + ($P{SUN_JASAN_AEK} != null ? new java.text.DecimalFormat("#,##0").format($P{SUN_JASAN_AEK}) : "0") + " 원"]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="BaseFont" x="392" y="56" width="382" height="13" forecolor="#334155"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA["실자산총액: " + ($P{REAL_JASAN_AEK} != null ? new java.text.DecimalFormat("#,##0").format($P{REAL_JASAN_AEK}) : "0") + " 원"]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <!-- Column Header Band -->
+    <columnHeader>
+        <band height="24" splitType="Stretch">
+            <staticText>
+                <reportElement style="HeaderStyle" x="0" y="0" width="28" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[No.]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderStyle" x="28" y="0" width="56" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[자산구분]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderStyle" x="84" y="0" width="84" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[종목코드]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderStyle" x="168" y="0" width="150" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[종목명]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderStyle" x="318" y="0" width="66" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[수량(액면)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderStyle" x="384" y="0" width="62" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[평가단가]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderStyle" x="446" y="0" width="80" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[평가금액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="HeaderStyle" x="526" y="0" width="44" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[비중(%)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="CollHeaderStyle" x="570" y="0" width="60" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[담보수량]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="CollHeaderStyle" x="630" y="0" width="76" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[담보금액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="CollHeaderStyle" x="706" y="0" width="76" height="24"/>
+                <box><pen lineWidth="0.5" lineColor="#CBD5E1"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[담보기간]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <!-- Detail Band -->
+    <detail>
+        <band height="20" splitType="Stretch">
+            <textField isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="0" y="0" width="28" height="20"/>
+                <box><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$V{REPORT_COUNT}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="28" y="0" width="56" height="20"/>
+                <box><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{jmGrNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="84" y="0" width="84" height="20"/>
+                <box><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{jmCd}]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="168" y="0" width="150" height="20"/>
+                <box leftPadding="3" rightPadding="3"><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{jmNm}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0" isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="318" y="0" width="66" height="20"/>
+                <box rightPadding="3"><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{aekm}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.##" isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="384" y="0" width="62" height="20"/>
+                <box rightPadding="3"><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{sise}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0" isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="446" y="0" width="80" height="20"/>
+                <box rightPadding="3"><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{sigaAek}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0.00" isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="526" y="0" width="44" height="20"/>
+                <box rightPadding="3"><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{weightPer}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0" isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="570" y="0" width="60" height="20"/>
+                <box rightPadding="3"><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{collJusu}]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0" isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="630" y="0" width="76" height="20"/>
+                <box rightPadding="3"><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{collateral}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="RowStyle" stretchType="ElementGroupHeight" x="706" y="0" width="76" height="20"/>
+                <box><pen lineWidth="0.5" lineColor="#E2E8F0"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="7.5"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$F{collPeriod}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <!-- Page Footer Band -->
+    <pageFooter>
+        <band height="20" splitType="Stretch">
+            <staticText>
+                <reportElement style="BaseFont" x="0" y="4" width="280" height="14" forecolor="#64748B"/>
+                <textElement verticalAlignment="Middle">
+                    <font size="7.5"/>
+                </textElement>
+                <text><![CDATA[AAMS Asset Management · 자산명세표(담보포함) (W_JA010H)]]></text>
+            </staticText>
+            <textField>
+                <reportElement style="BaseFont" x="660" y="4" width="72" height="14" forecolor="#475569"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER} + " /"]]></textFieldExpression>
+            </textField>
+            <textField evaluationTime="Report">
+                <reportElement style="BaseFont" x="732" y="4" width="50" height="14" forecolor="#475569"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle">
+                    <font size="8"/>
+                </textElement>
+                <textFieldExpression><![CDATA[" " + $V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <!-- Summary Band -->
+    <summary>
+        <band height="24" splitType="Stretch">
+            <textField>
+                <reportElement style="BaseFont" mode="Opaque" x="0" y="0" width="446" height="24" backcolor="#E2E8F0"/>
+                <box leftPadding="8" rightPadding="8"><pen lineWidth="0.5" lineColor="#94A3B8"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="8.5" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA["합계 (총 " + $V{REPORT_COUNT} + "건)"]]></textFieldExpression>
+            </textField>
+            <textField pattern="#,##0" isBlankWhenNull="true">
+                <reportElement style="BaseFont" mode="Opaque" x="446" y="0" width="80" height="24" backcolor="#E2E8F0"/>
+                <box rightPadding="3"><pen lineWidth="0.5" lineColor="#94A3B8"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="8.5" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$V{TOTAL_SIGA_AEK}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement style="BaseFont" mode="Opaque" x="526" y="0" width="104" height="24" backcolor="#E2E8F0"/>
+                <box><pen lineWidth="0.5" lineColor="#94A3B8"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="8" isBold="true"/>
+                </textElement>
+                <text><![CDATA[담보합계]]></text>
+            </staticText>
+            <textField pattern="#,##0" isBlankWhenNull="true">
+                <reportElement style="BaseFont" mode="Opaque" x="630" y="0" width="76" height="24" backcolor="#E2E8F0"/>
+                <box rightPadding="3"><pen lineWidth="0.5" lineColor="#94A3B8"/></box>
+                <textElement textAlignment="Right" verticalAlignment="Middle">
+                    <font size="8.5" isBold="true"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$V{TOTAL_COLLATERAL}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement style="BaseFont" mode="Opaque" x="706" y="0" width="76" height="24" backcolor="#E2E8F0"/>
+                <box><pen lineWidth="0.5" lineColor="#94A3B8"/></box>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[-]]></text>
+            </staticText>
+        </band>
+    </summary>
+</jasperReport>

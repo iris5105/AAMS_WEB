@@ -25,6 +25,7 @@ public class Ja010hService {
 
     private final Ja010hMapper ja010hMapper;
     private final RdReportService rdReportService;
+    private final Ja010hJasperReportService ja010hJasperReportService;
     private final com.kfp.aams.common.service.WorkDateService workDateService;
     private final Szm0iaRepository szm0iaRepository;
     private final Szx0aaRepository szx0aaRepository;
@@ -112,9 +113,7 @@ public class Ja010hService {
         LocalDate bfYmd = (fundInfo != null) ? fundInfo.getBfYmd() : null;
         String fundNm = (fundInfo != null && fundInfo.getFundNm() != null) ? fundInfo.getFundNm() : "자산명세표";
 
-        String ymdStr = (ymd != null) ? ymd.toString() : "";
-        String bfYmdStr = (bfYmd != null) ? bfYmd.toString() : "";
-        return rdReportService.generateJa010hReport(isColl, corpGr, ymdStr, bfYmdStr, fundCd, fundNm, format);
+        return ja010hJasperReportService.generateReport(isColl, corpGr, ymd, bfYmd, fundCd, fundNm, format);
     }
 
     /**

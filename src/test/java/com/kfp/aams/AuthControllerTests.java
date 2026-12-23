@@ -7,6 +7,7 @@ import com.kfp.aams.auth.mapper.querydsl.UserQueryDslRepository;
 import com.kfp.aams.common.service.WorkDateService;
 import com.kfp.aams.security.JwtProvider;
 import com.kfp.aams.security.UserPrincipal;
+import com.kfp.aams.security.crypto.CryptoProperties;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -35,7 +36,8 @@ class AuthControllerTests {
         JwtProvider jwtProvider = mock(JwtProvider.class);
         UserQueryDslRepository repository = mock(UserQueryDslRepository.class);
         WorkDateService workDates = mock(WorkDateService.class);
-        AuthController controller = new AuthController(jwtProvider, repository, workDates);
+        CryptoProperties cryptoProperties = mock(CryptoProperties.class);
+        AuthController controller = new AuthController(jwtProvider, repository, workDates, cryptoProperties);
         UserDto account = UserDto.builder().userId("101").userNm("tester")
                 .corpGr("2402").adminYn(adminYn).companyName("Account company").build();
         when(repository.findUserForLogin("101", "password")).thenReturn(account);
