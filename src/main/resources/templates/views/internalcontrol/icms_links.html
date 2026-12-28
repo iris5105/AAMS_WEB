@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div th:fragment="links(masterLabel,detailLabel)" class="view-container layout-mobile-stack-container control-window" th:data-pgm-id="${program}">
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div class="control-panes control-side">
+        <section th:data-window="${config.window.list}"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section th:data-window="${config.window.detail}"><div class="control-detail tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (() => {
+        const root=document.currentScript.closest('.control-window');
+        const config=/*[[${config}]]*/ {};
+        const masterLabel=/*[[${masterLabel}]]*/ '';
+        const detailLabel=/*[[${detailLabel}]]*/ '';
+        const {pane,find,notify,fetchData}=ControlGrid.create(root,config,config.window,()=>{});
+        const columns=label=>[
+            {field:'code',title:label+'코드',width:110,formatter:'plaintext'},
+            {field:'name',title:label+'명',widthGrow:1,minWidth:180,formatter:'plaintext'}
+        ];
+        const pending=new Map();
+        let version=0, detailVersion=0, saving=false, selected;
+        const writable=()=>!!config.edit && !saving && pane.isSearched &&
+            pane.buttonAuth?.updateAuthYn!==false && !find('.btn-save')?.disabled;
+        const common={height:'100%',layout:'fitColumns',index:'code',placeholder:'조회된 자료가 없습니다.'};
+        const master=new Tabulator(find('.control-grid'),{...common,selectableRows:1,columns:columns(masterLabel)});
+        const detail=new Tabulator(find('.control-detail'),{...common,columns:[
+            {field:'yn',title:'선택',width:68,hozAlign:'center',formatter(cell){
+                const box=document.createElement('input');
+                box.type='checkbox';
+                const row=cell.getData();
+                box.checked=row.yn==='Y';
+                box.setAttribute('aria-label',row.name);
+                box.addEventListener('change',()=>{
+                    if (!writable() || row.parent!==selected) { box.checked=row.yn==='Y'; return; }
+                    const yn=box.checked?'Y':'N';
+                    const key=JSON.stringify([row.parent,row.code]);
+                    if (yn===row.original) pending.delete(key);
+                    else pending.set(key,{rowStatus:'U',values:{parent:row.parent,code:row.code,yn}});
+                    cell.setValue(yn);
+                });
+                return box;
+            }},...columns(detailLabel)
+        ]});
+        const built=Promise.all([master,detail].map(grid=>new Promise(done=>grid.on('tableBuilt',done))));
+        async function showDetail(parent) {
+            const seq=++detailVersion;
+            selected=parent;
+            detail.clearData();
+            if (!parent) return;
+            try {
+                const {rows}=await fetchData('list',{corpGr:config.corp,parent});
+                if (seq!==detailVersion) return;
+                await detail.setData(rows.map(row=>({...row,parent,original:row.yn,
+                    yn:pending.get(JSON.stringify([parent,row.code]))?.values.yn ?? row.yn})));
+            } catch (err) { if (seq===detailVersion) notify(err); }
+        }
+        master.on('rowSelectionChanged',rows=>showDetail(rows[0]?.code));
+        async function load(parent,corp=config.corp) {
+            const seq=++version;
+            ++detailVersion;
+            config.corp=corp;
+            pending.clear();
+            selected=null;
+            ButtonRole.setSearchState(pane,false);
+            await built;
+            if (seq!==version) return;
+            master.clearData();
+            detail.clearData();
+            try {
+                const {rows}=await fetchData('list',{corpGr:corp});
+                if (seq!==version) return;
+                await master.setData(rows);
+                if (seq!==version) return;
+                ButtonRole.setSearchState(pane,true);
+                if (rows.length) master.selectRow(rows.some(r=>r.code===parent)?parent:rows[0].code);
+            } catch (err) { if (seq===version) notify(err); }
+        }
+        pane.ibManageData=true;
+        pane.ebNewFalse=pane.ebCopyFalse=pane.ebDeleteFalse=true;
+        pane.canManageSearch=()=>!!config.edit;
+        pane.onSearch=pane.onRetrieve=pane.onRefresh=()=>{
+            if (!saving && (!pending.size || confirm('변경사항을 취소하고 다시 조회하시겠습니까?'))) return load(selected);
+        };
+        pane.onCorpGrChange=corp=>load(null,corp);
+        pane.onExcel=()=>detail.download('xlsx',config.window.title+'.xlsx',{sheetName:detailLabel});
+        pane.onSave=async()=>{
+            if (!writable()) return;
+            if (!pending.size) return notify(new Error('변경된 항목이 없습니다.'));
+            const seq=version;
+            saving=true;
+            try {
+                const response=await fetch('/api/internalcontrol/save/'+config.id+'?'+new URLSearchParams({corpGr:config.corp}),{
+                    method:'POST',headers:{'Content-Type':'application/json','X-Pgm-Id':config.id.toUpperCase()},
+                    body:JSON.stringify([...pending.values()])
+                });
+                if (!response.ok || !(await response.json()).success) throw new Error('저장하지 못했습니다. 권한과 변경 내용을 확인하세요.');
+                if (seq===version) {
+                    window.showToast?.('저장되었습니다.','success');
+                    await load(selected);
+                }
+            } catch (err) { if (seq===version) notify(err); }
+            finally { saving=false; }
+        };
+        load();
+    })();
+    </script>
+</div>
+</html>

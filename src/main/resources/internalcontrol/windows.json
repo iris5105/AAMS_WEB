@@ -1,0 +1,1243 @@
+{
+  "w_ibs20b": {
+    "title": "재산상 이익 제공/수령 승인신청",
+    "filter": "dc_ftymd_dddw2",
+    "labels": [
+      "신청구간",
+      "서식구분",
+      "신청사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "1,별지 제1호 (30만원초과),,2,별지 제2호 (30만원이하),",
+        "seq": 1,
+        "def": ""
+      },
+      {
+        "id": "dddw2 | sb_cd",
+        "add": "%,전체,",
+        "seq": 9,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs20b_1",
+    "detail": "d_ibs20b_d1",
+    "share": true,
+    "variants": [
+      "d_ibs20b_2",
+      "d_ibs20b_mk1",
+      "d_ibs20b_mk2",
+      "d_ibs20b_d2"
+    ],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs20b_approval": {
+    "title": "재산상 이익 제공/수령 승인",
+    "filter": "dc_ftymd_dddw2",
+    "labels": [
+      "자료작성구간",
+      "자료구분",
+      "승인사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "O,승인자료,,X,미승인자료,,%,전체,",
+        "seq": 1,
+        "def": "%"
+      },
+      {
+        "id": "dddw2 | sb_cd",
+        "add": "%,전체,",
+        "seq": 9,
+        "def": "%"
+      }
+    ],
+    "list": "d_ibs20b_approval",
+    "share": false,
+    "report": "rd_ibs20b_",
+    "variants": []
+  },
+  "w_ibs20b_comp": {
+    "title": "재산상 이익 제공/수령 조회",
+    "filter": "dc_ftymd_dddw2",
+    "labels": [
+      "신청구간",
+      "서식구분",
+      "신청사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "1,별지 제1호 (30만원초과),,2,별지 제2호 (30만원이하),",
+        "seq": 1,
+        "def": ""
+      },
+      {
+        "id": "dddw2 | sb_cd",
+        "add": "%,전체,",
+        "seq": 9,
+        "def": "%"
+      }
+    ],
+    "list": "d_ibs20b_1_comp",
+    "share": false,
+    "variants": [
+      "d_ibs20b_2_comp"
+    ]
+  },
+  "w_ibs20c": {
+    "title": "금융거래정보 요구/제공 등록",
+    "filter": "dc_ymd_dddw",
+    "labels": [
+      "등록일자",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | sb_cd",
+        "add": "",
+        "seq": 9,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs20c1",
+    "detail": "d_ibs20c2",
+    "share": true,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "admin"
+    ]
+  },
+  "w_ibs20d": {
+    "title": "정보제공 요청 등록",
+    "filter": "dc_ftymd_dddw",
+    "labels": [
+      "등록구간",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | sb_cd",
+        "add": "",
+        "seq": 9,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs20d",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "admin"
+    ]
+  },
+  "w_ibs20d_approval": {
+    "title": "정보제공 요청서 승인",
+    "filter": "dc_ftymd",
+    "labels": [
+      "승인구간"
+    ],
+    "options": [],
+    "list": "d_ibs20d_approval",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs20e": {
+    "title": "정보제공 현황",
+    "filter": "dc_ftymd_dddw",
+    "labels": [
+      "조회구간",
+      "조회기준일자"
+    ],
+    "options": [
+      {
+        "id": "dddw | gubun",
+        "add": "%,전체,",
+        "seq": 2,
+        "def": "%"
+      }
+    ],
+    "share": false,
+    "report": "rd_ibs20e",
+    "variants": []
+  },
+  "w_ibs20f": {
+    "title": "사전승인요청",
+    "filter": "dc_ftymd_dddw",
+    "labels": [
+      "신청구간",
+      "신청사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | sb_cd",
+        "add": "",
+        "seq": 1,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs20f_1",
+    "detail": "d_ibs20f_2",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "311",
+      "334",
+      "admin"
+    ]
+  },
+  "w_ibs20f_popup": {
+    "title": "종목 검색",
+    "filter": "stock",
+    "labels": [
+      "상품구분",
+      "종목명"
+    ],
+    "options": [],
+    "list": "d_ibs20f_popup1",
+    "share": false,
+    "variants": [
+      "d_ibs20f_popup2",
+      "d_ibs20f_popup3",
+      "d_ibs20f_popup4",
+      "d_ibs20f_popup5",
+      "d_ibs20f_popup6",
+      "d_ibs21f_popup1"
+    ]
+  },
+  "w_ibs20g": {
+    "title": "누적투자한도 조회(연간,누적)",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "조회구간",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs20g",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "admin"
+    ]
+  },
+  "w_ibs20g_approval": {
+    "title": "누적투자한도 조회",
+    "filter": "dc_ftmm",
+    "labels": [
+      "조회구간"
+    ],
+    "options": [],
+    "list": "d_ibs20g_l",
+    "detail": "d_ibs20g",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs21a": {
+    "title": "연간납임한도 조회",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "조회월",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs21a",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs21a_approval": {
+    "title": "연간납입한도 조회",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "조회구간"
+    ],
+    "options": [],
+    "list": "d_ibs21a_l",
+    "detail": "d_ibs21a",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs21b": {
+    "title": "계좌신고",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "조회구간",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs21b_1",
+    "detail": "d_ibs21b_2",
+    "share": true,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs21b_approval": {
+    "title": "계좌신고 승인",
+    "filter": "dc_ftymd_dddw2",
+    "labels": [
+      "점검구간",
+      "자료구분",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "O,승인자료,,X,미승인자료,,%,전체,",
+        "seq": 1,
+        "def": "%"
+      },
+      {
+        "id": "dddw2 | sb_cd",
+        "add": "%,전체,",
+        "seq": 9,
+        "def": "%"
+      }
+    ],
+    "list": "d_ibs21b_approval",
+    "share": false,
+    "report": "rd_ibs21b",
+    "variants": []
+  },
+  "w_ibs21c_approval": {
+    "title": "계좌보유현황 출력",
+    "filter": "dc_ymd",
+    "labels": [
+      "조회기준일자"
+    ],
+    "options": [],
+    "share": false,
+    "report": "rd_ibs21c",
+    "variants": []
+  },
+  "w_ibs21d": {
+    "title": "일별 잔고 조회",
+    "filter": "dc_ymd_dddw",
+    "labels": [
+      "잔고일자",
+      "사원번호"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs21d",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "311",
+      "334",
+      "admin"
+    ]
+  },
+  "w_ibs21d_approval": {
+    "title": "월말기준 잔고(결제일기준)",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "조회구간",
+      "대상구분"
+    ],
+    "options": [
+      {
+        "id": "dddw | jugi",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      }
+    ],
+    "list": "d_ibs21d_l",
+    "detail": "d_ibs21d_approval",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs21e": {
+    "title": "월말기준 잔고출력",
+    "filter": "dc_ym_dddw3",
+    "labels": [
+      "잔고월",
+      "보고주기",
+      "보고대상"
+    ],
+    "options": [
+      {
+        "id": "dddw | jugi",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      },
+      {
+        "id": "dddw2 | dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "%"
+      }
+    ],
+    "share": false,
+    "report": "rd_ibs21e",
+    "variants": []
+  },
+  "w_ibs21f": {
+    "title": "매매내역 등록",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "대상구간",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs21f1",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "311",
+      "334",
+      "admin"
+    ]
+  },
+  "w_ibs21f2": {
+    "title": "입/출금 등록",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "대상구간",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs21f2",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "311",
+      "334",
+      "admin"
+    ]
+  },
+  "w_ibs21f_approval": {
+    "title": "사전승인",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "등록구간",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | sb_cd",
+        "add": "%,전체,",
+        "seq": 9,
+        "def": "%"
+      }
+    ],
+    "list": "d_ibs21f_approval",
+    "share": false,
+    "report": "rd_ibs21f",
+    "variants": []
+  },
+  "w_ibs21f_approval2": {
+    "title": "매매내역 조회",
+    "filter": "dc_ftmm",
+    "labels": [
+      "대상구간"
+    ],
+    "options": [],
+    "list": "d_ibs21f_approval21",
+    "detail": "d_ibs21f_approval22",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs21g": {
+    "title": "임직원 매매회전율 (분기보고자)",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "조회월",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs21g",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs21g_approval": {
+    "title": "임직원 매매회전율 (분기보고자) 준법감시인",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "조회구간"
+    ],
+    "options": [],
+    "list": "d_ibs21g_l",
+    "detail": "d_ibs21g",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs21h": {
+    "title": "사전승인 및 체결내역출력",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "신고구간",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "share": false,
+    "report": "rd_ibs21h",
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs21h_approval": {
+    "title": "사전승인 및 체결내역 출력",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "보고구간",
+      "보고주기",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | jugi",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      },
+      {
+        "id": "dddw2 | dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "share": false,
+    "report": "rd_ibs21h",
+    "variants": []
+  },
+  "w_ibs21j": {
+    "title": "임직원 매매회전율 평가기준금액 등록",
+    "filter": "dc_yyyy",
+    "labels": [
+      "대상년도"
+    ],
+    "options": [],
+    "list": "d_ibs21j",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs21k": {
+    "title": "사전승인 내역출력",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "보고구간",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "share": false,
+    "report": "rd_ibs21k",
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs21k_approval": {
+    "title": "사전승인 및 체결내역 조회",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "보고구간",
+      "대상구분",
+      "등록사원"
+    ],
+    "options": [
+      {
+        "id": "dddw | jugi",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      },
+      {
+        "id": "dddw2 | dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "%"
+      }
+    ],
+    "list": "d_ibs21k_approval1",
+    "detail": "d_ibs21k_approval2",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs21m": {
+    "title": "임직원 매매용 종목관리",
+    "filter": "",
+    "labels": [],
+    "options": [],
+    "list": "d_ibs21m",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs21n": {
+    "title": "금융투자상품 매매 및 사전승인 내역 (임직원개인매매사전신고) 리포트출력",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "보고일자",
+      "보고자"
+    ],
+    "options": [
+      {
+        "id": "dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "share": false,
+    "report": "rd_ibs21n",
+    "variants": []
+  },
+  "w_ibs22a1": {
+    "title": "동의서 내용등록",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "진단내용기준월"
+    ],
+    "options": [],
+    "list": "d_ibs22a",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22a1_approval": {
+    "title": "동의서 승인",
+    "filter": "dc_ymd_dddw",
+    "labels": [
+      "확인일자",
+      "확인구분"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "1,확인자료,,2,미확인자료,",
+        "seq": 1,
+        "def": "2"
+      }
+    ],
+    "list": "d_ibs22a_approval",
+    "share": false,
+    "report": "rd_ibs22a1",
+    "variants": []
+  },
+  "w_ibs22a1_approval2": {
+    "title": "동의서 조회",
+    "filter": "dc_ftmm_dddw2",
+    "labels": [
+      "대상구간",
+      "재직구분"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "1,재직자,,2,퇴직자,,%,전체,",
+        "seq": 1,
+        "def": "1"
+      }
+    ],
+    "list": "d_ibs22a_approval2",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22a2": {
+    "title": "준법서약서 내용등록",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "진단내용기준월"
+    ],
+    "options": [],
+    "list": "d_ibs22a",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22a2_approval": {
+    "title": "준법서약서 승인",
+    "filter": "dc_ymd_dddw",
+    "labels": [
+      "확인일자",
+      "확인구분"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "1,확인자료,,2,미확인자료,",
+        "seq": 1,
+        "def": "2"
+      }
+    ],
+    "list": "d_ibs22a_approval",
+    "share": false,
+    "report": "rd_ibs22a2",
+    "variants": []
+  },
+  "w_ibs22a3": {
+    "title": "내부통제 내용등록",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "진단내용기준월"
+    ],
+    "options": [],
+    "list": "d_ibs22a",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22a3_approval": {
+    "title": "자가진단보고서 승인",
+    "filter": "dc_ymd_dddw",
+    "labels": [
+      "확인일자",
+      "확인구분"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "1,확인자료,,2,미확인자료,",
+        "seq": 1,
+        "def": "2"
+      }
+    ],
+    "list": "d_ibs22a_approval",
+    "share": false,
+    "report": "rd_ibs22a3",
+    "variants": []
+  },
+  "w_ibs22b1": {
+    "title": "동의서 일정생성",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "점검대상월"
+    ],
+    "options": [],
+    "list": "d_ibs22b",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22b2": {
+    "title": "준법서약서 일정생성",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "점검대상월",
+      "생성구분"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "1,신입직원,,%,전체,",
+        "seq": 1,
+        "def": "1"
+      }
+    ],
+    "list": "d_ibs22b",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22b3": {
+    "title": "자가진단보고서 일정생성",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "점검대상월"
+    ],
+    "options": [],
+    "list": "d_ibs22b",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22c": {
+    "title": "동의서 서명",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "점검대상월",
+      "점검대상자"
+    ],
+    "options": [
+      {
+        "id": "dddw | sb_cd",
+        "add": "",
+        "seq": 1,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs22c",
+    "share": false,
+    "report": "rd_ibs22a1",
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs22d": {
+    "title": "준법서약서 서명",
+    "filter": "",
+    "labels": [],
+    "options": [],
+    "list": "d_ibs22d",
+    "share": false,
+    "report": "rd_ibs22a2",
+    "variants": []
+  },
+  "w_ibs22e": {
+    "title": "자가진단보고서 등록",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "점검대상월",
+      "점검대상자"
+    ],
+    "options": [
+      {
+        "id": "dddw | sb_cd",
+        "add": "",
+        "seq": 1,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs22e1",
+    "detail": "d_ibs22e2",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs22f": {
+    "title": "내부통제 점검리스트",
+    "filter": "",
+    "labels": [],
+    "options": [],
+    "list": "d_ibs22f_1",
+    "detail": "d_ibs22f_2",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22g": {
+    "title": "내부통제 점검",
+    "filter": "dc_ymd_dddw",
+    "labels": [
+      "점검일자",
+      "점검자"
+    ],
+    "options": [
+      {
+        "id": "dddw | sb_cd",
+        "add": "",
+        "seq": 1,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs22g",
+    "share": false,
+    "variants": [],
+    "staffAccess": []
+  },
+  "w_ibs22g_approval": {
+    "title": "내부통제 승인",
+    "filter": "dc_ymd_dddw",
+    "labels": [
+      "확인일자",
+      "확인자"
+    ],
+    "options": [
+      {
+        "id": "dddw | sb_cd",
+        "add": "",
+        "seq": 1,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs22g_approval",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22h": {
+    "title": "증명서 제출일정 생성",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "점검대상월"
+    ],
+    "options": [],
+    "list": "d_ibs22h",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs22i": {
+    "title": "잔고(거래내역) 증명서 등록",
+    "filter": "dc_ym_dddw3",
+    "labels": [
+      "점검년월",
+      "보고주기",
+      "보고자"
+    ],
+    "options": [
+      {
+        "id": "dddw | jugi",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      },
+      {
+        "id": "dddw2 | dddw",
+        "add": "",
+        "seq": 8,
+        "def": "user"
+      }
+    ],
+    "list": "d_ibs22i",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs22i_approval": {
+    "title": "잔고(거래내역) 증명서 등록",
+    "filter": "dc_ym_dddw3",
+    "labels": [
+      "점검년월",
+      "보고주기",
+      "보고자"
+    ],
+    "options": [
+      {
+        "id": "dddw | jugi",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      },
+      {
+        "id": "dddw2 | dddw",
+        "add": "%,전체,",
+        "seq": 8,
+        "def": "%"
+      }
+    ],
+    "list": "d_ibs22i_approval",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs23a": {
+    "title": "내부통제 체크리스트 항목등록",
+    "filter": "",
+    "labels": [],
+    "options": [],
+    "list": "d_ibs23a",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs23a_role": {
+    "title": "점검 대상 부서",
+    "filter": "",
+    "labels": [],
+    "options": [],
+    "list": "d_ibs23a_role",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs23b": {
+    "title": "내부통제 체크리스트",
+    "filter": "dc_ym_dddw3",
+    "labels": [
+      "영업년월",
+      "점검자",
+      "부서"
+    ],
+    "options": [
+      {
+        "id": "dddw | sb_cd",
+        "add": "",
+        "seq": 1,
+        "def": "user"
+      },
+      {
+        "id": "bs_cd | dual",
+        "add": "",
+        "seq": 1,
+        "def": "dept"
+      }
+    ],
+    "list": "d_ibs23b",
+    "detail": "d_ibs23b_2",
+    "share": false,
+    "variants": [],
+    "staffAccess": [
+      "221",
+      "256",
+      "admin"
+    ]
+  },
+  "w_ibs23c": {
+    "title": "내부통제 체크리스트 항목생성",
+    "filter": "dc_dddw_ym",
+    "labels": [
+      "점검대상월"
+    ],
+    "options": [],
+    "list": "d_ibs23c",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs23d": {
+    "title": "내부통제 체크리스트 승인 및 관리",
+    "filter": "dc_ymd_dddw",
+    "labels": [
+      "확인일자",
+      "확인구분"
+    ],
+    "options": [
+      {
+        "id": "dddw | dual",
+        "add": "1,확인자료,,2,미확인자료,",
+        "seq": 1,
+        "def": "2"
+      }
+    ],
+    "list": "d_ibs23d",
+    "detail": "d_ibs23b",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs23e": {
+    "title": "내부통제 조회 (부문장)",
+    "filter": "dc_ym_dddw3",
+    "labels": [
+      "확인일자"
+    ],
+    "options": [],
+    "list": "d_ibs23e",
+    "detail": "d_ibs23b",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs23f": {
+    "title": "신청내역 화면별 건수",
+    "filter": "dc_ftymd",
+    "labels": [
+      "등록구간"
+    ],
+    "options": [],
+    "list": "d_ibs23f",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs23f_approval": {
+    "title": "신청내역 화면별 건수",
+    "filter": "dc_ftymd",
+    "labels": [
+      "등록구간"
+    ],
+    "options": [],
+    "list": "d_ibs23f_approval",
+    "share": false,
+    "variants": []
+  },
+  "w_batch": {
+    "title": "일괄작업 등록",
+    "filter": "",
+    "labels": [],
+    "options": [],
+    "list": "d_batch",
+    "share": false,
+    "variants": []
+  },
+  "w_batch_run": {
+    "title": "일괄작업 실행",
+    "filter": "dc_ftymd",
+    "labels": [
+      "일괄구간일자"
+    ],
+    "options": [],
+    "list": "d_batch_run",
+    "share": false,
+    "variants": []
+  },
+  "w_batch_run_approval": {
+    "title": "일괄작업 승인",
+    "filter": "dc_ftymd",
+    "labels": [
+      "일괄구간일자"
+    ],
+    "options": [],
+    "list": "d_batch_run_approval",
+    "share": false,
+    "variants": []
+  },
+  "w_comp_check_inp": {
+    "title": "근거규정 체크리스트 등록",
+    "filter": "department",
+    "labels": [
+      "부서"
+    ],
+    "options": [
+      {
+        "id": "dddw | bs_cd",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      }
+    ],
+    "list": "d_comp_check_1",
+    "detail": "d_comp_check_2",
+    "share": true,
+    "variants": []
+  },
+  "w_comp_check_list": {
+    "title": "근거규정 체크리스트 조회/수정",
+    "filter": "department",
+    "labels": [
+      "부서"
+    ],
+    "options": [
+      {
+        "id": "dddw | bs_cd",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      }
+    ],
+    "list": "d_comp_check",
+    "share": false,
+    "variants": []
+  },
+  "w_ibs10k": {
+    "title": "회의(통신)록 등록",
+    "filter": "dc_ftymd_dddw",
+    "labels": [
+      "등록구간",
+      "등록부서"
+    ],
+    "options": [
+      {
+        "id": "dddw | bs_cd",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      }
+    ],
+    "list": "d_ibs10k1",
+    "detail": "d_ibs10k2",
+    "share": true,
+    "variants": []
+  },
+  "w_ibs10k_approval": {
+    "title": "회의(통신)록 승인",
+    "filter": "dc_ftymd_dddw",
+    "labels": [
+      "등록구간",
+      "등록부서"
+    ],
+    "options": [
+      {
+        "id": "dddw | bs_cd",
+        "add": "%,전체,",
+        "seq": 1,
+        "def": "%"
+      }
+    ],
+    "list": "d_ibs10k_approval",
+    "detail": "d_ibs10k2",
+    "share": true,
+    "variants": []
+  },
+  "w_icms00a": {"title":"직책별 책무관리","filter":"","labels":[],"options":[],"list":"d_icms00a_1","detail":"d_icms00a_2","share":false,"variants":[]},
+  "w_icms00b": {"title":"책무별 법규관리","filter":"","labels":[],"options":[],"list":"d_icms00b_1","detail":"d_icms00b_2","share":false,"variants":[]}
+}

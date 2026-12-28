@@ -196,6 +196,7 @@
                 const elDetail = pane.querySelector('#gridDetail');
                 if (elDetail) {
                     gridDetail = new Tabulator(elDetail, {
+                        eb_always_1_insert: true,
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,

@@ -274,7 +274,7 @@ window.DynamicCodeSearch = (function() {
                     }
                 }
 
-                renderModalDOM(config, allData, initialKeyword, onSelect, modalOptions.title, modalOptions.onCancel);
+                renderModalDOM(config, allData, initialKeyword, onSelect, modalOptions.title, modalOptions.onCancel, modalOptions.sortFields);
             })
             .catch(err => {
                 console.error("Failed to load code search modal data:", err);
@@ -310,7 +310,7 @@ window.DynamicCodeSearch = (function() {
     /**
      * Render the modal DOM with Tabulator grid and handle interactions
      */
-    function renderModalDOM(config, fullList, initialKeyword, onSelectCallback, customTitle, onCancelCallback) {
+    function renderModalDOM(config, fullList, initialKeyword, onSelectCallback, customTitle, onCancelCallback, sortFields) {
         let title = customTitle ? customTitle : ((config && config.cmnt) ? config.cmnt : "코드(더블클릭) 선택");
         const showListExcel = title.includes('(조회전용)');
         if (showListExcel) title = title.replace('(조회전용)', '').trim();
@@ -452,6 +452,17 @@ window.DynamicCodeSearch = (function() {
 
             return rowObj;
         });
+
+        if (Array.isArray(sortFields) && sortFields.length) {
+            const compare = new Intl.Collator('ko').compare;
+            tableData.sort((a,b) => {
+                for (const field of sortFields) {
+                    const order = compare(a[field] ?? '', b[field] ?? '');
+                    if (order) return order;
+                }
+                return 0;
+            });
+        }
 
         function chooseRow(rowObj) {
             if (!rowObj) return;

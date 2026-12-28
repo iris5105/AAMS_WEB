@@ -350,6 +350,10 @@
         if (applicable) {
             for (var i = 0; i < dates.entries.length; i++) {
                 var entry = dates.entries[i];
+                // W_IBS20D starts at January 1. Keep both dates in the search key,
+                // but check the end date here and each receipt date on the row.
+                if (windowId(resolved) === 'w_ibs20d' && dates.tYmd && entry.iso &&
+                    /^(filter)?fymd$/i.test(entry.key)) continue;
                 if (outsideWorkDate(resolved, entry.iso, cutoffIso)) {
                     violatingDates.push({ key: entry.key, iso: entry.iso });
                 }

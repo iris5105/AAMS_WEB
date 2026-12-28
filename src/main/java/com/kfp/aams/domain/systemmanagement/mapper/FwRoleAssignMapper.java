@@ -15,6 +15,8 @@ public interface FwRoleAssignMapper {
 
     List<Map<String, Object>> selectPgmLv2Options(@Param("sysId") String sysId);
 
+    List<Map<String, String>> selectCorpGrOptions();
+
     String selectNextRoleNo(@Param("sysId") String sysId);
 
     int insertRoleMst(FwRoleMstDto dto);

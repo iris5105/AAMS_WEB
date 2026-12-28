@@ -37,6 +37,14 @@
          ORDER BY tt.SORT_ORDER ASC, tt.PGM_NO ASC
     </select>
 
+    <select id="selectCorpGrOptions" resultType="map">
+        SELECT 'SY'         AS "sys_id"
+             , corp_gr      AS "code"
+             , company_name AS "name"
+          FROM SZX0AA
+         ORDER BY corp_gr
+    </select>
+
     <select id="selectNextRoleNo" resultType="string">
         SELECT LPAD(NVL(MAX(TO_NUMBER(REGEXP_SUBSTR(ROLE_NO, '^[0-9]+'))), 0) + 1, 5, '0')
           FROM KFP.FW_ROLE_MST

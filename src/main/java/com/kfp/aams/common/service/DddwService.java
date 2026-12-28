@@ -232,6 +232,19 @@ public class DddwService {
         String extraWhere = addWhere != null ? addWhere.trim() : "";
         String extraOrderBy = addOrderBy != null ? addOrderBy.trim() : "";
 
+        // PB 내부통제 사원 선택과 계좌관리그룹이 DDDW 3번을 공유하는 환경.
+        if ("DDDW".equalsIgnoreCase(ctl.getDddwId()) && Integer.valueOf(3).equals(ctl.getSeq())
+                && "szx0se".equalsIgnoreCase(sqlTables)
+                && extraWhere.matches("(?is).*\\bout_ymd\\s+is\\s+null\\b.*")) {
+            if (corpGr == null || corpGr.isBlank()) {
+                throw new IllegalArgumentException("사원 조회에는 회사그룹이 필요합니다.");
+            }
+            sqlColumns = "sb_cd, sb_nm, ''";
+            sqlTables = "prm0sa";
+            sqlWhere = "corp_gr=:corp_gr";
+            sqlOrderBy = "sb_nm, sb_cd";
+        }
+
         // Determine raw corpGr value (from corpGr parameter or extracted from extraWhere)
         String rawCorpGr = "";
         if (corpGr != null && !corpGr.isBlank()) {

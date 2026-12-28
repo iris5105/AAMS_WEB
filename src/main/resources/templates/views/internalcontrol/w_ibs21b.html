@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs21b" th:data-pgm-id="${program}">
+    <style>
+        .control-window.ibs21b {gap:0}
+        .ibs21b .control-panes[data-split-key] {padding:0 8px 8px}
+        .ibs21b .control-panes[data-split-key] > section {padding:0}
+        .ibs21b .control-panes > .split-gutter-h {margin:0}
+        .ibs21b .control-grid .tabulator-col-content {padding:3px 1px !important;font:13px/17px "Malgun Gothic",sans-serif}
+        .ibs21b .control-grid .tabulator-cell {padding:1px 3px !important;font:13px/23px "Malgun Gothic",sans-serif}
+        .ibs21b .control-detail {flex:1 1 0;min-height:0;overflow:auto;background:white;border:1px solid #cbd5e1}
+        .ibs21b #filterDddw1 {width:168px}
+        .ibs21b .dw-form {width:100%!important;min-width:408px;min-height:max(585px,100%);font-family:"Malgun Gothic",sans-serif}
+        .ibs21b .dw-form [data-field] {overflow:hidden}
+        .ibs21b .dw-form :is(input,select,textarea) {display:block;box-sizing:border-box;width:100%;height:100%;padding:1px 3px;font:13px "Malgun Gothic",sans-serif;text-align:inherit;border:1px solid #aebac8;resize:none}
+        .ibs21b .dw-form :is(input,textarea):read-only {background:#f4f6f8}
+        .ibs21b .dw-form [data-field=bigo] {height:calc(100% - 465px)!important;width:calc(100% - 120px)!important}
+        .ibs21b .dw-form .notice {top:auto!important;bottom:10px;height:60px!important;width:calc(100% - 115px)!important;color:navy}
+        .ibs21b .dw-form [data-field$=ymd] {width:114px!important}
+        .ibs21b .dw-form [data-field=out_ymd] {width:98px!important}
+        .ibs21b .dw-form [data-field=tr_co_cd] {width:193px!important}
+        .ibs21b .dw-form [data-field=xx_tr_co_cd] {left:303px!important}
+        .ibs21b .control-grid [tabulator-field=ymd], .ibs21b .control-grid [tabulator-field=open_ymd] {color:blue}
+        .ibs21b .dw-form :is([name=ymd],[name=open_ymd]) {color:blue}
+        .ibs21b .dw-form :is([name=out_ymd],[name=close_ymd]) {color:red}
+        .ibs21b .closed :is([tabulator-field=reason],[tabulator-field=close_ymd],[name=reason],[name=close_ymd]) {color:red!important}
+        @media(max-width:876px) {
+            .ibs21b .control-panes[data-split-key] {padding:0 5px 5px!important;gap:6px!important}
+        }
+    </style>
+    <!-- 계좌신고 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftmm_dddw2 :: filter}, null)}"></div>
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs21b_st_move" data-default-ratio="52:48">
+        <section class="pane-left" data-window="d_ibs21b_1"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-right" data-window="d_ibs21b_2"><div class="control-detail tabulator-aams-grid"></div></section>
+    </div>
+    <template data-form="d_ibs21b_2">
+      <div class="dw-form" style="width:400px;height:557px">
+        <span class="dw-label" style="left:18px;top:17px;width:83px;height:21px;text-align:right">등록자</span>
+        <span class="dw-label" style="left:18px;top:44px;width:83px;height:21px;text-align:right">부서명</span>
+        <span class="dw-label" style="left:18px;top:71px;width:83px;height:21px;text-align:right">입사일자</span>
+        <span class="dw-label" style="left:222px;top:71px;width:72px;height:21px;text-align:right">퇴사일자</span>
+        <span class="dw-label" style="left:18px;top:169px;width:83px;height:21px;text-align:right">신고사유</span>
+        <span class="dw-label" style="left:18px;top:196px;width:83px;height:21px;text-align:right">계좌구분</span>
+        <span class="dw-label" style="left:18px;top:223px;width:83px;height:21px;text-align:right">거래증권사</span>
+        <span class="dw-label" style="left:18px;top:250px;width:83px;height:21px;text-align:right">계좌번호</span>
+        <span class="dw-label" style="left:18px;top:277px;width:83px;height:21px;text-align:right">계좌명</span>
+        <span class="dw-label" style="left:18px;top:304px;width:83px;height:21px;text-align:right">상품구분</span>
+        <span class="dw-label" style="left:18px;top:358px;width:83px;height:21px;text-align:right">계좌폐쇄일</span>
+        <span class="dw-label" style="left:18px;top:385px;width:83px;height:21px;text-align:right">비 고</span>
+        <span class="dw-label notice" style="left:106px;top:498px;width:286px;height:51px;text-align:left">① 임직원 금융거래 계좌신고 등록
+   (신규입사,계좌개설,계좌폐쇄)
+② 첨부서류는 별도 제출</span>
+        <span class="dw-label" style="left:18px;top:142px;width:83px;height:21px;text-align:right">가족관계</span>
+        <span class="dw-label" style="left:18px;top:331px;width:83px;height:21px;text-align:right">계좌개설일자</span>
+        <span class="dw-label" style="left:18px;top:117px;width:83px;height:21px;text-align:right">신고일자</span>
+        <span data-field="sb_cd" style="left:106px;top:17px;width:50px;height:21px;text-align:center"></span>
+        <span data-field="bs_cd" style="left:106px;top:44px;width:158px;height:21px;text-align:center"></span>
+        <span data-field="in_ymd" style="left:106px;top:71px;width:103px;height:21px;text-align:center"></span>
+        <span data-field="relation" style="left:106px;top:142px;width:193px;height:21px;text-align:left"></span>
+        <span data-field="reason" style="left:106px;top:169px;width:193px;height:21px;text-align:left"></span>
+        <span data-field="geajwa_gb" style="left:106px;top:196px;width:193px;height:21px;text-align:left"></span>
+        <span data-field="tr_co_cd" style="left:106px;top:223px;width:69px;height:21px;text-align:center"></span>
+        <span data-field="geajwa_no" style="left:106px;top:250px;width:193px;height:21px;text-align:left"></span>
+        <span data-field="geajwa_nm" style="left:106px;top:277px;width:193px;height:21px;text-align:left"></span>
+        <span data-field="sangp_gb" style="left:106px;top:304px;width:193px;height:21px;text-align:left"></span>
+        <span data-field="bigo" style="left:106px;top:385px;width:286px;height:99px;text-align:left"></span>
+        <span data-field="close_ymd" style="left:106px;top:358px;width:95px;height:21px;text-align:center"></span>
+        <span data-field="open_ymd" style="left:106px;top:331px;width:95px;height:21px;text-align:center"></span>
+        <span data-field="ymd" style="left:106px;top:117px;width:95px;height:21px;text-align:center"></span>
+        <span data-field="xx_sb_cd" style="left:161px;top:17px;width:103px;height:21px;text-align:left"></span>
+        <span data-field="xx_tr_co_cd" style="left:202px;top:223px;width:97px;height:21px;text-align:left"></span>
+        <span data-field="jc_cd" style="left:269px;top:17px;width:122px;height:21px;text-align:left"></span>
+        <span data-field="out_ymd" style="left:300px;top:71px;width:91px;height:21px;text-align:left"></span>
+      </div>
+    </template>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw",
+                    "excludeLastDay": true,
+                    "add": "%,전체,",
+                    "seq": 8,
+                    "def": "user"
+                }
+            ],
+            "hireMonth": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        let response;
+        const spec = config.edit;
+        const {canSave} = ui;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs21b_1": [
+                {"field":"xx_sb_cd","title":"사원명","width":71,"align":"center"},
+                {"field":"in_ymd","title":"입사일자","width":100,"align":"center","date":true},
+                {"field":"relation","title":"가족관계","width":64,"align":"center","lookup":"relation"},
+                {"field":"ymd","title":"신고일자","width":100,"align":"center","date":true},
+                {"field":"geajwa_nm","title":"계좌명","width":82,"align":"center"},
+                {"field":"reason","title":"신고사유","width":70,"align":"center","lookup":"reason"},
+                {"field":"tr_co_cd","title":"거래증권사","width":76,"align":"center"},
+                {"field":"xx_tr_co_cd","title":"거래증권사명","width":126,"align":"center"},
+                {"field":"geajwa_no","title":"계좌번호","width":143,"align":"center"},
+                {"field":"geajwa_gb","title":"계좌구분","width":71,"align":"center","lookup":"geajwa_gb"},
+                {"field":"sangp_gb","title":"상품구분","width":103,"align":"center","lookup":"sangp_gb"},
+                {"field":"open_ymd","title":"개설일자","width":100,"align":"center","date":true},
+                {"field":"close_ymd","title":"계좌폐쇄일","width":100,"align":"center","date":true}
+            ],
+            "d_ibs21b_2": [
+                {"field":"sb_cd","title":"사원","width":75,"align":"center"},
+                {"field":"bs_cd","title":"부서","width":155,"align":"center","lookup":"bs_cd"},
+                {"field":"in_ymd","title":"입사일","width":102,"align":"center","date":true},
+                {"field":"relation","title":"관계","width":189,"align":"left","lookup":"relation"},
+                {"field":"reason","title":"사유","width":189,"align":"left","lookup":"reason"},
+                {"field":"geajwa_gb","title":"계좌구분","width":189,"align":"left","lookup":"geajwa_gb"},
+                {"field":"tr_co_cd","title":"거래회사","width":114,"align":"center"},
+                {"field":"geajwa_no","title":"계좌번호","width":189,"align":"left"},
+                {"field":"geajwa_nm","title":"계좌명","width":189,"align":"left"},
+                {"field":"sangp_gb","title":"상품구분","width":189,"align":"left","lookup":"sangp_gb"},
+                {"field":"bigo","title":"비고","width":278,"align":"left"},
+                {"field":"close_ymd","title":"해지일","width":127,"align":"center","date":true},
+                {"field":"open_ymd","title":"개설일","width":114,"align":"center","date":true},
+                {"field":"ymd","title":"등록일자","width":94,"align":"center","date":true},
+                {"field":"xx_sb_cd","title":"사원명","width":114,"align":"left"},
+                {"field":"xx_tr_co_cd","title":"거래회사명","width":153,"align":"left"},
+                {"field":"jc_cd","title":"직위","width":121,"align":"left","lookup":"jc_cd"},
+                {"field":"out_ymd","title":"퇴사일","width":101,"align":"left","date":true}
+            ]
+        };
+        const detail = find('.control-detail');
+        const editable = data => canSave() && (config.manager || !data.conf_ymd);
+        function buildColumns() {
+            const columns = ui.columns(dataWindows.d_ibs21b_1,{editable:true});
+            columns.unshift({title:'No.',headerSort:false,formatter:'rownum',width:44,hozAlign:'center'});
+            for (const col of columns) {
+                if (!spec?.allowed.includes(col.field)) continue;
+                col.editable = cell=>editable(cell.getData());
+                if (col.field==='tr_co_cd') {
+                    col.editor='list';
+                    col.editorParams=()=>({autocomplete:true,listOnEmpty:true,values:brokerOptions()});
+                    col.title='거래증권사 ⌕';
+                    col.width=102;
+                }
+            }
+            return columns;
+        }
+        function brokerOptions() {
+            return Object.fromEntries(Array.from(ui.lookups.get('tr_co_cd') || [],([code,name])=>[code,code+' '+name]));
+        }
+        const master = new Tabulator(find('.control-grid'), {
+            eb_always_1_insert:true,layout:'fitDataFill',height:'100%',selectableRows:1,editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.',columnHeaderVertAlign:'middle',
+            rowFormatter:row=>row.getElement().classList.toggle('closed',row.getData().reason==='3'),
+            columns:buildColumns()
+        });
+        const cud = spec && window.AamsCudManager.create(master);
+        function change(row,key,value) {
+            const data=row.getData(), patch={[key]:value};
+            if (key==='relation') patch.geajwa_nm=value==='1' ? data.xx_sb_cd : '';
+            if (key==='reason') {
+                if (value==='1') patch.open_ymd=data.ymd;
+                if (value==='3') patch.open_ymd='';
+                patch.close_ymd=value==='3' ? data.ymd : '';
+            }
+            if (key==='tr_co_cd') patch.xx_tr_co_cd=ui.lookups.get(key)?.get(value)||'';
+            row.update(patch);
+            cud.trackChange(row);
+            row.getElement().classList.toggle('closed',data.reason==='3');
+            if (row.isSelected()) syncForm(data);
+        }
+        function syncForm(data) {
+            detail.classList.toggle('closed',data.reason==='3');
+            for (const input of detail.querySelectorAll('[name]')) {
+                const field=input.name;
+                let value=String(data[field]??'');
+                if (field.endsWith('ymd')) value=value.slice(0,10).replaceAll('.','-');
+                if (input.tagName==='SELECT' && value && ![...input.options].some(o=>o.value===value))
+                    input.add(new Option(value,value));
+                if (input.value!==value) input.value=value;
+            }
+        }
+        function showDetail(data) {
+            detail.replaceChildren();
+            if (!data || !response) return;
+            const form=find('template[data-form]').content.firstElementChild.cloneNode(true);
+            for (const field of dataWindows.d_ibs21b_2) {
+                const key=field.field;
+                const options=key==='tr_co_cd' ? brokerOptions() : field.lookup ? Object.fromEntries(ui.lookups.get(field.lookup)||[]) : null;
+                const input=document.createElement(options?'select':key==='bigo'?'textarea':'input');
+                input.name=key;
+                input.setAttribute('aria-label',field.title);
+                if (options) {
+                    input.add(new Option('',''));
+                    for (const [code,name] of Object.entries(options)) input.add(new Option(name,code));
+                } else if (field.date && spec?.allowed.includes(key)) input.type='date';
+                else input.maxLength=key==='bigo'?500:key==='geajwa_no'?20:30;
+                input.addEventListener('change',()=>{
+                    const row=selected();
+                    if (row && row.getData()===data && editable(data)) change(row,key,input.value);
+                });
+                form.querySelector('[data-field="'+key+'"]').append(input);
+            }
+            detail.append(form);
+            syncForm(data);
+            protectForm();
+        }
+        function protectForm() {
+            const row=selected();
+            for (const input of detail.querySelectorAll('[name]')) {
+                const locked=!row || !editable(row.getData()) || !spec.allowed.includes(input.name);
+                if (input.tagName==='SELECT') input.disabled=locked;
+                else input.readOnly=locked;
+            }
+            if (config.ownOnly) {
+                find('#filterFMm').disabled=true;
+                find('[aria-controls="filterFMm"]').disabled=true;
+            }
+        }
+        pane.addEventListener('buttonSearchStateChanged',protectForm);
+        master.on('rowSelectionChanged',rows=>showDetail(rows[0]));
+        master.on('cellEdited',cell=>change(cell.getRow(),cell.getField(),cell.getValue()));
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            response = null;
+            cud?.reset();
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows,['tr_co_cd'])
+                ]);
+                if (seq!==generation) return;
+                response = data;
+                showDetail(null);
+                const rows = data.rows;
+                for (const row of rows) for (const key of spec?.keys || []) row['orig_'+key]=row[key];
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+                protectForm();
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add(copy) {
+            if (!canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
+            const current=selected()?.getData();
+            if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
+            const row={};
+            if (copy) {
+                for (const key of spec.allowed) row[key]=current[key];
+                window.AamsNewRow.markCopied(row);
+            }
+            const p=condition;
+            row.ymd=window.ControlGrid.day(config.workDate);
+            if (!p.dddw || p.dddw==='%') return notify(new Error('등록사원을 선택하세요.'));
+            row.sb_cd=p.dddw;
+            const label=find('#filterDddw1').selectedOptions[0]?.textContent.trim() || '';
+            row.xx_sb_cd=label.startsWith(p.dddw+' : ') ? label.slice(p.dddw.length+3) : label || config.userNm;
+            row.bs_cd=config.dept;
+            row.jc_cd=response.job;
+            row.in_ymd=config.hireDate ? window.ControlGrid.day(config.hireDate) : '';
+            if (copy) row.xx_tr_co_cd=current.xx_tr_co_cd;
+            const added=await cud.addRow(row,true);
+            master.deselectRow();
+            added.select();
+        }
+
+        function saveChanges() {
+            const seq = generation;
+            if (detail.contains(document.activeElement)) document.activeElement.blur();
+            if (master.getData().some(row=>row.reason==='2' && !row.open_ymd))
+                return notify(new Error('계좌 개설일자 정보가 없으니 확인바랍니다.'));
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData).finally(protectForm);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=false;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onInput=()=>add(false);
+            pane.onCopy=()=>add(true);
+            pane.onDelete=()=>{
+                if (!canSave() || find('.btn-delete')?.disabled) return;
+                const row=selected();
+                if (row && editable(row.getData())) return cud.deleteRow(row).then(()=>{
+                    showDetail(null);
+                    master.getRows('active')[0]?.select();
+                });
+            };
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters().then(protectForm);
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]).then(protectForm);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

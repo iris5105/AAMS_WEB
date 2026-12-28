@@ -437,6 +437,62 @@ function onToolbarRefresh(btn) {
     }
 }
 
+// Keep one visible focus border across master, detail and report panes.
+const resultFocus = (() => {
+    const grids = '.tabulator, .tabulator-aams-grid, .tabulator-dw-grid';
+    const panels = '.report-card, .control-pdf, .control-tree, .master-section, .detail-section';
+    const results = grids + ', ' + panels;
+    const activeClass = 'aams-result-focus';
+    const searched = new WeakSet();
+    let current = null;
+    let pointerTarget = null;
+    function mark(next) {
+        if (next === current) return;
+        current?.classList.remove(activeClass);
+        current = next;
+        current?.classList.add(activeClass);
+    }
+    function show(pane) {
+        if (!pane?.getClientRects?.().length) return;
+        searched.add(pane);
+        const visible = el => el.getClientRects().length && !el.closest('dialog, .filter-bar, .modal');
+        const tables = Array.from(pane.querySelectorAll(grids)).filter(visible);
+        mark(tables.find(el => el.matches('#master-grid, .control-grid, .master-grid, [id*="master" i]'))
+            || tables[0] || Array.from(pane.querySelectorAll(panels)).find(visible) || null);
+    }
+    function follow(target) {
+        const pane = target.closest?.('.tab-pane') || target.closest?.('.view-container');
+        const next = target.closest?.(results);
+        mark(pane && searched.has(pane) && next && pane.contains(next) ? next : null);
+    }
+    document.addEventListener('buttonSearchStateChanged', event => {
+        const pane = event.detail?.pane || event.target;
+        if (!event.detail?.isSearched) {
+            searched.delete(pane);
+            if (current && pane.contains(current)) mark(null);
+        } else if (!searched.has(pane)) {
+            show(pane);
+        }
+    });
+    document.addEventListener('pointerdown', event => {
+        pointerTarget = event.target;
+        follow(pointerTarget);
+        setTimeout(() => { pointerTarget = null; }, 0);
+    }, true);
+    document.addEventListener('focusin', event => follow(event.target), true);
+    document.addEventListener('focusout', event => {
+        if (current?.contains(event.target) && !current.contains(event.relatedTarget)
+                && !current.contains(pointerTarget)) mark(null);
+    }, true);
+    window.addEventListener('blur', () => {
+        mark(null);
+        requestAnimationFrame(() => {
+            if (document.hasFocus() && document.activeElement?.matches('iframe')) follow(document.activeElement);
+        });
+    });
+    return {show};
+})();
+
 /**
  * Toolbar Action: [조회] (Search Active Tab)
  * @param {HTMLElement} btn
@@ -474,6 +530,7 @@ function onToolbarSearch(btn) {
     if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
         window.ButtonRole.setSearchState(pane, true);
     }
+    resultFocus.show(pane);
 
     if (typeof pane.onSearch === 'function') {
         pane.onSearch(btn);

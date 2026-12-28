@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window benefit-comp" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.benefit-comp {gap:0;padding-bottom:0!important}
+        .control-window.benefit-comp .control-panes > section {padding:0 8px 8px}
+        .benefit-comp #filterDddw1 {width:198px}
+        .benefit-comp #filterDddw2 {width:110px}
+        .benefit-comp .control-grid .tabulator-col-content {padding:3px 1px!important;font:13px/19px "Malgun Gothic",sans-serif}
+        .benefit-comp .control-grid .tabulator-cell {padding:1px 3px!important;font:13px/23px "Malgun Gothic",sans-serif}
+        .benefit-comp .tabulator-row :is([tabulator-field=tr_gu],[tabulator-field=tr_ymd],[tabulator-field=tr_value]) {
+            color:var(--transfer-color)!important;
+        }
+        @media(max-width:876px) {
+            .control-window.benefit-comp .control-panes > section {padding:0 5px 5px}
+        }
+    </style>
+    <!-- 재산상 이익 제공/수령 조회 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftymd_dddw2 :: filter}, '※ 컴플라이언스 조회 점검용')}"></div>
+    <div class="control-panes">
+        <section data-window="d_ibs20b_1_comp"><div class="control-grid tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | dual",
+                    "add": "1,별지 제1호 (30만원초과),,2,별지 제2호 (30만원이하),",
+                    "seq": 1,
+                    "def": "1"
+                },
+                {
+                    "id": "dddw2 | sb_cd",
+                    "add": "%,전체,",
+                    "seq": 9,
+                    "def": "%"
+                }
+            ],
+            "currentStaff": true,
+            "systemYear": true, "calendarYear": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        const spec=config.edit;
+        const {canSave}=ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs20b_1_comp": [
+                {"field":"tr_gu","title":"구분","width":45,"align":"center","values":{"S":"제공","R":"수령"}},
+                {"field":"tr_ymd","title":"제공일자","width":78,"align":"center","date":true},
+                {"field":"saupja","title":"거래법인","width":96,"align":"center"},
+                {"field":"xx_saupja","title":"거래법인명","width":170,"align":"left"},
+                {"field":"tr_buseo","title":"거래법인(부서)","width":114,"align":"left"},
+                {"field":"tr_sangd","title":"거래상대방(이름)","width":127,"align":"left"},
+                {"field":"tr_naeyong","title":"내 용 (물)","width":334,"align":"left"},
+                {"field":"tr_value","title":"경제적 가치","width":88,"align":"right","decimals":0},
+                {"field":"tr_reason","title":"제공 사유","width":144,"align":"left"},
+                {"field":"bigo","title":"비고","width":227,"align":"left"},
+                {"field":"seq","title":"순번","width":45,"align":"center"},
+                {"field":"sb_cd","title":"등록자","width":62,"align":"center","lookup":"sb_cd"},
+                {"field":"conf_sb_cd","title":"승인자","width":62,"align":"center","lookup":"conf_sb_cd"}
+            ],
+            "d_ibs20b_2_comp": [
+                {"field":"tr_gu","title":"구분","width":45,"align":"center","values":{"S":"제공","R":"수령"}},
+                {"field":"tr_ymd","title":"제공일자","width":78,"align":"center","date":true},
+                {"field":"saupja","title":"거래법인","width":96,"align":"center"},
+                {"field":"xx_saupja","title":"거래법인명","width":170,"align":"left"},
+                {"field":"tr_buseo","title":"거래법인(부서)","width":114,"align":"left"},
+                {"field":"tr_sangd","title":"거래상대방(이름)","width":127,"align":"left"},
+                {"field":"tr_naeyong","title":"내 용 (물)","width":255,"align":"left"},
+                {"field":"tr_value","title":"경제적 가치","width":88,"align":"right","decimals":0},
+                {"field":"tr_reason","title":"제공 사유","width":144,"align":"left"},
+                {"field":"bigo","title":"비고","width":227,"align":"left"},
+                {"field":"seq","title":"순번","width":45,"align":"center"},
+                {"field":"sb_cd","title":"등록자","width":62,"align":"center","lookup":"sb_cd"},
+                {"field":"conf_sb_cd","title":"승인자","width":62,"align":"center","lookup":"conf_sb_cd"}
+            ]
+        };
+        function businessNumber(value) {
+            const code=String(value || '').replaceAll('-','');
+            return code.length===10 ? code.slice(0,3)+'-'+code.slice(3,5)+'-'+code.slice(5) : code;
+        }
+        function buildColumns(id) {
+            const cols=ui.columns(dataWindows[id],{editable:true});
+            const limits={saupja:12,tr_buseo:80,tr_sangd:200,tr_naeyong:200,tr_reason:200,bigo:180};
+            for (const col of cols) {
+                if (col.editor) col.editable=cell=>canSave() && !cell.getData().conf_ymd;
+                if (limits[col.field]) col.editorParams={elementAttributes:{maxlength:limits[col.field]}};
+                if (col.field==='saupja') {
+                    col.mutatorEdit=value=>String(value ?? '').trim().replaceAll('-','');
+                    col.formatter=cell=>document.createTextNode(businessNumber(cell.getValue()));
+                }
+                if (col.field==='seq' || col.field==='tr_value') col.editorParams={step:1};
+            }
+            cols.unshift({title:'No.',headerSort:false,width:34,minWidth:34,formatter:'rownum',hozAlign:'center'});
+            return cols;
+        }
+
+        let listId = 'd_ibs20b_1_comp';
+        const master = new Tabulator(find('.control-grid'), {
+            eb_always_1_insert:true,rowHeight:26,
+            rowFormatter:row=>row.getElement().style.setProperty('--transfer-color',row.getData().tr_gu==='S'?'#0000cf':'red'),
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId)
+        });
+        const cud = spec && window.AamsCudManager.create(master);
+        master.on('cellEdited',async cell=>{
+            const row=cell.getRow();
+            if (cell.getField()==='tr_gu') row.reformat();
+            if (cell.getField()!=='saupja') return;
+            const term=cell.getValue(), seq=generation;
+            row.update({xx_saupja:''});
+            if (!term) return;
+            try {
+                const {rows}=await fetchData('companies',{corpGr:config.corp,term});
+                if (seq===generation && row.getData().saupja===term) {
+                    row.update({xx_saupja:rows.find(item=>item.code===term)?.name || ''});
+                }
+            } catch(err) {if (seq===generation) notify(err);}
+        });
+        function resetSearch() {
+            condition=null;
+            cud?.reset();
+            ++generation;
+            request?.abort();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                if (data.list!==listId) master.setColumns(buildColumns(listId=data.list));
+                find('section[data-window]').dataset.window=listId;
+                const rows=data.rows.map(row=>({...row,orig_tr_gu:row.tr_gu,orig_tr_ymd:row.tr_ymd,orig_seq:row.seq}));
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add(copy) {
+            if (!condition || !canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
+            const current=selected()?.getData();
+            if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
+            const row={};
+            if (copy) {
+                for (const key of spec.allowed) if (key!=='seq') row[key]=current[key];
+                row.xx_saupja=current.xx_saupja;
+                window.AamsNewRow.markCopied(row);
+            }
+            const p=condition, seq=generation;
+            row.ymd=window.ControlGrid.day(config.workDate);
+            Object.assign(row,{tr_form:p.dddw,tr_gu:row.tr_gu||'S',sb_cd:p.dddw2==='%'?config.user:p.dddw2});
+            const added=await cud.addRow(row,true);
+            if (seq!==generation) return;
+            master.deselectRow();
+            added.select();
+            requestAnimationFrame(()=>{if (selected()===added) added.getCell('tr_gu').edit();});
+        }
+
+        function saveChanges() {
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=true;
+            pane.ebCopyFalse=false;
+            pane.onInput=()=>add(false);
+            pane.onCopy=()=>add(true);
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

@@ -1,0 +1,874 @@
+{
+  "w_ibs10k": {
+    "id": "d_ibs10k1",
+    "mode": "crud",
+    "keys": [
+      "ymd",
+      "meet_seq",
+      "sb_cd"
+    ],
+    "allowed": [
+      "ymd",
+      "media",
+      "sangd_gb",
+      "meet_spot",
+      "meet_corp",
+      "meet_name",
+      "meet_title",
+      "meet_clob",
+      "meet_sangd_name"
+    ],
+    "dates": [
+      "ymd",
+      "orig_ymd"
+    ],
+    "numbers": []
+  },
+  "w_ibs20b_comp": {
+    "id": "d_ibs20b_1",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "tr_form",
+      "tr_gu",
+      "tr_ymd",
+      "seq"
+    ],
+    "allowed": [
+      "tr_gu",
+      "tr_ymd",
+      "seq",
+      "saupja",
+      "tr_buseo",
+      "tr_sangd",
+      "tr_naeyong",
+      "tr_value",
+      "tr_reason",
+      "bigo"
+    ],
+    "dates": [
+      "orig_tr_ymd",
+      "tr_ymd",
+      "ymd",
+      "conf_ymd"
+    ],
+    "numbers": [
+      "seq",
+      "tr_value",
+      "p_visible"
+    ]
+  },
+  "w_ibs22g": {
+    "id": "d_ibs22g",
+    "mode": "inspection",
+    "keys": [
+      "corp_gr",
+      "check_ymd",
+      "check_no",
+      "check_buseo"
+    ],
+    "allowed": [
+      "check_pass",
+      "check_none",
+      "check_ok",
+      "check_conf",
+      "check_answer"
+    ],
+    "dates": [
+      "check_ymd"
+    ],
+    "numbers": []
+  },
+  "w_ibs21f": {
+    "id": "d_ibs21f1",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "tr_ymd",
+      "sb_cd",
+      "tr_co_cd",
+      "meme_gb",
+      "seq",
+      "geajwa_no",
+      "sangp_gb",
+      "jm_cd"
+    ],
+    "allowed": [
+      "seq",
+      "tr_ymd",
+      "gyul_ymd",
+      "sajun_ymd",
+      "geajwa_no",
+      "sangp_gb",
+      "meme_gb",
+      "jm_cd",
+      "xx_jm_cd",
+      "jusu",
+      "danga",
+      "susu",
+      "tax",
+      "aek",
+      "gyul_aek",
+      "bigo"
+    ],
+    "dates": [
+      "orig_tr_ymd",
+      "tr_ymd",
+      "gyul_ymd",
+      "sajun_ymd"
+    ],
+    "numbers": [
+      "jusu",
+      "danga",
+      "susu",
+      "tax",
+      "aek",
+      "gyul_aek"
+    ]
+  },
+  "w_ibs21f2": {
+    "id": "d_ibs21f2",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "tr_ymd",
+      "sb_cd",
+      "tr_co_cd",
+      "meme_gb",
+      "seq",
+      "geajwa_no",
+      "sangp_gb",
+      "jm_cd"
+    ],
+    "allowed": [
+      "tr_ymd",
+      "geajwa_no",
+      "sangp_gb",
+      "jm_cd",
+      "seq",
+      "meme_gb",
+      "aek",
+      "tax",
+      "bigo"
+    ],
+    "dates": [
+      "orig_tr_ymd",
+      "sajun_ymd",
+      "tr_ymd",
+      "gyul_ymd"
+    ],
+    "numbers": [
+      "aek",
+      "tax",
+      "gyul_aek"
+    ]
+  },
+  "w_ibs22e": {
+    "id": "d_ibs22e1",
+    "mode": "questionnaire",
+    "keys": [
+      "corp_gr",
+      "sb_cd",
+      "check_ym",
+      "start_ym",
+      "ho_seq"
+    ],
+    "allowed": [
+      "chk1",
+      "chk2",
+      "answer"
+    ],
+    "dates": [],
+    "numbers": []
+  },
+  "w_ibs23b": {
+    "id": "d_ibs23b",
+    "mode": "questionnaire",
+    "keys": [
+      "corp_gr",
+      "bs_cd",
+      "check_ym",
+      "start_ym",
+      "gr",
+      "gr_seq"
+    ],
+    "allowed": [
+      "chk_y",
+      "chk_n",
+      "chk_c",
+      "answer",
+      "answer_detail"
+    ],
+    "dates": [],
+    "numbers": []
+  },
+  "w_ibs20b": {
+    "id": "d_ibs20b_1",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "tr_form",
+      "tr_gu",
+      "tr_ymd",
+      "seq"
+    ],
+    "allowed": [
+      "tr_gu",
+      "tr_ymd",
+      "seq",
+      "saupja",
+      "tr_buseo",
+      "tr_sangd",
+      "tr_naeyong",
+      "tr_value",
+      "tr_reason",
+      "bigo"
+    ],
+    "dates": [
+      "orig_tr_ymd",
+      "tr_ymd",
+      "ymd",
+      "conf_ymd"
+    ],
+    "numbers": [
+      "seq",
+      "tr_value",
+      "p_visible"
+    ]
+  },
+  "w_ibs20c": {
+    "id": "d_ibs20c1",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "seq",
+      "ymd",
+      "sb_cd"
+    ],
+    "allowed": [
+      "seq",
+      "ymd",
+      "sb_cd",
+      "ask_agency",
+      "ask_person",
+      "ask_admin",
+      "law",
+      "ask_personal",
+      "ask_contents",
+      "give_personal",
+      "give_contents",
+      "give_ymd",
+      "reject_bigo",
+      "tb_ymd",
+      "tb_gigan",
+      "tb_bigo",
+      "give_person",
+      "give_admin"
+    ],
+    "dates": [
+      "orig_ymd",
+      "ymd",
+      "give_ymd",
+      "tb_ymd"
+    ],
+    "numbers": [
+      "seq",
+      "p_visible"
+    ]
+  },
+  "w_ibs20d": {
+    "id": "d_ibs20d",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "ymd",
+      "tr_ymd",
+      "fund_cd",
+      "panme_nm",
+      "suikja_nm"
+    ],
+    "allowed": [
+      "ymd",
+      "tr_ymd",
+      "send_ymd",
+      "fund_cd",
+      "panme_nm",
+      "suikja_nm",
+      "tr_naeyong",
+      "gubun",
+      "tr_send",
+      "bigo"
+    ],
+    "dates": [
+      "ymd",
+      "tr_ymd",
+      "orig_ymd",
+      "orig_tr_ymd",
+      "send_ymd",
+      "conf_ymd"
+    ],
+    "numbers": [
+      "hsj",
+      "p_visible"
+    ]
+  },
+  "w_ibs21b": {
+    "id": "d_ibs21b_1",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "sb_cd",
+      "ymd",
+      "relation",
+      "reason",
+      "tr_co_cd",
+      "geajwa_no"
+    ],
+    "allowed": [
+      "ymd",
+      "bigo",
+      "relation",
+      "reason",
+      "tr_co_cd",
+      "geajwa_no",
+      "geajwa_gb",
+      "geajwa_nm",
+      "sangp_gb",
+      "open_ymd",
+      "close_ymd"
+    ],
+    "dates": [
+      "orig_ymd",
+      "ymd",
+      "in_ymd",
+      "conf_ymd",
+      "close_ymd",
+      "out_ymd",
+      "open_ymd"
+    ],
+    "numbers": []
+  },
+  "w_ibs21j": {
+    "id": "d_ibs21j",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "yyyy",
+      "sb_cd",
+      "geajwa_no"
+    ],
+    "allowed": [
+      "sb_cd",
+      "geajwa_no",
+      "pyunga_aek",
+      "bigo"
+    ],
+    "dates": [],
+    "numbers": [
+      "pyunga_aek"
+    ]
+  },
+  "w_ibs22a1": {
+    "id": "d_ibs22a",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "start_ym",
+      "ho",
+      "ho_seq"
+    ],
+    "allowed": [
+      "ho_seq",
+      "hangmok",
+      "ho_next",
+      "hangmok_rd",
+      "check_naye"
+    ],
+    "dates": [],
+    "numbers": [
+      "jugi"
+    ]
+  },
+  "w_ibs22a2": {
+    "id": "d_ibs22a",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "start_ym",
+      "ho",
+      "ho_seq"
+    ],
+    "allowed": [
+      "ho_seq",
+      "hangmok",
+      "ho_next",
+      "hangmok_rd",
+      "check_naye"
+    ],
+    "dates": [],
+    "numbers": [
+      "jugi"
+    ]
+  },
+  "w_ibs22a3": {
+    "id": "d_ibs22a",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "start_ym",
+      "ho",
+      "ho_seq"
+    ],
+    "allowed": [
+      "ho_seq",
+      "hangmok",
+      "ho_next",
+      "hangmok_rd",
+      "check_naye"
+    ],
+    "dates": [],
+    "numbers": [
+      "jugi"
+    ]
+  },
+  "w_ibs22f": {
+    "id": "d_ibs22f_1",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "check_no"
+    ],
+    "allowed": [
+      "inner_gr",
+      "inner_no",
+      "check_detail",
+      "low_detail",
+      "check_jugi",
+      "use_yn"
+    ],
+    "dates": [],
+    "numbers": [
+      "check_no",
+      "inner_no"
+    ]
+  },
+  "w_ibs23a": {
+    "id": "d_ibs23a",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "start_ym",
+      "gr",
+      "gr_seq"
+    ],
+    "allowed": [
+      "gr",
+      "gr_seq",
+      "start_ym",
+      "ic_naye",
+      "jugi"
+    ],
+    "dates": [],
+    "numbers": [
+      "jugi",
+      "p_visible"
+    ]
+  },
+  "w_batch": {
+    "id": "d_batch",
+    "mode": "crud",
+    "keys": [
+      "procseq",
+      "procid"
+    ],
+    "allowed": [
+      "procseq",
+      "procid",
+      "procnm"
+    ],
+    "dates": [],
+    "numbers": []
+  },
+  "w_comp_check_list": {
+    "id": "d_comp_check",
+    "mode": "crud",
+    "keys": [
+      "comp_ck",
+      "title",
+      "seq"
+    ],
+    "allowed": [
+      "bs_cd",
+      "comp_ck",
+      "title",
+      "sub",
+      "law",
+      "jugi",
+      "gihan",
+      "bogo_loc",
+      "bogo_met",
+      "bigo",
+      "job_sb_cd",
+      "conf_sb_cd",
+      "inp_gb",
+      "use_yn",
+      "seq"
+    ],
+    "dates": [
+      "ymd"
+    ],
+    "numbers": [
+      "seq"
+    ]
+  },
+  "w_ibs20b_approval": {
+    "id": "d_ibs20b_approval",
+    "mode": "approval",
+    "keys": [
+      "corp_gr",
+      "tr_form",
+      "tr_gu",
+      "tr_ymd",
+      "seq"
+    ],
+    "allowed": [
+      "hsj"
+    ],
+    "dates": [
+      "tr_ymd",
+      "ymd",
+      "conf_ymd"
+    ],
+    "numbers": [
+      "seq",
+      "tr_value"
+    ]
+  },
+  "w_ibs20d_approval": {
+    "id": "d_ibs20d_approval",
+    "mode": "approval",
+    "keys": [
+      "corp_gr",
+      "ymd",
+      "tr_ymd",
+      "fund_cd",
+      "panme_nm",
+      "suikja_nm"
+    ],
+    "allowed": [
+      "hsj"
+    ],
+    "dates": [
+      "ymd",
+      "tr_ymd",
+      "send_ymd",
+      "conf_ymd"
+    ],
+    "numbers": [
+      "hsj",
+      "p_visible"
+    ]
+  },
+  "w_ibs21b_approval": {
+    "id": "d_ibs21b_approval",
+    "mode": "approval",
+    "keys": [
+      "corp_gr",
+      "sb_cd",
+      "relation",
+      "tr_co_cd",
+      "geajwa_no",
+      "reason",
+      "ymd"
+    ],
+    "allowed": [
+      "hsj",
+      "bigo"
+    ],
+    "dates": [
+      "open_ymd",
+      "close_ymd",
+      "conf_ymd",
+      "ymd",
+      "in_ymd",
+      "out_ymd"
+    ],
+    "numbers": [
+      "hsj"
+    ]
+  },
+  "w_ibs22a1_approval": {
+    "id": "d_ibs22a_approval",
+    "mode": "approval",
+    "keys": [
+      "corp_gr",
+      "xx_sb_cd",
+      "check_ym",
+      "start_ym",
+      "ho",
+      "ho_seq"
+    ],
+    "allowed": [
+      "chk1"
+    ],
+    "dates": [
+      "answer_dt",
+      "conf_ymd"
+    ],
+    "numbers": [
+      "sb_color"
+    ]
+  },
+  "w_ibs22a2_approval": {
+    "id": "d_ibs22a_approval",
+    "mode": "approval",
+    "keys": [
+      "corp_gr",
+      "xx_sb_cd",
+      "check_ym",
+      "start_ym",
+      "ho",
+      "ho_seq"
+    ],
+    "allowed": [
+      "chk1"
+    ],
+    "dates": [
+      "answer_dt",
+      "conf_ymd"
+    ],
+    "numbers": [
+      "sb_color"
+    ]
+  },
+  "w_ibs22a3_approval": {
+    "id": "d_ibs22a_approval",
+    "mode": "approval",
+    "keys": [
+      "corp_gr",
+      "xx_sb_cd",
+      "check_ym",
+      "start_ym",
+      "ho",
+      "ho_seq"
+    ],
+    "allowed": [
+      "chk1"
+    ],
+    "dates": [
+      "answer_dt",
+      "conf_ymd"
+    ],
+    "numbers": [
+      "sb_color"
+    ]
+  },
+  "w_ibs23d": {
+    "id": "d_ibs23d",
+    "mode": "approval",
+    "keys": [
+      "corp_gr",
+      "bs_cd",
+      "check_ym",
+      "start_ym",
+      "gr",
+      "gr_seq"
+    ],
+    "allowed": [
+      "chk1"
+    ],
+    "dates": [
+      "answer_dt",
+      "conf_ymd"
+    ],
+    "numbers": [
+      "sb_color"
+    ]
+  },
+  "w_ibs22d": {
+    "id": "d_ibs22d",
+    "mode": "answer",
+    "keys": [
+      "corp_gr",
+      "sb_cd",
+      "check_ym",
+      "start_ym",
+      "ho",
+      "ho_seq"
+    ],
+    "allowed": [
+      "answer"
+    ],
+    "dates": [
+      "answer_dt",
+      "conf_ymd"
+    ],
+    "numbers": []
+  },
+  "w_ibs22c": {
+    "id": "d_ibs22c",
+    "mode": "answer",
+    "keys": [
+      "corp_gr",
+      "sb_cd",
+      "check_ym",
+      "start_ym",
+      "ho",
+      "ho_seq"
+    ],
+    "allowed": [
+      "answer",
+      "e_mail",
+      "tel_no",
+      "sns_id",
+      "hts_acct"
+    ],
+    "dates": [
+      "answer_dt",
+      "conf_ymd"
+    ],
+    "numbers": []
+  },
+  "w_ibs22g_approval": {
+    "id": "d_ibs22g_approval",
+    "mode": "confirm",
+    "keys": [
+      "corp_gr",
+      "check_ymd",
+      "check_buseo",
+      "check_no"
+    ],
+    "allowed": [
+      "conf_check",
+      "conf_answer"
+    ],
+    "dates": [
+      "check_ymd"
+    ],
+    "numbers": [
+      "check_no"
+    ]
+  },
+  "w_ibs21f_approval": {
+    "id": "d_ibs21f_approval",
+    "mode": "trade",
+    "keys": [
+      "corp_gr",
+      "ymd",
+      "sb_cd",
+      "tr_co_cd",
+      "geajwa_no"
+    ],
+    "allowed": [
+      "hsj",
+      "conf_gb",
+      "bigo"
+    ],
+    "dates": [
+      "ymd"
+    ],
+    "numbers": []
+  },
+  "w_comp_check_inp": {
+    "id": "d_comp_check",
+    "mode": "crud",
+    "keys": [
+      "comp_ck",
+      "title",
+      "seq"
+    ],
+    "allowed": [
+      "bs_cd",
+      "comp_ck",
+      "title",
+      "sub",
+      "law",
+      "jugi",
+      "gihan",
+      "bogo_loc",
+      "bogo_met",
+      "bigo",
+      "job_sb_cd",
+      "conf_sb_cd",
+      "inp_gb",
+      "use_yn",
+      "seq"
+    ],
+    "dates": [
+      "ymd"
+    ],
+    "numbers": [
+      "seq"
+    ]
+  },
+  "w_ibs10k_approval": {
+    "id": "d_ibs10k_approval",
+    "mode": "approval",
+    "keys": [
+      "ymd",
+      "meet_seq"
+    ],
+    "allowed": [
+      "conf",
+      "ymd",
+      "media",
+      "sangd_gb",
+      "meet_spot",
+      "meet_corp",
+      "meet_name",
+      "meet_title",
+      "meet_clob",
+      "meet_sangd_name"
+    ],
+    "dates": [
+      "ymd",
+      "orig_ymd"
+    ],
+    "numbers": [
+      "meet_seq"
+    ]
+  },
+  "w_ibs20f": {
+    "id": "d_ibs20f_1",
+    "mode": "crud",
+    "keys": [
+      "corp_gr",
+      "ymd",
+      "sb_cd",
+      "tr_co_cd",
+      "geajwa_no"
+    ],
+    "allowed": [
+      "tr_co_cd",
+      "geajwa_no",
+      "meme_gb",
+      "sangp_gb",
+      "xx_jm_cd",
+      "jusu",
+      "danga",
+      "bigo"
+    ],
+    "dates": [
+      "ymd"
+    ],
+    "numbers": [
+      "jusu",
+      "danga"
+    ]
+  },
+  "w_ibs22b3": {
+    "id": "d_ibs22b",
+    "mode": "removal",
+    "keys": [
+      "corp_gr",
+      "check_ym",
+      "start_ym",
+      "xx_sb_cd"
+    ],
+    "allowed": [],
+    "dates": [],
+    "numbers": []
+  },
+  "w_icms00a": {"id":"d_icms00a_2","mode":"update","keys":["parent","code"],"allowed":["yn"],"dates":[],"numbers":[]},
+  "w_icms00b": {"id":"d_icms00b_2","mode":"update","keys":["parent","code"],"allowed":["yn"],"dates":[],"numbers":[]}
+}

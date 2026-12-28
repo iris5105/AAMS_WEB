@@ -76,7 +76,11 @@ public class FwRoleAssignService {
                 meta.setRoleCatNm(cat.getRoleCatNm());
                 meta.setUserTblCol(cat.getUserTblCol());
                 meta.setSearchType(cat.getSearchType() != null ? cat.getSearchType().toLowerCase(Locale.ROOT) : "popup");
-                meta.setOptions(executeCategoryCodeSql(effectiveSysId, cat.getCodeListSql()));
+                if (isCorpGrCategory(cat)) {
+                    meta.setOptions(loadCorpGrOptions());
+                } else {
+                    meta.setOptions(executeCategoryCodeSql(effectiveSysId, cat.getCodeListSql()));
+                }
                 categories.add(meta);
             }
         }
@@ -207,6 +211,37 @@ public class FwRoleAssignService {
         fwRoleAssignMapper.deleteRoleMst(effectiveSysId, roleNo);
     }
 
+    private boolean isCorpGrCategory(FwRoleSettingDto cat) {
+        if (cat == null) {
+            return false;
+        }
+        String col = cat.getUserTblCol() != null ? cat.getUserTblCol().trim() : "";
+        if ("CORP_GR".equalsIgnoreCase(col)) {
+            return true;
+        }
+        String nm = cat.getRoleCatNm() != null ? cat.getRoleCatNm().trim() : "";
+        return nm.contains("운용");
+    }
+
+    private List<Map<String, String>> loadCorpGrOptions() {
+        List<Map<String, String>> rows = fwRoleAssignMapper.selectCorpGrOptions();
+        if (rows == null || rows.isEmpty()) {
+            return Collections.emptyList();
+        }
+        List<Map<String, String>> result = new ArrayList<>(rows.size());
+        for (Map<String, String> row : rows) {
+            if (row == null) continue;
+            String code = row.get("code") != null ? String.valueOf(row.get("code")).trim() : "";
+            String name = row.get("name") != null ? String.valueOf(row.get("name")).trim() : code;
+            Map<String, String> item = new LinkedHashMap<>();
+            item.put("sys_id", row.get("sys_id") != null ? String.valueOf(row.get("sys_id")).trim() : DEFAULT_SYS_ID);
+            item.put("code", code);
+            item.put("name", name);
+            result.add(item);
+        }
+        return result;
+    }
+
     private List<Map<String, String>> executeCategoryCodeSql(String sysId, String rawSql) {
         if (rawSql == null || rawSql.isBlank()) {
             return Collections.emptyList();
@@ -240,8 +275,12 @@ public class FwRoleAssignService {
             return jdbcTemplate.query(sb.toString(), (rs, rowNum) -> {
                 ResultSetMetaData meta = rs.getMetaData();
                 int colCount = meta.getColumnCount();
-                String code = colCount >= 1 && rs.getObject(1) != null ? String.valueOf(rs.getObject(1)).trim() : "";
-                String name = colCount >= 2 && rs.getObject(2) != null ? String.valueOf(rs.getObject(2)).trim() : code;
+                boolean hasLeadingSysId = colCount >= 3
+                        && "SYS_ID".equalsIgnoreCase(meta.getColumnLabel(1));
+                int codeIdx = hasLeadingSysId ? 2 : 1;
+                int nameIdx = hasLeadingSysId ? 3 : 2;
+                String code = colCount >= codeIdx && rs.getObject(codeIdx) != null ? String.valueOf(rs.getObject(codeIdx)).trim() : "";
+                String name = colCount >= nameIdx && rs.getObject(nameIdx) != null ? String.valueOf(rs.getObject(nameIdx)).trim() : code;
                 Map<String, String> item = new LinkedHashMap<>();
                 item.put("code", code);
                 item.put("name", name);

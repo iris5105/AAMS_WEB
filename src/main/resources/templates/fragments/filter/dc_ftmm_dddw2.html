@@ -5,17 +5,17 @@
     <div th:fragment="filter" class="filter-bar filter-dc-ftmm-dddw2">
         <div class="filter-item">
             <label for="filterFMm" th:text="${labelFMm != null ? labelFMm : (labelMm != null ? labelMm : '조회월')}">조회월</label>
-            <input type="month" id="filterFMm" name="fMm" class="filter-input input-month" th:value="${fMm != null ? fMm : (fmm != null ? fmm : '')}"/>
+            <th:block th:replace="~{fragments/filter/control_filter :: month('filterFMm', 'fMm', ${fMm != null ? fMm : (fmm != null ? fmm : '')})}"></th:block>
             <span class="filter-separator">~</span>
-            <input type="month" id="filterTMm" name="tMm" class="filter-input input-month" th:value="${tMm != null ? tMm : (tmm != null ? tmm : '')}"/>
+            <th:block th:replace="~{fragments/filter/control_filter :: month('filterTMm', 'tMm', ${tMm != null ? tMm : (tmm != null ? tmm : '')})}"></th:block>
         </div>
-        <div class="filter-item">
+        <div class="filter-item" th:if="${controlOptionCount == null or controlOptionCount >= 1}">
             <label for="filterDddw1" th:text="${labelDddw1 != null ? labelDddw1 : (labelDddw != null ? labelDddw : '구분1')}">구분1</label>
             <select id="filterDddw1" name="dddw1" class="filter-select">
                 <option value="">전체</option>
             </select>
         </div>
-        <div class="filter-item">
+        <div class="filter-item" th:if="${controlOptionCount == null or controlOptionCount >= 2}">
             <label for="filterDddw2" th:text="${labelDddw2 != null ? labelDddw2 : '구분2'}">구분2</label>
             <select id="filterDddw2" name="dddw2" class="filter-select">
                 <option value="">전체</option>

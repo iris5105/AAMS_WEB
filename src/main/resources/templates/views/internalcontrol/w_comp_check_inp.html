@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window comp-inp" th:data-pgm-id="${program}">
+    <!-- 근거규정 체크리스트 등록 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_dddw :: filter(labelDddw='부서명')}, '※ 근거규정의 재정ㆍ개정 또는 담당자 변경시, 해당 부서는 지체없이 반영하고 비고란에 사유를 기록함.')}"></div>
+    <div class="control-panes control-side layout-split-h" data-split-key="w_comp_check_inp_st_move" data-default-ratio="52:48">
+        <section class="pane-left" data-window="d_comp_check_1"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-right" data-window="d_comp_check_2"><div class="control-detail tabulator-aams-grid"></div></section>
+    </div>
+    <style>
+        .control-window.comp-inp { gap:0; }
+        .comp-inp .filter-bar .dddw-select-btn { width:142px; }
+        .comp-inp .control-panes[data-split-key] { padding:0 8px 8px; }
+        .comp-inp .control-panes[data-split-key] > section { padding:0; }
+        .comp-inp .control-panes > .split-gutter-h { margin:0; }
+        .comp-inp .control-grid .tabulator-col-content { padding:3px 1px !important; font:13px/17px "Malgun Gothic",sans-serif; }
+        .comp-inp .control-grid .tabulator-cell { padding:1px 3px !important; font:13px/21px "Malgun Gothic",sans-serif; }
+        .comp-inp .control-detail { flex:1 1 0; min-height:0; overflow:auto; background:white; border:1px solid #cbd5e1; }
+        .comp-inp .check-form { display:grid; grid-template-columns:100px minmax(120px,1fr) 100px minmax(110px,0.75fr);
+            gap:8px 5px; min-width:485px; padding:10px 8px 10px 15px; font:13px/1.35 "Malgun Gothic",sans-serif; }
+        .comp-inp .check-form label { display:flex; align-items:center; justify-content:center; margin:0; background:#f1f5f9; }
+        .comp-inp .check-form :is(input,textarea,select) { min-width:0; width:100%; height:23px; padding:1px 4px;
+            border:1px solid #b8c4d2; box-sizing:border-box; color:inherit; background:white; font:inherit; }
+        .comp-inp .check-form textarea { resize:none; overflow:auto; }
+        .comp-inp .check-form :is(input,textarea,select):focus { background:#ffffce; }
+        .comp-inp .check-form .full { grid-column:2/-1; }
+        .comp-inp .check-form .notes { grid-column:1/-1; white-space:pre-line; margin:20px 0 0 20px; color:#000080; }
+        .comp-inp .check-form .files { display:flex; align-items:center; justify-content:space-evenly; }
+        .comp-inp .clip { width:21px; height:21px; background:none; border:0; padding:0 2px; color:#205a99; cursor:pointer; }
+        .comp-inp .control-popup > div { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+        .comp-inp .control-popup li { margin:9px 0; overflow-wrap:anywhere; }
+        @media(max-width:876px) {
+            .comp-inp .control-panes[data-split-key] { padding:0 5px 5px !important; gap:6px !important; }
+            .comp-inp .check-form { grid-template-columns:72px minmax(0,1fr); min-width:0; padding:6px; }
+            .comp-inp .check-form .notes { margin:8px 0; }
+        }
+    </style>
+    <template data-form="d_comp_check_2">
+        <div class="check-form">
+            <div class="notes">(1) 상단 분류코드는 임의선택이 가능하며, 순번은 자동 채번됨
+(2) 제목은 식별가능하도록 입력하고 업무내용은 자세하게 등록함
+(3) 본 자료는 협회 법규정보시스템에서 조회 및 다운로드 가능</div>
+        </div>
+    </template>
+    <dialog class="control-popup" aria-label="첨부파일 관리">
+        <div><strong>첨부파일 관리</strong><button type="button" class="close-files" style="margin-left:auto">닫기</button></div>
+        <ul></ul>
+        <div><input type="file" multiple aria-label="첨부파일 선택"><button type="button" class="upload">추가</button></div>
+    </dialog>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | bs_cd",
+                    "add": "%,전체,",
+                    "seq": 1,
+                    "def": "%"
+                }
+            ]
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        const spec = config.edit;
+        const {canSave} = ui;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_comp_check_1": [
+                {"field":"bs_cd","title":"부서명","width":99,"align":"left","lookup":"bs_cd"},
+                {"field":"comp_ck","title":"분류코드","width":211,"align":"left","lookup":"comp_ck"},
+                {"field":"title","title":"제목","width":341,"align":"left"},
+                {"field":"job_sb_cd","title":"작성자","width":62,"align":"center","lookup":"sb_cd"},
+                {"field":"conf_sb_cd","title":"확인자","width":62,"align":"center","lookup":"sb_cd"},
+                {"field":"inp_gb","title":"작성여부","width":67,"align":"center","values":{"I":"자체등록","O":"외부참조"}},
+                {"field":"use_yn","title":"사용","width":62,"align":"center","values":{"Y":"사용","N":"미사용"}},
+                {"field":"file_count","title":"첨부파일","width":62,"align":"center"}
+            ],
+            "d_comp_check_2": [
+                ['bs_cd','부서명'], ['comp_ck','분류코드'], ['title','제목',35,200],
+                ['sub','내용',187,2000], ['jugi','보고주기',23,100], ['gihan','보고기간',23,150],
+                ['bogo_loc','보고처',63,200], ['bogo_met','보고방법',35,300],
+                ['law','근거규정',119,1000], ['bigo','비고',23,500],
+                ['job_sb_cd','작성자'], ['conf_sb_cd','확인자'], ['inp_gb','작성여부'],
+                ['use_yn','사용'], ['seq','순번'], ['file_count','첨부파일'], ['corp_gr','회사그룹']
+            ]
+        };
+        const listId='d_comp_check_1';
+        const detailId='d_comp_check_2';
+        const fields=dataWindows[detailId];
+        const clearable={bs_cd:'담당 부서',job_sb_cd:'보고서 작성자(담당자)',conf_sb_cd:'보고서 확인자'};
+        const detail=find('.control-detail');
+        const form=find('template[data-form]').content.firstElementChild.cloneNode(true);
+        detail.append(form);
+        const inputs=new Map();
+        let active;
+        function clip(getRow) {
+            const button=document.createElement('button');
+            button.type='button';
+            button.title='첨부파일 관리';
+            button.className='clip';
+            button.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 11 12 20A6 6 0 0 1 3.5 11.5L13 2a4 4 0 0 1 5.7 5.7L9 17.4a2 2 0 0 1-2.8-2.8L15 5.8"/></svg>';
+            button.onclick=e=>{e.stopPropagation();openFiles(getRow());};
+            return button;
+        }
+        function updateField(row,key,value) {
+            if (!row || !canSave() || !spec.allowed.includes(key) || row.getData()[key]===value) return;
+            row.update({[key]:value});
+            cud.trackChange(row);
+            if (row?.getData()===active?.getData()) inputs.get(key).value=value;
+        }
+        function clearField(row,key) {
+            if (row?.getData()[key] && canSave() && confirm(clearable[key]+' 정보를 삭제하시겠습니까?'))
+                updateField(row,key,'');
+        }
+        function buildColumns(id) {
+            const columns=ui.columns(dataWindows[id],{editable:true});
+            for (const col of columns) {
+                const key=col.field;
+                if (key==='comp_ck' || key==='title') col.editable=()=>!!canSave();
+                if (key==='title') col.editorParams={elementAttributes:{maxlength:200}};
+                if (clearable[key]) {
+                    col.cellDblClick=(_,cell)=>clearField(cell.getRow(),key);
+                    col.cellClick=(_,cell)=>cell.getRow().select();
+                }
+            }
+            return [{title:'No.',formatter:'rownum',width:34,minWidth:34,headerSort:false,hozAlign:'center'},
+                ...columns,{title:'',width:26,minWidth:26,headerSort:false,download:false,hozAlign:'center',
+                    formatter:cell=>clip(()=>cell.getRow())}];
+        }
+        const master=new Tabulator(find('.control-grid'),{
+            setlist4fontpointcolor:'inp_gb=I=e;use_yn=N=c',eb_always_1_insert:true,
+            layout:'fitDataFill',height:'100%',rowHeight:24,selectableRows:1,editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.',columnHeaderVertAlign:'middle',columns:buildColumns(listId)
+        });
+        const cud=spec && window.AamsCudManager.create(master);
+        const notes=form.querySelector('.notes');
+        for (const [key,title,height,limit] of fields) {
+            const desc=dataWindows[listId].find(c=>c.field===key);
+            const label=document.createElement('label');
+            label.textContent=title;
+            const select=desc?.lookup || desc?.values;
+            const input=document.createElement(key==='file_count'?'output':select?'select':height>23?'textarea':'input');
+            input.dataset.field=key;
+            input.setAttribute('aria-label',title);
+            if (key==='file_count') {
+                const group=document.createElement('div');
+                group.className='files';
+                group.append(input,clip(()=>active));
+                notes.before(label,group);
+            } else {
+                if (key==='seq') {input.readOnly=true;input.placeholder='자동 채번';}
+                if (key==='corp_gr') input.readOnly=true;
+                if (limit) input.maxLength=limit;
+                if (height) input.style.height=height+'px';
+                if (fields.findIndex(f=>f[0]===key)<10) input.className='full';
+                input.addEventListener('change',()=>{
+                    if (clearable[key] && !input.value && active?.getData()[key]) {
+                        clearField(active,key);
+                        input.value=active.getData()[key] || '';
+                    } else updateField(active,key,input.value);
+                });
+                if (clearable[key]) {
+                    input.ondblclick=label.ondblclick=()=>clearField(active,key);
+                    label.title='더블클릭하여 해제';
+                }
+                notes.before(label,input);
+            }
+            inputs.set(key,input);
+        }
+        function bindChoices() {
+            for (const col of dataWindows[listId]) {
+                if (!col.values && !col.lookup) continue;
+                const choices=col.values?Object.entries(col.values):ui.lookups.get(col.lookup);
+                const input=inputs.get(col.field);
+                input.replaceChildren(new Option('',''));
+                for (const [key,name] of choices || []) if (key) input.add(new Option(name,key));
+            }
+        }
+        function showDetail(row) {
+            active=row;
+            const data=row?.getData() || {};
+            for (const [key,input] of inputs) {
+                const value=data[key] ?? '';
+                if (input.tagName==='SELECT' && value && !Array.from(input.options).some(o=>o.value===String(value)))
+                    input.add(new Option(value,value));
+                input.value=value;
+                input.disabled=!row || !canSave();
+            }
+            form.querySelector('.clip').disabled=!row;
+        }
+        master.on('rowSelectionChanged',()=>showDetail(selected()));
+        master.on('cellEdited',cell=>{if(cell.getRow().isSelected()) showDetail(cell.getRow());});
+        pane.addEventListener('buttonSearchStateChanged',()=>showDetail(selected()));
+        showDetail(null);
+        window.AamsSplitter?.init(root);
+        const dialog=find('dialog');
+        const picker=find('dialog input');
+        const upload=find('.upload');
+        const fileList=find('dialog ul');
+        const fileApi='/api/internalcontrol/comp-check-files';
+        const headers={'X-Pgm-Id':'W_COMP_CHECK_INP'};
+        let fileSession;
+        dialog.oncancel=e=>{if (fileSession?.busy || !fileSession?.query) e.preventDefault();};
+        find('.close-files').onclick=()=>{if (!fileSession?.busy && fileSession?.query) dialog.close();};
+        dialog.onclose=()=>{fileSession=null;picker.value='';};
+        async function openFiles(row) {
+            if (!row || !condition || fileSession) return;
+            if (!row.isSelected()) row.select();
+            const data=row.getData();
+            const session=fileSession={row,seq:generation};
+            try {
+                if (data.isNew || data.isUpdated) {
+                    if (!canSave() || !data.comp_ck || !data.title?.trim()) throw new Error('분류코드와 제목을 먼저 입력하세요.');
+                    if (!confirm('선택한 점검항목을 먼저 저장하고 첨부파일을 열까요?')) { fileSession=null;return; }
+                    dialog.showModal();
+                    fileList.textContent='점검항목 저장 중입니다.';
+                    picker.disabled=upload.disabled=true;
+                    const values=Object.fromEntries(spec.allowed.map(k=>[k,String(data[k]??'')]));
+                    if (!data.isNew) Object.assign(values,{orig_comp_ck:data.orig_comp_ck,orig_title:data.orig_title,orig_seq:String(data.orig_seq)});
+                    const res=await fetch('/api/internalcontrol/save/w_comp_check_inp?'+new URLSearchParams({corpGr:config.corp}),{
+                        method:'POST',headers:{...headers,'Content-Type':'application/json'},
+                        body:JSON.stringify([{rowStatus:data.isNew?'C':'U',values}])
+                    });
+                    if (!res.ok) throw new Error('점검항목을 저장하지 못했습니다.');
+                    const saved=await res.json();
+                    if (generation!==session.seq) return;
+                    const seq=saved.seq ?? data.orig_seq;
+                    if (!seq) throw new Error('저장된 순번을 확인할 수 없습니다. 다시 조회하세요.');
+                    cud.insertMap.delete(data[cud.keyField]);
+                    cud.updateMap.delete(data[cud.keyField]);
+                    await row.update({isNew:false,isUpdated:false,seq,orig_seq:seq,orig_comp_ck:values.comp_ck,orig_title:values.title});
+                    if (row.isSelected()) showDetail(row);
+                    if (session!==fileSession) return;
+                }
+                session.query=new URLSearchParams({corpGr:config.corp,compCk:data.orig_comp_ck,title:data.orig_title,seq:data.orig_seq});
+                fileList.replaceChildren();
+                picker.disabled=upload.disabled=true;
+                if (!dialog.open) dialog.showModal();
+                await fileRequest(session);
+            } catch(e) {if (session===fileSession) {fileSession=null;dialog.close();notify(e);}}
+        }
+        upload.onclick=()=>{
+            if (!picker.files.length || !fileSession) return;
+            const formData=new FormData();
+            for (const file of picker.files) formData.append('files',file);
+            fileRequest(fileSession,formData);
+        };
+        async function fileRequest(session,body) {
+            if (session.busy || session!==fileSession || (body && !canSave())) return;
+            session.busy=true;
+            picker.disabled=upload.disabled=true;
+            try {
+                const res=await fetch(fileApi+'?'+session.query,{headers,method:body?'POST':'GET',body,cache:'no-store'});
+                if (!res.ok) throw new Error(res.status===413?'첨부파일이 너무 큽니다.':'첨부파일을 처리하지 못했습니다.');
+                const entries=await res.json();
+                if (session.seq!==generation) return;
+                if (body) {
+                    await session.row.update({file_count:entries.length});
+                    if (session.row.isSelected()) inputs.get('file_count').value=entries.length;
+                }
+                if (session!==fileSession) return;
+                picker.value='';
+                fileList.replaceChildren();
+                if (!entries.length) fileList.textContent='첨부파일이 없습니다.';
+                for (const entry of entries) {
+                    const li=document.createElement('li'),link=document.createElement('a');
+                    link.textContent=entry.name;
+                    link.href=fileApi+'/download?'+session.query+'&fileSeq='+entry.seq;
+                    link.download=entry.name;
+                    li.append(link,' · '+entry.created+' · '+Number(entry.size).toLocaleString()+' B ');
+                    if (canSave() && pane.buttonAuth?.deleteAuthYn!==false) {
+                        const del=document.createElement('button');
+                        del.type='button';del.textContent='삭제';
+                        del.onclick=()=>{
+                            if (!confirm(entry.name+' 파일을 삭제하시겠습니까?')) return;
+                            const formData=new FormData();
+                            formData.append('remove',entry.seq);
+                            fileRequest(session,formData);
+                        };
+                        li.append(del);
+                    }
+                    fileList.append(li);
+                }
+            } catch (e) {if (session===fileSession) notify(e);}
+            finally {
+                session.busy=false;
+                if (session===fileSession) picker.disabled=upload.disabled=!canSave();
+            }
+        }
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            condition=null;
+            fileSession=null;
+            dialog.close();
+            cud?.reset();
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                bindChoices();
+                showDetail(null);
+                const rows = data.rows.map(r=>({...r,orig_comp_ck:r.comp_ck,orig_title:r.title,orig_seq:r.seq}));
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+                showDetail(first);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add(copy) {
+            if (!canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
+            const current=selected()?.getData();
+            if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
+            const row={};
+            if (copy) {
+                for (const key of spec.allowed) if (key!=='seq') row[key]=current[key];
+                window.AamsNewRow.markCopied(row);
+            }
+            const p=condition;
+            row.corp_gr=config.corp;
+            row.ymd=window.ControlGrid.day(config.workDate);
+            if (!copy && p.dddw!=='%') row.bs_cd=p.dddw;
+            const seq=generation;
+            const added=await cud.addRow(row,true);
+            if (seq!==generation) return;
+            master.deselectRow();
+            added.select();
+            detail.scrollTop=0;
+            inputs.get('bs_cd').focus();
+        }
+
+        function saveChanges() {
+            const changes=cud.getChanges({clean:false});
+            for (const row of changes.itemList) {
+                if (!row.comp_ck || !row.title?.trim()) return notify(new Error('분류코드와 제목을 입력하세요.'));
+            }
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData).finally(()=>showDetail(selected()));
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=false;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onInput=()=>add(false);
+            pane.onCopy=()=>add(true);
+            pane.onDelete=()=>{
+                if (!canSave() || find('.btn-delete')?.disabled) return;
+                const row=selected();
+                if (row && !row.getData().conf_ymd) return cud.deleteRow(row).then(()=>{
+                    master.getRows('active')[0]?.select();
+                });
+            };
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

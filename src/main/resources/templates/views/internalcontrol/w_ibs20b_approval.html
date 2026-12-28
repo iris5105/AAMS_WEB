@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window benefit-approval" th:data-pgm-id="${program}">
+    <style>
+        .control-window.benefit-approval {gap:0}
+        .benefit-approval .control-panes[data-split-key] {padding:0 8px 8px}
+        .benefit-approval .control-panes[data-split-key] > section {padding:0}
+        .benefit-approval .control-panes > .split-gutter-h {margin:0}
+        .benefit-approval .control-grid .tabulator-col-content {padding:3px 1px !important;font:13px/17px "Malgun Gothic",sans-serif}
+        .benefit-approval .control-grid .tabulator-cell {padding:1px 3px !important;font:13px/23px "Malgun Gothic",sans-serif}
+        .benefit-approval .control-panes[data-split-key] > .report-card {padding:0;display:flex!important;min-height:0}
+        .benefit-approval .report-card .report-body {flex:1 1 0;min-height:0;padding:0!important}
+        .benefit-approval .report-card .report-header {gap:5px!important;padding:5px 8px!important;min-height:38px!important}
+        .benefit-approval .report-header .preview-header-title {display:none}
+        .benefit-approval .report-header .preview-status {display:block!important}
+        .benefit-approval .control-grid [tabulator-field=hsj] {color:blue}
+        .benefit-approval .control-grid input[type=checkbox] {accent-color:blue;vertical-align:middle}
+        .benefit-approval .tabulator-row :is([tabulator-field=tr_gu],[tabulator-field=ymd],[tabulator-field=tr_ymd]) {color:var(--transfer-color)!important}
+        .benefit-approval #filterDddw1,.benefit-approval #filterDddw2 {width:110px}
+        .benefit-approval dialog {border:1px solid #b6c6d7;border-radius:6px;padding:20px}
+        .benefit-approval dialog form {display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+        .benefit-approval dialog button {padding:5px 12px}
+        @media(max-width:876px){
+            .benefit-approval .control-panes[data-split-key] {padding:0 5px 5px!important;gap:6px!important}
+        }
+    </style>
+    <!-- 재산상 이익 제공/수령 승인 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftymd_dddw2 :: filter}, null)}"></div>
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs20b_approval_st_move" data-default-ratio="48:52">
+        <section class="pane-left" data-window="d_ibs20b_approval"><div class="control-grid tabulator-aams-grid"></div></section>
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerPane(reportTitle=${config.window.title}, defaultStatus='조회해 주세요.')}"></div>
+    </div>
+    <dialog aria-label="승인 변경 확인">
+        변경한 승인 내역을 저장하시겠습니까?
+        <form method="dialog">
+            <button value="save">저장</button>
+            <button value="discard">변경 폐기</button>
+            <button value="cancel" autofocus>취소</button>
+        </form>
+    </dialog>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | dual",
+                    "add": "O,승인자료,,X,미승인자료,,%,전체,",
+                    "seq": 1,
+                    "def": "%"
+                },
+                {
+                    "id": "dddw2 | sb_cd",
+                    "add": "%,전체,",
+                    "seq": 9,
+                    "def": "%"
+                }
+            ],
+            "currentStaff": true,
+            "systemYear": true, "calendarYear": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        let response;
+        const spec = config.edit;
+        const {canSave} = ui;
+
+        function reportParams(p,row) {
+            return {p_form:row.tr_form,p_gu:row.tr_gu,p_sb_cd:row.sb_cd,p_ymd:window.ControlGrid.dot(row.tr_ymd),p_seq:row.seq};
+        }
+        const viewer = window.AamsReport.bindViewer(pane, {
+            getCorpGr: () => config.corp,
+            reportFile: row => 'rd_ibs20b_' + (String(row.tr_form) === '2' ? '2':'1') + '.mrd',
+            getStatus:row=>'제'+row.tr_form+'호 · '+window.ControlGrid.dot(row.tr_ymd)+' · '+row.seq+'번',
+            buildParams: row => reportParams(condition,row)
+        });
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs20b_approval": [
+                {"field":"hsj","title":"승인","width":45,"align":"center","checked":"1","values":{"0":"","1":""},"unchecked":"0"},
+                {"field":"tr_form","title":"서식구분","width":62,"align":"center","values":{"1":"제1호","2":"제2호"}},
+                {"field":"tr_gu","title":"구분","width":45,"align":"center","values":{"S":"제공","R":"수령"}},
+                {"field":"ymd","title":"작성일자","width":78,"align":"center","date":true},
+                {"field":"tr_ymd","title":"제공일자","width":78,"align":"center","date":true},
+                {"field":"seq","title":"순번","width":45,"align":"center"},
+                {"field":"sb_cd","title":"등록사원","width":62,"align":"center","lookup":"sb_cd"},
+                {"field":"tr_naeyong","title":"제공내용","width":138,"align":"left"},
+                {"field":"xx_saupja","title":"거래법인명","width":170,"align":"left"},
+                {"field":"tr_sangd","title":"거래상대방","width":75,"align":"center"},
+                {"field":"conf_ymd","title":"승인일자","width":78,"align":"center","date":true}
+            ]
+        };
+        function buildColumns(id) {
+            const cols=ui.columns(dataWindows[id]);
+            cols[0].formatter=cell=>{
+                const box=document.createElement('input');
+                box.type='checkbox';
+                box.setAttribute('aria-label','승인');
+                box.checked=String(cell.getValue())==='1';
+                box.disabled=!canSave() || saving;
+                box.onclick=e=>{
+                    e.stopPropagation();
+                    e.preventDefault();
+                    if (!canSave() || saving) return;
+                    const row=cell.getRow();
+                    if (!row.isSelected()) row.select();
+                    if (row===current && !dialog.open) toggle(row);
+                };
+                return box;
+            };
+            cols.unshift({title:'No.',headerSort:false,width:34,minWidth:34,formatter:'rownum',hozAlign:'center'});
+            return cols;
+        }
+
+        const dialog=find('dialog');
+        let current=null, pending=null, selecting=false, saving=false;
+        const listId='d_ibs20b_approval';
+        const master=new Tabulator(find('.control-grid'),{
+            setlist4rowpointcolor:'tr_form=1=a',
+            layout:'fitDataFill',height:'100%',selectableRows:1,rowHeight:26,
+            rowFormatter:row=>row.getElement().style.setProperty('--transfer-color',row.getData().tr_gu==='S'?'#0000cf':'red'),
+            placeholder:'조회된 자료가 없습니다.',columnHeaderVertAlign:'middle',columns:buildColumns(listId)
+        });
+        const cud=spec && window.AamsCudManager.create(master);
+        function syncBoxes() {
+            const disabled=saving || !canSave();
+            for (const box of root.querySelectorAll('.control-grid input[type=checkbox]')) box.disabled=disabled;
+        }
+        pane.addEventListener('buttonSearchStateChanged',syncBoxes);
+        function toggle(row) {
+            const data=row.getData(),original=data._approval;
+            const hsj=String(data.hsj)==='1'?'0':'1';
+            if (hsj===original.hsj) {
+                row.update({...original,isUpdated:false});
+                cud.reset();
+                return;
+            }
+            const checked=hsj==='1';
+            row.update({hsj,conf_ymd:checked?new Intl.DateTimeFormat('sv-SE',{
+                timeZone:'Asia/Seoul',dateStyle:'short',timeStyle:'medium'
+            }).format(new Date()):null,conf_sb_cd:checked?config.user:null,
+                xx_conf_sb_cd:checked?(config.userNm || ui.lookups.get('sb_cd')?.get(config.user)):null});
+            cud.trackChange(row);
+        }
+        function showDetail(row) {
+            current=row;
+            if (!row || !response) return viewer.clear();
+            viewer.load(row.getData());
+        }
+        function selectOnly(row) {
+            selecting=true;
+            try {
+                master.deselectRow();
+                row?.select();
+            } finally {selecting=false;}
+        }
+        function dirty() {
+            return current && String(current.getData().hsj)!==current.getData()._approval.hsj;
+        }
+        master.on('rowSelectionChanged',()=>{
+            if (selecting || !response) return;
+            const next=master.getSelectedRows()[0];
+            if (!next && current) return selectOnly(current);
+            if (next===current) return;
+            if (saving || dirty()) {
+                selectOnly(current);
+                if (!saving && !dialog.open) {
+                    pending=next;
+                    dialog.returnValue='cancel';
+                    dialog.showModal();
+                }
+                return;
+            }
+            showDetail(next);
+        });
+        dialog.onclose=()=>{
+            const next=pending;
+            pending=null;
+            if (!next || !current) return;
+            if (dialog.returnValue==='save') return saveChanges(next);
+            if (dialog.returnValue==='discard') {
+                current.update({...current.getData()._approval,isUpdated:false});
+                cud.reset();
+                selectOnly(next);
+                showDetail(next);
+            }
+        };
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            response=null;
+            current=null;
+            pending=null;
+            if (dialog.open) dialog.close('cancel');
+            cud?.reset();
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData(targetKey) {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                response = data;
+                current=null;
+                const rows=data.rows.map(row=>({...row,_approval:{
+                    hsj:String(row.hsj),conf_ymd:row.conf_ymd ?? null,conf_sb_cd:row.conf_sb_cd ?? null,
+                    xx_conf_sb_cd:row.xx_conf_sb_cd ?? null
+                }}));
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const active=master.getRows('active');
+                const first=active.find(row=>keyOf(row)===targetKey) || active[0];
+                selectOnly(first);
+                showDetail(first);
+                window.ButtonRole.setSearchState(pane,true);
+                syncBoxes();
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+
+        function keyOf(row) {
+            return row && JSON.stringify(reportParams(condition,row.getData()));
+        }
+        async function saveChanges(target=current) {
+            if (saving || !canSave()) return;
+            const seq=generation,key=keyOf(target);
+            saving=true;
+            syncBoxes();
+            try {
+                await ui.saveChanges(cud,condition,()=>seq===generation,()=>loadData(key));
+            } finally {
+                saving=false;
+                syncBoxes();
+            }
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=true;
+            pane.ebDeleteFalse=true;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onSave=()=>saveChanges();
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 
-<div class="view-container w-ibs20a-root"
+<div class="view-container layout-mobile-stack-container control-window w-ibs20a-root"
      data-pgm-id="W_IBS20A"
      data-skip-workdate-sync="true"
      th:attr="data-default-yyyy=${defaultYyyy},
@@ -20,95 +20,30 @@
     </div>
 
     <!-- 2. 조회 조건 바 (PB dw_c: dc_yyyy_dddw2 - 승인년도@승인종류) -->
-    <div class="filter-bar ibs20a-filter-bar">
-        <div class="filter-group">
-            <label class="filter-label">승인년도</label>
-            <div class="ibs20a-year-wrap">
-                <button type="button" class="ibs20a-year-btn ibs20a-year-prev" title="이전 연도">◀</button>
-                <input type="number" class="filter-input ibs20a-yyyy-input" min="1990" max="2099" step="1"
-                       th:value="${defaultYyyy}" />
-                <button type="button" class="ibs20a-year-btn ibs20a-year-next" title="다음 연도">▶</button>
-            </div>
-        </div>
-
-        <div class="filter-group">
-            <label class="filter-label">승인종류</label>
-            <select class="filter-select ibs20a-gu-select">
-                <option value="1" selected>1. 협회심사필</option>
-                <option value="2">2. 협회준감필</option>
-                <option value="3">3. 내부준감필</option>
-                <option value="4">4. 비심사광고</option>
-            </select>
-        </div>
-
-        <div class="ibs20a-status-wrap">
-            <span class="ibs20a-badge ibs20a-badge-total">조회 <strong class="ibs20a-total-count">0</strong>건</span>
-            <span class="ibs20a-badge ibs20a-badge-dirty" style="display:none;">미저장 <strong class="ibs20a-dirty-count">0</strong>건</span>
-        </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_yyyy_dddw2 :: filter(labelYyyy='승인년도', yyyy=${defaultYyyy}, minYear=1990, yearButtons=true, labelDddw1='승인종류', showSecond=false)}, null)}"></div>
+    <div class="ibs20a-status-wrap" hidden>
+        <span class="ibs20a-badge ibs20a-badge-dirty" style="display:none;">미저장 <strong class="ibs20a-dirty-count">0</strong>건</span>
     </div>
 
     <!-- 3. 메인 그리드 영역 (PB dw_list: d_ibs20a_1~4) -->
-    <div class="ibs20a-grid-section">
-        <div class="ibs20a-grid-header">
-            <span class="ibs20a-grid-title">
-                <i class="fa-solid fa-table-list"></i>
-                <span class="ibs20a-grid-title-text">협회심사필 승인 내역</span>
-            </span>
-            <span class="ibs20a-grid-hint">신규 입력 시 순번 및 사전확인번호가 자동 채번됩니다.</span>
-        </div>
-        <div class="ibs20a-grid-wrap">
-            <div class="ibs20a-master-grid"></div>
-        </div>
+    <!-- wt_list.dw_list: ScaleToRight / ScaleToBottom, 단일 그리드 -->
+    <div class="control-panes ibs20a-grid-section">
+        <section>
+            <div class="ibs20a-master-grid tabulator-aams-grid control-grid"></div>
+        </section>
     </div>
 
     <style>
-        .w-ibs20a-root {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-            min-height: 0;
-            gap: 6px;
-        }
-
-        .w-ibs20a-root .ibs20a-filter-bar {
-            display: flex;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 14px;
-            flex-shrink: 0;
-        }
-
-        .w-ibs20a-root .ibs20a-year-wrap {
-            display: inline-flex;
-            align-items: center;
-            gap: 3px;
-        }
-
-        .w-ibs20a-root .ibs20a-yyyy-input {
-            width: 76px;
-            text-align: center;
-            font-weight: 600;
-        }
-
-        .w-ibs20a-root .ibs20a-year-btn {
-            height: 26px;
-            padding: 0 7px;
-            border: 1px solid #cbd5e1;
-            border-radius: 4px;
-            background: #ffffff;
-            color: #334155;
-            font-size: 11px;
-            cursor: pointer;
-        }
-
-        .w-ibs20a-root .ibs20a-year-btn:hover {
-            background: #f1f5f9;
-            border-color: #94a3b8;
-        }
-
-        .w-ibs20a-root .ibs20a-gu-select {
-            min-width: 150px;
-            font-weight: 500;
+        .w-ibs20a-root .filter-left > .filter-dc-yyyy-dddw2 { display:contents; }
+        .w-ibs20a-root .filter-bar .filter-item { display:flex; align-items:center; gap:6px; }
+        .w-ibs20a-root .filter-bar .input-year { width:56px; padding:0 3px; appearance:textfield; }
+        .w-ibs20a-root .input-year::-webkit-inner-spin-button { appearance:none; }
+        .w-ibs20a-root .filter-bar .dddw-select-btn { width:142px; }
+        .w-ibs20a-root .filter-bar .dddw-select-label { flex:1; text-align:center; }
+        @media (max-width: 480px) {
+            .w-ibs20a-root .filter-bar .filter-left { column-gap:8px !important; row-gap:4px !important; }
+            .w-ibs20a-root .filter-bar .filter-item { gap:4px !important; }
+            .w-ibs20a-root .filter-bar .dddw-select-btn { width:112px !important; }
         }
 
         .w-ibs20a-root .ibs20a-status-wrap {
@@ -117,6 +52,8 @@
             align-items: center;
             gap: 8px;
         }
+
+        .w-ibs20a-root .ibs20a-status-wrap[hidden] { display:none; }
 
         .w-ibs20a-root .ibs20a-badge {
             display: inline-flex;
@@ -128,65 +65,11 @@
             font-weight: 500;
         }
 
-        .w-ibs20a-root .ibs20a-badge-total {
-            background: #eff6ff;
-            color: #1d4ed8;
-            border: 1px solid #bfdbfe;
-        }
 
         .w-ibs20a-root .ibs20a-badge-dirty {
             background: #fef3c7;
             color: #92400e;
             border: 1px solid #fcd34d;
-        }
-
-        .w-ibs20a-root .ibs20a-grid-section {
-            flex: 1 1 auto;
-            min-height: 0;
-            display: flex;
-            flex-direction: column;
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 6px;
-            overflow: hidden;
-        }
-
-        .w-ibs20a-root .ibs20a-grid-header {
-            flex-shrink: 0;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 8px;
-            padding: 7px 12px;
-            background: #f8fafc;
-            border-bottom: 1px solid #e2e8f0;
-        }
-
-        .w-ibs20a-root .ibs20a-grid-title {
-            display: inline-flex;
-            align-items: center;
-            gap: 6px;
-            font-size: 13px;
-            font-weight: 600;
-            color: #1e293b;
-        }
-
-        .w-ibs20a-root .ibs20a-grid-hint {
-            font-size: 11px;
-            color: #64748b;
-        }
-
-        .w-ibs20a-root .ibs20a-grid-wrap {
-            flex: 1 1 auto;
-            min-height: 0;
-            padding: 6px;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .w-ibs20a-root .ibs20a-master-grid {
-            flex: 1 1 auto;
-            min-height: 0;
         }
 
         .w-ibs20a-root .tabulator-row.ibs20a-row-new {
@@ -210,6 +93,31 @@
             height: 15px;
             accent-color: #2563eb;
         }
+
+        .w-ibs20a-root .ibs20a-master-grid .tabulator-cell:not(.tabulator-editing) {
+            padding: 2px !important;
+            font: 13px/17px "Malgun Gothic", sans-serif !important;
+            color: #2d2d2d;
+        }
+
+        .w-ibs20a-root .ibs20a-master-grid .ibs20a-blue.tabulator-cell,
+        .w-ibs20a-root .ibs20a-master-grid .ibs20a-blue .tabulator-col-content { color: #0000cf !important; }
+        .w-ibs20a-root .ibs20a-master-grid .ibs20a-teal.tabulator-cell,
+        .w-ibs20a-root .ibs20a-master-grid .ibs20a-teal .tabulator-col-content { color: #008080 !important; }
+        .w-ibs20a-root .ibs20a-master-grid .ibs20a-red.tabulator-cell,
+        .w-ibs20a-root .ibs20a-master-grid .ibs20a-red .tabulator-col-content { color: #f00 !important; }
+        .w-ibs20a-root .ibs20a-master-grid .ibs20a-gray.tabulator-cell,
+        .w-ibs20a-root .ibs20a-master-grid .ibs20a-gray .tabulator-col-content { color: #c0c0c0 !important; }
+        .w-ibs20a-root .ibs20a-master-grid .tabulator-col .tabulator-col-content {
+            padding: 2px 1px !important;
+            font: 13px/17px "Malgun Gothic", sans-serif;
+        }
+        .w-ibs20a-root .ibs20a-master-grid .tabulator-col-title { text-align:center; }
+        .w-ibs20a-root .ibs20a-master-grid .tabulator-header { min-height:25px; }
+        .w-ibs20a-root [data-object="d_ibs20a_3"] .tabulator-header { min-height:39px; }
+        .w-ibs20a-root .ibs20a-master-grid .tabulator-cell.tabulator-editing input {
+            background:#ff0;
+        }
     </style>
 
     <script th:inline="none">
@@ -221,22 +129,24 @@
             if (!pane) return;
 
             const root = pane.querySelector('.w-ibs20a-root') || pane;
-            const yyyyInput = root.querySelector('.ibs20a-yyyy-input');
-            const yearPrevBtn = root.querySelector('.ibs20a-year-prev');
-            const yearNextBtn = root.querySelector('.ibs20a-year-next');
-            const guSelect = root.querySelector('.ibs20a-gu-select');
-            const totalCountEl = root.querySelector('.ibs20a-total-count');
+            const yyyyInput = root.querySelector('#filterYyyy');
+            const yearPrevBtn = root.querySelector('[name="prevDateYear"]');
+            const yearNextBtn = root.querySelector('[name="nextDateYear"]');
+            const guSelect = root.querySelector('#filterDddw1');
+            root.querySelector('.filter-left').append(root.querySelector('.ibs20a-status-wrap'));
             const dirtyBadgeEl = root.querySelector('.ibs20a-badge-dirty');
             const dirtyCountEl = root.querySelector('.ibs20a-dirty-count');
-            const gridTitleEl = root.querySelector('.ibs20a-grid-title-text');
             const gridEl = root.querySelector('.ibs20a-master-grid');
 
+            root.querySelector(".filter-bar").dataset.object = "dc_yyyy_dddw2";
             const defaultYyyy = (root.getAttribute('data-default-yyyy') || String(new Date().getFullYear())).trim();
             const workDateRaw = (root.getAttribute('data-work-date') || '').replace(/[^0-9]/g, '');
             const currentUserId = (root.getAttribute('data-user-id') || '').trim();
             const currentUserNm = (root.getAttribute('data-user-nm') || '').trim();
             const isAdmin = String(root.getAttribute('data-is-admin') || '').toLowerCase() === 'true';
             let canDelete = String(root.getAttribute('data-can-delete') || '').toLowerCase() === 'true';
+            pane.ibManageData = true;
+            pane.ebDeleteFalse = !canDelete;
 
             const GU_TITLES = {
                 '1': '협회심사필 승인 내역',
@@ -254,14 +164,8 @@
 
             let masterGrid = null;
             let currentMaxSeq = 0;
-            let lastLoadedKey = '';
-            let dddwMaps = {
-                ad_cd: {},
-                ad_media: {},
-                ad_gb: {},
-                ad_ja: {},
-                format: {}
-            };
+            let loadSequence = 0;
+            let dddwMaps = {};
             let dddwLoadedCorpGr = '__NONE__';
 
             function notify(msg, type) {
@@ -281,9 +185,7 @@
             }
 
             function getCurrentYyyy() {
-                const raw = (yyyyInput && yyyyInput.value ? yyyyInput.value : defaultYyyy).replace(/[^0-9]/g, '');
-                if (raw.length === 4) return raw;
-                return defaultYyyy;
+                return yyyyInput.value.trim();
             }
 
             function getCurrentGu() {
@@ -291,6 +193,9 @@
             }
 
             function getWorkDateCompact() {
+                const synced = window.WorkDateSyncManager?.getWorkDate?.(resolveCurrentCorpGr());
+                const compact = normalizeYmdInput(synced);
+                if (compact) return compact;
                 if (workDateRaw.length === 8) return workDateRaw;
                 const now = new Date();
                 return `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
@@ -315,42 +220,24 @@
                 }
             }
 
-            async function loadDddwOptions(corpGr) {
+            async function loadDddwOptions(corpGr, sequence) {
                 const targetCorpGr = corpGr || '';
                 if (dddwLoadedCorpGr === targetCorpGr) return;
 
                 const ids = ['ad_cd', 'ad_media', 'ad_gb', 'ad_ja', 'format'];
                 try {
-                    const results = await Promise.all(ids.map(async (id) => {
-                        const params = new URLSearchParams();
-                        params.set('dddwId', id);
-                        params.set('seq', '1');
-                        if (targetCorpGr) params.set('corpGr', targetCorpGr);
-                        const res = await fetch(`/api/common/dddw?${params.toString()}`, { credentials: 'same-origin' });
-                        if (!res.ok) return [id, {}];
-                        const list = await res.json();
-                        const map = { '': '' };
-                        if (Array.isArray(list)) {
-                            list.forEach((item) => {
-                                const cd = item && item.cd != null ? String(item.cd).trim() : '';
-                                const dscr = item && item.dscr != null ? String(item.dscr).trim() : cd;
-                                if (cd !== '') map[cd] = dscr;
-                            });
-                        }
-                        return [id, map];
-                    }));
-
-                    results.forEach(([id, map]) => {
-                        dddwMaps[id] = map;
-                    });
-                    dddwLoadedCorpGr = targetCorpGr;
+                    const requests = Object.fromEntries(ids.map(id => [id, [id, 1, targetCorpGr, '', '']]));
+                    const results = await window.f_dddwctl.retrieveMultiple(requests);
+                    if (sequence !== loadSequence) return;
+                    dddwMaps = results;
+                    if (ids.every(id => results[id]?.length)) dddwLoadedCorpGr = targetCorpGr;
                 } catch (err) {
                     console.error('[W_IBS20A] DDDW load error:', err);
                 }
             }
 
             function makeDddwColumn(title, field, dddwKey, width) {
-                const valuesMap = dddwMaps[dddwKey] || {};
+                const label = value => window.f_dddwctl.getLabel(dddwMaps, dddwKey, value) || '';
                 return {
                     title: title,
                     field: field,
@@ -358,16 +245,12 @@
                     headerHozAlign: 'center',
                     width: width,
                     editor: 'list',
-                    editorParams: {
-                        values: valuesMap,
+                    editorParams: () => ({
+                        values: window.f_dddwctl.getOptions(dddwMaps, dddwKey),
                         clearable: true
-                    },
-                    formatter: (cell) => {
-                        const val = cell.getValue();
-                        if (val === null || val === undefined || val === '') return '';
-                        const key = String(val).trim();
-                        return Object.prototype.hasOwnProperty.call(valuesMap, key) ? valuesMap[key] : key;
-                    },
+                    }),
+                    formatter: cell => document.createTextNode(label(cell.getValue())),
+                    sorter: (a,b) => label(a).localeCompare(label(b),'ko',{numeric:true}),
                     cellClick: cellClickEdit
                 };
             }
@@ -379,97 +262,58 @@
                     hozAlign: 'center',
                     headerHozAlign: 'center',
                     width: width,
-                    editor: 'input',
+                    editor: window.aamsDateEditor,
                     formatter: (cell) => formatYmdDot(cell.getValue()),
                     cellClick: cellClickEdit
                 };
             }
 
             function buildColumns(gu) {
-                const statusCol = {
-                    title: '상태',
-                    field: 'rowStatus',
-                    hozAlign: 'center',
-                    headerHozAlign: 'center',
-                    width: 48,
-                    headerSort: false,
-                    formatter: (cell) => {
-                        const st = cell.getValue();
-                        if (st === 'C') return '<span style="color:#15803d;font-weight:700;">신규</span>';
-                        if (st === 'U') return '<span style="color:#b45309;font-weight:700;">수정</span>';
-                        if (st === 'D') return '<span style="color:#dc2626;font-weight:700;">삭제</span>';
-                        return '';
-                    }
-                };
-
-                const noCol = {
-                    title: 'No.',
-                    formatter: 'rownum',
-                    hozAlign: 'center',
-                    headerHozAlign: 'center',
-                    width: 46,
-                    headerSort: false
-                };
-
-                if (gu === '3') {
-                    // d_ibs20a_3 (COMP1MA - 내부준감필)
-                    return [
-                        noCol,
-                        statusCol,
-                        makeDateColumn('등록일자', 'ymd', 96),
-                        { title: '순번', field: 'seq', hozAlign: 'center', headerHozAlign: 'center', width: 64, editor: 'number', cellClick: cellClickEdit },
-                        { title: '사전확인번호', field: 'confSeq', hozAlign: 'center', headerHozAlign: 'center', width: 112, editor: 'input', cellClick: cellClickEdit },
-                        { title: '순차', field: 'no', hozAlign: 'center', headerHozAlign: 'center', width: 56, editor: 'number', cellClick: cellClickEdit },
-                        makeDddwColumn('유형', 'adJa', 'ad_ja', 110),
-                        { title: '펀드명', field: 'fundNm', hozAlign: 'left', headerHozAlign: 'center', minWidth: 200, width: 240, editor: 'input', cellClick: cellClickEdit },
-                        { title: '사용처(판매사)', field: 'sellCo', hozAlign: 'left', headerHozAlign: 'center', width: 140, editor: 'input', cellClick: cellClickEdit },
-                        { title: '용도', field: 'use', hozAlign: 'left', headerHozAlign: 'center', width: 180, editor: 'input', cellClick: cellClickEdit },
-                        { title: '변경사항', field: 'chgMemo', hozAlign: 'left', headerHozAlign: 'center', minWidth: 220, width: 260, editor: 'input', cellClick: cellClickEdit },
-                        { title: '마케팅 확인번호', field: 'marketNo', hozAlign: 'center', headerHozAlign: 'center', width: 120, editor: 'input', cellClick: cellClickEdit },
-                        { title: '등록인', field: 'xxSbCd', hozAlign: 'center', headerHozAlign: 'center', width: 84 },
-                        { title: '비고', field: 'bigo', hozAlign: 'left', headerHozAlign: 'center', minWidth: 160, widthGrow: 1, editor: 'input', cellClick: cellClickEdit }
-                    ];
-                }
-
-                // d_ibs20a_1 / d_ibs20a_2 / d_ibs20a_4 (COMP0MA)
+                // d_ibs20a_1~4의 열 간격을 포함한 폭 (96dpi)
+                const internal = gu === '3';
+                const first = gu === '1';
+                const second = gu === '2';
+                const limits = {gaRecNo:10, gaSimNo:first ? 13 : 20, confSeq:10, local:30,
+                    sellCo:20, use:30, chgMemo:100, marketNo:10, bigo:100, fundNm:400};
+                const input = (title, field, width, editor = 'input') => ({
+                    title, field, width, editor,
+                    editorParams: editor === 'number' ? {step:1} : {elementAttributes:{maxlength:limits[field]}},
+                    cellClick: cellClickEdit
+                });
                 const cols = [
-                    noCol,
-                    statusCol,
-                    makeDateColumn('등록일', 'ymd', 96),
-                    { title: '순번', field: 'seq', hozAlign: 'center', headerHozAlign: 'center', width: 62, editor: 'number', cellClick: cellClickEdit }
+                    { title: 'No.', formatter: 'rownum', width: 34 },
+                    makeDateColumn(internal ? '등록일자' : '등록일', 'ymd', 77),
+                    input('순번', 'seq', internal ? 33 : 30, 'number')
                 ];
 
-                if (gu === '1') {
-                    cols.push({ title: '접수번호', field: 'gaRecNo', hozAlign: 'center', headerHozAlign: 'center', width: 108, editor: 'input', cellClick: cellClickEdit });
+                if (internal) {
+                    cols.push(
+                        input('사전확인번호', 'confSeq', 86),
+                        input('순차', 'no', 27, 'number'),
+                        makeDddwColumn('유형', 'adJa', 'ad_ja', 73),
+                        input('펀 드 명', 'fundNm', 189),
+                        input('사용처<br>(판매사)', 'sellCo', 88),
+                        input('용도', 'use', 134),
+                        input('변경사항', 'chgMemo', 270),
+                        input('마 케 팅<br>확인번호', 'marketNo', 91),
+                        { title: '등록인', field: 'xxSbCd', width: 55 }
+                    );
+                } else {
+                    if (first) cols.push(input('접수번호', 'gaRecNo', 82));
+                    cols.push(
+                        input('협회심사번호', 'gaSimNo', first ? 92 : 91),
+                        input('사전확인번호', 'confSeq', first ? 96 : second ? 86 : 89),
+                        makeDddwColumn('광고종류', 'adCd', 'ad_cd', first ? 130 : second ? 107 : 119),
+                        makeDddwColumn('광고매체', 'adMedia', 'ad_media', second ? 102 : 70),
+                        input(first ? '광고 상품명(펀드명)' : '광고상품명(펀드명)', 'fundNm', first ? 177 : 189),
+                        makeDddwColumn('광고내용', 'adGb', 'ad_gb', second ? 87 : 71),
+                        input('배포지역/대상', 'local', first ? 89 : 122),
+                        makeDateColumn('사용시작일', 'frYmd', 77),
+                        makeDateColumn('사용종료일', 'toYmd', 77),
+                        makeDddwColumn('규격', 'format', 'format', 44),
+                        input('수량', 'cnt', 45, 'number')
+                    );
                 }
-
-                cols.push(
-                    { title: '협회심사번호', field: 'gaSimNo', hozAlign: 'center', headerHozAlign: 'center', width: 124, editor: 'input', cellClick: cellClickEdit },
-                    { title: '사전확인번호', field: 'confSeq', hozAlign: 'center', headerHozAlign: 'center', width: 112, editor: 'input', cellClick: cellClickEdit },
-                    makeDddwColumn('광고종류', 'adCd', 'ad_cd', 150),
-                    makeDddwColumn('광고매체', 'adMedia', 'ad_media', 110),
-                    { title: '광고상품명(펀드명)', field: 'fundNm', hozAlign: 'left', headerHozAlign: 'center', minWidth: 200, width: 240, editor: 'input', cellClick: cellClickEdit },
-                    makeDddwColumn('광고내용', 'adGb', 'ad_gb', 110),
-                    { title: '배포지역/대상', field: 'local', hozAlign: 'left', headerHozAlign: 'center', width: 150, editor: 'input', cellClick: cellClickEdit },
-                    makeDateColumn('사용시작일', 'frYmd', 96),
-                    makeDateColumn('사용종료일', 'toYmd', 96),
-                    makeDddwColumn('규격', 'format', 'format', 84),
-                    {
-                        title: '수량',
-                        field: 'cnt',
-                        hozAlign: 'right',
-                        headerHozAlign: 'center',
-                        width: 78,
-                        editor: 'number',
-                        formatter: (cell) => {
-                            const v = cell.getValue();
-                            if (v === null || v === undefined || v === '') return '';
-                            const n = Number(v);
-                            return Number.isFinite(n) ? n.toLocaleString('ko-KR') : String(v);
-                        },
-                        cellClick: cellClickEdit
-                    }
-                );
 
                 if (gu === '2' || gu === '4') {
                     cols.push({
@@ -477,16 +321,15 @@
                         field: 'naKofiaYn',
                         hozAlign: 'center',
                         headerHozAlign: 'center',
-                        width: 58,
-                        headerSort: false,
+                        width: gu === '2' ? 34 : 31,
                         formatter: (cell) => {
                             const checked = String(cell.getValue() || '').toUpperCase() === 'Y' ? 'checked' : '';
-                            return `<input type="checkbox" class="ibs20a-kofia-chk" ${checked} />`;
+                            return `<input type="checkbox" class="ibs20a-kofia-chk" tabindex="-1" style="pointer-events:none" ${checked} />`;
                         },
                         cellClick: (e, cell) => {
                             const row = cell.getRow();
                             const data = row.getData();
-                            if (data.isDeleted) return;
+                            if (!editable(cell)) return;
                             const nextVal = String(data.naKofiaYn || '').toUpperCase() === 'Y' ? 'N' : 'Y';
                             markRowUpdated(row, { naKofiaYn: nextVal });
                         }
@@ -494,17 +337,33 @@
                 }
 
                 cols.push({
-                    title: '비고',
-                    field: 'bigo',
-                    hozAlign: 'left',
-                    headerHozAlign: 'center',
-                    minWidth: 160,
-                    widthGrow: 1,
-                    editor: 'input',
-                    cellClick: cellClickEdit
-                });
+                    title: '', width: 26, download:false, tooltip: '첨부파일 연결 정보가 없습니다.',
+                    formatter: () => '<i class="fa-solid fa-paperclip" aria-label="첨부파일 관리 미연동"></i>'
+                }, input('비고', 'bigo', 137));
 
-                return cols;
+                const colors = {
+                    gaSimNo: 'blue', confSeq: 'blue', fundNm: 'blue',
+                    frYmd: 'teal', toYmd: first ? 'teal' : 'blue',
+                    chgMemo: 'red', xxSbCd: 'gray'
+                };
+                if (internal) colors.ymd = 'teal';
+                return cols.map(col => ({
+                    minWidth: 24, headerSort: !!col.field && !!col.title, headerHozAlign: 'center',
+                    hozAlign: ['fundNm', 'bigo'].includes(col.field) ? 'left' : 'center',
+                    cssClass: colors[col.field] ? 'ibs20a-' + colors[col.field] : '',
+                    ...(col.editor ? {editable} : {}),
+                    ...col
+                }));
+            }
+
+            let saving = false;
+            const lookups = new Map();
+            function writable() {
+                return !saving && pane.isSearched && pane.ibManageData !== false &&
+                    pane.buttonAuth?.updateAuthYn !== false && !root.querySelector('.btn-save')?.disabled;
+            }
+            function editable(cell) {
+                return writable() && !cell.getData().isDeleted;
             }
 
             function syncRowVisual(row) {
@@ -525,9 +384,9 @@
                 if (!masterGrid) return;
                 const rows = masterGrid.getData() || [];
                 const dirty = rows.filter((r) => r && (r.isNew || r.isUpdated || r.isDeleted || r.rowStatus === 'C' || r.rowStatus === 'U' || r.rowStatus === 'D'));
-                if (totalCountEl) totalCountEl.textContent = String(rows.length);
                 if (dirtyCountEl) dirtyCountEl.textContent = String(dirty.length);
                 if (dirtyBadgeEl) {
+                    dirtyBadgeEl.parentElement.hidden = dirty.length === 0;
                     dirtyBadgeEl.style.display = dirty.length > 0 ? 'inline-flex' : 'none';
                 }
             }
@@ -550,92 +409,74 @@
                 const data = row.getData();
                 if (data.isDeleted) return;
 
-                // 날짜 필드 정규화
-                if (field === 'ymd' || field === 'frYmd' || field === 'toYmd') {
-                    const norm = normalizeYmdInput(cell.getValue());
-                    markRowUpdated(row, { [field]: norm });
+                lookups.delete(data);
+                if (['ymd', 'frYmd', 'toYmd'].includes(field)) {
+                    markRowUpdated(row, { [field]: normalizeYmdInput(cell.getValue()) });
                     return;
                 }
-
                 markRowUpdated(row, {});
-
                 const gu = getCurrentGu();
                 const yyyy = getCurrentYyyy();
-                const yy = yyyy.slice(2, 4);
-                const yyyyDash = `${yyyy}-`;
-                const corpGr = resolveCurrentCorpGr();
-
-                // PB itemchanged: seq 변경 시 자동 채번 및 COMP1MA 기존 건 연동
+                const value = String(cell.getValue() ?? '').trim();
+                if (!value) return;
+                let endpoint, params;
                 if (field === 'seq') {
-                    const seqVal = cell.getValue();
-                    if (seqVal === null || seqVal === undefined || seqVal === '') return;
-                    const prefix = GU_PREFIX[gu] || '가';
-                    const confSeq = `${yy}-${prefix}-${seqVal}`;
+                    const patch = {confSeq: yyyy.slice(-2) + '-' + GU_PREFIX[gu] + '-' + value};
+                    if (gu === '1') patch.gaRecNo = yyyy + '-';
+                    if (gu !== '3') patch.gaSimNo = '제' + yyyy + '-';
+                    markRowUpdated(row, patch);
+                    if (gu !== '3') return;
+                    endpoint = 'lookup-comp1ma';
+                    params = new URLSearchParams({yyyy, seq:value});
+                } else if (field === 'gaSimNo' && (gu === '2' || gu === '4')) {
+                    endpoint = 'lookup-sim-no';
+                    params = new URLSearchParams({gaSimNo:value});
+                } else return;
 
-                    if (gu === '1') {
-                        markRowUpdated(row, { gaRecNo: yyyyDash, gaSimNo: '제' + yyyyDash, confSeq: confSeq });
-                    } else if (gu === '2' || gu === '4') {
-                        markRowUpdated(row, { gaSimNo: '제' + yyyyDash, confSeq: confSeq });
-                    } else if (gu === '3') {
-                        markRowUpdated(row, { confSeq: confSeq });
-                        try {
-                            const params = new URLSearchParams({ yyyy: yyyy, seq: String(seqVal) });
-                            if (corpGr) params.set('corpGr', corpGr);
-                            const res = await fetch(`/api/internalcontrol/ibs20a/lookup-comp1ma?${params.toString()}`, { credentials: 'same-origin' });
-                            if (res.ok) {
-                                const info = await res.json();
-                                if (info && info.found) {
-                                    markRowUpdated(row, {
-                                        no: info.nextNo,
-                                        adJa: info.adJa || data.adJa,
-                                        fundNm: info.fundNm || data.fundNm
-                                    });
-                                    notify(`기존 순번(${seqVal}) 정보가 자동 반영되었습니다. (순차: ${info.nextNo})`, 'info');
-                                }
-                            }
-                        } catch (err) {
-                            console.error('[W_IBS20A] lookup-comp1ma error:', err);
-                        }
+                const corpGr = resolveCurrentCorpGr();
+                if (corpGr) params.set('corpGr', corpGr);
+                const token = Symbol();
+                lookups.set(data, token);
+                try {
+                    const res = await fetch('/api/internalcontrol/ibs20a/' + endpoint + '?' + params);
+                    if (!res.ok) throw new Error('자동입력 조회 실패');
+                    const info = await res.json();
+                    if (lookups.get(data) !== token || data.isDeleted || !info?.found) return;
+                    const patch = {fundNm: info.fundNm ?? ''};
+                    if (gu === '3') {
+                        patch.no = info.nextNo;
+                        patch.adJa = info.adJa ?? '';
+                    } else {
+                        for (const key of ['adCd','adMedia','adGb','toYmd','format']) patch[key] = info[key] ?? '';
                     }
-                    return;
-                }
-
-                // PB itemchanged: gaSimNo 변경 시 (gu = 2, 4 -> gu = 1 정보 자동 복사)
-                if (field === 'gaSimNo' && (gu === '2' || gu === '4')) {
-                    const simNo = String(cell.getValue() || '').trim();
-                    if (!simNo) return;
-                    try {
-                        const params = new URLSearchParams({ gaSimNo: simNo });
-                        if (corpGr) params.set('corpGr', corpGr);
-                        const res = await fetch(`/api/internalcontrol/ibs20a/lookup-sim-no?${params.toString()}`, { credentials: 'same-origin' });
-                        if (res.ok) {
-                            const info = await res.json();
-                            if (info && info.found) {
-                                markRowUpdated(row, {
-                                    fundNm: info.fundNm || data.fundNm,
-                                    adCd: info.adCd || data.adCd,
-                                    adMedia: info.adMedia || data.adMedia,
-                                    adGb: info.adGb || data.adGb,
-                                    toYmd: info.toYmd || data.toYmd,
-                                    format: info.format || data.format
-                                });
-                                notify(`협회심사번호(${simNo}) 기준 정보가 자동 반영되었습니다.`, 'info');
-                            }
-                        }
-                    } catch (err) {
-                        console.error('[W_IBS20A] lookup-sim-no error:', err);
+                    markRowUpdated(row, patch);
+                    if (row.isSelected() && !gridEl.querySelector('.tabulator-editing')) {
+                        row.getCell(gu === '3' ? 'sellCo' : 'local').edit();
                     }
+                } catch (err) {
+                    if (lookups.get(data) === token) notify('자동입력 조회에 실패했습니다.', 'error');
+                } finally {
+                    if (lookups.get(data) === token) lookups.delete(data);
                 }
             }
 
             function initGrid(gu) {
                 if (!gridEl || typeof Tabulator === 'undefined') return;
+                const object = 'd_ibs20a_' + gu;
+                if (masterGrid && gridEl.dataset.object === object) return;
+                gridEl.dataset.object = object;
                 if (masterGrid) {
                     masterGrid.setColumns(buildColumns(gu));
+                    masterGrid.redraw(true);
                     return;
                 }
                 masterGrid = new Tabulator(gridEl, {
+                    eb_always_1_insert: true,
+                    is_resize_column: 'bigo',
                     layout: 'fitDataFill',
+                    editTriggerEvent: 'click',
+                    rowHeight: 25,
+                    columnHeaderVertAlign: 'middle',
                     height: '100%',
                     selectableRows: 1,
                     placeholder: '조회된 승인 내역이 없습니다.',
@@ -645,21 +486,23 @@
                 masterGrid.on('cellEdited', handleCellEdited);
             }
 
-            async function loadData(force) {
+            async function loadData() {
+                if (!/^\d{4}$/.test(getCurrentYyyy()) || !yyyyInput.validity.valid) {
+                    notify('승인년도를 네 자리로 입력하세요.', 'warning');
+                    yyyyInput.focus();
+                    return;
+                }
+                lookups.clear();
+                const sequence = ++loadSequence;
                 const corpGr = resolveCurrentCorpGr();
                 const yyyy = getCurrentYyyy();
                 const gu = getCurrentGu();
-                const loadKey = `${corpGr}|${yyyy}|${gu}`;
-                if (!force && lastLoadedKey === loadKey) return;
-
-                if (gridTitleEl) {
-                    gridTitleEl.textContent = GU_TITLES[gu] || '승인 내역';
-                }
-
-                await loadDddwOptions(corpGr);
-                initGrid(gu);
+                const isCurrent = () => sequence === loadSequence && yyyy === getCurrentYyyy()
+                    && gu === getCurrentGu() && corpGr === resolveCurrentCorpGr();
 
                 try {
+                    await loadDddwOptions(corpGr, sequence);
+                    if (!isCurrent()) return;
                     const params = new URLSearchParams({ yyyy: yyyy, gu: gu });
                     if (corpGr) params.set('corpGr', corpGr);
 
@@ -672,15 +515,17 @@
                             const errBody = await res.json();
                             if (errBody && errBody.message) msg = errBody.message;
                         } catch (_e) { /* ignore */ }
-                        notify(msg, 'error');
+                        if (isCurrent()) notify(msg, 'error');
                         return;
                     }
 
                     const payload = await res.json();
-                    lastLoadedKey = loadKey;
+                    if (!isCurrent()) return;
+                    initGrid(gu);
                     currentMaxSeq = Number(payload.maxSeq || 0);
                     if (typeof payload.canDelete === 'boolean') {
                         canDelete = payload.canDelete;
+                        pane.ebDeleteFalse = !canDelete;
                     }
 
                     const rows = (Array.isArray(payload.list) ? payload.list : []).map((r) => Object.assign({}, r, {
@@ -690,20 +535,23 @@
                         isDeleted: false
                     }));
 
-                    masterGrid.setData(rows);
+                    await masterGrid.setData(rows);
+                    if (!isCurrent()) return;
+                    masterGrid.getRows('active')[0]?.select();
                     updateCounters();
 
                     if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
                         window.ButtonRole.setSearchState(pane, true);
                     }
                 } catch (err) {
+                    if (!isCurrent()) return;
                     console.error('[W_IBS20A] loadData error:', err);
                     notify('승인 내역 조회에 실패했습니다.', 'error');
                 }
             }
 
             function addNewRow(copySource) {
-                if (!masterGrid) return;
+                if (!masterGrid || !writable() || copySource?.isDeleted) return;
                 const gu = getCurrentGu();
                 const yyyy = getCurrentYyyy();
                 const yy = yyyy.slice(2, 4);
@@ -742,18 +590,26 @@
                     isDeleted: false
                 });
 
+                const sequence = loadSequence;
                 masterGrid.addRow(newRow, true).then((row) => {
+                    if (sequence !== loadSequence) return;
                     masterGrid.deselectRow();
                     row.select();
                     syncRowVisual(row);
                     updateCounters();
+                    // 좁은 화면에서 미저장 표시로 조회조건 높이가 바뀐 뒤 편집을 시작한다.
+                    requestAnimationFrame(() => requestAnimationFrame(() => {
+                        if (sequence === loadSequence && row.isSelected() && !gridEl.querySelector('.tabulator-editing')) {
+                            row.getCell('seq').edit();
+                        }
+                    }));
                 });
             }
 
             function deleteSelectedRow() {
-                if (!masterGrid) return;
+                if (!masterGrid || !writable()) return;
                 if (!canDelete) {
-                    notify('삭제 권한이 없습니다. (관리자 또는 지정 담당자만 삭제 가능)', 'warning');
+                    notify('삭제 권한이 없습니다. (221, 256, admin만 삭제 가능)', 'warning');
                     return;
                 }
                 const selected = masterGrid.getSelectedRows();
@@ -763,8 +619,9 @@
                 }
                 const row = selected[0];
                 const d = row.getData();
+                lookups.delete(d);
                 if (d.isNew) {
-                    row.delete();
+                    return row.delete().then(updateCounters);
                 } else {
                     const nextDeleted = !d.isDeleted;
                     row.update({
@@ -777,7 +634,8 @@
             }
 
             async function saveChanges() {
-                if (!masterGrid) return;
+                if (!masterGrid || !writable()) return;
+                if (lookups.size) return notify('자동입력 조회가 끝난 후 저장하세요.', 'warning');
                 const allRows = masterGrid.getData() || [];
                 const dirtyRows = allRows.filter((r) => r && (r.isNew || r.isUpdated || r.isDeleted || r.rowStatus === 'C' || r.rowStatus === 'U' || r.rowStatus === 'D'));
                 if (dirtyRows.length === 0) {
@@ -788,23 +646,31 @@
                 for (let i = 0; i < dirtyRows.length; i++) {
                     const r = dirtyRows[i];
                     if (r.isDeleted) continue;
+                    if (getCurrentGu() === '3' && (r.no == null || r.no === '' || !Number.isInteger(Number(r.no)))) {
+                        return notify('순차를 정수로 입력하세요.', 'warning');
+                    }
+                    if (r.cnt != null && r.cnt !== '' && !Number.isInteger(Number(r.cnt))) {
+                        return notify('수량을 정수로 입력하세요.', 'warning');
+                    }
                     const ymdDigits = String(r.ymd || '').replace(/[^0-9]/g, '');
                     if (ymdDigits.length !== 8) {
                         notify('등록일(YYYYMMDD)을 정확히 입력하세요.', 'warning');
                         return;
                     }
-                    if (r.seq === null || r.seq === undefined || r.seq === '') {
-                        notify('순번(SEQ)을 입력하세요.', 'warning');
+                    if (r.seq === null || r.seq === undefined || r.seq === '' || !Number.isInteger(Number(r.seq))) {
+                        notify('순번을 정수로 입력하세요.', 'warning');
                         return;
                     }
                 }
 
                 try {
+                    saving = true;
                     const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || '';
                     const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-XSRF-TOKEN';
-                    const headers = { 'Content-Type': 'application/json' };
+                    const headers = { 'Content-Type': 'application/json', 'X-Pgm-Id': 'W_IBS20A' };
                     if (csrfToken) headers[csrfHeader] = csrfToken;
 
+                    const sequence = loadSequence;
                     const res = await fetch('/api/internalcontrol/ibs20a/save', {
                         method: 'POST',
                         credentials: 'same-origin',
@@ -823,42 +689,46 @@
                     }
 
                     notify(result.message || '저장되었습니다.', 'success');
-                    await loadData(true);
+                    if (sequence === loadSequence) await loadData();
                 } catch (err) {
                     console.error('[W_IBS20A] save error:', err);
                     notify('저장 요청 중 오류가 발생했습니다.', 'error');
+                } finally {
+                    saving = false;
                 }
             }
 
-            // 필터 이벤트
-            if (yearPrevBtn) {
-                yearPrevBtn.addEventListener('click', () => {
-                    const y = parseInt(getCurrentYyyy(), 10) - 1;
-                    if (yyyyInput) yyyyInput.value = String(y);
-                    loadData(true);
-                });
-            }
-            if (yearNextBtn) {
-                yearNextBtn.addEventListener('click', () => {
-                    const y = parseInt(getCurrentYyyy(), 10) + 1;
-                    if (yyyyInput) yyyyInput.value = String(y);
-                    loadData(true);
-                });
-            }
-            if (yyyyInput) {
-                yyyyInput.addEventListener('change', () => loadData(true));
-            }
-            if (guSelect) {
-                guSelect.addEventListener('change', () => loadData(true));
+            function resetSearch() {
+                lookups.clear();
+                ++loadSequence;
+                currentMaxSeq = 0;
+                masterGrid.clearData();
+                updateCounters();
+                window.ButtonRole?.setSearchState(pane, false);
             }
 
-            // 공통 상단 툴바 계약 바인딩
-            pane.onSearch = () => loadData(true);
+            // 조회 조건 변경만으로는 목록을 요청하지 않는다.
+            function changeYear(delta) {
+                if (yyyyInput.disabled) return;
+                const year = yyyyInput.validity.valid && getCurrentYyyy() ? getCurrentYyyy() : defaultYyyy;
+                const next = Number(year) + delta;
+                if (next < Number(yyyyInput.min) || next > Number(yyyyInput.max)) return;
+                yyyyInput.value = String(next);
+                resetSearch();
+            }
+            yearPrevBtn.addEventListener('click', () => changeYear(-1));
+            yearNextBtn.addEventListener('click', () => changeYear(1));
+            yyyyInput.addEventListener('change', resetSearch);
+            guSelect.addEventListener('change', () => {
+                resetSearch();
+                initGrid(getCurrentGu());
+            });
+
+            pane.onSearch = pane.onRetrieve = loadData;
             pane.onRefresh = () => {
-                lastLoadedKey = '';
-                if (yyyyInput) yyyyInput.value = defaultYyyy;
-                if (guSelect) guSelect.value = '1';
-                loadData(true);
+                resetSearch();
+                yyyyInput.focus();
+                yyyyInput.select();
             };
             pane.onInput = () => addNewRow(null);
             pane.onCopy = () => {
@@ -873,20 +743,23 @@
             pane.onDelete = () => deleteSelectedRow();
             pane.onSave = () => saveChanges();
             pane.onCorpGrChange = () => {
-                lastLoadedKey = '';
+                resetSearch();
+                yyyyInput.value = getWorkDateCompact().slice(0, 4);
                 dddwLoadedCorpGr = '__NONE__';
-                loadData(true);
             };
             pane.onExcel = () => {
                 if (!masterGrid) return;
                 const gu = getCurrentGu();
                 const yyyy = getCurrentYyyy();
                 const title = (GU_TITLES[gu] || '승인내역').replace(/\s+/g, '_');
-                masterGrid.download('xlsx', `준법감시인승인내역_${title}_${yyyy}.xlsx`, { sheetName: title });
+                masterGrid.download('xlsx', `광고심사 등록_${title}_${yyyy}.xlsx`, { sheetName: title });
             };
 
-            // 초기 구동
-            loadData(true);
+            window.f_dddwctl(guSelect, 'dddw | dual', resolveCurrentCorpGr(),
+                '1,협회심사필,,2,협회준감필,,3,내부준감필,,4,비심사광고,', 1, '',
+                {defaultVal:'1', nameTitle:'승인종류'});
+            initGrid(getCurrentGu());
+            window.ButtonRole?.setSearchState(pane, false);
         })();
     </script>
 </div>

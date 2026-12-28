@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs21m" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs21m {gap:0;padding-bottom:0!important}
+        .ibs21m .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs21m .control-panes > section {padding:0!important;border:0;box-shadow:none}
+        @media(max-width:876px) {
+            .ibs21m .control-panes {padding:0 5px 5px}
+        }
+    </style>
+    <!-- 임직원 매매용 종목관리 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div class="control-panes">
+        <section data-window="d_ibs21m"><div class="control-grid tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [],
+            "codeWhere": {"sangp_gb":"regexp_like (sebu_cd,'[1-C]')"}
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs21m": [
+                {"field":"sangp_gb","title":"상품구분","width":127,"align":"left","lookup":"sangp_gb"},
+                {"field":"jm_cd","title":"종목코드","width":112,"align":"left"},
+                {"field":"jm_nm","title":"종목명","width":429,"align":"left"},
+                {"field":"currency","title":"통화","width":66,"align":"center","lookup":"currency"},
+                {"field":"new_jm_cd","title":"New Jm Cd","width":104,"align":"center"}
+            ]
+        };
+        function buildColumns(id) {
+            const columns=ui.columns(dataWindows[id], {
+                button(column,cell) {
+                    if (column.field!=='sangp_gb') return;
+                    // d_ibs21m sparse(names="sangp_gb")
+                    if (cell.getData()._repeatProduct)
+                        return document.createTextNode('');
+                }
+            });
+            for (const col of columns) {
+                const lookup=dataWindows[id].find(field=>field.field===col.field)?.lookup;
+                if (lookup) col.accessorDownload=value=>ui.lookups.get(lookup)?.get(String(value).trim()) ?? value;
+            }
+            columns.unshift({title:'No.',headerSort:false,formatter:'rownum',width:42,hozAlign:'center'});
+            return columns;
+        }
+
+        const listId = 'd_ibs21m';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1,
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId)
+        });
+        master.on('dataSorted',(_,rows)=>{
+            rows.forEach((row,index)=>{
+                const data=row.getData();
+                const repeat=index>0 && rows[index-1].getData().sangp_gb===data.sangp_gb;
+                if (!!data._repeatProduct===repeat) return;
+                data._repeatProduct=repeat;
+                row.reformat();
+            });
+        });
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = {corpGr:config.corp};
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                const rows = data.rows;
+                await master.setData(rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        pane.ibManageData=false;
+        pane.toolbarReadOnly=true;
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = loadData;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+            });
+            return loadData();
+        };
+        ready=new Promise(resolve=>master.on('tableBuilt',resolve));
+        window.ButtonRole.setSearchState(pane,false);
+        loadData();
+    })();
+    </script>
+</div>
+</html>

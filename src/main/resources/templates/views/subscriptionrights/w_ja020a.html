@@ -1012,6 +1012,7 @@
                 if (!el) return;
 
                 gridT1 = new Tabulator(el, {
+                    eb_always_1_insert: true,
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -1206,6 +1207,11 @@
 
             function bindT1Form(data) {
                 if (!data) return;
+                if (data._inputPlaceholder) {
+                    setT1NewMode();
+                    currentJcJoin = "";
+                    return;
+                }
                 selectedT1RowData = data;
                 isT1NewMode = false;
                 currentJcJoin = data.jcJoin || "";
@@ -2301,6 +2307,14 @@
                 pane.onInput = function () {
                     if (activeTabId === "t1") {
                         setT1NewMode();
+                        currentJcJoin = "";
+                        if (!gridT1) return;
+                        const existing = gridT1.getRows().find(row => row.getData()._inputPlaceholder);
+                        if (existing) {
+                            existing.select();
+                            return existing.scrollTo('top', true);
+                        }
+                        return gridT1.addRow({isNew:true, _inputPlaceholder:true}).then(row => row.select());
                     } else if (activeTabId === "t4") {
                         if (typeof pane.onDetailInput === "function") {
                             pane.onDetailInput(null, true);

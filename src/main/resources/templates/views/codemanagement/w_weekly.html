@@ -139,6 +139,7 @@
                 : [number, report, worker, group, subject, start, calendarColumn('ymd', '시작일자 선택'), end, calendarColumn('tymd', '완료일자 선택'), extension, attachment, detailCode];
         }
         const grid = new Tabulator(q('.weekly-grid'), {
+            eb_always_1_insert: true,
             layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click', placeholder:'조회된 업무가 없습니다.',
             columns:columns(false)
         });

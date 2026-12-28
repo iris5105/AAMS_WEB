@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs10k" th:data-pgm-id="${program}">
+    <style>
+        .control-window.ibs10k {gap:0}
+        .ibs10k .control-panes[data-split-key] {padding:0 8px 8px}
+        .ibs10k .control-panes[data-split-key] > section {padding:0}
+        .ibs10k .control-panes > .split-gutter-h {margin:0}
+        .ibs10k .control-grid .tabulator-col-content {padding:3px 1px !important;font:13px/17px "Malgun Gothic",sans-serif}
+        .ibs10k .control-grid .tabulator-cell {padding:1px 3px !important;font:13px/21px "Malgun Gothic",sans-serif}
+        .ibs10k .control-detail {flex:1 1 0;min-height:0;overflow:auto;background:white;border:1px solid #cbd5e1}
+        .ibs10k .meeting {display:grid;grid-template-columns:115px minmax(0,1fr);grid-template-rows:repeat(8,22px) minmax(100px,1fr) 22px;
+            box-sizing:border-box;min-height:100%;padding:16px 9px 8px 16px;gap:8px 5px;font:13px/22px "Malgun Gothic",sans-serif}
+        .ibs10k .meeting label,.ibs10k .meeting span {text-align:right}
+        .ibs10k .meeting :is(input,textarea,select) {font:inherit;line-height:normal;box-sizing:border-box;width:100%;min-width:0;height:100%;padding:1px 4px;border:1px solid #aebac8;resize:none}
+        .ibs10k .meeting :is(select,[name=ymd]) {max-width:144px;text-align:center}
+        .ibs10k .inactive {filter:grayscale(1);opacity:.4}
+        @media(max-width:876px){
+            .ibs10k .control-panes[data-split-key] {padding:0 5px 5px !important;gap:6px !important}
+            .ibs10k .meeting {padding:8px;row-gap:4px;grid-template-rows:repeat(8,22px) minmax(64px,1fr) 22px;grid-template-columns:102px minmax(0,1fr)}
+        }
+    </style>
+    <!-- 회의(통신)록 등록 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftymd_dddw :: filter}, '※ 내부통제기준 제47조에 의거하여 대내(외) 해당 업무 회의 및 통신에 관한 사항을 보고함.')}"></div>
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs10k_st_move" data-default-ratio="52:48">
+        <section class="pane-left" data-window="d_ibs10k1"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-right" data-window="d_ibs10k2"><div class="control-detail tabulator-aams-grid"></div></section>
+    </div>
+    <template data-form="d_ibs10k2">
+        <div class="meeting"></div>
+    </template>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | bs_cd",
+                    "department": true,
+                    "add": "%,전체,",
+                    "seq": 1,
+                    "def": "%"
+                }
+            ],
+            "systemYear": true, "calendarYear": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        const spec=config.edit;
+        const {canSave}=ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        let loaded = false;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs10k1": [
+                {"field":"ymd","title":"회의일시","width":120,"align":"center","date":true},
+                {"field":"sb_cd","title":"작성자","width":52,"align":"center","lookup":"sb_cd"},
+                {"field":"sangd_gb","title":"회의상대","width":62,"align":"center","values":{"1":"계열사","2":"판매사","3":"기타"}},
+                {"field":"meet_corp","title":"회의회사명","width":114,"align":"left"},
+                {"field":"meet_sangd_name","title":"상대회의참석자","width":140,"align":"left"},
+                {"field":"meet_title","title":"회 의 제 목","width":294,"align":"left"},
+                {"field":"conf_ymd","title":"확인일자","width":87,"align":"center","date":true}
+            ],
+            "d_ibs10k2": [
+                {field:'ymd',title:'회의일시',limit:16},
+                {field:'media',title:'매체',values:{1:'유선',2:'이메일',3:'대면',4:'기타'}},
+                {field:'sangd_gb',title:'회의상대',values:{1:'계열사',2:'판매사',3:'기타'}},
+                {field:'meet_corp',title:'회의회사명',limit:120},
+                {field:'meet_sangd_name',title:'상대회의자(부서)',limit:500},
+                {field:'meet_name',title:'당사직원참석자',limit:200},
+                {field:'meet_spot',title:'회의장소',limit:200},
+                {field:'meet_title',title:'회 의 제 목',limit:200},
+                {field:'meet_clob',title:'내용',limit:4000}
+            ]
+        };
+        function writable(data) {
+            return loaded && canSave() && canModify(data);
+        }
+        function canModify(data) {
+            return data.isNew ||
+                (data.sb_cd===config.user && +data.p_visible===1 && !data.conf_ymd);
+        }
+        function icon(data,clip) {
+            const el=document.createElement('span');
+            el.textContent=clip?'📎':'📁';
+            el.title=clip?'첨부파일':(data.bfname || '파일 없음');
+            el.classList.toggle('inactive',clip ? +data.p_visible!==1 : !data.fexp);
+            return el;
+        }
+        const displayTime=value=>String(value || '').slice(0,16).replaceAll('-','.').replace('T',' ');
+        function parseTime(value,original) {
+            if (value===displayTime(original)) return original;
+            const iso=value.replaceAll('.','-').replace(' ','T')+':00';
+            const date=new Date(iso+'Z');
+            if (Number.isFinite(+date) && date.toISOString().slice(0,19)===iso) return iso.replace('T',' ');
+            notify(new Error('회의일시를 yyyy.mm.dd hh:mm 형식으로 입력하세요.'));
+            return original;
+        }
+        function timeEditor(cell,onRendered,success,cancel) {
+            const input=document.createElement('input');
+            input.value=displayTime(cell.getValue());
+            input.maxLength=16;
+            onRendered(()=>input.select());
+            let done=false;
+            function finish(save) {
+                if (done) return;
+                done=true;
+                const value=save && parseTime(input.value,cell.getValue());
+                if (value && value!==cell.getValue()) success(value);
+                else cancel();
+            }
+            input.onblur=()=>finish(true);
+            input.onkeydown=e=>{
+                if (e.key==='Escape' || e.key==='Enter') {
+                    e.stopPropagation();
+                    finish(e.key==='Enter');
+                }
+            };
+            return input;
+        }
+        function buildColumns(id) {
+            const cols=ui.columns(dataWindows[id]);
+            Object.assign(cols[0],{editor:timeEditor,editable:cell=>writable(cell.getData()),
+                formatter:cell=>displayTime(cell.getValue())});
+            const author=cols[1].formatter;
+            cols[1].formatter=cell=>cell.getData().isNew && config.userNm
+                ? document.createTextNode(config.userNm) : author(cell);
+            cols.splice(2,0,...[true,false].map(clip=>({title:'',width:26,minWidth:26,headerSort:false,
+                hozAlign:'center',download:false,formatter:cell=>icon(cell.getData(),clip)})));
+            cols.unshift({title:'No.',width:34,minWidth:34,formatter:'rownum',hozAlign:'right',headerSort:false});
+            return cols;
+        }
+        const master = new Tabulator(find('.control-grid'), {
+            eb_always_1_insert:true, rowHeight:24, 
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns('d_ibs10k1')
+        });
+        const cud = spec && window.AamsCudManager.create(master);
+        const form=find('template[data-form="d_ibs10k2"]').content.firstElementChild.cloneNode(true);
+        find('.control-detail').append(form);
+        const controls=new Map();
+        for (const {field,title,values,limit} of dataWindows.d_ibs10k2) {
+            const label=document.createElement('label');
+            label.textContent=title;
+            const input=document.createElement(values?'select':field==='meet_clob'?'textarea':'input');
+            label.htmlFor=input.id='ibs10k_'+field;
+            input.name=field;
+            if (values) {
+                input.add(new Option('',''));
+                for (const [key,text] of Object.entries(values)) input.add(new Option(text,key));
+            } else input.maxLength=limit;
+            input.onchange=()=>{
+                const row=selected(), data=row?.getData();
+                if (!data || !writable(data) || input.disabled) return showDetail(row);
+                const value=field==='ymd'?parseTime(input.value,data.ymd):input.value;
+                if (field==='ymd') input.value=displayTime(value);
+                if (value!==data[field]) {
+                    row.update({[field]:value});
+                    cud.trackChange(row);
+                }
+            };
+            controls.set(field,input);
+            form.append(label,input);
+        }
+        const files=document.createElement('div');
+        const caption=document.createElement('span');
+        caption.textContent='첨부파일';
+        form.append(caption,files);
+        function showDetail(row) {
+            const data=row?.getData();
+            form.style.display=data?'':'none';
+            if (!data) return;
+            const edit=writable(data);
+            for (const [field,input] of controls) {
+                input.value=field==='ymd'?displayTime(data.ymd):data[field] ?? '';
+                input.disabled=!edit || (field==='ymd' && !data.fexp);
+            }
+            files.replaceChildren(icon(data,true),icon(data,false));
+        }
+        showDetail(null);
+        master.on('rowSelectionChanged',()=>{
+            const row=selected();
+            pane.ebDeleteFalse=!row || !canModify(row.getData());
+            pane.ebCopyFalse=!row;
+            if (pane.isSearched) window.ButtonRole.setSearchState(pane,true);
+            showDetail(row);
+        });
+        master.on('cellEdited',()=>showDetail(selected()));
+        pane.addEventListener('buttonSearchStateChanged',()=>showDetail(selected()));
+        function resetSearch() {
+            cud?.reset();
+            ++generation;
+            request?.abort();
+            loaded=false; condition=null;
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                loaded=true;
+                showDetail(null);
+                const rows = data.rows.map(row=>({...row,orig_ymd:row.ymd}));
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                pane.ebDeleteFalse=!first || !canModify(first.getData());
+                pane.ebCopyFalse=!first;
+                window.ButtonRole.setSearchState(pane,true);
+                showDetail(first);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add(copy) {
+            if (!canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
+            const current=selected()?.getData();
+            if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
+            const row={};
+            if (copy) {
+                for (const key of spec.allowed) row[key]=current[key];
+                window.AamsNewRow.markCopied(row);
+            }
+            const seq=generation;
+            row.ymd=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Seoul',year:'numeric',month:'2-digit',
+                day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date())+':00';
+            row.sb_cd=config.user;
+            row.p_visible=1;
+            const added=await cud.addRow(row,true);
+            if (generation!==seq) return;
+            master.deselectRow();
+            added.select();
+            requestAnimationFrame(()=>{if (selected()===added) added.getCell('ymd').edit();});
+        }
+
+        function saveChanges() {
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData).finally(()=>showDetail(selected()));
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=false;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onInput=()=>add(false);
+            pane.onCopy=()=>add(true);
+            pane.onDelete=()=>{
+                if (!canSave() || find('.btn-delete')?.disabled) return;
+                const row=selected();
+                if (row && writable(row.getData())) return cud.deleteRow(row).then(()=>{
+                    master.getRows('active')[0]?.select();
+                });
+            };
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

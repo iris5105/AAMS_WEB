@@ -326,6 +326,7 @@
                 const el = pane.querySelector('#' + id);
                 if (!el || typeof Tabulator === 'undefined') return null;
                 return new Tabulator(el, {
+                    eb_always_1_insert: /^ja021f-master-t[13]$/.test(id),
                     height:'100%', layout:'fitDataFill', placeholder:'조회된 자료가 없습니다.', suppressRepeating:false,
                     columnDefaults:{headerSort:true, headerHozAlign:'center'}, columns:columns, data:[],
                     tableBuilt:function () {

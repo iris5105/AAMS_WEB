@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs20g" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs20g {gap:0;padding-bottom:0!important}
+        .ibs20g .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs20g .control-panes > section {padding:0!important;border:0;box-shadow:none}
+        .ibs20g .tabulator-row.ibs-total {background:#eef5ff;font-weight:600}
+        @media(max-width:876px) {
+            .ibs20g .control-panes {padding:0 5px 5px}
+        }
+    </style>
+    <!-- 누적투자한도 조회(연간,누적) -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftmm_dddw2 :: filter}, '※연간납입한도 및 근로소득초과 여부 (신입직원은 연봉계약서기준, 기타 전년도 근로소득 비교, 보유분은 합산제외)')}"></div>
+    <div class="control-panes">
+        <section data-window="d_ibs20g"><div class="control-grid tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw",
+                    "excludeLastDay": true,
+                    "add": "%,전체,",
+                    "seq": 8,
+                    "def": "user"
+                }
+            ],
+            "firstMonth": "201601"
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs20g": [
+                {"field":"seq","title":"No.","width":44,"align":"center"},
+                {"field":"c_01","title":"사번","width":119,"align":"center"},
+                {"field":"c_02","title":"사원명","width":119,"align":"center"},
+                {"field":"c_07","title":"년도","width":119,"align":"center"},
+                {"field":"c_06","title":"근로소득초과여부","width":148,"align":"center"},
+                {"field":"c_03","title":"계좌번호","width":119,"align":"center"},
+                {"field":"c_04","title":"구분","width":119,"align":"center"},
+                {"field":"c_05","title":"입출구분","width":119,"align":"center"},
+                {"field":"d_01","title":"입출금일자","width":100,"align":"center","date":true},
+                {"field":"n_01","title":"입출금액","width":128,"align":"right","decimals":0}
+            ]
+        };
+        function buildColumns(id) {
+            return ui.columns(dataWindows[id], {button(column,cell,value) {
+                const row = cell.getRow().getData();
+                const el = document.createElement('span');
+                el.textContent = value;
+                if (column.field==='c_06')
+                    el.style.color = row.total || value==='근로소득 미초과' ? 'blue' : 'red';
+                if (['c_05','d_01','n_01'].includes(column.field))
+                    el.style.color = row.total ? 'maroon' : row.c_05==='출금' ? 'blue' : 'red';
+                return el;
+            }});
+        }
+
+        // d_ibs20g trailer.2(년도), trailer.1(사원) 순서로 출력한다.
+        function withTotals(rows) {
+            const output = [];
+            let annual = 0, cumulative = 0;
+            rows.forEach((row,i)=>{
+                output.push({...row,seq:i+1});
+                if (row.c_05!=='보유분') {
+                    const amount = Number(row.n_01 || 0);
+                    annual += amount;
+                    cumulative += amount;
+                }
+                const next = rows[i+1];
+                const last = !next || next.c_01!==row.c_01 || next.c_02!==row.c_02;
+                if (last || next.c_07!==row.c_07) {
+                    output.push({total:true,c_06:'년도별 입출금 합계',n_01:annual});
+                    annual = 0;
+                }
+                if (last) {
+                    output.push({total:true,c_06:'누적 입출금 합계',n_01:cumulative});
+                    cumulative = 0;
+                }
+            });
+            return ui.groupTotals(output);
+        }
+
+        const listId = 'd_ibs20g';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, 
+            selectableRowsCheck:row=>!row.getData().total,
+            rowFormatter:row=>row.getElement().classList.toggle('ibs-total',!!row.getData().total),
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId)
+        });
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                const data = await fetchData('list',p,request.signal);
+                if (seq!==generation) return;
+                await master.setData(withTotals(data.rows));
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        pane.ibManageData=false;
+        pane.toolbarReadOnly=true;
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = loadData;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            return loadData();
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        window.ButtonRole.setSearchState(pane,false);
+        loadData();
+    })();
+    </script>
+</div>
+</html>

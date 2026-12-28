@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="filter" class="filter-bar filter-dc-dddw">
+        <div class="filter-item">
+            <label th:for="${selectId ?: 'filterDddw'}" th:text="${labelDddw ?: '구분'}">구분</label>
+            <select th:id="${selectId ?: 'filterDddw'}" th:name="${selectId ?: 'dddw'}" class="filter-select"></select>
+        </div>
+        <div class="filter-item" th:if="${searchId != null}">
+            <label th:for="${searchId}" th:text="${searchLabel}">검색</label>
+            <input type="search" th:id="${searchId}" th:name="${searchId}" class="filter-input">
+        </div>
+    </div>
+</body>
+</html>

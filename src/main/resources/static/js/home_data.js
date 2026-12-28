@@ -195,6 +195,7 @@ function initRateGrid() {
     const el = document.getElementById('grid-rate');
     if (!el || gridRate) return;
     gridRate = new Tabulator(el, {
+        setlist4fontpointcolor: 'line_color=red=a',
         layout: "fitColumns",
         height: "100%",
         selectableRows: 1,

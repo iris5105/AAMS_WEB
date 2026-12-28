@@ -47,7 +47,9 @@ class FilterManager {
         if (!target.matches('input:not([type="hidden"]), select, textarea') ||
             target.disabled || target.closest('.tabulator, .filter-actions')) return;
         const pane = target.closest('.tab-pane.active');
-        if (!pane || !PB_DIRECT_RETRIEVE.has((pane.dataset.pgmId || '').trim().toLowerCase())) return;
+        if (!pane) return;
+        const pgm = pane.dataset.pgmId || target.closest('[data-pgm-id]')?.dataset?.pgmId || '';
+        if (!PB_DIRECT_RETRIEVE.has(pgm.trim().toLowerCase())) return;
         if (this.pendingSearch.has(pane)) return;
 
         const timer = setTimeout(() => {

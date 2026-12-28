@@ -1,0 +1,917 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.internalcontrol.mapper.ControlEdit">
+
+    <sql id="benefitKey">
+         WHERE corp_gr=#{corp_gr} AND tr_form=#{tr_form} AND sb_cd=#{sb_cd}
+           AND tr_gu=#{orig_tr_gu} AND tr_ymd=TO_DATE(#{orig_tr_ymd},'YYYY-MM-DD HH24:MI:SS')
+           AND seq=TO_NUMBER(#{orig_seq}) AND (conf_ymd IS NULL OR #{benefitManager}='Y')
+    </sql>
+    <insert id="benefit_C">
+        INSERT INTO comp2ma (corp_gr,tr_form,tr_gu,tr_ymd,seq,sb_cd,ymd,tr_saupja,tr_buseo,
+                             tr_sangd,tr_naeyong,tr_value,tr_reason,bigo)
+        VALUES (#{corp_gr},#{tr_form},#{tr_gu},TO_DATE(#{tr_ymd},'YYYY-MM-DD HH24:MI:SS'),
+                TO_NUMBER(#{seq}),#{sb_cd},TO_DATE(#{workDate},'YYYYMMDD'),#{saupja,jdbcType=VARCHAR},
+                #{tr_buseo,jdbcType=VARCHAR},#{tr_sangd,jdbcType=VARCHAR},#{tr_naeyong,jdbcType=VARCHAR},
+                TO_NUMBER(#{tr_value,jdbcType=VARCHAR}),#{tr_reason,jdbcType=VARCHAR},#{bigo,jdbcType=VARCHAR})
+    </insert>
+    <update id="benefit_U">
+        UPDATE comp2ma
+           SET tr_gu=#{tr_gu},tr_ymd=TO_DATE(#{tr_ymd},'YYYY-MM-DD HH24:MI:SS'),seq=TO_NUMBER(#{seq}),
+               tr_saupja=#{saupja,jdbcType=VARCHAR},tr_buseo=#{tr_buseo,jdbcType=VARCHAR},
+               tr_sangd=#{tr_sangd,jdbcType=VARCHAR},tr_naeyong=#{tr_naeyong,jdbcType=VARCHAR},
+               tr_value=TO_NUMBER(#{tr_value,jdbcType=VARCHAR}),tr_reason=#{tr_reason,jdbcType=VARCHAR},
+               bigo=#{bigo,jdbcType=VARCHAR}
+        <include refid="benefitKey"/>
+    </update>
+    <delete id="benefit_D">DELETE FROM comp2ma <include refid="benefitKey"/></delete>
+
+    <insert id="d_ibs20b_1_C">
+        INSERT INTO comp2ma (corp_gr, tr_form, tr_gu, tr_ymd, seq, tr_saupja, tr_buseo, tr_sangd, tr_naeyong, tr_value, tr_reason, ymd, sb_cd)
+        VALUES (#{corp_gr,jdbcType=VARCHAR}, #{tr_form,jdbcType=VARCHAR}, #{tr_gu,jdbcType=VARCHAR}, TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), TO_NUMBER(#{seq,jdbcType=VARCHAR}), #{saupja,jdbcType=VARCHAR}, #{tr_buseo,jdbcType=VARCHAR}, #{tr_sangd,jdbcType=VARCHAR}, #{tr_naeyong,jdbcType=VARCHAR}, TO_NUMBER(#{tr_value,jdbcType=VARCHAR}), #{tr_reason,jdbcType=VARCHAR}, TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), #{sb_cd,jdbcType=VARCHAR})
+    </insert>
+
+    <delete id="d_ibs20b_1_D">
+        DELETE FROM comp2ma
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND tr_form = #{tr_form,jdbcType=VARCHAR}
+           AND tr_gu = #{tr_gu,jdbcType=VARCHAR}
+           AND tr_ymd = TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND seq = TO_NUMBER(#{seq,jdbcType=VARCHAR}) AND conf_ymd IS NULL AND sb_cd = #{sb_cd}
+    </delete>
+
+    <update id="d_ibs20b_1_U">
+        UPDATE comp2ma
+           SET tr_saupja = #{saupja,jdbcType=VARCHAR}
+             , tr_buseo = #{tr_buseo,jdbcType=VARCHAR}
+             , tr_sangd = #{tr_sangd,jdbcType=VARCHAR}
+             , tr_naeyong = #{tr_naeyong,jdbcType=VARCHAR}
+             , tr_value = TO_NUMBER(#{tr_value,jdbcType=VARCHAR})
+             , tr_reason = #{tr_reason,jdbcType=VARCHAR}
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND tr_form = #{tr_form,jdbcType=VARCHAR}
+           AND tr_gu = #{tr_gu,jdbcType=VARCHAR}
+           AND tr_ymd = TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND seq = TO_NUMBER(#{seq,jdbcType=VARCHAR}) AND conf_ymd IS NULL AND sb_cd = #{sb_cd}
+    </update>
+
+    <insert id="d_ibs20c1_C">
+        INSERT INTO recode_info (corp_gr, seq, ymd, sb_cd, ask_agency, ask_person, ask_admin, law, ask_personal, ask_contents, give_personal, give_contents, give_ymd, reject_bigo, tb_ymd, tb_gigan, tb_bigo, give_person, give_admin)
+        VALUES (#{corp_gr,jdbcType=VARCHAR}, TO_NUMBER(#{seq,jdbcType=VARCHAR}), TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), #{sb_cd,jdbcType=VARCHAR}, #{ask_agency,jdbcType=VARCHAR}, #{ask_person,jdbcType=VARCHAR}, #{ask_admin,jdbcType=VARCHAR}, #{law,jdbcType=VARCHAR}, #{ask_personal,jdbcType=VARCHAR}, #{ask_contents,jdbcType=VARCHAR}, #{give_personal,jdbcType=VARCHAR}, #{give_contents,jdbcType=VARCHAR}, TO_DATE(#{give_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), #{reject_bigo,jdbcType=VARCHAR}, TO_DATE(#{tb_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), #{tb_gigan,jdbcType=VARCHAR}, #{tb_bigo,jdbcType=VARCHAR}, #{give_person,jdbcType=VARCHAR}, #{give_admin,jdbcType=VARCHAR})
+    </insert>
+
+    <delete id="d_ibs20c1_D">
+        DELETE FROM recode_info
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND seq = TO_NUMBER(#{orig_seq,jdbcType=VARCHAR})
+           AND ymd = TO_DATE(#{orig_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND sb_cd = #{orig_sb_cd,jdbcType=VARCHAR}
+    </delete>
+
+    <update id="d_ibs20c1_U">
+        UPDATE recode_info
+           SET seq = TO_NUMBER(#{seq}), ymd = TO_DATE(#{ymd},'YYYY-MM-DD HH24:MI:SS'),
+               sb_cd = #{sb_cd}, ask_agency = #{ask_agency,jdbcType=VARCHAR}
+             , ask_person = #{ask_person,jdbcType=VARCHAR}
+             , ask_admin = #{ask_admin,jdbcType=VARCHAR}
+             , law = #{law,jdbcType=VARCHAR}
+             , ask_personal = #{ask_personal,jdbcType=VARCHAR}
+             , ask_contents = #{ask_contents,jdbcType=VARCHAR}
+             , give_personal = #{give_personal,jdbcType=VARCHAR}
+             , give_contents = #{give_contents,jdbcType=VARCHAR}
+             , give_ymd = TO_DATE(#{give_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+             , reject_bigo = #{reject_bigo,jdbcType=VARCHAR}
+             , tb_ymd = TO_DATE(#{tb_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+             , tb_gigan = #{tb_gigan,jdbcType=VARCHAR}
+             , tb_bigo = #{tb_bigo,jdbcType=VARCHAR}
+             , give_person = #{give_person,jdbcType=VARCHAR}
+             , give_admin = #{give_admin,jdbcType=VARCHAR}
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND (#{allowProvided} = 'Y' OR give_ymd IS NULL OR TRUNC(ymd) = TO_DATE(#{workDate},'YYYYMMDD'))
+           AND seq = TO_NUMBER(#{orig_seq,jdbcType=VARCHAR})
+           AND ymd = TO_DATE(#{orig_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND sb_cd = #{orig_sb_cd,jdbcType=VARCHAR}
+    </update>
+
+    <select id="validIbs20dCodes" resultType="int">
+        SELECT COUNT(*) FROM dual
+         WHERE EXISTS (SELECT 1 FROM fund_info WHERE corp_gr=#{corp_gr} AND fund_cd=#{fund_cd,jdbcType=VARCHAR})
+           AND (#{sb_cd}=#{orig_sb_cd,jdbcType=VARCHAR} OR EXISTS (
+               SELECT 1 FROM prm0sa WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND out_ymd IS NULL))
+    </select>
+
+    <insert id="d_ibs20d_C">
+        INSERT INTO comp3ma (corp_gr, ymd, tr_ymd, fund_cd, panme_nm, suikja_nm, send_ymd, tr_naeyong, gubun, tr_send, bigo, sb_cd)
+        VALUES (#{corp_gr,jdbcType=VARCHAR}, TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), #{fund_cd,jdbcType=VARCHAR}, #{panme_nm,jdbcType=VARCHAR}, #{suikja_nm,jdbcType=VARCHAR}, TO_DATE(#{send_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), #{tr_naeyong,jdbcType=VARCHAR}, #{gubun,jdbcType=VARCHAR}, #{tr_send,jdbcType=VARCHAR}, #{bigo,jdbcType=VARCHAR}, #{sb_cd,jdbcType=VARCHAR})
+    </insert>
+
+    <delete id="d_ibs20d_D">
+        DELETE FROM comp3ma
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND ymd = TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND tr_ymd = TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND fund_cd = #{fund_cd,jdbcType=VARCHAR}
+           AND panme_nm = #{panme_nm,jdbcType=VARCHAR}
+           AND suikja_nm = #{suikja_nm,jdbcType=VARCHAR} AND conf_ymd IS NULL AND sb_cd = #{sb_cd}
+    </delete>
+
+    <update id="d_ibs20d_U">
+        UPDATE comp3ma
+           SET ymd = TO_DATE(#{ymd},'YYYY-MM-DD HH24:MI:SS')
+             , tr_ymd = TO_DATE(#{tr_ymd},'YYYY-MM-DD HH24:MI:SS')
+             , fund_cd = #{fund_cd}
+             , panme_nm = #{panme_nm}
+             , suikja_nm = #{suikja_nm}
+             , sb_cd = #{sb_cd}
+             , send_ymd = TO_DATE(#{send_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+             , tr_naeyong = #{tr_naeyong,jdbcType=VARCHAR}
+             , gubun = #{gubun,jdbcType=VARCHAR}
+             , tr_send = #{tr_send,jdbcType=VARCHAR}
+             , bigo = #{bigo,jdbcType=VARCHAR}
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND ymd = TO_DATE(#{orig_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND tr_ymd = TO_DATE(#{orig_tr_ymd},'YYYY-MM-DD HH24:MI:SS')
+           AND fund_cd = #{orig_fund_cd}
+           AND panme_nm = #{orig_panme_nm}
+           AND suikja_nm = #{orig_suikja_nm} AND conf_ymd IS NULL AND sb_cd = #{orig_sb_cd}
+    </update>
+
+    <update id="closePreviousAccount">
+        UPDATE comp4ma_info
+           SET close_ymd = TO_DATE(#{close_ymd},'YYYY-MM-DD HH24:MI:SS')
+         WHERE corp_gr = #{corp_gr} AND sb_cd = #{sb_cd}
+           AND ymd &lt; TO_DATE(#{ymd},'YYYY-MM-DD HH24:MI:SS')
+           AND reason &lt;&gt; '3' AND tr_co_cd = #{tr_co_cd}
+           AND geajwa_no = #{geajwa_no} AND geajwa_gb = #{geajwa_gb}
+           AND sangp_gb = #{sangp_gb}
+    </update>
+    <select id="accountCloseDate" resultType="string">
+        SELECT TO_CHAR(close_ymd,'YYYY-MM-DD HH24:MI:SS') FROM comp4ma_info
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND sb_cd = #{sb_cd,jdbcType=VARCHAR}
+           AND ymd = TO_DATE(#{orig_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND relation = #{orig_relation,jdbcType=VARCHAR}
+           AND reason = #{orig_reason,jdbcType=VARCHAR}
+           AND tr_co_cd = #{orig_tr_co_cd,jdbcType=VARCHAR}
+           AND geajwa_no = #{orig_geajwa_no,jdbcType=VARCHAR} FOR UPDATE
+    </select>
+    <insert id="d_ibs21b_1_C">
+        INSERT INTO comp4ma_info (corp_gr, sb_cd, ymd, relation, reason, tr_co_cd, geajwa_no, geajwa_gb, geajwa_nm, sangp_gb, open_ymd, close_ymd, bigo)
+        VALUES (#{corp_gr,jdbcType=VARCHAR}, #{sb_cd,jdbcType=VARCHAR}, TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), #{relation,jdbcType=VARCHAR}, #{reason,jdbcType=VARCHAR}, #{tr_co_cd,jdbcType=VARCHAR}, #{geajwa_no,jdbcType=VARCHAR}, #{geajwa_gb,jdbcType=VARCHAR}, #{geajwa_nm,jdbcType=VARCHAR}, #{sangp_gb,jdbcType=VARCHAR}, TO_DATE(#{open_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), TO_DATE(#{close_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), #{bigo,jdbcType=VARCHAR})
+    </insert>
+
+    <delete id="d_ibs21b_1_D">
+        DELETE FROM comp4ma_info
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND sb_cd = #{sb_cd,jdbcType=VARCHAR}
+           AND ymd = TO_DATE(#{orig_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND relation = #{orig_relation,jdbcType=VARCHAR}
+           AND reason = #{orig_reason,jdbcType=VARCHAR}
+           AND tr_co_cd = #{orig_tr_co_cd,jdbcType=VARCHAR}
+           AND geajwa_no = #{orig_geajwa_no,jdbcType=VARCHAR} AND (conf_ymd IS NULL OR #{accountManager}='Y')
+    </delete>
+
+    <update id="d_ibs21b_1_U">
+        UPDATE comp4ma_info
+           SET ymd = TO_DATE(#{ymd},'YYYY-MM-DD HH24:MI:SS')
+             , relation = #{relation}
+             , reason = #{reason}
+             , tr_co_cd = #{tr_co_cd}
+             , geajwa_no = #{geajwa_no}
+             , bigo = #{bigo,jdbcType=VARCHAR}
+             , geajwa_gb = #{geajwa_gb,jdbcType=VARCHAR}
+             , geajwa_nm = #{geajwa_nm,jdbcType=VARCHAR}
+             , sangp_gb = #{sangp_gb,jdbcType=VARCHAR}
+             , open_ymd = TO_DATE(#{open_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+             , close_ymd = TO_DATE(#{close_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND sb_cd = #{sb_cd,jdbcType=VARCHAR}
+           AND ymd = TO_DATE(#{orig_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND relation = #{orig_relation,jdbcType=VARCHAR}
+           AND reason = #{orig_reason,jdbcType=VARCHAR}
+           AND tr_co_cd = #{orig_tr_co_cd,jdbcType=VARCHAR}
+           AND geajwa_no = #{orig_geajwa_no,jdbcType=VARCHAR} AND (conf_ymd IS NULL OR #{accountManager}='Y')
+    </update>
+
+
+    <insert id="d_ibs22a_C">
+        INSERT INTO self_check_book (corp_gr, start_ym, ho, ho_seq, hangmok, ho_next, hangmok_rd, check_naye, jugi)
+        VALUES (#{corp_gr,jdbcType=VARCHAR}, #{start_ym,jdbcType=VARCHAR}, #{ho,jdbcType=VARCHAR}, #{ho_seq,jdbcType=VARCHAR}, #{hangmok,jdbcType=VARCHAR}, #{ho_next,jdbcType=VARCHAR}, #{hangmok_rd,jdbcType=VARCHAR}, #{check_naye,jdbcType=VARCHAR}, TO_NUMBER(#{jugi,jdbcType=VARCHAR}))
+    </insert>
+
+    <delete id="d_ibs22a_D">
+        DELETE FROM self_check_book
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND start_ym = #{start_ym,jdbcType=VARCHAR}
+           AND ho = #{ho,jdbcType=VARCHAR}
+           AND ho_seq = #{ho_seq,jdbcType=VARCHAR}
+    </delete>
+
+    <update id="d_ibs22a_U">
+        UPDATE self_check_book
+           SET ho_seq = #{ho_seq,jdbcType=VARCHAR}
+             , hangmok = #{hangmok,jdbcType=VARCHAR}
+             , ho_next = #{ho_next,jdbcType=VARCHAR}
+             , hangmok_rd = #{hangmok_rd,jdbcType=VARCHAR}
+             , check_naye = #{check_naye,jdbcType=VARCHAR}
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND start_ym = #{start_ym,jdbcType=VARCHAR}
+           AND ho = #{ho,jdbcType=VARCHAR}
+           AND ho_seq = #{orig_ho_seq,jdbcType=VARCHAR}
+    </update>
+
+    <insert id="d_ibs22f_2_C">
+        INSERT INTO inner_check_buseo (corp_gr,inner_gr,check_buseo)
+        VALUES (#{corp_gr},#{inner_gr},#{check_buseo})
+    </insert>
+    <update id="d_ibs22f_2_U">
+        UPDATE inner_check_buseo SET inner_gr=#{inner_gr}, check_buseo=#{check_buseo}
+         WHERE corp_gr=#{corp_gr} AND inner_gr=#{orig_inner_gr} AND check_buseo=#{orig_check_buseo}
+    </update>
+    <delete id="d_ibs22f_2_D">
+        DELETE FROM inner_check_buseo
+         WHERE corp_gr=#{corp_gr} AND inner_gr=#{orig_inner_gr} AND check_buseo=#{orig_check_buseo}
+    </delete>
+
+    <insert id="d_ibs22f_1_C">
+        INSERT INTO inner_check_book (corp_gr, check_no, inner_gr, inner_no, check_detail, low_detail, check_jugi, use_yn)
+        VALUES (#{corp_gr,jdbcType=VARCHAR}, TO_NUMBER(#{check_no,jdbcType=VARCHAR}), #{inner_gr,jdbcType=VARCHAR}, TO_NUMBER(#{inner_no,jdbcType=VARCHAR}), #{check_detail,jdbcType=VARCHAR}, #{low_detail,jdbcType=VARCHAR}, #{check_jugi,jdbcType=VARCHAR}, #{use_yn,jdbcType=VARCHAR})
+    </insert>
+
+    <delete id="d_ibs22f_1_D">
+        DELETE FROM inner_check_book
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND check_no = TO_NUMBER(#{check_no,jdbcType=VARCHAR})
+    </delete>
+
+    <update id="d_ibs22f_1_U">
+        UPDATE inner_check_book
+           SET inner_gr = #{inner_gr,jdbcType=VARCHAR}
+             , inner_no = TO_NUMBER(#{inner_no,jdbcType=VARCHAR})
+             , check_detail = #{check_detail,jdbcType=VARCHAR}
+             , low_detail = #{low_detail,jdbcType=VARCHAR}
+             , check_jugi = #{check_jugi,jdbcType=VARCHAR}
+             , use_yn = #{use_yn,jdbcType=VARCHAR}
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND check_no = TO_NUMBER(#{check_no,jdbcType=VARCHAR})
+    </update>
+
+    <insert id="d_ibs23a_C">
+        INSERT INTO ic_book (corp_gr, start_ym, gr, gr_seq, ic_naye, jugi, check_role, check_snm)
+        VALUES (#{corp_gr,jdbcType=VARCHAR}, #{start_ym,jdbcType=VARCHAR}, #{gr,jdbcType=VARCHAR}, #{gr_seq,jdbcType=VARCHAR}, #{ic_naye,jdbcType=VARCHAR}, TO_NUMBER(#{jugi,jdbcType=VARCHAR}), #{check_role,jdbcType=VARCHAR}, #{check_snm,jdbcType=VARCHAR})
+    </insert>
+
+    <delete id="d_ibs23a_D">
+        DELETE FROM ic_book
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND start_ym = #{start_ym,jdbcType=VARCHAR}
+           AND gr = #{gr,jdbcType=VARCHAR}
+           AND gr_seq = #{gr_seq,jdbcType=VARCHAR} AND gr NOT IN ('99','9999')
+    </delete>
+
+    <update id="d_ibs23a_U">
+        UPDATE ic_book
+           SET start_ym = #{start_ym}, gr = #{gr}, gr_seq = #{gr_seq}
+             , ic_naye = #{ic_naye,jdbcType=VARCHAR}
+             , jugi = TO_NUMBER(#{jugi,jdbcType=VARCHAR})
+             , check_role = #{check_role,jdbcType=VARCHAR}
+             , check_snm = #{check_snm,jdbcType=VARCHAR}
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND start_ym = #{orig_start_ym}
+           AND gr = #{orig_gr}
+           AND gr_seq = #{orig_gr_seq} AND gr NOT IN ('99','9999')
+    </update>
+
+    <insert id="d_batch_C">
+        INSERT INTO wprocjob (procseq, procid, procnm)
+        VALUES (#{procseq,jdbcType=VARCHAR}, #{procid,jdbcType=VARCHAR}, #{procnm,jdbcType=VARCHAR})
+    </insert>
+
+    <delete id="d_batch_D">
+        DELETE FROM wprocjob
+         WHERE procseq = #{procseq,jdbcType=VARCHAR}
+           AND procid = #{procid,jdbcType=VARCHAR}
+    </delete>
+
+    <update id="d_batch_U">
+        UPDATE wprocjob
+           SET procnm = #{procnm,jdbcType=VARCHAR}
+         WHERE procseq = #{procseq,jdbcType=VARCHAR}
+           AND procid = #{procid,jdbcType=VARCHAR}
+    </update>
+
+    <insert id="d_comp_check_C">
+        INSERT INTO COMP_CHECK (corp_gr, comp_ck, title, seq, bs_cd, sub, law, jugi, gihan, bogo_loc, bogo_met, bigo, job_sb_cd, conf_sb_cd, inp_gb, use_yn, ymd, sb_cd)
+        VALUES (#{corp_gr}, #{comp_ck,jdbcType=VARCHAR}, #{title,jdbcType=VARCHAR}, TO_NUMBER(#{seq,jdbcType=VARCHAR}), #{bs_cd,jdbcType=VARCHAR}, #{sub,jdbcType=VARCHAR}, #{law,jdbcType=VARCHAR}, #{jugi,jdbcType=VARCHAR}, #{gihan,jdbcType=VARCHAR}, #{bogo_loc,jdbcType=VARCHAR}, #{bogo_met,jdbcType=VARCHAR}, #{bigo,jdbcType=VARCHAR}, #{job_sb_cd,jdbcType=VARCHAR}, #{conf_sb_cd,jdbcType=VARCHAR}, #{inp_gb,jdbcType=VARCHAR}, #{use_yn,jdbcType=VARCHAR}, TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'), #{sb_cd,jdbcType=VARCHAR})
+    </insert>
+
+    <delete id="d_comp_check_D">
+        DELETE FROM COMP_CHECK
+         WHERE corp_gr = #{corp_gr} AND comp_ck = #{comp_ck,jdbcType=VARCHAR}
+           AND title = #{title,jdbcType=VARCHAR}
+           AND seq = TO_NUMBER(#{seq,jdbcType=VARCHAR})
+    </delete>
+
+    <sql id="compCheckFields">
+             , sub = #{sub,jdbcType=VARCHAR}
+             , law = #{law,jdbcType=VARCHAR}
+             , jugi = #{jugi,jdbcType=VARCHAR}
+             , gihan = #{gihan,jdbcType=VARCHAR}
+             , bogo_loc = #{bogo_loc,jdbcType=VARCHAR}
+             , bogo_met = #{bogo_met,jdbcType=VARCHAR}
+             , bigo = #{bigo,jdbcType=VARCHAR}
+             , job_sb_cd = #{job_sb_cd,jdbcType=VARCHAR}
+             , conf_sb_cd = #{conf_sb_cd,jdbcType=VARCHAR}
+             , inp_gb = #{inp_gb,jdbcType=VARCHAR}
+             , use_yn = #{use_yn,jdbcType=VARCHAR}
+    </sql>
+
+    <update id="updateCompCheckInput">
+        UPDATE COMP_CHECK
+           SET comp_ck = #{comp_ck}, title = #{title}, bs_cd = #{bs_cd,jdbcType=VARCHAR}
+             <include refid="compCheckFields"/>
+         WHERE corp_gr = #{corp_gr} AND comp_ck = #{orig_comp_ck}
+           AND title = #{orig_title}
+           AND seq = TO_NUMBER(#{orig_seq})
+    </update>
+
+    <update id="d_comp_check_U">
+        UPDATE COMP_CHECK
+           SET comp_ck = #{comp_ck}, title = #{title}, seq = TO_NUMBER(#{seq}),
+               bs_cd = #{bs_cd,jdbcType=VARCHAR}
+             <include refid="compCheckFields"/>
+         WHERE corp_gr = #{corp_gr} AND comp_ck = #{orig_comp_ck}
+           AND title = #{orig_title}
+           AND seq = TO_NUMBER(#{orig_seq})
+    </update>
+
+    <update id="d_ibs20b_approval_U">
+        UPDATE comp2ma
+           SET conf_ymd = CASE WHEN #{hsj,jdbcType=VARCHAR} = '1' THEN SYSDATE END
+             , conf_sb_cd = CASE WHEN #{hsj,jdbcType=VARCHAR} = '1' THEN #{user} END
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND tr_form = #{tr_form,jdbcType=VARCHAR}
+           AND tr_gu = #{tr_gu,jdbcType=VARCHAR}
+           AND tr_ymd = TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND seq = TO_NUMBER(#{seq,jdbcType=VARCHAR})
+           AND ((#{hsj,jdbcType=VARCHAR} = '1' AND conf_ymd IS NULL) OR (#{hsj,jdbcType=VARCHAR} != '1' AND conf_ymd IS NOT NULL))
+    </update>
+
+    <update id="d_ibs20d_approval_U">
+        UPDATE comp3ma
+           SET conf_ymd = CASE WHEN TO_NUMBER(#{hsj,jdbcType=VARCHAR}) = '1' THEN SYSDATE END
+             , conf_sb_cd = CASE WHEN TO_NUMBER(#{hsj,jdbcType=VARCHAR}) = '1' THEN #{user} END
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND ymd = TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND tr_ymd = TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND fund_cd = #{fund_cd,jdbcType=VARCHAR}
+           AND panme_nm = #{panme_nm,jdbcType=VARCHAR}
+           AND suikja_nm = #{suikja_nm,jdbcType=VARCHAR}
+           AND ((TO_NUMBER(#{hsj,jdbcType=VARCHAR}) = '1' AND conf_ymd IS NULL) OR (TO_NUMBER(#{hsj,jdbcType=VARCHAR}) != '1' AND conf_ymd IS NOT NULL))
+    </update>
+
+    <update id="d_ibs21b_approval_U">
+        UPDATE comp4ma_info
+           SET bigo = #{bigo,jdbcType=VARCHAR}
+             , conf_ymd = CASE WHEN #{hsj} = #{orig_hsj} THEN conf_ymd WHEN #{hsj} = '1' THEN SYSDATE END
+             , conf_sb_cd = CASE WHEN #{hsj} = #{orig_hsj} THEN conf_sb_cd WHEN #{hsj} = '1' THEN #{user} END
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND sb_cd = #{sb_cd,jdbcType=VARCHAR}
+           AND relation = #{relation,jdbcType=VARCHAR}
+           AND tr_co_cd = #{tr_co_cd,jdbcType=VARCHAR}
+           AND geajwa_no = #{geajwa_no,jdbcType=VARCHAR}
+           AND reason = #{reason,jdbcType=VARCHAR}
+           AND ymd = TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+           AND NVL2(conf_ymd,'1','0') = #{orig_hsj}
+           AND DECODE(bigo,#{orig_bigo,jdbcType=VARCHAR},1,0) = 1
+    </update>
+
+    <update id="d_ibs22a_approval_U">
+        UPDATE self_check
+           SET conf_ymd = CASE WHEN #{chk1,jdbcType=VARCHAR} = 'Y' THEN SYSDATE END
+             , conf_sb_cd = CASE WHEN #{chk1,jdbcType=VARCHAR} = 'Y' THEN #{user} END
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND sb_cd = #{xx_sb_cd,jdbcType=VARCHAR}
+           AND check_ym = #{check_ym,jdbcType=VARCHAR}
+           AND start_ym = #{start_ym,jdbcType=VARCHAR}
+           AND ho = #{ho,jdbcType=VARCHAR}
+           AND ho_seq = #{ho_seq,jdbcType=VARCHAR} AND ho_seq = '9999' AND NVL(answer,'N') != 'N'
+           AND ((#{chk1,jdbcType=VARCHAR} = 'Y' AND conf_ymd IS NULL) OR (#{chk1,jdbcType=VARCHAR} != 'Y' AND conf_ymd IS NOT NULL))
+    </update>
+
+    <update id="d_ibs23d_U">
+        UPDATE ic_check
+           SET conf_ymd = CASE WHEN #{chk1,jdbcType=VARCHAR} = 'Y' THEN SYSDATE END
+             , conf_sb_cd = CASE WHEN #{chk1,jdbcType=VARCHAR} = 'Y' THEN #{user} END
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND bs_cd = #{bs_cd,jdbcType=VARCHAR}
+           AND check_ym = #{check_ym,jdbcType=VARCHAR}
+           AND start_ym = #{start_ym,jdbcType=VARCHAR}
+           AND gr = #{gr,jdbcType=VARCHAR}
+           AND gr_seq = #{gr_seq,jdbcType=VARCHAR} AND gr_seq = '9999' AND NVL(answer,'N') != 'N'
+           AND ((#{chk1,jdbcType=VARCHAR} = 'Y' AND conf_ymd IS NULL) OR (#{chk1,jdbcType=VARCHAR} != 'Y' AND conf_ymd IS NOT NULL))
+    </update>
+
+    <update id="d_ibs22d_U">
+        UPDATE self_check
+           SET answer = #{answer,jdbcType=VARCHAR}
+             , answer_dt = CASE WHEN #{answer} = 'Y' THEN SYSDATE END
+         WHERE corp_gr = #{corp_gr,jdbcType=VARCHAR}
+           AND sb_cd = #{sb_cd,jdbcType=VARCHAR}
+           AND check_ym = #{check_ym,jdbcType=VARCHAR}
+           AND start_ym = #{start_ym,jdbcType=VARCHAR}
+           AND ho = #{ho,jdbcType=VARCHAR}
+           AND ho_seq = #{ho_seq,jdbcType=VARCHAR} AND ho = '2' AND conf_ymd IS NULL
+           AND check_ym = (SELECT MAX(check_ym) FROM self_check
+                            WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND ho='2')
+           AND (answer_dt IS NULL OR answer_dt &gt;= TO_DATE(#{workDate},'YYYYMMDD'))
+    </update>
+
+    <select id="nextCheck" resultType="string">SELECT NVL(MAX(check_no),0)+1 FROM inner_check_book WHERE corp_gr = #{corp_gr}</select>
+
+    <select id="nextInfo" resultType="string">SELECT NVL(MAX(seq),0)+1 FROM recode_info</select>
+
+    <select id="nextForm" resultType="string">SELECT NVL(MAX(seq),0)+1 FROM comp2ma WHERE corp_gr = #{corp_gr} AND tr_form = #{tr_form} AND tr_gu = #{tr_gu} AND tr_ymd = TO_DATE(#{tr_ymd},'YYYY-MM-DD HH24:MI:SS')</select>
+
+    <insert id="d_ibs22c_C">
+        INSERT INTO self_check (corp_gr,sb_cd,check_ym,start_ym,ho,ho_seq,hangmok_color,bs_nm,jc_nm,answer,answer_dt,e_mail,tel_no,sns_id,hts_acct)
+        SELECT p.corp_gr,p.user_id,#{check_ym},#{start_ym},'1','9999',19737901,
+               NVL(f_szx0gr('BS5',p.dept_cd),p.dept_cd),NVL(f_szx0gr('JC_CD1',p.naye1),p.naye1),
+               #{answer,jdbcType=VARCHAR},CASE WHEN #{answer,jdbcType=VARCHAR}='Y' THEN SYSDATE END,
+               #{e_mail,jdbcType=VARCHAR},#{tel_no,jdbcType=VARCHAR},#{sns_id,jdbcType=VARCHAR},#{hts_acct,jdbcType=VARCHAR}
+          FROM fw_user_mst p
+         WHERE p.corp_gr=#{corp_gr} AND p.sys_id='SY' AND p.user_id=#{sb_cd}
+           AND #{start_ym}=(SELECT MAX(start_ym) FROM self_check_book WHERE corp_gr=p.corp_gr AND ho='1')
+           AND NOT EXISTS (SELECT 1 FROM self_check c WHERE c.corp_gr=p.corp_gr AND c.sb_cd=p.user_id
+                           AND c.check_ym=#{check_ym} AND c.ho='1')
+    </insert>
+    <update id="d_ibs22c_U">
+        UPDATE self_check
+           SET answer = #{answer,jdbcType=VARCHAR}
+             , answer_dt = CASE WHEN NVL(answer,'-') != NVL(#{answer,jdbcType=VARCHAR},'-')
+                                THEN CASE WHEN #{answer,jdbcType=VARCHAR}='Y' THEN SYSDATE END
+                                WHEN conf_sb_cd IS NOT NULL THEN SYSDATE ELSE answer_dt END
+             , conf_etc = CASE WHEN conf_sb_cd IS NULL THEN conf_etc ELSE '수정데이터 (' ||
+                         CASE WHEN DECODE(answer,#{answer,jdbcType=VARCHAR},1,0)=0 THEN #{answer,jdbcType=VARCHAR}
+                              WHEN DECODE(e_mail,#{e_mail,jdbcType=VARCHAR},1,0)=0 THEN #{e_mail,jdbcType=VARCHAR}
+                              WHEN DECODE(tel_no,#{tel_no,jdbcType=VARCHAR},1,0)=0 THEN #{tel_no,jdbcType=VARCHAR}
+                              WHEN DECODE(sns_id,#{sns_id,jdbcType=VARCHAR},1,0)=0 THEN #{sns_id,jdbcType=VARCHAR}
+                              ELSE #{hts_acct,jdbcType=VARCHAR} END || ')' END
+             , e_mail = #{e_mail,jdbcType=VARCHAR}
+             , tel_no = #{tel_no,jdbcType=VARCHAR}
+             , sns_id = #{sns_id,jdbcType=VARCHAR}
+             , hts_acct = #{hts_acct,jdbcType=VARCHAR}
+             , conf_ymd = NULL
+             , conf_sb_cd = NULL
+         WHERE corp_gr = #{corp_gr}
+           AND sb_cd = #{sb_cd}
+           AND check_ym = #{check_ym}
+           AND start_ym = #{start_ym}
+           AND ho = '1'
+           AND ho_seq = #{ho_seq}
+    </update>
+    <select id="pendingInspectionDepartment" resultType="boolean">
+        SELECT CASE WHEN COUNT(*)>0 THEN 1 ELSE 0 END FROM inner_check
+         WHERE corp_gr=#{corp_gr} AND check_buseo=#{check_buseo}
+           AND check_ymd=TO_DATE(#{check_ymd},'YYYYMMDD') AND conf_sb_cd IS NULL
+    </select>
+    <update id="d_ibs22g_approval_U">
+        UPDATE inner_check
+           SET conf_sb_cd = CASE WHEN #{conf_check} = '1' THEN NVL(conf_sb_cd,#{user}) END
+             , conf_dt = CASE WHEN #{conf_check} = '1' THEN NVL(conf_dt,SYSDATE) END
+             , conf_answer = #{conf_answer,jdbcType=VARCHAR}
+         WHERE corp_gr = #{corp_gr}
+           AND check_ymd = TO_DATE(#{check_ymd},'YYYY-MM-DD HH24:MI:SS')
+           AND check_no = #{check_no}
+           AND check_buseo = #{check_buseo}
+           AND DECODE(conf_sb_cd,#{orig_conf_sb_cd,jdbcType=VARCHAR},1,0)=1
+           AND DECODE(TO_CHAR(conf_dt,'YYYY-MM-DD HH24:MI:SS'),#{orig_conf_dt,jdbcType=VARCHAR},1,0)=1
+    </update>
+    <sql id="applicationKey">
+         WHERE corp_gr = #{corp_gr}
+           AND ymd = TO_DATE(#{ymd},'YYYY-MM-DD HH24:MI:SS')
+           AND sb_cd = #{sb_cd}
+           AND tr_co_cd = #{tr_co_cd}
+           AND geajwa_no = #{geajwa_no}
+    </sql>
+    <update id="d_ibs21f_approval_U">
+        UPDATE comp4ma_sajun
+           SET conf_gb = #{conf_gb,jdbcType=VARCHAR}
+             , bigo = #{bigo,jdbcType=VARCHAR}
+             , conf_ymd = CASE WHEN #{hsj} = '1' THEN NVL(conf_ymd,SYSDATE) END
+             , conf_sb_cd = CASE WHEN #{hsj} = '1' THEN NVL(conf_sb_cd,#{user}) END
+        <include refid="applicationKey"/>
+           AND DECODE(conf_gb,#{orig_conf_gb,jdbcType=VARCHAR},1,0)=1
+           AND DECODE(bigo,#{orig_bigo,jdbcType=VARCHAR},1,0)=1
+           AND (conf_ymd IS NULL AND #{conf_ymd,jdbcType=VARCHAR} IS NULL
+                OR conf_ymd = TO_DATE(#{conf_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'))
+    </update>
+    <update id="syncTradeApproval">
+        UPDATE comp4ma_sajun_tr
+           SET conf_dt = (SELECT conf_ymd FROM comp4ma_sajun <include refid="applicationKey"/>)
+        <include refid="applicationKey"/>
+           AND (#{hsj} = '1' AND conf_dt IS NULL OR #{hsj} = '0'
+                AND conf_dt = TO_DATE(#{conf_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'))
+    </update>
+    <update id="d_ibs10k_approval_U">
+        UPDATE meet
+           SET ymd = TO_DATE(#{ymd},'YYYY-MM-DD HH24:MI:SS')
+        <if test="orig_conf != conf">
+             , conf_ymd = CASE WHEN #{conf} = '1' THEN SYSDATE END
+             , conf_sb_cd = CASE WHEN #{conf} = '1' THEN #{user} END
+        </if>
+        <if test="_parameter.containsKey('media')">, media = #{media,jdbcType=VARCHAR}</if>
+        <if test="_parameter.containsKey('sangd_gb')">, sangd_gb = #{sangd_gb,jdbcType=VARCHAR}</if>
+        <if test="_parameter.containsKey('meet_spot')">, meet_spot = #{meet_spot,jdbcType=VARCHAR}</if>
+        <if test="_parameter.containsKey('meet_corp')">, meet_corp = #{meet_corp,jdbcType=VARCHAR}</if>
+        <if test="_parameter.containsKey('meet_name')">, meet_name = #{meet_name,jdbcType=VARCHAR}</if>
+        <if test="_parameter.containsKey('meet_title')">, meet_title = #{meet_title,jdbcType=VARCHAR}</if>
+        <if test="_parameter.containsKey('meet_clob')">, meet_clob = #{meet_clob,jdbcType=VARCHAR}</if>
+        <if test="_parameter.containsKey('meet_sangd_name')">, meet_sangd_name = #{meet_sangd_name,jdbcType=VARCHAR}</if>
+         WHERE corp_gr = #{corp_gr} AND ymd = TO_DATE(#{orig_ymd},'YYYY-MM-DD HH24:MI:SS')
+           AND meet_seq = TO_NUMBER(#{meet_seq})
+           AND (conf_ymd IS NULL OR #{canRevise} = 'Y')
+           AND (#{orig_conf} = '0' AND conf_sb_cd IS NULL OR #{orig_conf} = '1' AND conf_sb_cd IS NOT NULL)
+    </update>
+    <select id="nextComp" resultType="string">
+        SELECT NVL(MAX(seq),0)+1 FROM comp_check
+    </select>
+    <update id="d_ibs22e1_U">
+        UPDATE self_check a
+           SET answer=#{answer,jdbcType=VARCHAR},
+               answer_dt=CASE WHEN #{skip}='Y' OR (a.ho_seq='9999' AND #{answer,jdbcType=VARCHAR}='Y')
+                              OR (a.ho_seq!='9999' AND #{answer,jdbcType=VARCHAR} IS NOT NULL
+                                  AND #{answer_dt,jdbcType=VARCHAR} IS NOT NULL) THEN SYSDATE END,
+               hangmok_color=CASE WHEN #{skip}='Y' THEN 12632256 ELSE 19737901 END
+         WHERE a.corp_gr=#{corp_gr} AND a.sb_cd=#{sb_cd} AND a.ho='3'
+           AND a.check_ym=#{check_ym} AND a.start_ym=#{start_ym} AND a.ho_seq=#{ho_seq}
+           AND NOT EXISTS (SELECT 1 FROM self_check x WHERE x.corp_gr=a.corp_gr AND x.sb_cd=a.sb_cd
+                           AND x.check_ym=a.check_ym AND x.ho='3' AND x.conf_sb_cd IS NOT NULL)
+           AND (a.ho_seq!='9999' OR #{answer,jdbcType=VARCHAR} IS NULL OR
+                NOT EXISTS (SELECT 1 FROM self_check x WHERE x.corp_gr=a.corp_gr AND x.sb_cd=a.sb_cd
+                            AND x.check_ym=a.check_ym AND x.ho='3' AND x.ho_seq!='9999' AND x.answer_dt IS NULL))
+    </update>
+    <insert id="ensureDepartmentSign">
+        INSERT INTO ic_check (corp_gr,bs_cd,check_ym,start_ym,gr,gr_seq,bs_nm)
+        SELECT b.corp_gr,#{dept},b.start_ym,b.start_ym,b.gr,b.gr_seq,
+               (SELECT MAX(bs_nm) FROM ic_check WHERE corp_gr=#{corp_gr} AND bs_cd=#{dept} AND check_ym=#{check_ym})
+          FROM ic_book b
+         WHERE b.corp_gr=#{corp_gr} AND b.start_ym=#{check_ym} AND b.gr='99' AND b.gr_seq='9999'
+           AND #{dept}=#{bs_cd} AND #{start_ym}=#{check_ym} AND #{gr_seq}='9999'
+           AND EXISTS (SELECT 1 FROM ic_check WHERE corp_gr=#{corp_gr} AND bs_cd=#{dept} AND check_ym=#{check_ym})
+           AND NOT EXISTS (SELECT 1 FROM ic_check WHERE corp_gr=#{corp_gr} AND bs_cd=#{dept} AND check_ym=#{check_ym} AND gr='99')
+    </insert>
+    <update id="resetDepartmentSign">
+        UPDATE ic_check s SET answer=NULL, answer_dt=NULL
+         WHERE s.corp_gr=#{corp_gr} AND s.check_ym=#{check_ym} AND s.bs_cd=#{bs_cd}
+           AND s.gr='99' AND s.gr_seq='9999' AND s.conf_sb_cd IS NULL AND s.answer IS NOT NULL
+           AND EXISTS (SELECT 1 FROM ic_check x WHERE x.corp_gr=s.corp_gr AND x.bs_cd=s.bs_cd
+                        AND x.check_ym=s.check_ym AND x.start_ym=#{start_ym} AND x.gr=#{gr} AND x.gr_seq=#{gr_seq}
+                        AND (#{answerChanged,jdbcType=VARCHAR}='Y' OR NVL(x.answer,'-')!=NVL(#{answer,jdbcType=VARCHAR},'-')))
+    </update>
+    <update id="d_ibs23b_U">
+        UPDATE ic_check a
+           SET answer=#{answer,jdbcType=VARCHAR},
+               answer_detail=CASE WHEN a.gr='99' THEN a.answer_detail ELSE #{answer_detail,jdbcType=VARCHAR} END,
+               answer_dt=CASE WHEN a.gr!='99' AND NVL(#{answerChanged,jdbcType=VARCHAR},'N')!='Y' AND a.answer=#{answer,jdbcType=VARCHAR} THEN a.answer_dt
+                              WHEN #{answer,jdbcType=VARCHAR} IS NOT NULL THEN SYSDATE END,
+               sb_cd=CASE WHEN a.gr!='99' AND NVL(#{answerChanged,jdbcType=VARCHAR},'N')!='Y' AND a.answer=#{answer,jdbcType=VARCHAR} THEN a.sb_cd
+                          WHEN #{answer,jdbcType=VARCHAR} IS NOT NULL THEN #{user} ELSE CASE WHEN a.gr='99' THEN a.sb_cd END END,
+               bs_nm=CASE WHEN a.gr='99' AND #{answer,jdbcType=VARCHAR}='Y' THEN
+                       (SELECT dept_nm FROM fw_user_mst WHERE corp_gr=a.corp_gr AND sys_id='SY' AND user_id=#{user}) ELSE a.bs_nm END,
+               jc_nm=CASE WHEN a.gr='99' AND #{answer,jdbcType=VARCHAR}='Y' THEN
+                       (SELECT naye1 FROM fw_user_mst WHERE corp_gr=a.corp_gr AND sys_id='SY' AND user_id=#{user}) ELSE a.jc_nm END
+         WHERE a.corp_gr=#{corp_gr} AND a.bs_cd=#{bs_cd} AND a.check_ym=#{check_ym}
+           AND a.start_ym=#{start_ym} AND a.gr=#{gr} AND a.gr_seq=#{gr_seq}
+           AND EXISTS (SELECT 1 FROM prt0bs d WHERE d.corp_gr=a.corp_gr AND d.dept_cd=#{dept}
+                       AND (a.bs_cd=d.dept_cd OR (a.bs_cd=d.dept_parent AND a.bs_cd!='RM100')))
+           AND a.conf_ymd IS NULL
+           AND NOT EXISTS (SELECT 1 FROM ic_check x JOIN prt0bs d ON d.corp_gr=x.corp_gr
+                            AND (d.dept_cd=x.bs_cd OR d.dept_parent=x.bs_cd)
+                           WHERE x.corp_gr=a.corp_gr AND x.check_ym=a.check_ym AND d.dept_cd=#{dept}
+                             AND x.conf_sb_cd IS NOT NULL)
+           AND (a.gr!='99' OR #{answer,jdbcType=VARCHAR} IS NULL OR
+                NOT EXISTS (SELECT 1 FROM ic_check x JOIN prt0bs d ON d.corp_gr=x.corp_gr
+                             AND (x.bs_cd=d.dept_cd OR (x.bs_cd=d.dept_parent AND x.bs_cd!='RM100'))
+                            WHERE x.corp_gr=a.corp_gr AND x.check_ym=a.check_ym AND d.dept_cd=#{dept}
+                              AND x.gr_seq!='9999' AND x.answer IS NULL))
+    </update>
+
+    <insert id="copyBook">
+        INSERT INTO self_check_book (corp_gr,start_ym,ho,ho_seq,hangmok,check_naye,ho_next,jugi,hangmok_rd)
+        SELECT corp_gr,#{ym},ho,ho_seq,hangmok,check_naye,ho_next,jugi,hangmok_rd
+          FROM self_check_book
+         WHERE corp_gr=#{corp_gr} AND ho=#{ho}
+           AND start_ym=(SELECT MAX(start_ym) FROM self_check_book WHERE corp_gr=#{corp_gr} AND ho=#{ho})
+            <if test="sourceYm != null">AND start_ym=#{sourceYm}</if>
+           AND NOT EXISTS (SELECT 1 FROM self_check_book
+                            WHERE corp_gr=#{corp_gr} AND ho=#{ho} AND start_ym=#{ym})
+    </insert>
+
+    <insert id="generateSelfCheck">
+        INSERT INTO self_check (corp_gr,sb_cd,check_ym,start_ym,ho,ho_seq,bs_nm,jc_nm,hangmok_color)
+        SELECT s.corp_gr,s.sb_cd,#{ym},b.start_ym,b.ho,b.ho_seq,
+               <choose>
+                 <when test='ho == "2"'>
+                   NVL(f_wgrpcode('BS5',s.bs_cd),s.bs_cd), NVL(f_wgrpcode('JC_CD1',s.jc_cd),s.jc_cd),19737901
+                     FROM prm0sa s
+                 </when>
+                 <otherwise>
+                   NVL(f_szx0gr('BS5',s.bs_cd),s.bs_cd), NVL(f_szx0gr('JC_CD1',s.jc_cd),s.jc_cd),19737901
+                     FROM (SELECT corp_gr,user_id sb_cd,dept_cd bs_cd,naye1 jc_cd,in_ymd,out_ymd,self_check_jugi
+                             FROM fw_user_mst WHERE sys_id='SY') s
+                 </otherwise>
+               </choose>
+          JOIN self_check_book b ON b.corp_gr=s.corp_gr
+         WHERE s.corp_gr=#{corp_gr} AND s.out_ymd IS NULL AND s.sb_cd!='admin'
+           AND b.ho=#{ho}
+           AND b.start_ym=(SELECT MAX(start_ym) FROM self_check_book WHERE corp_gr=#{corp_gr} AND ho=#{ho}
+                           AND (#{ho}!='3' OR start_ym &lt;= #{ym}))
+           AND (#{ho}='3' OR b.ho_seq='9999')
+           AND (#{ho}!='3' OR NVL(s.self_check_jugi,'1')!='2' OR s.in_ymd IS NULL
+                OR TO_CHAR(s.in_ymd,'yyyymm')>#{ym} OR SUBSTR(#{ym},5) IN ('03','06','09','12'))
+           AND NOT EXISTS (
+               SELECT 1 FROM self_check x
+                WHERE x.corp_gr=s.corp_gr AND x.sb_cd=s.sb_cd AND x.ho=b.ho
+                  AND (x.check_ym=#{ym} OR (b.ho='1' AND SUBSTR(x.check_ym,1,4)=SUBSTR(#{ym},1,4))
+                       OR (b.ho='2' AND #{mode}='1')))
+    </insert>
+
+    <insert id="generateSchedule">
+        INSERT INTO inner_check (corp_gr,check_ymd,check_no,check_buseo,check_pass,check_sb_cd)
+        SELECT s.corp_gr,TO_DATE(#{ym},'yyyymm'),b.check_no,s.user_id,'1',s.user_id
+          FROM fw_user_mst s JOIN inner_check_book b ON b.corp_gr=s.corp_gr
+         WHERE s.corp_gr=#{corp_gr} AND s.sys_id='SY' AND s.user_id!='admin' AND b.inner_gr IN ('9901','9902','9903')
+           AND (s.out_ymd IS NULL OR TO_CHAR(ADD_MONTHS(s.out_ymd,
+                CASE WHEN s.self_check_jugi='1' THEN 1 ELSE 2 END),'yyyymm')>=#{ym})
+           AND (NVL(s.self_check_jugi,'1')!='2' OR s.in_ymd IS NULL
+                OR TO_CHAR(s.in_ymd,'yyyymm')>#{ym} OR SUBSTR(#{ym},5) IN ('03','06','09','12'))
+           AND (s.dept_cd='AA110' OR EXISTS (SELECT 1 FROM comp4ma_info a
+                WHERE a.corp_gr=s.corp_gr AND a.sb_cd=s.user_id
+                  AND (a.close_ymd IS NULL OR TO_CHAR(ADD_MONTHS(a.close_ymd,1),'yyyymm')>=#{ym})))
+           AND NOT EXISTS (SELECT 1 FROM inner_check x WHERE x.corp_gr=s.corp_gr
+                AND x.check_ymd=TO_DATE(#{ym},'yyyymm') AND x.check_no=b.check_no AND x.check_buseo=s.user_id)
+    </insert>
+
+    <insert id="ensureReportBook">
+        INSERT INTO ic_book (corp_gr,start_ym,gr,gr_seq,ic_naye)
+        SELECT #{corp_gr},#{ym},'99','9999','내부통제 보고서' FROM dual
+         WHERE NOT EXISTS (SELECT 1 FROM ic_book WHERE corp_gr=#{corp_gr}
+                            AND start_ym=#{ym} AND gr='99' AND gr_seq='9999')
+    </insert>
+
+    <insert id="generateDepartmentCheck">
+        INSERT INTO ic_check (corp_gr,bs_cd,check_ym,start_ym,gr,gr_seq,bs_nm)
+        SELECT d.corp_gr,d.dept_cd,#{ym},b.start_ym,b.gr,b.gr_seq,d.dept_knm
+          FROM prt0bs d JOIN ic_book b ON b.corp_gr=d.corp_gr
+         WHERE d.corp_gr=#{corp_gr} AND #{ym} BETWEEN d.fr_dt AND d.to_dt AND d.use_gb='Y'
+           AND b.start_ym &lt;= #{ym} AND b.gr!='99' AND b.gr_seq!='9999'
+           AND (b.jugi='1' OR (b.jugi='2' AND SUBSTR(#{ym},5) IN ('03','06','09','12')))
+           AND INSTR(b.check_role,d.dept_cd)>0
+           AND NOT EXISTS (SELECT 1 FROM ic_check x WHERE x.corp_gr=d.corp_gr
+                           AND x.bs_cd=d.dept_cd AND x.check_ym=#{ym})
+    </insert>
+
+    <update id="generateBalances" statementType="CALLABLE">
+        {CALL SR_COMP4MA_MASTER(#{ym},'%',#{message,mode=OUT,jdbcType=VARCHAR,javaType=String})}
+    </update>
+
+    <select id="nextMeeting" resultType="string">
+        SELECT NVL(MAX(meet_seq),0)+1 FROM meet WHERE ymd=TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+    </select>
+    <sql id="meetingKey">
+        WHERE corp_gr=#{corp_gr} AND sb_cd=#{user} AND ymd=TO_DATE(#{orig_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS') AND meet_seq=#{meet_seq}
+          AND conf_ymd IS NULL AND ymd>=TO_DATE(#{workDate},'YYYYMMDD')-7
+    </sql>
+    <insert id="d_ibs10k1_C">
+        INSERT INTO meet(corp_gr,ymd,meet_seq,sb_cd,media,sangd_gb,meet_spot,meet_corp,meet_name,meet_title,meet_clob,meet_sangd_name)
+        SELECT #{corp_gr},TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),#{meet_seq},#{user},#{media,jdbcType=VARCHAR},#{sangd_gb,jdbcType=VARCHAR},#{meet_spot,jdbcType=VARCHAR},#{meet_corp,jdbcType=VARCHAR},#{meet_name,jdbcType=VARCHAR},#{meet_title,jdbcType=VARCHAR},#{meet_clob,jdbcType=VARCHAR},#{meet_sangd_name,jdbcType=VARCHAR}
+          FROM dual WHERE TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')>=TO_DATE(#{workDate},'YYYYMMDD')-7
+    </insert>
+    <update id="d_ibs10k1_U">
+        UPDATE meet SET ymd=TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),media=#{media,jdbcType=VARCHAR},sangd_gb=#{sangd_gb,jdbcType=VARCHAR},meet_spot=#{meet_spot,jdbcType=VARCHAR},meet_corp=#{meet_corp,jdbcType=VARCHAR},meet_name=#{meet_name,jdbcType=VARCHAR},meet_title=#{meet_title,jdbcType=VARCHAR},meet_clob=#{meet_clob,jdbcType=VARCHAR},meet_sangd_name=#{meet_sangd_name,jdbcType=VARCHAR}
+        <include refid="meetingKey"/>
+          AND TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')>=TO_DATE(#{workDate},'YYYYMMDD')-7
+    </update>
+    <delete id="d_ibs10k1_D">DELETE FROM meet <include refid="meetingKey"/></delete>
+    <insert id="createInspection">
+        INSERT INTO inner_check(corp_gr,check_ymd,check_no,check_buseo,check_pass,check_none,check_ok,
+                                check_conf,check_sb_cd,check_dt,check_answer)
+        SELECT b.corp_gr,TO_DATE(#{check_ymd},'YYYY-MM-DD HH24:MI:SS'),b.check_no,u.check_buseo,
+               '1',#{check_none},#{check_ok},#{check_conf},#{user},SYSDATE,#{check_answer,jdbcType=VARCHAR}
+          FROM inner_check_book b JOIN inner_check_buseo u ON b.corp_gr=u.corp_gr AND b.inner_gr=u.inner_gr
+         WHERE b.corp_gr=#{corp_gr} AND b.check_no=#{check_no} AND b.use_yn='Y' AND u.check_buseo=#{check_buseo}
+           AND u.check_buseo=(SELECT NVL(dept_cd,'A410') FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND sys_id='SY' AND user_id=#{user})
+           AND NOT EXISTS (SELECT 1 FROM inner_check t WHERE t.corp_gr=b.corp_gr AND t.check_no=b.check_no
+                           AND t.check_buseo=u.check_buseo AND t.check_ymd=TO_DATE(#{check_ymd},'YYYY-MM-DD HH24:MI:SS'))
+    </insert>
+    <update id="d_ibs22g_U">
+        UPDATE inner_check t SET check_pass='1',check_none=#{check_none},check_ok=#{check_ok},
+            check_conf=#{check_conf},check_sb_cd=#{user},check_dt=SYSDATE,check_answer=#{check_answer,jdbcType=VARCHAR}
+         WHERE corp_gr=#{corp_gr} AND check_ymd=TO_DATE(#{check_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS') AND check_no=#{check_no}
+           AND check_buseo=#{check_buseo} AND conf_sb_cd IS NULL
+           AND check_buseo=(SELECT NVL(dept_cd,'A410') FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND sys_id='SY' AND user_id=#{user})
+           AND EXISTS (SELECT 1 FROM inner_check_book b JOIN inner_check_buseo u
+                         ON b.corp_gr=u.corp_gr AND b.inner_gr=u.inner_gr
+                        WHERE b.corp_gr=t.corp_gr AND b.check_no=t.check_no AND b.use_yn='Y' AND u.check_buseo=t.check_buseo)
+    </update>
+    <select id="accountBroker" resultType="string">
+        SELECT DISTINCT tr_co_cd FROM comp4ma_info WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd}
+          AND geajwa_no=#{geajwa_no} AND NVL(close_ymd,SYSDATE)>=TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+          AND (#{tr_co_cd,jdbcType=VARCHAR} IS NULL OR tr_co_cd=#{tr_co_cd,jdbcType=VARCHAR})
+    </select>
+    <select id="approvedTradeBroker" resultType="string">
+        SELECT DISTINCT tr_co_cd FROM comp4ma_info
+         WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND geajwa_no=#{geajwa_no}
+           AND reason!='3' AND conf_ymd IS NOT NULL
+           AND NVL(close_ymd,SYSDATE)>=TO_DATE(#{tr_ymd},'YYYY-MM-DD HH24:MI:SS')
+           AND (#{tr_co_cd,jdbcType=VARCHAR} IS NULL OR tr_co_cd=#{tr_co_cd,jdbcType=VARCHAR})
+    </select>
+    <select id="nextTrade" resultType="string">
+        SELECT GREATEST(TO_NUMBER(#{minSeq}),NVL(MAX(seq),0)+1) FROM comp4ma_meme
+         WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND tr_ymd=TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+    </select>
+    <sql id="tradeKey">
+        WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND tr_ymd=TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS') AND tr_co_cd=#{tr_co_cd}
+          AND meme_gb=#{meme_gb} AND seq=#{seq} AND geajwa_no=#{geajwa_no} AND sangp_gb=#{sangp_gb} AND jm_cd=#{jm_cd}
+    </sql>
+    <sql id="insertTrade">
+        INSERT INTO comp4ma_meme(corp_gr,tr_ymd,sb_cd,tr_co_cd,meme_gb,seq,geajwa_no,sangp_gb,jm_cd,jm_nm,jusu,danga,aek,susu,tax,gyul_aek,bigo,sajun_ymd,gyul_ymd)
+        VALUES (#{corp_gr},TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),#{sb_cd},#{tr_co_cd},#{meme_gb},#{seq},#{geajwa_no},#{sangp_gb},#{jm_cd},
+                #{xx_jm_cd,jdbcType=VARCHAR},#{jusu,jdbcType=VARCHAR},#{danga,jdbcType=VARCHAR},#{aek,jdbcType=VARCHAR},#{susu,jdbcType=VARCHAR},#{tax,jdbcType=VARCHAR},#{gyul_aek,jdbcType=VARCHAR},#{bigo,jdbcType=VARCHAR},TO_DATE(#{sajun_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),TO_DATE(#{gyul_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'))
+    </sql>
+    <sql id="updateTrade">UPDATE comp4ma_meme SET jusu=#{jusu,jdbcType=VARCHAR},danga=#{danga,jdbcType=VARCHAR},aek=#{aek,jdbcType=VARCHAR},susu=#{susu,jdbcType=VARCHAR},tax=#{tax,jdbcType=VARCHAR},gyul_aek=#{gyul_aek,jdbcType=VARCHAR},bigo=#{bigo,jdbcType=VARCHAR},sajun_ymd=TO_DATE(#{sajun_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),gyul_ymd=TO_DATE(#{gyul_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS') <include refid="tradeKey"/></sql>
+    <insert id="d_ibs21f1_C">
+        INSERT INTO comp4ma_meme(corp_gr,tr_ymd,sb_cd,tr_co_cd,meme_gb,seq,geajwa_no,sangp_gb,jm_cd,jm_nm,jusu,danga,aek,susu,tax,gyul_aek,bigo,sajun_ymd,gyul_ymd,sajun_tr_seq)
+        VALUES (#{corp_gr},TO_DATE(#{tr_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),#{sb_cd},#{tr_co_cd},#{meme_gb},#{seq},#{geajwa_no},#{sangp_gb},#{jm_cd},
+                #{xx_jm_cd,jdbcType=VARCHAR},#{jusu,jdbcType=VARCHAR},#{danga,jdbcType=VARCHAR},#{aek,jdbcType=VARCHAR},#{susu,jdbcType=VARCHAR},#{tax,jdbcType=VARCHAR},#{gyul_aek,jdbcType=VARCHAR},#{bigo,jdbcType=VARCHAR},TO_DATE(#{sajun_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),TO_DATE(#{gyul_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),#{xx_sajun_ymd,jdbcType=VARCHAR})
+    </insert>
+    <sql id="originalTradeKey">
+        WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND tr_ymd=TO_DATE(#{orig_tr_ymd},'YYYY-MM-DD HH24:MI:SS')
+          AND tr_co_cd=#{orig_tr_co_cd} AND meme_gb=#{orig_meme_gb} AND seq=#{orig_seq}
+          AND geajwa_no=#{orig_geajwa_no} AND sangp_gb=#{orig_sangp_gb} AND jm_cd=#{orig_jm_cd}
+          AND sangp_gb!='C' AND meme_gb IN ('J1','J2','K1','K2','Z0')
+    </sql>
+    <update id="d_ibs21f1_U">
+        UPDATE comp4ma_meme
+           SET tr_ymd=TO_DATE(#{tr_ymd},'YYYY-MM-DD HH24:MI:SS'), tr_co_cd=#{tr_co_cd}, seq=#{seq},
+               geajwa_no=#{geajwa_no}, sangp_gb=#{sangp_gb}, meme_gb=#{meme_gb}, jm_cd=#{jm_cd},
+               jm_nm=#{xx_jm_cd,jdbcType=VARCHAR}, jusu=#{jusu,jdbcType=VARCHAR}, danga=#{danga,jdbcType=VARCHAR},
+               aek=#{aek,jdbcType=VARCHAR}, susu=#{susu,jdbcType=VARCHAR}, tax=#{tax,jdbcType=VARCHAR},
+               gyul_aek=#{gyul_aek,jdbcType=VARCHAR}, bigo=#{bigo,jdbcType=VARCHAR},
+               sajun_tr_seq=#{xx_sajun_ymd,jdbcType=VARCHAR},
+               sajun_ymd=TO_DATE(#{sajun_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),
+               gyul_ymd=TO_DATE(#{gyul_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+        <include refid="originalTradeKey"/>
+    </update>
+    <delete id="d_ibs21f1_D">DELETE FROM comp4ma_meme <include refid="originalTradeKey"/></delete>
+    <insert id="d_ibs21f2_C"><include refid="insertTrade"/></insert>
+    <sql id="cashOriginalKey">
+        WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND tr_ymd=TO_DATE(#{orig_tr_ymd},'YYYY-MM-DD HH24:MI:SS')
+          AND tr_co_cd=#{orig_tr_co_cd} AND meme_gb=#{orig_meme_gb} AND seq=#{orig_seq}
+          AND geajwa_no=#{orig_geajwa_no} AND sangp_gb=#{orig_sangp_gb} AND jm_cd=#{orig_jm_cd}
+          AND sangp_gb>='C' AND meme_gb IN ('J1','K1','J3','K3','Z0')
+    </sql>
+    <update id="d_ibs21f2_U">
+        UPDATE comp4ma_meme
+           SET tr_ymd=TO_DATE(#{tr_ymd},'YYYY-MM-DD HH24:MI:SS'), gyul_ymd=TO_DATE(#{gyul_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),
+               sajun_ymd=TO_DATE(#{sajun_ymd,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS'),
+               meme_gb=#{meme_gb}, seq=#{seq}, geajwa_no=#{geajwa_no}, tr_co_cd=#{tr_co_cd},
+               sangp_gb=#{sangp_gb}, jm_cd=#{jm_cd}, jm_nm=#{xx_jm_cd,jdbcType=VARCHAR},
+               aek=#{aek,jdbcType=VARCHAR}, tax=#{tax,jdbcType=VARCHAR}, gyul_aek=#{gyul_aek}, bigo=#{bigo,jdbcType=VARCHAR}
+        <include refid="cashOriginalKey"/>
+    </update>
+    <delete id="d_ibs21f2_D">DELETE FROM comp4ma_meme <include refid="cashOriginalKey"/></delete>
+    <update id="rebuildTradeBalance" statementType="CALLABLE">
+        DECLARE
+            result_cursor SYS_REFCURSOR;
+            result_message VARCHAR2(4000);
+        BEGIN
+            SR_JANGO_EXEC(TO_CHAR(TO_DATE(#{first},'YYYYMMDD'),'YYYY.MM.DD'),
+                          TO_CHAR(TO_DATE(#{last},'YYYYMMDD'),'YYYY.MM.DD'),#{staff},result_cursor);
+            FETCH result_cursor INTO result_message;
+            CLOSE result_cursor;
+            #{message,mode=OUT,jdbcType=VARCHAR,javaType=String} := result_message;
+        END;
+    </update>
+    <sql id="annualKey">
+        WHERE corp_gr=#{corp_gr} AND yyyy=#{yyyy} AND sb_cd=#{sb_cd} AND geajwa_no=#{geajwa_no}
+    </sql>
+    <insert id="d_ibs21j_C">
+        INSERT INTO comp4ma_pgaek(corp_gr,yyyy,sb_cd,geajwa_no,pyunga_aek,bigo)
+        SELECT #{corp_gr},#{yyyy},#{sb_cd},#{geajwa_no},NVL(TO_NUMBER(#{pyunga_aek,jdbcType=VARCHAR}),0),#{bigo,jdbcType=VARCHAR}
+          FROM dual WHERE REGEXP_LIKE(#{yyyy},'^[0-9]{4}$')
+           AND EXISTS (SELECT 1 FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND sys_id='SY' AND user_id=#{sb_cd} AND out_ymd IS NULL)
+           AND EXISTS (SELECT 1 FROM comp4ma_info WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND geajwa_no=#{geajwa_no})
+           AND NOT EXISTS (SELECT 1 FROM comp4ma_pgaek <include refid="annualKey"/>)
+    </insert>
+    <update id="d_ibs21j_U">
+        UPDATE comp4ma_pgaek SET pyunga_aek=NVL(TO_NUMBER(#{pyunga_aek,jdbcType=VARCHAR}),0),bigo=#{bigo,jdbcType=VARCHAR}
+        <include refid="annualKey"/>
+    </update>
+    <delete id="d_ibs21j_D">DELETE FROM comp4ma_pgaek <include refid="annualKey"/></delete>
+    <sql id="requestKey">
+        corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND ymd=TO_DATE(#{workDate},'YYYYMMDD')
+        AND tr_co_cd=#{tr_co_cd} AND geajwa_no=#{geajwa_no}
+    </sql>
+    <select id="preOrderProduct" resultType="string">
+        SELECT MIN(jm_cd) FROM comp4ma_jm
+         WHERE corp_gr=#{corp_gr} AND sangp_gb=#{sangp_gb} AND jm_nm=#{xx_jm_cd}
+    </select>
+    <insert id="registerPreOrderProduct">
+        INSERT INTO comp4ma_jm(corp_gr,sangp_gb,currency,jm_cd,jm_nm)
+        SELECT #{corp_gr},#{sangp_gb},'KRW',
+               #{sangp_gb}||LPAD(NVL(MAX(TO_NUMBER(SUBSTR(jm_cd,2))),0)+1,5,'0'),#{xx_jm_cd}
+          FROM comp4ma_jm WHERE corp_gr=#{corp_gr} AND sangp_gb=#{sangp_gb}
+           AND REGEXP_LIKE(jm_cd,'^[[:alnum:]][0-9]{5}$')
+        HAVING NVL(MAX(TO_NUMBER(SUBSTR(jm_cd,2))),0) &lt; 99999
+    </insert>
+    <update id="resetPreOrderApproval">
+        UPDATE comp4ma_sajun SET conf_gb=NULL,conf_sb_cd=NULL,conf_ymd=NULL
+         WHERE <include refid="requestKey"/>
+    </update>
+    <insert id="d_ibs20f_1_C">
+        INSERT INTO comp4ma_sajun(corp_gr,ymd,sb_cd,tr_co_cd,geajwa_no)
+        SELECT #{corp_gr},TO_DATE(#{workDate},'YYYYMMDD'),#{sb_cd},#{tr_co_cd},#{geajwa_no} FROM dual
+         WHERE EXISTS (SELECT 1 FROM comp4ma_info WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd}
+                       AND tr_co_cd=#{tr_co_cd} AND geajwa_no=#{geajwa_no} AND close_ymd IS NULL AND reason!='3'
+                       AND conf_ymd &lt; TO_DATE(#{workDate},'YYYYMMDD')+1)
+           AND NOT EXISTS (SELECT 1 FROM comp4ma_sajun WHERE <include refid="requestKey"/>)
+    </insert>
+    <update id="d_ibs20f_1_U">
+        UPDATE comp4ma_sajun SET bigo=#{bigo,jdbcType=VARCHAR}
+         WHERE <include refid="requestKey"/> AND conf_ymd IS NULL
+    </update>
+    <delete id="d_ibs20f_1_D">
+        DELETE FROM comp4ma_sajun WHERE <include refid="requestKey"/> AND conf_ymd IS NULL
+           AND NOT EXISTS (SELECT 1 FROM comp4ma_sajun_tr WHERE <include refid="requestKey"/>)
+    </delete>
+    <sql id="openRequest">
+        EXISTS (SELECT 1 FROM comp4ma_sajun WHERE <include refid="requestKey"/> AND conf_ymd IS NULL)
+    </sql>
+    <sql id="availableShares">
+        (#{meme_gb}='J1' OR EXISTS (SELECT 1 FROM comp4ma_jango WHERE <include refid="requestKey"/>
+          AND jm_cd=#{jm_cd} AND sangp_gb=#{sangp_gb} AND buy_date=#{buy_date}
+          AND NVL(bfil_jusu,0)+NVL(up_jusu,0)>=TO_NUMBER(#{jusu})))
+    </sql>
+    <insert id="d_ibs20f_2_C">
+        INSERT INTO comp4ma_sajun_tr(corp_gr,ymd,sb_cd,tr_co_cd,geajwa_no,seq,meme_gb,sangp_gb,
+                                     jm_cd,jm_nm,buy_date,jusu,danga,aek,bigo,sb_dt)
+        SELECT #{corp_gr},TO_DATE(#{workDate},'YYYYMMDD'),#{sb_cd},#{tr_co_cd},#{geajwa_no},
+               (SELECT NVL(MAX(seq),0)+1 FROM comp4ma_sajun_tr WHERE <include refid="requestKey"/>),
+               #{meme_gb},#{sangp_gb},#{jm_cd},#{xx_jm_cd,jdbcType=VARCHAR},#{buy_date},TO_NUMBER(#{jusu}),
+               #{danga,jdbcType=VARCHAR},TO_NUMBER(#{jusu})*NVL(TO_NUMBER(#{danga,jdbcType=VARCHAR}),0),
+               #{bigo,jdbcType=VARCHAR},SYSDATE
+          FROM dual WHERE <include refid="openRequest"/> AND <include refid="availableShares"/>
+    </insert>
+    <update id="d_ibs20f_2_U">
+        UPDATE comp4ma_sajun_tr SET sb_dt=SYSDATE,conf_dt=NULL,meme_gb=#{meme_gb},sangp_gb=#{sangp_gb},
+               jm_cd=#{jm_cd},jm_nm=#{xx_jm_cd,jdbcType=VARCHAR},buy_date=#{buy_date},jusu=TO_NUMBER(#{jusu}),danga=#{danga,jdbcType=VARCHAR},
+               aek=TO_NUMBER(#{jusu})*NVL(TO_NUMBER(#{danga,jdbcType=VARCHAR}),0),bigo=#{bigo,jdbcType=VARCHAR}
+         WHERE <include refid="requestKey"/> AND seq=#{seq}
+           AND <include refid="openRequest"/> AND <include refid="availableShares"/>
+    </update>
+    <delete id="d_ibs20f_2_D">
+        DELETE FROM comp4ma_sajun_tr WHERE <include refid="requestKey"/> AND seq=#{seq}
+           AND (conf_dt IS NULL OR #{orderSupervisor}='Y') AND <include refid="openRequest"/>
+    </delete>
+    <sql id="selfReportKey">
+        corp_gr=#{corp_gr} AND sb_cd=#{xx_sb_cd} AND check_ym=#{check_ym} AND ho='3'
+    </sql>
+    <delete id="d_ibs22b_D">
+        DELETE FROM self_check WHERE <include refid="selfReportKey"/> AND start_ym=#{start_ym} AND ho_seq='9999'
+          AND NOT EXISTS (SELECT 1 FROM self_check WHERE <include refid="selfReportKey"/>
+                           AND (conf_ymd IS NOT NULL OR conf_sb_cd IS NOT NULL))
+    </delete>
+    <delete id="d_ibs22b_answers">
+        DELETE FROM self_check WHERE <include refid="selfReportKey"/> AND ho_seq!='9999'
+          AND conf_ymd IS NULL AND conf_sb_cd IS NULL
+    </delete>
+
+    <insert id="d_icms00a_2_C">
+        INSERT INTO resp (corp_gr,rorg,resp)
+        SELECT #{corp_gr},p.sebu_cd,g.sebu_cd
+          FROM szx1gr p CROSS JOIN szx0gr g
+         WHERE p.gr_cd='RO' AND p.corp_gr=#{corp_gr} AND p.sebu_cd=#{parent}
+           AND g.gr_cd='RESP' AND g.sebu_cd != '.' AND g.sebu_cd=#{code}
+           AND NOT EXISTS (SELECT 1 FROM resp m WHERE m.corp_gr=#{corp_gr}
+                            AND m.rorg=p.sebu_cd AND m.resp=g.sebu_cd)
+    </insert>
+    <delete id="d_icms00a_2_D">
+        DELETE FROM resp WHERE corp_gr=#{corp_gr} AND rorg=#{parent} AND resp=#{code}
+    </delete>
+    <insert id="d_icms00b_2_C">
+        INSERT INTO rlow (corp_gr,resp,rlow)
+        SELECT #{corp_gr},p.sebu_cd,g.sebu_cd
+          FROM szx0gr p CROSS JOIN szx0gr g
+         WHERE p.gr_cd='RESP' AND p.sebu_cd != '.' AND p.sebu_cd=#{parent}
+           AND g.gr_cd='RLOW' AND g.sebu_cd != '.' AND g.sebu_cd=#{code}
+           AND NOT EXISTS (SELECT 1 FROM rlow m WHERE m.corp_gr=#{corp_gr}
+                            AND m.resp=p.sebu_cd AND m.rlow=g.sebu_cd)
+    </insert>
+    <delete id="d_icms00b_2_D">
+        DELETE FROM rlow WHERE corp_gr=#{corp_gr} AND resp=#{parent} AND rlow=#{code}
+    </delete>
+</mapper>

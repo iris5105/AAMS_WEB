@@ -308,6 +308,7 @@
                 if (!container) return;
 
                 gridMaster = new Tabulator(container, {
+                    eb_always_1_insert: true,
                     data: initialMasterData || [],
                     layout: "fitDataFill",
                     height: "100%",
@@ -525,6 +526,7 @@
                 if (!container) return;
 
                 gridComment = new Tabulator(container, {
+                    is_resize_column: 'appending',
                     layout: "fitDataFill",
                     height: "100%",
                     selectableRows: 1,

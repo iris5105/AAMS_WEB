@@ -1,6 +1,12 @@
 package com.kfp.aams.common.controller;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.kfp.aams.domain.internalcontrol.service.ControlWindowService;
+import com.kfp.aams.security.UserPrincipal;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import com.kfp.aams.common.service.RdReportService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +35,39 @@ public class RdReportController {
 
     private final RdReportService rdReportService;
     private final ObjectMapper objectMapper;
+    private final ControlWindowService windows;
+
+    private RdReportService.ExportResult generateReport(String corp, String mrd, Map<String,Object> params,
+                                                         String format, String filename) throws Exception {
+        String program=switch (Objects.toString(mrd,"").toLowerCase(Locale.ROOT)) {
+            case "rd_ibs22a1.mrd" -> params!=null && "w_ibs22c".equals(params.get("program")) ? "w_ibs22c" : "w_ibs22a1_approval";
+            case "rd_ibs22a2.mrd" -> params!=null && "w_ibs22d".equals(params.get("program")) ? "w_ibs22d" : "w_ibs22a2_approval";
+            case "rd_ibs22a3.mrd" -> "w_ibs22a3_approval";
+            default -> null;
+        };
+        if (program==null || params==null || !program.equals(params.get("program")))
+            return rdReportService.generateReport(corp,mrd,params,format,filename);
+
+        var auth=SecurityContextHolder.getContext().getAuthentication();
+        if (auth==null || !(auth.getPrincipal() instanceof UserPrincipal user))
+            throw new AccessDeniedException("로그인이 필요합니다.");
+        var context=windows.context(program,corp,user);
+        String staff=Objects.toString(params.get("sb_cd"),"");
+        String month=Objects.toString(params.get("check_ym"),"");
+        byte[] signature=windows.consentSignature(context,staff,month);
+        Path image=null;
+        try {
+            if (signature!=null && signature.length>0) {
+                image=Files.createTempFile("consent-", ".img");
+                Files.write(image,signature);
+            }
+            var variables=Map.<String,Object>of("sb_cd",staff,"check_ym",month,"image",image==null?"":image.toString(),
+                    "onePage","N".equals(params.get("onePage"))?"N":"Y","rzoom",program.equals("w_ibs22d")?"140":program.equals("w_ibs22a3_approval")?"130":"135");
+            return rdReportService.generateReport(context.corp(),mrd,variables,format,filename);
+        } finally {
+            if (image!=null) Files.deleteIfExists(image);
+        }
+    }
 
     // 예약어 키 목록 (RD 파라미터가 아닌 컨트롤러 제어용 파라미터)
     private static final Set<String> RESERVED_KEYS = new HashSet<>(Arrays.asList(
@@ -120,7 +159,7 @@ public class RdReportController {
             corpGr = sanitizeCorpGr(corpGr);
             Map<String, Object> mergedParams = extractDynamicParams(allParams, paramsJson);
             String effectiveFormat = resolvePreviewFormat(format, userAgent);
-            RdReportService.ExportResult result = rdReportService.generateReport(
+            RdReportService.ExportResult result = generateReport(
                     corpGr, effectiveMrd, mergedParams, effectiveFormat, downloadName);
 
             if (isHtmlFormat(effectiveFormat)) {
@@ -167,7 +206,7 @@ public class RdReportController {
         try {
             corpGr = sanitizeCorpGr(corpGr);
             Map<String, Object> mergedParams = extractDynamicParams(allParams, paramsJson);
-            RdReportService.ExportResult result = rdReportService.generateReport(
+            RdReportService.ExportResult result = generateReport(
                     corpGr, effectiveMrd, mergedParams, format, downloadName);
 
             MediaType mediaType = MediaType.parseMediaType(result.getContentType());
@@ -192,7 +231,7 @@ public class RdReportController {
             jakarta.servlet.http.HttpServletResponse response) {
         try {
             String effectiveFormat = resolvePreviewFormat(req.getFormat(), userAgent);
-            RdReportService.ExportResult result = rdReportService.generateReport(
+            RdReportService.ExportResult result = generateReport(
                     sanitizeCorpGr(req.getCorpGr()), req.getMrdName(), req.getParams(), effectiveFormat, req.getDownloadName());
 
             if (isHtmlFormat(effectiveFormat)) {
@@ -261,7 +300,7 @@ public class RdReportController {
     @PostMapping("/export")
     public ResponseEntity<byte[]> exportPost(@RequestBody RdReportRequest req) {
         try {
-            RdReportService.ExportResult result = rdReportService.generateReport(
+            RdReportService.ExportResult result = generateReport(
                     sanitizeCorpGr(req.getCorpGr()), req.getMrdName(), req.getParams(), req.getFormat(), req.getDownloadName());
 
             MediaType mediaType = MediaType.parseMediaType(result.getContentType());

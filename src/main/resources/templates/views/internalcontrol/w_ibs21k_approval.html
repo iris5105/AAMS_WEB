@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs21k-approval" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs21k-approval {gap:0;padding-bottom:0!important}
+        .ibs21k-approval .control-panes[data-split-key] {padding:0 8px 8px;box-sizing:border-box}
+        .ibs21k-approval .control-panes[data-split-key] > section {padding:0}
+        .ibs21k-approval .control-panes > .split-gutter-v {margin:0;height:9px;min-height:9px;flex:0 0 9px}
+        .ibs21k-approval #filterDddw1 {width:120px}
+        .ibs21k-approval #filterDddw2 {width:150px}
+        .ibs21k-approval .control-grid [tabulator-field="meme_jusu"],
+        .ibs21k-approval .control-detail [tabulator-field="tr_jusu"],
+        .ibs21k-approval .control-detail [tabulator-field="tr_mm_ymd"] {color:#0000cf}
+        @media(max-width:876px) {
+            .ibs21k-approval .control-panes[data-split-key] {padding:0 5px 5px!important}
+        }
+    </style>
+    <!-- 사전승인 및 체결내역 조회 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftmm_dddw2 :: filter}, '※ 임직원 금융상품 계좌등록 후 매매 및 사전승인 현황')}"></div>
+    <div class="control-panes layout-split-v" data-split-key="w_ibs21k_approval_st_move" data-default-ratio="47:53">
+        <section class="pane-top" aria-label="사전신고내역" data-window="d_ibs21k_approval1"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-bottom" aria-label="거래체결내역" data-window="d_ibs21k_approval2"><div class="control-detail tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | jugi",
+                    "add": "%,전체,",
+                    "seq": 1,
+                    "def": "%"
+                },
+                {
+                    "id": "dddw2 | dddw",
+                    "excludeLastDay": true,
+                    "add": "%,전체,",
+                    "seq": 8,
+                    "def": "%"
+                }
+            ],
+            "yearStart": true, "systemYear": true,
+            "codeWhere": {"meme_gb":"sebu_cd in ('J1','J2','K1','K2')"}
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, staffVersion = 0;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs21k_approval1": [
+                {"field":"ymd","title":"사전신청일시","width":106,"align":"center","date":true},
+                {"field":"sb_cd","title":"신청사번","width":62,"align":"center"},
+                {"field":"sb_nm","title":"사원명","width":72,"align":"center"},
+                {"field":"bs_nm","title":"부서명","width":98,"align":"center"},
+                {"field":"jc_nm","title":"직책명","width":71,"align":"center"},
+                {"field":"geajwa_no","title":"계좌번호","width":129,"align":"center"},
+                {"field":"geajwa_nm","title":"계좌명","width":69,"align":"center"},
+                {"field":"sec_nm","title":"증권사명","width":132,"align":"left"},
+                {"field":"meme_gb","title":"매매구분","width":62,"align":"center"},
+                {"field":"seq","title":"순번","width":45,"align":"center"},
+                {"field":"tr_buy_date","title":"매입일자","width":67,"align":"center"},
+                {"field":"tr_jm_cd","title":"종목코드","width":102,"align":"center"},
+                {"field":"jm_nm","title":"종목명","width":216,"align":"left"},
+                {"field":"tr_jusu","title":"신청주수","width":77,"align":"right","decimals":0},
+                {"field":"meme_jusu","title":"체결주수","width":82,"align":"right","decimals":0},
+                {"field":"relation","title":"관계","width":52,"align":"center"},
+                {"field":"sangp_gb","title":"상품구분","width":111,"align":"center"},
+                {"field":"tr_univ_gb","title":"유니버스구분","width":101,"align":"center"},
+                {"field":"conf_nm","title":"확인자","width":67,"align":"center"},
+                {"field":"conf_ymd","title":"확인일시","width":165,"align":"center","date":true},
+                {"field":"dd","title":"경과일수","width":62,"align":"center"},
+                {"field":"bigo","title":"비고","width":227,"align":"left"},
+                {"field":"jugi","title":"Jugi","width":120,"align":"left"}
+            ],
+            "d_ibs21k_approval2": [
+                {"field":"sb_cd","title":"사원번호","width":62,"align":"center"},
+                {"field":"sb_nm","title":"사원명","width":72,"align":"center"},
+                {"field":"tr_co_cd","title":"증권사","width":144,"align":"left","lookup":"tr_co_cd"},
+                {"field":"geajwa_no","title":"계좌번호","width":138,"align":"center"},
+                {"field":"meme_gb","title":"매매구분","width":62,"align":"center","lookup":"meme_gb"},
+                {"field":"sangp_gb","title":"상품구분","width":107,"align":"center","lookup":"sangp_gb"},
+                {"field":"jm_cd","title":"종목코드","width":112,"align":"center"},
+                {"field":"jm_nm","title":"종목명","width":216,"align":"left"},
+                {"field":"bf_ymd","title":"사전신고일","width":100,"align":"center","date":true},
+                {"field":"tr_mm_ymd","title":"체결일자","width":100,"align":"center","date":true},
+                {"field":"bf_jusu","title":"신고수량","width":78,"align":"right","decimals":0},
+                {"field":"tr_jusu","title":"체결수량","width":75,"align":"right","decimals":0},
+                {"field":"buy_date","title":"매입일자","width":100,"align":"center","date":true},
+                {"field":"univ_gb","title":"유니버스구분","width":193,"align":"left"},
+                {"field":"bigo","title":"비고","width":227,"align":"left"},
+                {"field":"comp4ma_mmtr_corp_gr","title":"Comp4ma Mmtr Corp Gr","width":190,"align":"left"}
+            ]
+        };
+        function buildColumns(id) {
+            const columns=ui.columns(dataWindows[id], {
+                detail: id === 'd_ibs21k_approval2',
+                button(column,cell) {
+                    const value=cell.getValue();
+                    if (column.field==='ymd') return document.createTextNode(window.ControlGrid.dot(value));
+                    if (column.field==='conf_ymd') return document.createTextNode(
+                        window.ControlGrid.dot(value)+String(value || '').slice(10,19));
+                }
+            });
+            columns.unshift({title:'No.',headerSort:false,formatter:'rownum',width:44,hozAlign:'center'});
+            return columns;
+        }
+
+        const listId = 'd_ibs21k_approval1';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId)
+        });
+
+        const detailId = 'd_ibs21k_approval2';
+        const detail = new Tabulator(find('.control-detail'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(detailId)
+        });
+        async function refreshStaff() {
+            const version=++staffVersion;
+            const jugi=find('#filterDddw1').value || '%';
+            if (!/^(%|[a-zA-Z0-9]+)$/.test(jugi)) throw new Error('대상구분을 확인하세요.');
+            const where="self_check_jugi like '"+jugi+"' and (out_ymd is null OR last_day(add_months(out_ymd,1)) > to_date('"+config.workDate+"','yyyymmdd'))";
+            const opt=filters.options[1], staff=find('#filterDddw2');
+            const list=await window.f_dddwctl(opt.id,config.corp,opt.add,opt.seq,where);
+            if (version!==staffVersion) return;
+            window.f_dddwctl.create2ColSelect(staff,list,{defaultVal:staff.value || '%'});
+        }
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            master?.clearData();
+            detail.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                await Promise.all([master.setData(data.rows),detail.setData(data.children || [])]);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        pane.ibManageData=['221','256','admin'].includes(config.user);
+        pane.toolbarReadOnly=true;
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ++staffVersion;
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar').addEventListener('change',e=>{
+            resetSearch();
+            if (e.target.id==='filterDddw1') {
+                ready=refreshStaff();
+                ready.catch(notify);
+            }
+        });
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve)),
+            new Promise(resolve=>detail.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

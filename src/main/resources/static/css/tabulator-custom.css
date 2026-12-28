@@ -92,6 +92,13 @@
   -webkit-overflow-scrolling: touch !important;
 }
 
+/* Keep the original frame and dimensions, including grids with a borderless wrapper. */
+.view-container .aams-result-focus,
+.tab-pane .aams-result-focus {
+  outline: 1px solid #80d832 !important;
+  outline-offset: -1px;
+}
+
 /* 2. Empty Data Placeholder */
 .tabulator-placeholder {
   position: sticky !important;
@@ -277,6 +284,16 @@
 
 .tabulator-row.tabulator-selected .tabulator-cell {
   background-color: #bae6fd !important;
+}
+
+/* PB conditional DataWindow colors */
+.tabulator .tabulator-row.aams-point-row:not(.tabulator-selected):not(.tabulator-group),
+.tabulator .tabulator-row.aams-point-row:not(.tabulator-selected) .tabulator-cell:not(.tabulator-editing) {
+  background-color: var(--aams-point-row) !important;
+}
+.tabulator .tabulator-row.aams-point-font .tabulator-cell:not(.tabulator-editing),
+.tabulator .tabulator-row.aams-point-font .tabulator-cell:not(.tabulator-editing) span {
+  color: var(--aams-point-font) !important;
 }
 
 /* Newly added rows styling */

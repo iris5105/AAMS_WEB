@@ -1,0 +1,2546 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.kfp.aams.domain.internalcontrol.mapper.ControlWindow">
+
+    <select id="benefitLastSeq" resultType="int">
+        SELECT NVL(MAX(seq),0) FROM comp2ma
+         WHERE corp_gr=#{corp_gr} AND ymd=(
+             SELECT MAX(ymd) FROM comp2ma WHERE corp_gr=#{corp_gr}
+               AND ymd BETWEEN TO_DATE(#{fymd},'YYYYMMDD') AND TO_DATE(#{tymd},'YYYYMMDD'))
+    </select>
+    <select id="benefitCompanies" resultType="java.util.LinkedHashMap">
+        SELECT * FROM (
+            SELECT saupja "code", bubin_nm "name" FROM saupja
+             WHERE corp_gr=#{corp_gr}
+               AND (INSTR(saupja,REPLACE(#{term},'-','')) > 0 OR INSTR(UPPER(bubin_nm),UPPER(#{term})) > 0)
+             ORDER BY bubin_nm,saupja
+        ) WHERE ROWNUM &lt;= 100
+    </select>
+    <select id="d_ibs20b_1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "tr_form", "tr_gu", "tr_ymd", "seq", "sb_cd", "ymd", "tr_sangd", "tr_naeyong", "tr_value", "tr_reason", "bigo", "conf_sb_cd", "conf_ymd", "saupja", "tr_buseo", "xx_saupja", "hsj", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.tr_form
+     , t1.tr_gu
+     , t1.tr_ymd
+     , t1.seq
+     , t1.sb_cd
+     , t1.ymd
+     , t1.tr_sangd
+     , t1.tr_naeyong
+     , t1.tr_value
+     , t1.tr_reason
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.tr_saupja
+     , t1.tr_buseo
+     , t2.bubin_nm
+     , CASE WHEN t1.conf_ymd  IS NULL  THEN '0'
+                                       ELSE '1'
+       END    AS hsj
+     , 1      AS p_visible
+FROM   comp2ma t1
+             LEFT OUTER JOIN saupja t2
+               ON  t2.corp_gr = t1.corp_gr
+               And t2.saupja  = t1.tr_saupja
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.TR_YMD  Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.SB_CD   LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.TR_FORM = #{dddw,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "tr_ymd" DESC, "seq" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs20b_2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "tr_form", "tr_gu", "tr_ymd", "seq", "sb_cd", "ymd", "tr_sangd", "tr_naeyong", "tr_value", "tr_reason", "bigo", "conf_sb_cd", "conf_ymd", "saupja", "tr_buseo", "xx_saupja", "hsj", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.tr_form
+     , t1.tr_gu
+     , t1.tr_ymd
+     , t1.seq
+     , t1.sb_cd
+     , t1.ymd
+     , t1.tr_sangd
+     , t1.tr_naeyong
+     , t1.tr_value
+     , t1.tr_reason
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.tr_saupja
+     , t1.tr_buseo
+     , t2.bubin_nm
+     , CASE WHEN t1.conf_ymd  IS NULL THEN '0'
+                                      ELSE '1'
+       END    AS hsj
+     , 1      AS p_visible
+FROM   comp2ma t1
+             LEFT OUTER JOIN saupja t2
+               ON  t2.corp_gr = t1.corp_gr
+               And t2.saupja  = t1.tr_saupja
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.TR_YMD  Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.SB_CD   LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.TR_FORM = #{dddw,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "tr_ymd" DESC, "seq" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs20b_mk1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "tr_form", "tr_gu", "tr_ymd", "seq", "sb_cd", "ymd", "tr_sangd", "tr_naeyong", "tr_value", "tr_reason", "bigo", "conf_sb_cd", "conf_ymd", "saupja", "tr_buseo", "xx_saupja", "hsj", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.tr_form
+     , t1.tr_gu
+     , t1.tr_ymd
+     , t1.seq
+     , t1.sb_cd
+     , t1.ymd
+     , t1.tr_sangd
+     , t1.tr_naeyong
+     , t1.tr_value
+     , t1.tr_reason
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.tr_saupja
+     , t1.tr_buseo
+     , t3.bubin_nm
+     , CASE WHEN t1.conf_ymd IS NULL THEN '0'
+                                     ELSE '1'
+       END    AS hsj
+     , 1      AS p_visible
+FROM   comp2ma t1
+             LEFT OUTER JOIN saupja t3
+               ON  t3.corp_gr = t1.corp_gr
+               And t3.saupja  = t1.tr_saupja
+     , fw_user_mst t2
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.TR_YMD  Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.TR_FORM = #{dddw,jdbcType=VARCHAR}
+  AND  t2.corp_gr = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id   = t1.sb_cd
+  AND  t2.dept_cd   = #{dept,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "tr_ymd" DESC, "seq" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs20b_mk2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "tr_form", "tr_gu", "tr_ymd", "seq", "sb_cd", "ymd", "tr_sangd", "tr_naeyong", "tr_value", "tr_reason", "bigo", "conf_sb_cd", "conf_ymd", "saupja", "tr_buseo", "xx_saupja", "hsj", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.tr_form
+     , t1.tr_gu
+     , t1.tr_ymd
+     , t1.seq
+     , t1.sb_cd
+     , t1.ymd
+     , t1.tr_sangd
+     , t1.tr_naeyong
+     , t1.tr_value
+     , t1.tr_reason
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.tr_saupja
+     , t1.tr_buseo
+     , t3.bubin_nm
+     , CASE WHEN t1.conf_ymd IS NULL THEN '0'
+                                     ELSE '1'
+       END    AS hsj
+     , 1      AS p_visible
+FROM   comp2ma t1
+             LEFT OUTER JOIN saupja t3
+               ON  t3.corp_gr = t1.corp_gr
+               And t3.saupja  = t1.tr_saupja
+     , fw_user_mst t2
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.TR_YMD  Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.TR_FORM = #{dddw,jdbcType=VARCHAR}
+  AND  t2.corp_gr = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id   = t1.sb_cd
+  AND  t2.dept_cd   = #{dept,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "tr_ymd" DESC, "seq" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs20b_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "tr_form", "tr_gu", "tr_ymd", "seq", "sb_cd", "xx_sb_cd", "ymd", "tr_sangd", "tr_naeyong", "tr_value", "tr_reason", "bigo", "conf_sb_cd", "xx_conf_sb_cd", "conf_ymd", "saupja", "tr_buseo", "xx_saupja", "hsj") AS (
+SELECT t1.corp_gr
+     , t1.tr_form
+     , t1.tr_gu
+     , t1.tr_ymd
+     , t1.seq
+     , t1.sb_cd
+     , t2.user_nm
+     , t1.ymd
+     , t1.tr_sangd
+     , t1.tr_naeyong
+     , t1.tr_value
+     , t1.tr_reason
+     , t1.bigo
+     , t1.conf_sb_cd
+     , f_sb_nm(t1.corp_gr,t1.conf_sb_cd)    AS xx_conf_sb_cd
+     , t1.conf_ymd
+     , t1.tr_saupja
+     , t1.tr_buseo
+     , t3.bubin_nm
+     , CASE WHEN t1.conf_ymd IS NULL THEN '0'
+                                     ELSE '1'
+       END                                  AS hsj
+FROM   comp2ma t1
+             LEFT OUTER JOIN saupja t3
+               ON  t3.corp_gr = t1.corp_gr
+               And t3.saupja  = t1.tr_saupja
+     , fw_user_mst t2
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd     Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.sb_cd   LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.tr_form IN ('1','2')
+  AND  (t1.conf_ymd IS NOT NULL And #{dddw,jdbcType=VARCHAR}='O' OR
+         t1.conf_ymd IS NULL And #{dddw,jdbcType=VARCHAR}='X' OR
+         #{dddw,jdbcType=VARCHAR}='%')
+  AND  t2.corp_gr = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id   = t1.sb_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "ymd" DESC, "tr_ymd" DESC, "tr_gu" ASC, "seq" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs20b_1_comp" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "tr_form", "tr_gu", "tr_ymd", "seq", "sb_cd", "ymd", "tr_sangd", "tr_naeyong", "tr_value", "tr_reason", "bigo", "conf_sb_cd", "conf_ymd", "saupja", "tr_buseo", "xx_saupja", "hsj", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.tr_form
+     , t1.tr_gu
+     , t1.tr_ymd
+     , t1.seq
+     , t1.sb_cd
+     , t1.ymd
+     , t1.tr_sangd
+     , t1.tr_naeyong
+     , t1.tr_value
+     , t1.tr_reason
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.tr_saupja
+     , t1.tr_buseo
+     , t2.bubin_nm
+     , CASE WHEN t1.conf_ymd IS NULL THEN '0'
+                                     ELSE '1'
+       END    AS hsj
+     , 1      AS p_visible
+FROM   comp2ma t1
+             LEFT OUTER JOIN saupja t2
+               ON  t2.corp_gr = t1.corp_gr
+               And t2.saupja  = t1.tr_saupja
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.TR_YMD  Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.SB_CD   LIKE '%'
+  AND  t1.TR_FORM = #{dddw,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "tr_ymd" DESC, "seq" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs20b_2_comp" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "tr_form", "tr_gu", "tr_ymd", "seq", "sb_cd", "ymd", "tr_sangd", "tr_naeyong", "tr_value", "tr_reason", "bigo", "conf_sb_cd", "conf_ymd", "saupja", "tr_buseo", "xx_saupja", "hsj", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.tr_form
+     , t1.tr_gu
+     , t1.tr_ymd
+     , t1.seq
+     , t1.sb_cd
+     , t1.ymd
+     , t1.tr_sangd
+     , t1.tr_naeyong
+     , t1.tr_value
+     , t1.tr_reason
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.tr_saupja
+     , t1.tr_buseo
+     , t2.bubin_nm
+     , CASE WHEN t1.conf_ymd IS NULL THEN '0'
+                                     ELSE '1'
+       END    AS hsj
+     , 1      AS p_visible
+FROM   comp2ma t1
+             LEFT OUTER JOIN saupja t2
+               ON  t2.corp_gr = t1.corp_gr
+               And t2.saupja  = t1.tr_saupja
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.TR_YMD  Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.SB_CD   LIKE '%'
+  AND  t1.TR_FORM = #{dddw,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "tr_ymd" DESC, "seq" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <select id="infoSequence" resultType="long">SELECT NVL(MAX(seq),0)+1 FROM recode_info</select>
+    <select id="d_ibs20c1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "seq", "ymd", "sb_cd", "xx_sb_cd", "ask_agency", "ask_person", "ask_admin", "law", "ask_personal", "ask_contents", "give_personal", "give_contents", "give_ymd", "reject_bigo", "tb_ymd", "tb_gigan", "tb_bigo", "give_person", "give_admin", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.seq
+     , t1.ymd
+     , t1.sb_cd
+     , t2.user_nm
+     , t1.ask_agency
+     , t1.ask_person
+     , t1.ask_admin
+     , t1.law
+     , t1.ask_personal
+     , t1.ask_contents
+     , t1.give_personal
+     , t1.give_contents
+     , t1.give_ymd
+     , t1.reject_bigo
+     , t1.tb_ymd
+     , t1.tb_gigan
+     , t1.tb_bigo
+     , t1.give_person
+     , t1.give_admin
+     , CASE WHEN give_ymd IS NULL THEN 1
+                                  ELSE 0
+       END    AS p_visible
+FROM   recode_info t1
+     , fw_user_mst t2
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t2.corp_gr = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id   = t1.sb_cd AND t1.sb_cd LIKE #{sb_cd,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "seq" DESC, "ymd" ASC
+    ]]></select>
+
+    <select id="d_ibs20d" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "ymd", "tr_ymd", "send_ymd", "fund_cd", "xx_fund_cd", "panme_nm", "suikja_nm", "tr_naeyong", "tr_send", "sb_cd", "bigo", "conf_sb_cd", "conf_ymd", "gubun", "xx_sb_cd", "xx_conf_sb_cd", "hsj", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.ymd
+     , t1.tr_ymd
+     , t1.send_ymd
+     , t1.fund_cd
+     , t2.fund_nm
+     , t1.panme_nm
+     , t1.suikja_nm
+     , t1.tr_naeyong
+     , t1.tr_send
+     , t1.sb_cd
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.gubun
+     , f_sb_nm(t1.corp_gr,t1.sb_cd)         AS xx_sb_cd
+     , f_sb_nm(t1.corp_gr,t1.conf_sb_cd)    AS xx_conf_sb_cd
+     , CASE WHEN conf_ymd IS NULL THEN 0
+                                  ELSE 1
+       END                                  AS hsj
+     , CASE WHEN conf_ymd IS NULL THEN 1
+                                  ELSE 0
+       END                                  AS p_visible
+FROM   comp3ma t1
+     , fund_info t2
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd     Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t2.corp_gr = t1.corp_gr
+  AND  t2.fund_cd = t1.fund_cd AND t1.sb_cd LIKE #{sb_cd,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "ymd" DESC, "tr_ymd" ASC, "fund_cd" ASC, "sb_cd" ASC, "gubun" ASC
+    ]]></select>
+
+    <select id="d_ibs20d_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "ymd", "tr_ymd", "send_ymd", "fund_cd", "xx_fund_cd", "panme_nm", "suikja_nm", "tr_naeyong", "tr_send", "sb_cd", "bigo", "conf_sb_cd", "conf_ymd", "gubun", "xx_sb_cd", "xx_conf_sb_cd", "hsj", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.ymd
+     , t1.tr_ymd
+     , t1.send_ymd
+     , t1.fund_cd
+     , t2.fund_nm
+     , t1.panme_nm
+     , t1.suikja_nm
+     , t1.tr_naeyong
+     , t1.tr_send
+     , t1.sb_cd
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.gubun
+     , f_sb_nm(t1.corp_gr,t1.sb_cd)         AS xx_sb_cd
+     , f_sb_nm(t1.corp_gr,t1.conf_sb_cd)    AS xx_conf_sb_cd
+     , CASE WHEN conf_ymd IS NULL THEN 0
+                                  ELSE 1
+       END                                  AS hsj
+     , CASE WHEN conf_ymd IS NULL THEN 1
+                                  ELSE 0
+       END                                  AS p_visible
+FROM   comp3ma t1
+     , fund_info t2
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd     Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t2.corp_gr = t1.corp_gr
+  AND  t2.fund_cd = t1.fund_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "ymd" DESC, "tr_ymd" ASC, "fund_cd" ASC, "sb_cd" ASC, "gubun" ASC
+    ]]></select>
+
+    <select id="preOrderAccounts" resultType="java.util.LinkedHashMap">
+        SELECT geajwa_no "geajwa_no",geajwa_nm "xx_geajwa_no",geajwa_gb "geajwa_gb",
+               tr_co_cd "tr_co_cd",relation "relation",sangp_gb "sangp_gb"
+          FROM comp4ma_info WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd}
+           AND conf_ymd &lt; TO_DATE(#{tymd},'YYYYMMDD')+1 AND close_ymd IS NULL AND reason!='3'
+         ORDER BY tr_co_cd,geajwa_no
+    </select>
+    <select id="d_ibs20f_1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "ymd", "sb_cd", "tr_co_cd", "geajwa_no", "bigo", "conf_gb", "conf_sb_cd", "conf_ymd", "xx_geajwa_no", "geajwa_gb", "sangp_gb", "xx_sb_cd", "relation", "conf_ox", "detail_color", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.ymd
+     , t1.sb_cd
+     , t1.tr_co_cd
+     , t1.geajwa_no
+     , t1.bigo
+     , t1.conf_gb
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t2.geajwa_nm
+     , t2.geajwa_gb
+     , t2.sangp_gb
+     , f_sb_nm(t1.corp_gr,t1.sb_cd) xx_sb_cd
+     , t2.relation
+     , CASE WHEN t1.conf_sb_cd is null OR t1.conf_gb='2' THEN 'X'
+                                                         ELSE 'O'
+       END    AS conf_ox
+     , CASE WHEN close_ymd IS NULL THEN '0'
+                                   ELSE 'e'
+       END    AS detail_color
+     , CASE WHEN t1.conf_ymd IS NULL THEN 1
+                                     ELSE 0
+       END    AS p_visible
+FROM   comp4ma_sajun t1
+     , comp4ma_info t2
+WHERE  t1.corp_gr   = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd       Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD') + 1
+  AND  t1.sb_cd     = #{sb_cd,jdbcType=VARCHAR}
+  AND  t2.corp_gr   = t1.corp_gr
+  AND  t2.sb_cd     = t1.sb_cd
+  AND  t2.geajwa_no = t1.geajwa_no
+  AND  t2.tr_co_cd = t1.tr_co_cd
+  AND  t2.reason    != '3'
+)
+SELECT * FROM pb_rows
+ORDER BY "ymd" DESC, "geajwa_gb" ASC
+    ]]></select>
+
+    <select id="d_ibs20f_2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "ymd", "sb_cd", "tr_co_cd", "geajwa_no", "seq", "meme_gb", "sangp_gb", "jm_cd", "buy_date", "jusu", "aek", "danga", "y1_gb", "univ_gb", "bigo", "xx_jm_cd", "dang_jusu", "jm_nm", "p_visible", "sb_dt", "conf_dt") AS (
+SELECT t1.corp_gr
+     , t1.ymd
+     , t1.sb_cd
+     , t1.tr_co_cd
+     , t1.geajwa_no
+     , t1.seq
+     , t1.meme_gb
+     , t1.sangp_gb
+     , t1.jm_cd
+     , t1.buy_date
+     , t1.jusu
+     , t1.aek
+     , t1.danga
+     , t1.y1_gb
+     , t1.univ_gb
+     , t1.bigo
+     , t1.jm_nm
+     , NVL(t2.bfil_jusu,0) + nvl(t2.up_jusu,0)    AS dang_jusu
+     , f_jm_nm (t1.corp_gr,t1.jm_cd)              AS jm_nm
+     , CASE WHEN t3.conf_ymd IS NULL THEN 1
+                                     ELSE 0
+       END                                        AS p_visible
+     , t1.sb_dt
+     , t1.conf_dt
+FROM   comp4ma_sajun_tr t1
+                      LEFT OUTER JOIN comp4ma_jango t2
+                        ON  t2.corp_gr   = t1.corp_gr
+                        And t2.ymd       = t1.ymd
+                        And t2.sb_cd     = t1.sb_cd
+                        And t2.jm_cd     = t1.jm_cd
+                        And t2.buy_date  = t1.buy_date
+                        And t2.tr_co_cd  = t1.tr_co_cd
+                        And t2.geajwa_no = t1.geajwa_no
+                        And t2.sangp_gb  = t1.sangp_gb
+     , comp4ma_sajun t3
+WHERE  t1.corp_gr   = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd = TO_DATE(#{parentDate,jdbcType=VARCHAR},'YYYY-MM-DD HH24:MI:SS')
+  AND  t1.sb_cd     = #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.geajwa_no = #{geajwa_no,jdbcType=VARCHAR}
+  AND  t1.tr_co_cd  = #{tr_co_cd,jdbcType=VARCHAR}
+  AND  t3.corp_gr   = t1.corp_gr
+  AND  t3.ymd       = t1.ymd
+  AND  t3.sb_cd     = t1.sb_cd
+  AND  t3.tr_co_cd  = t1.tr_co_cd
+  AND  t3.geajwa_no = t1.geajwa_no
+)
+SELECT * FROM pb_rows
+ORDER BY "meme_gb" ASC, "seq" ASC
+    ]]></select>
+
+    <select id="d_ibs20f_popup1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("jm_cd", "xx_jm_cd") AS (
+SELECT  종목코드      AS jm_cd
+      , 종목명        AS xx_jm_cd
+FROM    종목_주식
+WHERE   거래국가코드 = 'KR'
+  AND   증권그룹코드 != 'EF'
+  AND   (종목코드 like 'KR7%' or 종목코드 like 'KR8%')
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs20f_popup2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("jm_cd", "xx_jm_cd") AS (
+SELECT  종목코드     AS jm_cd
+      , 종목명       AS xx_jm_cd
+FROM    종목_채권
+WHERE   regexp_like (종목코드,#{regexp,jdbcType=VARCHAR}) And 종목명 is not null
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs20f_popup3" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("jm_cd", "xx_jm_cd") AS (
+SELECT  위탁사펀드코드      AS jm_cd
+      , 위탁사펀드약어명    AS xx_jm_cd
+FROM    펀드_펀드정보
+WHERE   유효종료일자 > TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYYMMDD')
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs20f_popup4" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("jm_cd", "xx_jm_cd") AS (
+SELECT  종목코드     AS jm_cd
+      , 종목명       AS xx_jm_cd
+FROM    종목_주식
+WHERE   거래국가코드 = 'KR'
+  AND   증권그룹코드 = 'EF'
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs20f_popup5" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("jm_cd", "xx_jm_cd") AS (
+SELECT  jm_cd     AS jm_cd
+      , jm_nm     AS xx_jm_cd
+FROM    comp4ma_jm t1
+WHERE   sangp_gb = #{sangp_gb,jdbcType=VARCHAR} AND t1.corp_gr = #{corp_gr}
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs20f_popup6" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("jm_cd", "xx_jm_cd", "buy_date", "dang_jusu") AS (
+SELECT  t1.jm_cd
+      , nvl (f_jm_nm (t1.sangp_gb, t1.jm_cd),t1.jm_cd) AS xx_jm_cd
+      , t1.buy_date
+      , F_NTRIM (NVL(bfil_jusu,0) + nvl(up_jusu,0))    AS dang_jusu
+FROM    comp4ma_jango t1
+WHERE   t1.ymd       = TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND   t1.sangp_gb  = #{sangp_gb,jdbcType=VARCHAR}
+  AND   t1.sb_cd     = #{sb_cd,jdbcType=VARCHAR}
+  AND   t1.geajwa_no = #{geajwa_no,jdbcType=VARCHAR}
+  AND   t1.corp_gr = #{corp_gr}
+  AND   (#{tr_co_cd,jdbcType=VARCHAR} IS NULL OR t1.tr_co_cd=#{tr_co_cd,jdbcType=VARCHAR})
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs21f_popup1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("jm_cd", "xx_jm_cd") AS (
+SELECT  종목코드      AS jm_cd
+      , 종목명        AS xx_jm_cd
+FROM    종목_주식
+WHERE   거래국가코드 = 'KR'
+  AND   증권그룹코드 != 'EF'
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs20g" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "c_01", "c_02", "c_03", "c_04", "c_05", "n_01", "c_06", "n_02", "n_03", "d_01", "c_07") AS (
+SELECT t1.corp_gr
+     , t1.c_01
+     , t1.c_02
+     , t1.c_03
+     , t1.c_04
+     , t1.c_05
+     , t1.n_01
+     , t1.c_06
+     , t1.n_02
+     , t1.n_03
+     , t1.d_01
+     , t1.c_07
+FROM   zzx0rt t1
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.c_10    = 'rep'
+  AND  (#{sb_cd,jdbcType=VARCHAR} = '%' OR t1.c_01 = #{sb_cd,jdbcType=VARCHAR})
+)
+SELECT * FROM pb_rows
+ORDER BY "c_02" ASC, "c_01" ASC, "c_07" ASC, "c_03" ASC, "d_01" ASC, "c_05" ASC
+    ]]></select>
+
+    <select id="d_ibs20g_l" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("c_01", "c_02") AS (
+SELECT DISTINCT c_01
+     , c_02
+FROM   zzx0rt t1
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.c_10    = 'rep'
+)
+SELECT * FROM pb_rows
+ORDER BY "c_02" ASC
+    ]]></select>
+
+    <select id="d_ibs21a" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "c_01", "c_02", "c_03", "c_04", "c_05", "n_01", "c_06", "n_02", "n_03", "d_01", "c_07") AS (
+SELECT t1.corp_gr
+     , t1.c_01
+     , t1.c_02
+     , t1.c_03
+     , t1.c_04
+     , t1.c_05
+     , t1.n_01
+     , t1.c_06
+     , t1.n_02
+     , t1.n_03
+     , t1.d_01
+     , t1.c_07
+FROM   zzx0rt t1
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.c_10    = 'rep'
+  AND  (#{sb_cd,jdbcType=VARCHAR} = '%' OR t1.c_01 = #{sb_cd,jdbcType=VARCHAR})
+)
+SELECT * FROM pb_rows
+ORDER BY "c_02" ASC, "c_01" ASC, "c_07" ASC, "c_03" ASC, "d_01" ASC, "c_05" ASC
+    ]]></select>
+
+    <select id="d_ibs21a_l" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("c_01", "c_02") AS (
+SELECT  DISTINCT c_01
+      , c_02
+FROM    zzx0rt  t1
+WHERE   c_10 = 'rep' AND t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "c_02" ASC
+    ]]></select>
+
+    <select id="accountJob" resultType="string">
+        SELECT naye1 FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND sys_id='SY' AND user_id=#{user}
+    </select>
+    <select id="d_ibs21b_1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "sb_cd", "ymd", "in_ymd", "relation", "geajwa_nm", "reason", "tr_co_cd", "geajwa_no", "geajwa_gb", "sangp_gb", "conf_sb_cd", "conf_ymd", "close_ymd", "bigo", "out_ymd", "open_ymd", "xx_sb_cd", "bs_cd", "jc_cd", "xx_conf_sb_cd", "xx_tr_co_cd", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.sb_cd
+     , t1.ymd
+     , t2.in_ymd
+     , t1.relation
+     , t1.geajwa_nm
+     , t1.reason
+     , t1.tr_co_cd
+     , t1.geajwa_no
+     , t1.geajwa_gb
+     , t1.sangp_gb
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.close_ymd
+     , t1.bigo
+     , t2.out_ymd
+     , t1.open_ymd
+     , t2.user_nm
+     , t2.dept_cd
+     , t2.naye1
+     , f_sb_nm(t1.corp_gr,t1.conf_sb_cd)     AS xx_conf_sb_cd
+     , f_tr_co_nm(t1.corp_gr,t1.tr_co_cd)    AS xx_tr_co_cd
+     , CASE WHEN CLOSE_YMD IS NULL THEN ''
+                                   ELSE 'X'
+       END                                   AS p_visible
+FROM   comp4ma_info t1
+     , fw_user_mst t2
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd     Between to_date (#{fr_ym,jdbcType=VARCHAR},'yyyymm') And last_day(to_date (#{to_ym,jdbcType=VARCHAR},'yyyymm'))
+  AND  t1.sb_cd   LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  t2.corp_gr = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id   = t1.sb_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "open_ymd" DESC, "ymd" DESC
+    ]]></select>
+
+    <select id="d_ibs21b_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "sb_cd", "relation", "tr_co_cd", "geajwa_no", "geajwa_nm", "reason", "geajwa_gb", "sangp_gb", "open_ymd", "close_ymd", "bigo", "conf_sb_cd", "conf_ymd", "ymd", "xx_sb_cd", "in_ymd", "out_ymd", "hsj", "xx_conf_sb_cd", "xx_tr_co_cd") AS (
+SELECT t1.corp_gr
+     , t1.sb_cd
+     , t1.relation
+     , t1.tr_co_cd
+     , t1.geajwa_no
+     , t1.geajwa_nm
+     , t1.reason
+     , t1.geajwa_gb
+     , t1.sangp_gb
+     , t1.open_ymd
+     , t1.close_ymd
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t1.ymd
+     , t2.user_nm
+     , t2.in_ymd
+     , t2.out_ymd
+     , CASE WHEN t1.conf_ymd IS NULL THEN 0
+                                     ELSE 1
+       END                                   AS hsj
+     , f_sb_nm(t1.corp_gr,t1.conf_sb_cd)     AS xx_conf_sb_cd
+     , f_tr_co_nm(t1.corp_gr,t1.tr_co_cd)    AS xx_tr_co_cd
+FROM   comp4ma_info t1
+     , fw_user_mst t2
+WHERE  t1.corp_gr                = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd                    Between TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.sb_cd                  LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  nvl2(t1.conf_ymd,'O','X') like #{dddw,jdbcType=VARCHAR}
+  AND  t2.corp_gr                = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id                  = t1.sb_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "hsj" ASC, "ymd" DESC, "conf_ymd" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs21d" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "ymd", "sb_cd", "tr_co_cd", "geajwa_no", "sangp_gb", "jm_cd", "buy_date", "bfil_jusu", "up_jusu", "dw_jusu", "bfil_aek", "up_aek", "dw_aek", "sajun_up_jusu", "sajun_dw_jusu", "bigo", "jan_jusu", "jan_aek", "jm_nm", "relation", "geajwa_nm", "open_ymd", "close_ymd", "sb_nm") AS (
+SELECT t1.corp_gr
+     , t1.ymd
+     , t1.sb_cd
+     , t1.tr_co_cd
+     , t1.geajwa_no
+     , t1.sangp_gb
+     , t1.jm_cd
+     , t1.buy_date
+     , t1.bfil_jusu
+     , t1.up_jusu
+     , t1.dw_jusu
+     , t1.bfil_aek
+     , t1.up_aek
+     , t1.dw_aek
+     , t1.sajun_up_jusu
+     , t1.sajun_dw_jusu
+     , t1.bigo
+     , NVL(bfil_jusu,0) + nvl(up_jusu,0) - nvl(dw_jusu,0)    AS jan_jusu
+     , NVL(bfil_aek,0) + nvl(up_aek,0) - nvl(dw_aek,0)       AS jan_aek
+     , f_jm_nm (t1.corp_gr, t1.jm_cd)                        AS jm_nm
+     , t2.relation
+     , t2.geajwa_nm
+     , t2.open_ymd
+     , t2.close_ymd
+     , t3.user_nm
+FROM   comp4ma_jango t1
+     , comp4ma_info t2
+     , fw_user_mst t3
+WHERE  t1.corp_gr   = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd       = TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.sb_cd     LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  t2.corp_gr   = t1.corp_gr
+  AND  t2.sb_cd     = t1.sb_cd
+  AND  t2.geajwa_no = t1.geajwa_no
+  AND  t2.reason    != '3'
+  AND  t3.corp_gr   = t1.corp_gr AND t3.sys_id = 'SY'
+  AND  t3.user_id     = t1.sb_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "sb_nm" ASC, "sb_cd" ASC, "sangp_gb" ASC, "geajwa_no" ASC, "jm_cd" ASC, "buy_date" ASC
+    ]]></select>
+
+    <select id="d_ibs21d_l" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("c_01", "c_02") AS (
+SELECT DISTINCT t1.SB_CD                AS c_01
+     , F_SB_NM(t1.corp_gr, t1.SB_CD)    AS c_02
+FROM   COMP4MA_GYUL_JANGO t1
+     , fw_user_mst t2
+WHERE  t1.corp_gr         = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.YMD             = LAST_DAY(to_date(#{ym,jdbcType=VARCHAR},'yyyymm'))
+  AND  t2.corp_gr         = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id           = t1.SB_CD
+  AND  NVL(t2.out_ymd,add_months (last_day(to_date(#{ym,jdbcType=VARCHAR},'yyyymm')), -2) + 1) >= add_months(last_day(to_date(#{ym,jdbcType=VARCHAR},'yyyymm')), -2) + 1
+  AND  t2.self_check_jugi LIKE #{dddw,jdbcType=VARCHAR}
+ORDER BY  2
+)
+SELECT * FROM pb_rows
+ORDER BY "c_02" ASC
+    ]]></select>
+
+    <select id="d_ibs21d_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("ymd", "sb_cd", "sb_nm", "comp4ma_gyul_jango_tr_co_cd", "geajwa_no", "geajwa_nm", "sangp_gb", "jm_cd", "xx_tr_co_cd", "jm_nm", "jan_jusu", "jan_aek", "bigo") AS (
+SELECT t1.ymd                                                      AS YMD
+     , t1.sb_cd
+     , t3.user_nm
+     , t1.tr_co_cd
+     , t1.geajwa_no
+     , t2.geajwa_nm                                                AS geajwa_nm
+     , t1.sangp_gb
+     , t1.jm_cd
+     , F_TR_CO_NM (t1.corp_gr, t1.tr_co_cd)                        AS xx_tr_co_cd
+     , F_JM_NM (t1.corp_gr, t1.jm_cd)                              AS jm_nm
+     , SUM (NVL(bfil_jusu,0) + nvl(up_jusu,0) - nvl(dw_jusu,0))    AS jan_jusu
+     , SUM (CASE WHEN t1.SANGP_GB='C' THEN NVL(bfil_aek,0)+NVL(up_aek,0)-NVL(dw_aek,0)
+                                      ELSE CASE WHEN NVL(bfil_jusu,0)+NVL(up_jusu,0)-NVL(dw_jusu,0)=0 THEN 0
+                                                                                                       ELSE NVL(bfil_aek,0)+NVL(up_aek,0)-NVL(dw_aek,0) END
+            END)                                                   AS jan_aek
+     , ''                                                          AS BIGO
+FROM   comp4ma_gyul_jango t1
+     , comp4ma_info t2
+     , fw_user_mst t3
+WHERE  t1.corp_gr   = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd       = LAST_DAY(to_date (#{ym,jdbcType=VARCHAR},'yyyymm'))
+  AND  t1.sb_cd     LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  t2.corp_gr   = t1.corp_gr
+  AND  t2.sb_cd     = t1.sb_cd
+  AND  t2.geajwa_no = t1.geajwa_no
+  AND  t2.reason    != '3'
+  AND  t3.corp_gr   = t1.corp_gr AND t3.sys_id = 'SY'
+  AND  t3.user_id     = t1.sb_cd
+GROUP BY  t1.ymd
+        , t1.sb_cd
+        , t3.user_nm
+        , t1.tr_co_cd
+        , t1.geajwa_no
+        , t2.geajwa_nm
+        , t1.sangp_gb
+        , t1.jm_cd
+        , F_TR_CO_NM (t1.corp_gr, t1.tr_co_cd)
+        , F_JM_NM (t1.corp_gr, t1.jm_cd)
+)
+SELECT * FROM pb_rows
+ORDER BY "sb_nm" ASC, "sb_cd" ASC, "geajwa_no" ASC, "sangp_gb" ASC, "jm_cd" ASC
+    ]]></select>
+
+    <select id="tradeDate" resultType="java.util.LinkedHashMap">
+        SELECT TO_CHAR(F_OPEN_YMD(F_OPEN_YMD(TO_DATE(#{ymd},'YYYYMMDD'),'-1'),'-1'),'YYYY-MM-DD') "tr_ymd" FROM dual
+    </select>
+    <select id="tradeAccounts" resultType="java.util.LinkedHashMap">
+        SELECT DISTINCT geajwa_no "geajwa_no", geajwa_nm "xx_geajwa_no", tr_co_cd "tr_co_cd",
+               relation "relation", sangp_gb "sangp_gb", NVL2(close_ymd,'X','') "close_gb"
+          FROM comp4ma_info
+         WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND reason!='3' AND conf_ymd IS NOT NULL
+           AND NVL(close_ymd,SYSDATE) >= TO_DATE(#{ymd},'YYYYMMDD')
+         ORDER BY 1,3
+    </select>
+    <select id="tradeApprovals" resultType="java.util.LinkedHashMap">
+        SELECT ymd "ymd", conf_dt "sajun_ymd", seq "xx_sajun_ymd", geajwa_no "geajwa_no",
+               tr_co_cd "tr_co_cd", sangp_gb "sangp_gb", meme_gb "meme_gb", jm_cd "jm_cd",
+               NVL(jm_nm,f_jm_nm(corp_gr,jm_cd)) "xx_jm_cd", jusu "jusu", danga "danga"
+          FROM comp4ma_sajun_tr
+         WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND conf_dt IS NOT NULL
+           AND ymd > ADD_MONTHS(TO_DATE(#{ymd},'YYYYMMDD'),-1)
+         ORDER BY ymd,seq
+    </select>
+    <select id="d_ibs21f1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "xx_jm_cd", "xx_geajwa_no", "tr_ymd", "sb_cd", "tr_co_cd", "meme_gb", "seq", "geajwa_no", "sangp_gb", "jm_cd", "jusu", "danga", "aek", "susu", "tax", "trans_rt", "gyul_aek", "bigo", "sajun_ymd", "gyul_ymd", "jm_nm", "xx_sajun_ymd", "xx_sb_cd", "p_visible", "close_gb") AS (
+SELECT t1.corp_gr
+     , f_jm_nm (t1.corp_gr,t1.jm_cd)            AS xx_jm_cd
+     , ''                                       AS xx_geajwa_no
+     , t1.tr_ymd
+     , t1.sb_cd
+     , t1.tr_co_cd
+     , t1.meme_gb
+     , t1.seq
+     , t1.geajwa_no
+     , t1.sangp_gb
+     , t1.jm_cd
+     , t1.jusu
+     , t1.danga
+     , t1.aek
+     , t1.susu
+     , t1.tax
+     , t1.trans_rt
+     , t1.gyul_aek
+     , t1.bigo
+     , t1.sajun_ymd
+     , t1.gyul_ymd
+     , t1.jm_nm
+     , t1.sajun_tr_seq
+     , t2.user_nm
+     , 0                                        AS p_visible
+     , ( select CASE WHEN MAX(t3.close_ymd) IS NULL THEN ''
+                                            ELSE 'X'
+                END
+           from comp4ma_info t3
+          where t3.corp_gr   = t1.corp_gr
+            and t3.sb_cd     = t1.sb_cd
+            and t3.geajwa_no = t1.geajwa_no
+            and t3.tr_co_cd  = t1.tr_co_cd )    AS close_gb
+FROM   comp4ma_meme t1
+     , fw_user_mst t2
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.tr_ymd   Between to_date (#{fr_ym,jdbcType=VARCHAR},'yyyymm') And last_day(to_date (#{to_ym,jdbcType=VARCHAR},'yyyymm'))
+  AND  t1.sb_cd    LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.meme_gb  IN ('J1','J2','K1','K2','Z0')
+  AND  t1.sangp_gb != 'C'
+  AND  t2.corp_gr  = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id    = t1.sb_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "close_gb" DESC, "geajwa_no" ASC, "tr_ymd" DESC, "sangp_gb" ASC, "jm_cd" ASC, "seq" ASC
+    ]]></select>
+
+    <select id="cashAccounts" resultType="java.util.LinkedHashMap">
+        SELECT DISTINCT geajwa_no "geajwa_no", geajwa_nm "xx_geajwa_no", tr_co_cd "tr_co_cd",
+               NVL2(close_ymd,'X','') "close_gb"
+          FROM comp4ma_info
+         WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND NVL(close_ymd,SYSDATE)>=TO_DATE(#{ymd},'YYYYMMDD')
+         ORDER BY 1,3
+    </select>
+    <select id="cashProducts" resultType="java.util.LinkedHashMap">
+        SELECT '10101' "jm_cd", '예금' "xx_jm_cd" FROM dual
+        UNION
+        SELECT jm_cd, jm_nm FROM comp4ma_jm
+         WHERE corp_gr=#{corp_gr} AND sangp_gb='C' AND jm_cd!='10101'
+        ORDER BY 1
+    </select>
+    <select id="d_ibs21f2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "tr_ymd", "sb_cd", "tr_co_cd", "meme_gb", "seq", "geajwa_no", "sangp_gb", "jm_cd", "jusu", "danga", "aek", "susu", "tax", "trans_rt", "gyul_aek", "bigo", "sajun_ymd", "gyul_ymd", "p_visible", "xx_geajwa_no", "xx_jm_cd", "close_gb") AS (
+SELECT DISTINCT t1.corp_gr
+     , t1.tr_ymd
+     , t1.sb_cd
+     , t1.tr_co_cd
+     , t1.meme_gb
+     , t1.seq
+     , t1.geajwa_no
+     , t1.sangp_gb
+     , t1.jm_cd
+     , t1.jusu
+     , t1.danga
+     , t1.aek
+     , t1.susu
+     , t1.tax
+     , t1.trans_rt
+     , t1.gyul_aek
+     , t1.bigo
+     , t1.sajun_ymd
+     , t1.gyul_ymd
+     , CASE WHEN tr_ymd >= TO_DATE(#{workDate,jdbcType=VARCHAR},'YYYYMMDD') THEN 1 ELSE 0 END    AS p_visible
+     , t2.geajwa_nm
+     , t1.jm_nm
+     , ( select CASE WHEN MAX(ta.close_ymd) IS NULL THEN ''
+                                            ELSE 'X'
+                END
+           from comp4ma_info ta
+          where ta.corp_gr   = t1.corp_gr
+            and ta.sb_cd     = t1.sb_cd
+            and ta.geajwa_no = t1.geajwa_no
+            and ta.tr_co_cd  = t1.tr_co_cd )           AS close_gb
+FROM   comp4ma_meme t1
+     , comp4ma_info t2
+WHERE  t1.corp_gr   = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.tr_ymd    Between to_date (#{fr_ym,jdbcType=VARCHAR},'yyyymm') And last_day(to_date (#{to_ym,jdbcType=VARCHAR},'yyyymm'))
+  AND  t1.sb_cd     LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.meme_gb   IN ('J1','K1','J3','K3','Z0')
+  AND  t1.sangp_gb  >= 'C'
+  AND  t2.corp_gr   = t1.corp_gr
+  AND  t2.sb_cd     = t1.sb_cd
+  AND  t2.geajwa_no = t1.geajwa_no
+  AND  t2.tr_co_cd  = t1.tr_co_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "close_gb" DESC, "geajwa_no" ASC, "tr_ymd" DESC, "sangp_gb" ASC, "jm_cd" ASC, "seq" ASC
+    ]]></select>
+
+    <select id="d_ibs21f_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "ymd", "sb_cd", "tr_co_cd", "geajwa_no", "bigo", "conf_sb_cd", "conf_ymd", "geajwa_nm", "hsj", "conf_gb") AS (
+SELECT t1.corp_gr
+     , t1.ymd
+     , t1.sb_cd
+     , t1.tr_co_cd
+     , t1.geajwa_no
+     , t1.bigo
+     , t1.conf_sb_cd
+     , t1.conf_ymd
+     , t2.geajwa_nm
+     , CASE WHEN t1.conf_ymd IS NULL THEN 0
+                                     ELSE 1
+       END    AS hsj
+     , t1.conf_gb
+FROM   comp4ma_sajun t1
+     , comp4ma_info t2
+WHERE  t1.corp_gr   = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ymd       Between to_date (#{fr_ym,jdbcType=VARCHAR},'yyyymm') And last_day(to_date (#{to_ym,jdbcType=VARCHAR},'yyyymm')) + 1
+  AND  t1.sb_cd     LIKE #{sb_cd,jdbcType=VARCHAR}
+  AND  t2.corp_gr   = t1.corp_gr
+  AND  t2.sb_cd     = t1.sb_cd
+  AND  t2.geajwa_no = t1.geajwa_no
+  AND  t2.reason    != '3'
+)
+SELECT * FROM pb_rows
+ORDER BY "ymd" DESC, "conf_ymd" DESC, "sb_cd" ASC, "geajwa_no" ASC
+    ]]></select>
+
+    <select id="d_ibs21f_approval21" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("sb_cd", "xx_sb_cd") AS (
+SELECT DISTINCT t1.sb_cd
+     , t2.user_nm
+FROM   comp4ma_meme t1
+     , fw_user_mst t2
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.tr_ymd  Between  to_date (#{fr_ym,jdbcType=VARCHAR},'yyyymm') And last_day(to_date (#{to_ym,jdbcType=VARCHAR},'yyyymm'))
+  AND  t2.corp_gr = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id   = t1.sb_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "xx_sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs21f_approval22" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "tr_ymd", "sb_cd", "tr_co_cd", "meme_gb", "seq", "geajwa_no", "sangp_gb", "jm_cd", "jusu", "danga", "aek", "susu", "tax", "trans_rt", "gyul_aek", "bigo", "sajun_ymd", "gyul_ymd", "xx_sb_cd", "xx_jm_cd", "jm_nm") AS (
+SELECT t1.corp_gr
+     , t1.tr_ymd
+     , t1.sb_cd
+     , t1.tr_co_cd
+     , t1.meme_gb
+     , t1.seq
+     , t1.geajwa_no
+     , t1.sangp_gb
+     , t1.jm_cd
+     , t1.jusu
+     , t1.danga
+     , t1.aek
+     , t1.susu
+     , t1.tax
+     , t1.trans_rt
+     , t1.gyul_aek
+     , t1.bigo
+     , t1.sajun_ymd
+     , t1.gyul_ymd
+     , t2.user_nm
+     , f_jm_nm (sangp_gb, jm_cd) xx_jm_cd
+     , t1.jm_nm
+FROM   comp4ma_meme t1
+     , fw_user_mst t2
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.tr_ymd  Between  to_date (#{fr_ym,jdbcType=VARCHAR},'yyyymm') And last_day(to_date (#{to_ym,jdbcType=VARCHAR},'yyyymm'))
+  AND  t1.sb_cd   = #{sb_cd,jdbcType=VARCHAR}
+  AND  t2.corp_gr = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id   = t1.sb_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "geajwa_no" ASC, "tr_ymd" DESC, "meme_gb" ASC, "sangp_gb" ASC, "jm_cd" ASC, "seq" ASC
+    ]]></select>
+
+    <select id="d_ibs21g" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("c_01", "c_02", "c_03", "n_01", "n_02", "n_03", "n_04", "n_05", "d_01", "c_04") AS (
+SELECT t1.c_01
+     , t1.c_02
+     , t1.c_03
+     , t1.n_01
+     , t1.n_02
+     , t1.n_03
+     , t1.n_04
+     , t1.n_05
+     , t1.d_01
+     , t1.c_04
+FROM   zzx1rt t1
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.C_10    = 'rep'
+)
+SELECT * FROM pb_rows
+ORDER BY "c_02" ASC, "c_03" ASC, "d_01" ASC
+    ]]></select>
+
+    <select id="d_ibs21g_l" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("c_01", "c_02") AS (
+SELECT DISTINCT c_01
+     , c_02
+FROM   zzx1rt t1
+WHERE  corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  c_10    = 'rep'
+)
+SELECT * FROM pb_rows
+ORDER BY "c_02" ASC
+    ]]></select>
+
+    <select id="d_ibs21j" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "yyyy", "sb_cd", "xx_sb_cd", "geajwa_no", "xx_geajwa_no", "pyunga_aek", "in_ymd", "out_ymd", "bigo", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.yyyy
+     , t1.sb_cd
+     , t3.user_nm
+     , t1.geajwa_no
+     , t2.geajwa_nm
+     , t1.pyunga_aek
+     , t3.in_ymd
+     , t3.out_ymd
+     , t1.bigo
+     , 1 p_visible
+FROM   comp4ma_pgaek t1
+                   LEFT OUTER JOIN fw_user_mst t3
+                     ON  t3.corp_gr = t1.corp_gr AND t3.sys_id = 'SY'
+                     And t3.user_id   = t1.sb_cd
+     , comp4ma_info t2
+WHERE  t1.corp_gr   = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.yyyy      = #{yyyy,jdbcType=VARCHAR}
+  AND  t2.corp_gr   = t1.corp_gr
+  AND  t2.sb_cd     = t1.sb_cd
+  AND  t2.geajwa_no = t1.geajwa_no
+)
+SELECT * FROM pb_rows
+ORDER BY "yyyy" ASC, "xx_sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs21k_approval1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "ymd", "sb_cd", "sb_nm", "bs_nm", "jc_nm", "geajwa_no", "geajwa_nm", "sec_nm", "meme_gb", "tr_jm_cd", "tr_buy_date", "jm_nm", "seq", "tr_jusu", "meme_jusu", "tr_aek", "relation", "jugi", "sangp_gb", "y1_gb", "tr_univ_gb", "bigo", "conf_nm", "conf_ymd", "dd") AS (
+SELECT la.corp_gr
+     , la.ymd
+     , la.sb_cd
+     , lb.user_nm
+     , F_SZX0GR ('BS5', lb.dept_cd)                                    AS bs_nm
+     , F_SZX0GR (lb.corp_gr, 'JC_CD2', lb.naye1)           AS jc_nm
+     , la.geajwa_no
+     , lc.geajwa_nm
+     , F_TR_CO_NM (la.corp_gr, la.tr_co_cd)                            AS sec_nm
+     , F_SZX0GR ('CPM8', tr.meme_gb)                                 AS meme_gb
+     , tr.jm_cd
+     , tr.buy_date
+     , F_JM_NM (tr.corp_gr, tr.jm_cd)                                 AS jm_nm
+     , tr.seq
+     , tr.jusu
+     , tr.meme_jusu
+     , tr.aek
+     , F_SZX0GR ('CPM1', lc.relation)                                AS relation
+     , F_SZX0GR ('CPM2', lb.self_check_jugi)                         AS jugi
+     , F_SZX0GR ('CPM5', tr.sangp_gb)                                AS sangp_gb
+     , F_SZX0GR ('CPM6', tr.y1_gb)                                   AS y1_gb
+     , tr.univ_gb
+     , la.bigo
+     , F_SB_NM (la.corp_gr, la.conf_sb_cd)                             AS conf_nm
+     , la.conf_ymd
+     , TO_DATE(now (),'yyyy.mm.dd') - to_date(la.ymd,'yyyy.mm.dd')    AS dd
+FROM   comp4ma_sajun la
+     , comp4ma_sajun_tr tr
+     , fw_user_mst lb
+     , comp4ma_info lc
+WHERE  la.corp_gr         = #{corp_gr,jdbcType=VARCHAR}
+  AND  la.ymd             Between  to_date (#{fr_ym,jdbcType=VARCHAR},'yyyymm') And last_day(to_date (#{to_ym,jdbcType=VARCHAR},'yyyymm'))
+  AND  la.sb_cd           LIKE #{dddw2,jdbcType=VARCHAR}
+  AND  tr.corp_gr         = la.corp_gr
+  AND  tr.ymd             = la.ymd
+  AND  tr.sb_cd           = la.sb_cd
+  AND  tr.tr_co_cd        = la.tr_co_cd
+  AND  tr.geajwa_no       = la.geajwa_no
+  AND  tr.sangp_gb        < 'C'
+  AND  lb.corp_gr         = la.corp_gr AND lb.sys_id = 'SY'
+  AND  lb.user_id           = la.sb_cd
+  AND  lb.self_check_jugi LIKE #{dddw,jdbcType=VARCHAR}
+  AND  lc.corp_gr         = la.corp_gr
+  AND  lc.sb_cd           = la.sb_cd
+  AND  lc.reason          != '3'
+  AND  lc.geajwa_no       = la.geajwa_no
+)
+SELECT * FROM pb_rows
+ORDER BY "sb_cd" ASC, "ymd" ASC, "seq" ASC, "tr_jm_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs21k_approval2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("comp4ma_mmtr_corp_gr", "sb_cd", "sb_nm", "tr_co_cd", "geajwa_no", "meme_gb", "sangp_gb", "jm_cd", "buy_date", "bf_ymd", "bf_jusu", "tr_ymd", "tr_mm_ymd", "tr_jusu", "univ_gb", "bigo", "jm_nm") AS (
+SELECT t1.corp_gr
+     , t1.sb_cd
+     , t2.user_nm
+     , t1.tr_co_cd
+     , t1.geajwa_no
+     , t1.meme_gb
+     , t1.sangp_gb
+     , t1.jm_cd
+     , TO_DATE (substr(t1.buy_date,1,4) || '.' || substr(t1.buy_date,5,2) || '.' || substr(t1.buy_date,7,2))    AS buy_date
+     , t1.bf_ymd
+     , t1.bf_jusu
+     , t1.tr_ymd
+     , t1.tr_mm_ymd
+     , t1.tr_jusu
+     , t1.univ_gb
+     , t1.bigo
+--     , t1.sajun_tr_seq
+     , f_jm_nm (t1.corp_gr, t1.jm_cd)                                                                           AS jm_nm
+FROM   comp4ma_mmtr t1
+     , fw_user_mst t2
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.sangp_gb IN ('1','2','3','4','6','8')
+  AND  t2.corp_gr  = t1.corp_gr AND t2.sys_id = 'SY'
+  AND  t2.user_id    = t1.sb_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "sb_cd" ASC, "tr_mm_ymd" ASC, "bf_ymd" ASC, "geajwa_no" ASC, "meme_gb" ASC, "jm_cd" ASC, "buy_date" ASC
+    ]]></select>
+
+    <select id="d_ibs21m" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("sangp_gb", "currency", "jm_cd", "jm_nm", "new_jm_cd") AS (
+SELECT t1.sangp_gb
+     , t1.currency
+     , t1.jm_cd
+     , t1.jm_nm
+     , t1.new_jm_cd
+--     , t1.new_jm_cd_dt
+FROM   comp4ma_jm t1
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "sangp_gb" ASC, "jm_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs22a" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "start_ym", "ho", "ho_seq", "hangmok", "check_naye", "ho_next", "jugi", "hangmok_rd") AS (
+SELECT t1.corp_gr
+     , t1.start_ym
+     , t1.ho
+     , t1.ho_seq
+     , t1.hangmok
+     , t1.check_naye
+     , t1.ho_next
+     , t1.jugi
+     , t1.hangmok_rd
+FROM   self_check_book t1
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ho       = #{ho,jdbcType=VARCHAR}
+  AND  t1.start_ym = #{ym,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "ho_seq" ASC
+    ]]></select>
+
+    <select id="signedPledge" resultType="_byte[]">
+        SELECT s.sign_img FROM fw_user_mst_sign s
+         WHERE s.corp_gr=#{corp_gr} AND s.sb_cd=#{sb_cd}
+           AND EXISTS (SELECT 1 FROM self_check c WHERE c.corp_gr=s.corp_gr AND c.sb_cd=s.sb_cd
+                       AND c.check_ym=#{check_ym} AND c.ho='2' AND c.answer='Y')
+    </select>
+    <select id="pledgeSignature" resultType="_byte[]">
+        SELECT s.sign_img
+          FROM fw_user_mst_sign s
+         WHERE s.corp_gr=#{corp_gr} AND s.sb_cd=#{sb_cd}
+           AND EXISTS (SELECT 1 FROM self_check c
+                        WHERE c.corp_gr=s.corp_gr AND c.sb_cd=s.sb_cd
+                          AND c.check_ym=#{check_ym} AND c.ho='2' AND c.ho_seq='9999')
+    </select>
+
+    <select id="consentSignature" resultType="_byte[]">
+        SELECT s.sign_img
+          FROM wfrm02m_sign s
+         WHERE s.sb_cd=#{sb_cd}
+           AND EXISTS (SELECT 1 FROM self_check c
+                        WHERE c.corp_gr=#{corp_gr} AND c.sb_cd=s.sb_cd
+                          AND c.check_ym=#{check_ym} AND c.ho=#{ho} AND c.ho_seq='9999')
+    </select>
+
+    <select id="d_ibs22a_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "xx_sb_cd", "check_ym", "start_ym", "ho", "ho_seq", "bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "conf_ymd", "conf_sb_cd", "conf_etc", "hangmok", "sb_color", "chk1", "sb_nm") AS (
+SELECT t1.corp_gr
+     , t1.sb_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.ho
+     , t1.ho_seq
+     , t1.bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+     , t2.hangmok
+     , CASE WHEN NVL (answer,'N')='N' THEN 128
+                                      ELSE 19737901
+       END                             AS sb_color
+     , CASE WHEN conf_ymd IS NULL THEN 'N'
+                                  ELSE 'Y'
+       END                             AS chk1
+     , f_sb_nm(t1.corp_gr,t1.sb_cd)    AS sb_nm
+FROM   self_check t1
+     , self_check_book t2
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.ho_seq   = '9999'
+  AND  ((t1.conf_ymd IS NULL And #{dddw,jdbcType=VARCHAR}='2') OR
+         (t1.conf_ymd >= TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYYMMDD') And #{dddw,jdbcType=VARCHAR}='1'))
+  AND  t2.corp_gr  = t1.corp_gr
+  AND  t2.start_ym = t1.start_ym
+  AND  t2.ho       = t1.ho
+  AND  t2.ho_seq   = t1.ho_seq
+  AND  t2.ho       = #{ho,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "ho" ASC, "sb_nm" ASC, "check_ym" ASC
+    ]]></select>
+
+    <select id="d_ibs22a_approval2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("self_check_점검대상월", "bs_cd", "jc_cd", "out_ymd", "사번", "성명", "부서명", "직위", "연락처", "전자우편", "메신저", "hts", "작성일", "font_color") AS (
+SELECT SUBSTR(t2.check_ym,1,4) || '.' || substr(t2.check_ym,5,2)    AS 점검대상월
+     , t1.dept_cd                                                     AS bs_cd
+     , t1.naye1                                                     AS jc_cd
+     , t1.out_ymd                                                   AS out_ymd
+     , t1.user_id                                                     AS 사번
+     , t1.user_nm                                                     AS 성명
+     , t2.bs_nm                                                     AS 부서명
+     , t2.jc_nm                                                     AS 직위
+     , t2.tel_no                                                    AS 연락처
+     , t2.e_mail                                                    AS 전자우편
+     , t2.sns_id                                                    AS 메신저
+     , t2.hts_acct                                                  AS HTS
+     , TO_CHAR(t2.answer_dt,'yyyy.mm.dd hh24:mi')                   AS 작성일
+     , CASE WHEN NVL(t2.answer_dt,current_date) >= current_date THEN 'N'
+                                                                ELSE 'Z'
+       END                                                          AS font_color
+FROM   fw_user_mst t1
+     , self_check t2
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.out_ymd IS NULL
+  AND  t2.corp_gr  = t1.corp_gr
+  AND  t2.sb_cd    = t1.user_id
+  AND  t2.ho       = '1'
+  AND  t2.check_ym Between #{fr_ym,jdbcType=VARCHAR} And #{to_ym,jdbcType=VARCHAR}
+  AND  #{dddw,jdbcType=VARCHAR}     = '1'
+UNION ALL
+select SUBSTR(t2.check_ym,1,4) || '.' || substr(t2.check_ym,5,2)
+     , t1.dept_cd
+     , t1.naye1
+     , t1.out_ymd
+     , t1.user_id
+     , t1.user_nm
+     , t2.bs_nm
+     , t2.jc_nm
+     , t2.tel_no
+     , t2.e_mail
+     , t2.sns_id
+     , t2.hts_acct
+     , TO_CHAR(t2.answer_dt,'yyyy.mm.dd hh24:mi')
+     , CASE WHEN NVL(t2.answer_dt,current_date) >= current_date THEN 'N'
+                                                                ELSE 'Z' END
+  from fw_user_mst t1
+     , self_check t2
+ where t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+   and t1.out_ymd IS NOT NULL
+   and t2.corp_gr  = t1.corp_gr
+   and t2.sb_cd    = t1.user_id
+   and t2.ho       = '1'
+   and t2.check_ym Between #{fr_ym,jdbcType=VARCHAR} And #{to_ym,jdbcType=VARCHAR}
+   and #{dddw,jdbcType=VARCHAR}     = '2'
+UNION ALL
+select SUBSTR(t2.check_ym,1,4) || '.' || substr(t2.check_ym,5,2)
+     , t1.dept_cd
+     , t1.naye1
+     , t1.out_ymd
+     , t1.user_id
+     , t1.user_nm
+     , t2.bs_nm
+     , t2.jc_nm
+     , t2.tel_no
+     , t2.e_mail
+     , t2.sns_id
+     , t2.hts_acct
+     , TO_CHAR(t2.answer_dt,'yyyy.mm.dd hh24:mi')
+     , CASE WHEN NVL(t2.answer_dt,current_date) >= current_date THEN 'N'
+                                                                ELSE 'Z' END
+  from fw_user_mst t1
+     , self_check t2
+ where t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+   and t2.corp_gr  = t1.corp_gr
+   and t2.sb_cd    = t1.user_id
+   and t2.ho       = '1'
+   and t2.check_ym Between #{fr_ym,jdbcType=VARCHAR} And #{to_ym,jdbcType=VARCHAR}
+   and #{dddw,jdbcType=VARCHAR}     = '%'
+)
+SELECT * FROM pb_rows
+ORDER BY "self_check_점검대상월" ASC, "bs_cd" ASC, "jc_cd" ASC, "사번" ASC
+    ]]></select>
+
+    <select id="d_ibs22b" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "xx_sb_cd", "check_ym", "start_ym", "ho", "ho_seq", "bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "conf_ymd", "xx_conf_sb_cd", "conf_etc", "hangmok") AS (
+SELECT t1.corp_gr
+     , t1.sb_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.ho
+     , t1.ho_seq
+     , t1.bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+     , t2.hangmok
+FROM   self_check t1
+     , self_check_book t2
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.check_ym = #{ym,jdbcType=VARCHAR}
+  AND  t1.ho       = #{ho,jdbcType=VARCHAR}
+  AND  t1.ho_seq   = '9999'
+  AND  t2.corp_gr  = t1.corp_gr
+  AND  t2.start_ym = t1.start_ym
+  AND  t2.ho       = t1.ho
+  AND  t2.ho_seq   = t1.ho_seq
+)
+SELECT * FROM pb_rows
+ORDER BY "ho" ASC, "ho_seq" ASC, "xx_sb_cd" ASC
+    ]]></select>
+
+    <select id="signedConsent" resultType="_byte[]">
+        SELECT s.sign_img FROM fw_user_mst_sign s
+         WHERE s.corp_gr=#{corp_gr} AND s.user_id=#{sb_cd}
+           AND EXISTS (SELECT 1 FROM self_check c WHERE c.corp_gr=s.corp_gr AND c.sb_cd=s.user_id
+                       AND c.check_ym=#{check_ym} AND c.ho='1' AND c.ho_seq='9999' AND c.answer='Y')
+    </select>
+    <select id="consentDefaults" resultType="java.util.LinkedHashMap">
+        SELECT p.corp_gr "corp_gr", p.user_id "sb_cd", #{ym} "check_ym", b.start_ym "start_ym",
+               '1' "ho",'9999' "ho_seq", '19737901' "hangmok_color",
+               NVL(f_szx0gr('BS5',p.dept_cd),p.dept_cd) "bs_nm", NVL(f_szx0gr('JC_CD1',p.naye1),p.naye1) "jc_nm"
+          FROM fw_user_mst p JOIN (SELECT corp_gr,MAX(start_ym) start_ym FROM self_check_book
+                              WHERE ho='1' GROUP BY corp_gr) b ON b.corp_gr=p.corp_gr
+         WHERE p.corp_gr=#{corp_gr} AND p.sys_id='SY' AND p.user_id=#{sb_cd}
+    </select>
+    <select id="d_ibs22c" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "sb_cd", "check_ym", "start_ym", "ho", "ho_seq", "bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "conf_ymd", "conf_sb_cd", "conf_etc", "hangmok_color", "hts_acct") AS (
+SELECT t1.corp_gr
+     , t1.sb_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.ho
+     , t1.ho_seq
+     , t1.bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+     , t1.hangmok_color
+     , t1.hts_acct
+FROM   self_check t1
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.sb_cd    = #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.check_ym = #{ym,jdbcType=VARCHAR}
+  AND  t1.ho       = '1'
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs22d" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "sb_cd", "check_ym", "start_ym", "ho", "ho_seq", "bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "conf_ymd", "conf_sb_cd", "conf_etc") AS (
+SELECT t1.corp_gr
+     , t1.sb_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.ho
+     , t1.ho_seq
+     , t1.bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+FROM   self_check t1
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.sb_cd    = #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.check_ym = #{ym,jdbcType=VARCHAR}
+  AND  t1.ho       = '2'
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs22e1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "hangmok", "check_naye", "ho_next", "sb_cd", "check_ym", "start_ym", "ho", "ho_seq", "bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "conf_ymd", "conf_sb_cd", "conf_etc", "hangmok_color", "chk1", "chk2") AS (
+SELECT t1.corp_gr
+     , t2.hangmok
+     , t2.check_naye
+     , t2.ho_next
+     , t1.sb_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.ho
+     , t1.ho_seq
+     , t1.bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+     , CASE WHEN NVL(TO_CHAR(t1.answer_dt),'NULL')='NULL' THEN 13565952
+                                                          ELSE t1.hangmok_color
+       END    AS hangmok_color
+     , CASE WHEN answer='Y' THEN '1'
+                            ELSE '0'
+       END    AS chk1
+     , CASE WHEN answer='N' THEN '1'
+                            ELSE '0'
+       END    AS chk2
+FROM   self_check t1
+     , self_check_book t2
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.sb_cd    = #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.check_ym = #{ym,jdbcType=VARCHAR}
+  AND  t1.ho       = '3'
+  AND  t1.ho_seq   != '9999'
+  AND  t2.corp_gr  = t1.corp_gr
+  AND  t2.start_ym = t1.start_ym
+  AND  t2.ho       = t1.ho
+  AND  t2.ho_seq   = t1.ho_seq
+ORDER BY t2.ho_seq ASC
+)
+SELECT * FROM pb_rows
+ORDER BY "ho_seq" ASC
+    ]]></select>
+
+    <select id="d_ibs22e2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "sb_cd", "check_ym", "start_ym", "ho", "ho_seq", "bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "conf_ymd", "conf_sb_cd", "conf_etc") AS (
+SELECT t1.corp_gr
+     , t1.sb_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.ho
+     , t1.ho_seq
+     , t1.bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+FROM   self_check t1
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.sb_cd    = #{sb_cd,jdbcType=VARCHAR}
+  AND  t1.check_ym = #{ym,jdbcType=VARCHAR}
+  AND  t1.ho       = '3'
+  AND  t1.ho_seq   = '9999'
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs22f_1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "check_no", "inner_gr", "check_detail", "low_detail", "check_jugi", "use_yn", "inner_no") AS (
+SELECT t1.corp_gr
+     , t1.check_no
+     , t1.inner_gr
+     , t1.check_detail
+     , t1.low_detail
+     , t1.check_jugi
+     , t1.use_yn
+     , t1.inner_no
+FROM   inner_check_book t1
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows ORDER BY "inner_gr","inner_no","check_no"
+    ]]></select>
+
+    <select id="d_ibs22f_2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "inner_gr", "check_buseo") AS (
+SELECT t1.corp_gr
+     , t1.inner_gr
+     , t1.check_buseo
+FROM   inner_check_buseo  t1
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.inner_gr = #{inner_gr,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="inspectionDay" resultType="string">
+        SELECT TO_CHAR(F_OPEN_YMD(gijunga_ymd,'-'),'YYYYMMDD') FROM szx0aa WHERE corp_gr=#{corp_gr}
+    </select>
+
+    <select id="d_ibs22g" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "check_ymd", "check_no", "check_none", "check_buseo", "check_ok", "check_conf", "check_pass", "check_dt", "check_sb_cd", "check_answer", "conf_sb_cd", "conf_answer", "check_file1", "check_file2", "check_file3", "check_file4", "check_file5", "inner_gr", "check_detail", "check_jugi", "inner_no") AS (
+SELECT t2.corp_gr
+     , TO_DATE(#{ymd},'YYYYMMDD')
+     , t2.check_no
+     , NVL(t1.check_none,'0')
+     , t3.check_buseo
+     , NVL(t1.check_ok,'0')
+     , NVL(t1.check_conf,'0')
+     , NVL(t1.check_pass,CASE WHEN t2.check_jugi='10' THEN '1' ELSE '0' END)
+     , t1.check_dt
+     , NVL(t1.check_sb_cd,#{user})
+     , t1.check_answer
+     , t1.conf_sb_cd
+     , t1.conf_answer
+     , t1.check_file1
+     , t1.check_file2
+     , t1.check_file3
+     , t1.check_file4
+     , t1.check_file5
+     , t2.inner_gr
+     , t2.check_detail
+     , t2.check_jugi
+     , t2.inner_no
+FROM inner_check_book t2 JOIN inner_check_buseo t3
+  ON t3.corp_gr=t2.corp_gr AND t3.inner_gr=t2.inner_gr
+LEFT JOIN inner_check t1 ON t1.corp_gr=t2.corp_gr AND t1.check_no=t2.check_no
+  AND t1.check_buseo=t3.check_buseo AND t1.check_ymd=TO_DATE(#{ymd},'YYYYMMDD')
+WHERE t2.corp_gr=#{corp_gr} AND t2.use_yn='Y'
+  AND t3.check_buseo=(SELECT NVL(dept_cd,'A410') FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND sys_id='SY' AND user_id=#{user})
+  AND (t1.check_no IS NOT NULL OR NOT EXISTS (
+       SELECT 1 FROM inner_check prev
+        WHERE prev.corp_gr=t2.corp_gr AND prev.check_no=t2.check_no
+          AND prev.check_ymd >= CASE t2.check_jugi
+                 WHEN '20' THEN TRUNC(TO_DATE(#{ymd},'YYYYMMDD'),'MM')
+                 WHEN '40' THEN TRUNC(TO_DATE(#{ymd},'YYYYMMDD'),'Q')
+                 WHEN '50' THEN ADD_MONTHS(TRUNC(TO_DATE(#{ymd},'YYYYMMDD'),'YYYY'),
+                                         CASE WHEN SUBSTR(#{ymd},5,2)>'06' THEN 6 ELSE 0 END)
+              END))
+)
+SELECT * FROM pb_rows
+ORDER BY "inner_gr" ASC, "inner_no" ASC, "check_no" ASC
+    ]]></select>
+
+    <select id="d_ibs22g_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "check_ymd", "check_no", "check_buseo", "check_ok", "check_none", "check_conf", "check_pass", "check_dt", "check_sb_cd", "check_answer", "conf_sb_cd", "conf_answer", "check_file1", "check_file2", "check_file3", "check_file4", "check_file5", "inner_gr", "check_detail", "check_jugi", "conf_check", "conf_dt", "department_name", "pending_count", "inner_no") AS (
+SELECT t1.corp_gr
+     , t1.check_ymd
+     , t1.check_no
+     , t1.check_buseo
+     , t1.check_ok
+     , t1.check_none
+     , t1.check_conf
+     , t1.check_pass
+     , t1.check_dt
+     , t1.check_sb_cd
+     , t1.check_answer
+     , t1.conf_sb_cd
+     , t1.conf_answer
+     , t1.check_file1
+     , t1.check_file2
+     , t1.check_file3
+     , t1.check_file4
+     , t1.check_file5
+     , t2.inner_gr
+     , t2.check_detail
+     , t2.check_jugi
+     , CASE WHEN conf_sb_cd IS NULL THEN '0'
+                                    ELSE '1'
+       END    AS conf_check
+     , t1.conf_dt
+     , dep.sebu_cd_nm
+     , pending.cnt
+     , t2.inner_no
+FROM inner_check t1
+JOIN (SELECT corp_gr,check_ymd,check_buseo,COUNT(*) cnt
+        FROM inner_check WHERE corp_gr=#{corp_gr} AND conf_sb_cd IS NULL
+       GROUP BY corp_gr,check_ymd,check_buseo) pending
+  ON pending.corp_gr=t1.corp_gr AND pending.check_ymd=t1.check_ymd AND pending.check_buseo=t1.check_buseo
+JOIN szx1gr dep ON dep.corp_gr=t1.corp_gr AND dep.gr_cd='BS5' AND dep.sebu_cd=t1.check_buseo
+JOIN inner_check_book t2 ON t2.corp_gr=t1.corp_gr AND t2.check_no=t1.check_no
+)
+SELECT * FROM pb_rows ORDER BY "check_ymd","check_buseo","inner_gr","inner_no","check_no"
+    ]]></select>
+
+    <select id="d_ibs22h" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "check_ymd", "check_no", "check_none", "check_buseo", "check_ok", "check_conf", "check_pass", "check_dt", "check_sb_cd", "check_answer", "conf_sb_cd", "conf_answer", "check_file1", "check_file2", "check_file3", "check_file4", "check_file5", "inner_gr", "check_detail", "check_jugi", "inner_no") AS (
+SELECT t1.corp_gr
+     , t1.check_ymd
+     , t1.check_no
+     , t1.check_none
+     , t1.check_buseo
+     , t1.check_ok
+     , t1.check_conf
+     , t1.check_pass
+     , t1.check_dt
+     , t1.check_sb_cd
+     , t1.check_answer
+     , t1.conf_sb_cd
+     , t1.conf_answer
+     , t1.check_file1
+     , t1.check_file2
+     , t1.check_file3
+     , t1.check_file4
+     , t1.check_file5
+     , t2.inner_gr
+     , t2.check_detail
+     , t2.check_jugi
+     , t2.inner_no
+FROM   inner_check t1
+     , inner_check_book t2
+WHERE  t1.corp_gr   = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.check_ymd = TO_DATE(#{ym,jdbcType=VARCHAR},'yyyymm')
+  AND  t2.corp_gr   = t1.corp_gr
+  AND  t2.check_no  = t1.check_no
+  AND  t2.inner_gr  IN ('9901','9902','9903')
+)
+SELECT * FROM pb_rows
+ORDER BY "check_buseo" ASC, "check_no" ASC
+    ]]></select>
+
+    <select id="d_ibs22i" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "check_ymd", "check_no", "check_none", "check_buseo", "check_ok", "check_conf", "check_pass", "check_dt", "check_sb_cd", "check_answer", "conf_sb_cd", "conf_answer", "check_file1", "check_file2", "check_file3", "check_file4", "check_file5", "inner_gr", "check_detail", "check_jugi", "inner_no") AS (
+SELECT t1.corp_gr
+     , t1.check_ymd
+     , t1.check_no
+     , t1.check_none
+     , t1.check_buseo
+     , t1.check_ok
+     , t1.check_conf
+     , t1.check_pass
+     , t1.check_dt
+     , t1.check_sb_cd
+     , t1.check_answer
+     , t1.conf_sb_cd
+     , t1.conf_answer
+     , t1.check_file1
+     , t1.check_file2
+     , t1.check_file3
+     , t1.check_file4
+     , t1.check_file5
+     , t2.inner_gr
+     , t2.check_detail
+     , t2.check_jugi
+     , t2.inner_no
+FROM   inner_check t1
+     , inner_check_book t2
+WHERE  t1.corp_gr     = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.check_ymd   = TO_DATE(#{ym,jdbcType=VARCHAR},'yyyymm')
+  AND  t1.check_buseo = #{sb_cd,jdbcType=VARCHAR}
+  AND  t2.corp_gr     = t1.corp_gr
+  AND  t2.check_no    = t1.check_no
+  AND  t2.inner_gr    IN ('9901','9902','9903')
+)
+SELECT pb_rows.*, ROW_NUMBER() OVER (ORDER BY "inner_gr","inner_no","check_no") "file_no" FROM pb_rows
+ORDER BY "inner_gr","inner_no","check_no"
+    ]]></select>
+
+    <select id="d_ibs22i_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("check_ymd", "check_no", "check_none", "check_buseo", "check_ok", "check_conf", "check_pass", "check_dt", "sb_cd", "sb_nm", "check_answer", "conf_sb_cd", "conf_answer", "check_file1", "check_file2", "check_file3", "check_file4", "check_file5", "inner_gr", "check_detail", "check_jugi", "inner_no", "file_type", "file_no") AS (
+SELECT tt. *
+FROM   ( select t1.check_ymd
+              , t1.check_no
+              , t1.check_none
+              , t1.check_buseo
+              , t1.check_ok
+              , t1.check_conf
+              , t1.check_pass
+              , t1.check_dt
+              , t1.check_sb_cd
+              , t3.user_nm
+              , t1.check_answer
+              , t1.conf_sb_cd
+              , t1.conf_answer
+              , t1.check_file1
+              , t1.check_file2
+              , t1.check_file3
+              , t1.check_file4
+              , t1.check_file5
+              , t2.inner_gr
+              , t2.check_detail
+              , t2.check_jugi
+              , t2.inner_no
+              , CASE WHEN t2.inner_gr='9901' THEN '잔고내역'
+                     WHEN t2.inner_gr='9902' THEN '거래내역' ELSE '기타내역' END    AS file_type
+              , CASE WHEN t2.inner_gr='9901' THEN '1'
+                     WHEN t2.inner_gr='9902' THEN '2' ELSE '3' END                  AS file_no
+           from inner_check t1
+              , inner_check_book t2
+              , fw_user_mst t3
+          where t1.corp_gr         = #{corp_gr,jdbcType=VARCHAR}
+            and t1.check_ymd       = TO_DATE(#{ym,jdbcType=VARCHAR},'yyyymm')
+            and t1.check_buseo     LIKE #{sb_cd,jdbcType=VARCHAR}
+            and t2.corp_gr         = t1.corp_gr
+            and t2.check_no        = t1.check_no
+            and t2.inner_gr        IN ('9901','9902')
+            and t3.corp_gr         = t1.corp_gr AND t3.sys_id = 'SY'
+            and t3.user_id           = t1.check_sb_cd
+            and t3.self_check_jugi LIKE #{dddw,jdbcType=VARCHAR}
+         UNION ALL
+         select t1.check_ymd                                                        /* _1: */
+              , t1.check_no                                                         /* _2: */
+              , t1.check_none                                                       /* _3: */
+              , t1.check_buseo                                                      /* _4: */
+              , t1.check_ok                                                         /* _5: */
+              , t1.check_conf                                                       /* _6: */
+              , t1.check_pass                                                       /* _7: */
+              , t1.check_dt                                                         /* _8: */
+              , t1.check_sb_cd                                                      /* _9: */
+              , t3.user_nm                                                            /* _10: */
+              , t1.check_answer                                                     /* _11: */
+              , t1.conf_sb_cd                                                       /* _12: */
+              , t1.conf_answer                                                      /* _13: */
+              , t1.check_file1                                                      /* _14: */
+              , t1.check_file2                                                      /* _15: */
+              , t1.check_file3                                                      /* _16: */
+              , t1.check_file4                                                      /* _17: */
+              , t1.check_file5                                                      /* _18: */
+              , t2.inner_gr                                                         /* _19: */
+              , t2.check_detail                                                     /* _20: */
+              , t2.check_jugi                                                       /* _21: */
+              , t2.inner_no                                                         /* _22: */
+              , CASE WHEN t2.inner_gr='9901' THEN '잔고내역'
+                     WHEN t2.inner_gr='9902' THEN '거래내역' ELSE '기타내역' END    /* _23: */
+              , CASE WHEN t2.inner_gr='9901' THEN '1'
+                     WHEN t2.inner_gr='9902' THEN '2' ELSE '3' END                  /* _24: */
+           from inner_check t1
+              , inner_check_book t2
+              , fw_user_mst t3
+          where t1.corp_gr         = #{corp_gr,jdbcType=VARCHAR}
+            and t1.check_ymd       = TO_DATE(#{ym,jdbcType=VARCHAR},'yyyymm')
+            and t1.check_buseo     LIKE #{sb_cd,jdbcType=VARCHAR}
+            and (NVL(t1.check_file1,'N') != 'N' OR NVL(t1.check_file2,'N') != 'N' OR NVL(t1.check_file3,'N') != 'N')
+            and t2.corp_gr         = t1.corp_gr
+            and t2.check_no        = t1.check_no
+            and t2.inner_gr        IN ('9903')
+            and t3.corp_gr         = t1.corp_gr AND t3.sys_id = 'SY'
+            and t3.user_id           = t1.check_sb_cd
+            and t3.self_check_jugi LIKE #{dddw,jdbcType=VARCHAR} ) tt
+)
+SELECT * FROM pb_rows
+ORDER BY "sb_nm" ASC, "inner_gr" ASC, "inner_no" ASC
+    ]]></select>
+
+    <select id="d_ibs23a" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "start_ym", "gr", "gr_seq", "ic_naye", "jugi", "check_role", "check_snm", "szx1gr_xx_gr", "p_visible") AS (
+SELECT t1.corp_gr
+     , t1.start_ym
+     , t1.gr
+     , t1.gr_seq
+     , t1.ic_naye
+     , t1.jugi
+     , t1.check_role
+     , t1.check_snm
+     , t2.sebu_cd_nm AS xx_gr
+     , 1             AS p_visible
+FROM   ic_book t1
+             LEFT OUTER JOIN szx1gr t2
+               ON  t2.gr_cd = 'COMP_CD'
+               And t2.sebu_cd = t1.gr
+			 and t2.corp_gr = t1.corp_gr
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.gr      != '99'
+  AND  t1.gr      != '9999'
+)
+SELECT * FROM pb_rows
+ORDER BY "gr" ASC, "gr_seq" ASC, "start_ym" ASC
+    ]]></select>
+
+    <select id="inspectionGroups" resultType="java.util.LinkedHashMap">
+        SELECT sebu_cd "gr", sebu_cd_nm "szx1gr_xx_gr"
+          FROM szx1gr
+         WHERE corp_gr = #{corp_gr} AND gr_cd = 'COMP_CD'
+           AND sebu_cd NOT IN ('99','9999')
+         ORDER BY sebu_cd
+    </select>
+
+    <select id="d_ibs23a_role" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("chk", "dept_cd", "dept_knm") AS (
+SELECT CASE WHEN INSTR (#{check_role,jdbcType=VARCHAR},t1.dept_cd,1) > 0 THEN 'Y'
+                                                      ELSE 'N'
+       END    AS chk
+     , t1.dept_cd
+     , t1.dept_knm
+FROM   prt0bs t1
+     , prt0bs t2
+WHERE  t1.sys_id  = #{sys_id,jdbcType=VARCHAR}
+  AND  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.use_gb  = 'Y'
+  AND  t2.sys_id  = t1.sys_id
+  AND  t2.corp_gr = t1.corp_gr
+  AND  ((substr (t1.dept_knm,length(t1.dept_knm))='팀'
+         And substr (t2.dept_knm,length(t2.dept_knm) -1) != '본부')
+         OR substr (t1.dept_knm,length(t1.dept_knm) -1)='본부')
+  AND  t2.dept_cd = t1.dept_parent
+ORDER BY  t1.dept_sort
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs23b" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "bs_cd", "sb_cd", "sb_nm", "check_ym", "start_ym", "gr", "gr_seq", "bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "answer_detail", "conf_ymd", "conf_sb_cd", "conf_etc", "file_count", "file_key", "chk_y", "chk_n", "chk_c", "ic_naye", "jugi", "check_role", "szx1gr_subname") AS (
+SELECT t1.corp_gr
+     , t1.bs_cd
+     , t1.sb_cd
+     , f_sb_nm (t1.corp_gr, t1.sb_cd)                   AS sb_nm
+     , t1.check_ym
+     , t1.start_ym
+     , t1.gr
+     , t1.gr_seq
+     , t1.bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.answer_detail
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+     , t1.file_count
+     , t1.file_key
+     , CASE WHEN t1.answer='Y' THEN '1' ELSE '0' END    AS chk_y
+     , CASE WHEN t1.answer='N' THEN '1' ELSE '0' END    AS chk_n
+     , CASE WHEN t1.answer='C' THEN '1' ELSE '0' END    AS chk_c
+     , t2.ic_naye
+     , t2.jugi
+     , t2.check_role
+     , t3.sebu_cd_nm  as subname
+FROM   ic_check t1
+     , ic_book t2
+     , szx1gr t3
+     , prt0bs t4
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.check_ym = #{ym,jdbcType=VARCHAR}
+  AND  t1.gr_seq   != '9999'
+  AND  t2.corp_gr  = t1.corp_gr
+  AND  t2.start_ym = t1.start_ym
+  AND  t2.gr       = t1.gr
+  AND  t2.gr_seq   = t1.gr_seq
+  AND  t3.corp_gr  = t1.corp_gr
+  AND  t3.gr_cd     = 'COMP_CD'
+  AND  t3.sebu_cd  = t2.gr
+  AND  t4.corp_gr  = t1.corp_gr
+  AND  t4.dept_cd  = #{bs_cd,jdbcType=VARCHAR}
+  AND  (t1.bs_cd != 'RM100' And (t4.dept_parent=t1.bs_cd OR t4.dept_cd=t1.bs_cd)
+         OR (t1.bs_cd='RM100' And t4.dept_cd=t1.bs_cd))
+)
+SELECT * FROM pb_rows
+ORDER BY "gr" ASC, "gr_seq" ASC
+    ]]></select>
+
+    <select id="d_ibs23b_2" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "bs_cd", "sb_cd", "sb_nm", "check_ym", "start_ym", "gr", "gr_seq", "bs_nm", "jc_nm", "answer", "answer_dt", "leader") AS (
+SELECT corp_gr
+     , bs_cd
+     , sb_cd
+     , f_sb_nm (corp_gr, sb_cd)    AS sb_nm
+     , check_ym
+     , start_ym
+     , gr
+     , gr_seq
+     , bs_nm
+     , jc_nm
+     , answer
+     , answer_dt
+     , #{leader,jdbcType=VARCHAR}                     AS leader
+FROM   ic_check t1
+WHERE  corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  bs_cd    = #{bs_cd,jdbcType=VARCHAR}
+  AND  check_ym = #{ym,jdbcType=VARCHAR}
+  AND  gr       = '99'
+)
+SELECT * FROM pb_rows
+    ]]></select>
+
+    <select id="d_ibs23c" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "bs_cd", "check_ym", "start_ym", "gr", "gr_seq", "xx_sb_cd", "sb_nm", "bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "conf_ymd", "xx_conf_sb_cd", "conf_etc", "ic_naye") AS (
+SELECT t1.corp_gr
+     , t1.bs_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.gr
+     , t1.gr_seq
+     , t1.sb_cd
+     , f_sb_nm (t1.corp_gr, t1.sb_cd)    AS sb_nm
+     , t1.bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+     , t2.ic_naye
+FROM   ic_check t1
+     , ic_book t2
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.check_ym = #{ym,jdbcType=VARCHAR}
+  AND  t1.gr_seq   = '9999'
+  AND  t2.corp_gr  = t1.corp_gr
+  AND  t2.start_ym = t1.start_ym
+  AND  t2.gr       = t1.gr
+  AND  t2.gr_seq   = t1.gr_seq
+)
+SELECT * FROM pb_rows
+ORDER BY "gr" ASC, "gr_seq" ASC, "xx_sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs23d" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "bs_cd", "xx_sb_cd", "check_ym", "start_ym", "gr", "gr_seq", "bs_nm", "check_bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "conf_ymd", "conf_sb_cd", "conf_etc", "ic_naye", "sb_color", "chk1", "sb_nm") AS (
+SELECT t1.corp_gr
+     , t1.bs_cd
+     , t1.sb_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.gr
+     , t1.gr_seq
+     , t1.bs_nm
+     , f_szx1gr (t1.corp_gr, '부서그룹', t1.bs_cd)    AS check_bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+     , t2.ic_naye
+     , CASE WHEN NVL(answer,'N')='N' THEN 128
+                                     ELSE 19737901
+       END                               AS sb_color
+     , CASE WHEN conf_ymd is null THEN 'N'
+                                  ELSE 'Y'
+       END                               AS chk1
+     , f_sb_nm(t1.corp_gr, t1.sb_cd)     AS sb_nm
+FROM   ic_check t1
+     , ic_book t2
+WHERE  t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.gr_seq   = '9999'
+  AND  ((t1.conf_ymd IS NULL And #{dddw,jdbcType=VARCHAR}='2')
+         OR (t1.conf_ymd >= TO_DATE(#{ymd,jdbcType=VARCHAR},'YYYYMMDD') And #{dddw,jdbcType=VARCHAR}='1'))
+  AND  t2.corp_gr  = t1.corp_gr
+  AND  t2.start_ym = t1.start_ym
+  AND  t2.gr       = t1.gr
+  AND  t2.gr_seq   = t1.gr_seq
+)
+SELECT * FROM pb_rows
+ORDER BY "gr" ASC, "sb_nm" ASC, "check_ym" ASC
+    ]]></select>
+
+    <select id="d_ibs23e" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "bs_cd", "xx_sb_cd", "check_ym", "start_ym", "gr", "gr_seq", "bs_nm", "check_bs_nm", "jc_nm", "tel_no", "e_mail", "sns_id", "answer", "answer_dt", "conf_ymd", "conf_sb_cd", "conf_etc", "ic_naye", "sb_color", "chk1", "sb_nm") AS (
+SELECT t1.corp_gr
+     , t1.bs_cd
+     , t1.sb_cd
+     , t1.check_ym
+     , t1.start_ym
+     , t1.gr
+     , t1.gr_seq
+     , t1.bs_nm
+     , f_szx1gr (t1.corp_gr, '부서그룹', t1.bs_cd)    AS check_bs_nm
+     , t1.jc_nm
+     , t1.tel_no
+     , t1.e_mail
+     , t1.sns_id
+     , t1.answer
+     , t1.answer_dt
+     , t1.conf_ymd
+     , t1.conf_sb_cd
+     , t1.conf_etc
+     , t2.ic_naye
+     , CASE WHEN NVL(answer,'N')='N' THEN 128
+                                     ELSE 19737901
+       END                               AS sb_color
+     , CASE WHEN conf_ymd is null THEN 'N'
+                                  ELSE 'Y'
+       END                               AS chk1
+     , F_SB_NM (t1.corp_gr, t1.sb_cd)    AS sb_nm
+FROM   ic_check t1
+     , ic_book t2
+     , prt0bs t3
+WHERE  t1.corp_gr     = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.gr_seq      = '9999'
+  AND  t1.check_ym    = #{ym,jdbcType=VARCHAR}
+  AND  t2.corp_gr     = t1.corp_gr
+  AND  t2.start_ym    = t1.start_ym
+  AND  t2.gr          = t1.gr
+  AND  t2.gr_seq      = t1.gr_seq
+  AND  t3.corp_gr     = t1.corp_gr
+  AND  t3.dept_parent = #{bs_cd,jdbcType=VARCHAR}
+  AND  t3.dept_cd     = t1.bs_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "gr" ASC, "sb_nm" ASC, "check_ym" ASC
+    ]]></select>
+
+    <select id="d_ibs23f" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("scr_no", "scr_nm", "in_count", "answer_count", "conf_count") AS (
+SELECT '3051'                                              AS scr_no
+     , '재산상 이익 제공/수령 신청서'                      AS scr_nm
+     , count (*)                                           AS in_count        /* 신청   건수 */
+     , NULL                                                AS answer_count    /* 미확인 건수 */
+     , count (CASE WHEN t1.conf_ymd is null THEN 1 END)    AS conf_count      /* 미승인 건수 */
+FROM   comp2ma t1
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.tr_ymd  Between  TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+  AND  t1.sb_cd   = #{sb_cd,jdbcType=VARCHAR}
+UNION ALL
+select '3002'
+     , '수익자 정보제공 요청 내역서'
+     , COUNT(*)
+     , NULL
+     , COUNT (CASE WHEN t1.conf_ymd is null THEN 1 END)
+  from comp3ma t1
+ where t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+   and t1.ymd     Between  TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+   and t1.sb_cd   = #{sb_cd,jdbcType=VARCHAR}
+UNION ALL
+select '3005'
+     , '대내(외) 회의(통신)록'
+     , COUNT(*)
+     , NULL
+     , COUNT (CASE WHEN t1.conf_ymd is null THEN 1 END)
+  from meet t1
+ where t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+   and t1.ymd     Between  TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+   and t1.sb_cd   = #{sb_cd,jdbcType=VARCHAR}
+UNION ALL
+select CASE t1.ho WHEN '1' THEN '3007'
+                  WHEN '2' THEN '3008'
+                  WHEN '3' THEN '3006' END                                              /* _1: */
+     , CASE t1.ho WHEN '1' THEN '동의서 미확인'
+                  WHEN '2' THEN '준법서약서 미확인'
+                  WHEN '3' THEN '자가진단 보고서 미확인' END                            /* _2: */
+     , COUNT (CASE WHEN t1.answer_dt is NOT null THEN 1 END)                            /* _3: */
+     , COUNT (CASE WHEN t1.answer_dt is null THEN 1 END)                                /* _4: */
+     , COUNT (CASE WHEN t1.answer_dt is NOT null AND t1.conf_ymd is null THEN 1 END)    /* _5: */
+  from self_check t1
+ where t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+   and t1.sb_cd    = #{sb_cd,jdbcType=VARCHAR}
+   and t1.check_ym Between  TO_CHAR(TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD'),'yyyymm') And TO_CHAR(TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD'),'yyyymm')
+   and t1.ho_seq   = 9999
+ group by t1.ho
+UNION ALL
+select '3022'
+     , '금융투자상품 사전매매 등록'
+     , COUNT(*)
+     , NULL
+     , COUNT (CASE WHEN t1.conf_ymd is null THEN 1 END)
+  from comp4ma_sajun t1
+ where t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+   and t1.ymd     Between  TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+   and t1.sb_cd   = #{sb_cd,jdbcType=VARCHAR}
+UNION ALL
+select '3021'
+     , '금융투자상품 계좌 및 보유내역 신고서'
+     , COUNT(*)
+     , NULL
+     , COUNT (CASE WHEN t1.conf_ymd is null THEN 1 END)
+  from comp4ma_info t1
+ where t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+   and t1.ymd     Between  TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+   and t1.sb_cd   = #{sb_cd,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "scr_no" ASC
+    ]]></select>
+
+    <select id="d_ibs23f_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("scr_no", "scr_nm", "sb_cd", "sb_nm", "in_count", "answer_count", "conf_count") AS (
+SELECT '3051'                                              AS scr_no
+     , '재산상 이익 제공/수령 신청서'                      AS scr_nm
+     , sb_cd
+     , f_sb_nm (corp_gr, sb_cd)                            AS sb_nm
+     , count (*)                                           AS in_count
+     , NULL                                                AS answer_count
+     , count (CASE WHEN t1.conf_ymd is NULL THEN 1 END)    AS conf_count
+FROM   comp2ma t1
+WHERE  t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+  AND  t1.tr_ymd  Between  TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+GROUP BY  t1.corp_gr
+        , t1.sb_cd
+UNION ALL
+select '3002'
+     , '수익자 정보제공 요청 내역서'
+     , sb_cd
+     , f_sb_nm (corp_gr, sb_cd)
+     , COUNT(*)
+     , NULL
+     , COUNT (CASE WHEN t1.conf_ymd is NULL THEN 1 END)
+  from comp3ma t1
+ where t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+   and t1.ymd     Between  TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+ group by t1.corp_gr
+        , t1.sb_cd
+UNION ALL
+select '3005'
+     , '대내(외) 회의(통신)록'
+     , sb_cd
+     , f_sb_nm (corp_gr, sb_cd)
+     , COUNT(*)
+     , NULL
+     , COUNT (CASE WHEN t1.conf_ymd is NULL THEN 1 END)
+  from meet t1
+ where t1.corp_gr                 = #{corp_gr,jdbcType=VARCHAR}
+   and t1.ymd >= TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD')
+   and t1.ymd < TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD') + 1
+ group by t1.corp_gr
+        , t1.sb_cd
+UNION ALL
+select CASE t1.ho WHEN '1' THEN '3007'
+                  WHEN '2' THEN '3008'
+                  WHEN '3' THEN '3006' END                                              /* _1: */
+     , CASE t1.ho WHEN '1' THEN '동의서 미확인'
+                  WHEN '2' THEN '준법서약서 미확인'
+                  WHEN '3' THEN '자가진단 보고서 미확인' END                            /* _2: */
+     , sb_cd                                                                            /* _3: */
+     , f_sb_nm (corp_gr, sb_cd)                                                         /* _4: */
+     , NULL                                                                             /* _5: */
+     , COUNT (CASE WHEN t1.answer_dt is NOT null AND t1.conf_ymd is null THEN 1 END)    /* _6: */
+     , COUNT (CASE WHEN t1.answer_dt is NOT null AND t1.conf_ymd is null THEN 1 END)    /* _7: */
+  from self_check t1
+ where t1.corp_gr  = #{corp_gr,jdbcType=VARCHAR}
+   and t1.check_ym Between  TO_CHAR(TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD'),'yyyymm') And TO_CHAR(TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD'),'yyyymm')
+   and t1.ho_seq   = 9999
+ group by t1.corp_gr
+        , t1.ho
+        , t1.sb_cd
+ having COUNT (CASE WHEN t1.answer_dt is NOT null AND t1.conf_ymd is null THEN 1 END) > 0
+UNION ALL
+select '3022'
+     , '금융투자상품 사전매매 등록'
+     , sb_cd
+     , f_sb_nm (corp_gr, sb_cd)
+     , COUNT(*)
+     , NULL
+     , COUNT (CASE WHEN t1.conf_ymd is NULL THEN 1 END)
+  from comp4ma_sajun t1
+ where t1.corp_gr         = #{corp_gr,jdbcType=VARCHAR}
+   and trunc(t1.ymd,'dd') Between  TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+ group by t1.corp_gr
+        , t1.sb_cd
+UNION ALL
+select '3021'
+     , '금융투자상품 계좌 및 보유내역 신고서'
+     , sb_cd
+     , f_sb_nm (corp_gr, sb_cd)
+     , COUNT(*)
+     , NULL
+     , COUNT (CASE WHEN t1.conf_ymd is NULL THEN 1 END)
+  from comp4ma_info t1
+ where t1.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+   and t1.ymd     Between  TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') And TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD')
+ group by t1.corp_gr
+        , t1.sb_cd
+)
+SELECT * FROM pb_rows
+ORDER BY "scr_no" ASC, "sb_nm" ASC
+    ]]></select>
+
+    <select id="d_batch" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("procseq", "procid", "procnm") AS (
+SELECT wprocjob.procseq
+     , wprocjob.procid
+     , wprocjob.procnm
+  FROM wprocjob
+)
+SELECT * FROM pb_rows
+ORDER BY "procseq" ASC
+    ]]></select>
+
+    <select id="d_batch_run" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("procseq", "procid", "procnm", "check_yn", "mesg") AS (
+SELECT wprocjob.procseq
+     , wprocjob.procid
+     , wprocjob.procnm
+     , ' ' check_yn
+     , ' ' mesg
+  FROM wprocjob
+)
+SELECT * FROM pb_rows
+ORDER BY "procseq" ASC
+    ]]></select>
+
+    <select id="d_batch_run_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("procseq", "procid", "procnm", "check_yn", "mesg") AS (
+/* SR_DAILY_JANGO : 임직원 일별 잔고 생성*/
+
+SELECT  t1.procseq
+      , t1.procid
+      , t1.procnm
+      , ' '       AS check_yn
+      , ' '       AS mesg
+FROM    wprocjob t1
+WHERE   t1.procseq = '030'
+)
+SELECT * FROM pb_rows
+ORDER BY "procseq" ASC
+    ]]></select>
+
+    <select id="d_comp_check_1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "comp_ck", "title", "seq", "sub", "jugi", "gihan", "bogo_loc", "bogo_met", "law", "bigo", "inp_gb", "use_yn", "bs_cd", "job_sb_cd", "conf_sb_cd", "sb_cd", "ymd", "sort_key1", "sort_key2", "file_key", "file_count") AS (
+SELECT  t1.CORP_GR, t1.COMP_CK
+      , t1.TITLE
+      , t1.SEQ
+      , t1.SUB
+      , t1.JUGI
+      , t1.GIHAN
+      , t1.BOGO_LOC
+      , t1.BOGO_MET
+      , t1.LAW
+      , t1.BIGO
+      , t1.INP_GB
+      , t1.USE_YN
+      , t1.BS_CD
+      , t1.JOB_SB_CD
+      , t1.CONF_SB_CD
+      , t1.SB_CD
+      , t1.YMD
+      , CASE WHEN SUBSTR ( t1.COMP_CK , 1 , 2 ) ='CC'  THEN 'ZC'  ELSE SUBSTR (t1.COMP_CK , 1 , 2) END || SUBSTR(t1.COMP_CK,3,2)  AS SORT_KEY1
+      , CASE WHEN BS_CD  IS NULL  THEN 'ZZ'  ELSE BS_CD END                                                                       AS SORT_KEY2
+      , t1.file_key
+      , t1.file_count
+FROM    COMP_CHECK t1
+WHERE   t1.CORP_GR = #{corp_gr} AND NVL(t1.BS_CD,'Z') LIKE #{dddw,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "sort_key2" ASC, "inp_gb" ASC, "sort_key1" ASC, "seq" ASC
+    ]]></select>
+
+    <select id="d_comp_check" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "comp_ck", "title", "seq", "sub", "jugi", "gihan", "bogo_loc", "bogo_met", "law", "bigo", "inp_gb", "use_yn", "bs_cd", "job_sb_cd", "conf_sb_cd", "sb_cd", "ymd", "sort_key1", "sort_key2") AS (
+SELECT  t1.CORP_GR, t1.COMP_CK
+      , t1.TITLE
+      , t1.SEQ
+      , t1.SUB
+      , t1.JUGI
+      , t1.GIHAN
+      , t1.BOGO_LOC
+      , t1.BOGO_MET
+      , t1.LAW
+      , t1.BIGO
+      , t1.INP_GB
+      , t1.USE_YN
+      , t1.BS_CD
+      , t1.JOB_SB_CD
+      , t1.CONF_SB_CD
+      , t1.SB_CD
+      , t1.YMD
+      , CASE WHEN SUBSTR ( t1.COMP_CK , 1 , 2 ) ='CC'  THEN 'ZC'  ELSE SUBSTR (t1.COMP_CK , 1 , 2) END || SUBSTR(t1.COMP_CK,3,2)  AS SORT_KEY1
+      , CASE WHEN BS_CD  IS NULL  THEN 'ZZ'  ELSE BS_CD END                                                                       AS SORT_KEY2
+FROM    COMP_CHECK t1
+WHERE   t1.CORP_GR = #{corp_gr} AND NVL(t1.BS_CD,'Z') LIKE #{dddw,jdbcType=VARCHAR}
+)
+SELECT * FROM pb_rows
+ORDER BY "sort_key2" ASC, "inp_gb" ASC, "sort_key1" ASC, "seq" ASC
+    ]]></select>
+
+    <select id="d_ibs10k1" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "ymd", "meet_seq", "sb_cd", "media", "sangd_gb", "meet_spot", "meet_corp", "meet_name", "meet_title", "meet_clob", "fexp", "bfname", "conf_sb_cd", "conf_ymd", "conf", "p_visible", "meet_sangd_name") AS (
+SELECT meet.corp_gr, meet.ymd
+     , meet.meet_seq
+     , meet.sb_cd
+     , meet.media
+     , meet.sangd_gb
+     , meet.meet_spot
+     , meet.meet_corp
+     , meet.meet_name
+     , meet.meet_title
+     , meet.meet_clob
+     , meet.fexp
+     , meet.bfname
+     , meet.conf_sb_cd
+     , meet.conf_ymd
+     , case when conf_sb_cd is null then '0' else '1' end  conf
+     , case when conf_ymd is null And  ymd>=TO_DATE(#{workDate,jdbcType=VARCHAR},'YYYYMMDD')-7 then 1 else 0 end p_visible
+     , meet.meet_sangd_name
+  FROM meet
+ WHERE meet.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+   AND meet.ymd BETWEEN TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') AND TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD') + 1
+   AND meet.sb_cd IN (SELECT u.user_id FROM fw_user_mst u
+                        WHERE u.corp_gr=meet.corp_gr AND u.dept_cd LIKE #{dddw,jdbcType=VARCHAR})
+)
+SELECT * FROM pb_rows
+ORDER BY "ymd" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <select id="d_ibs10k_approval" resultType="java.util.LinkedHashMap"><![CDATA[
+WITH pb_rows ("corp_gr", "ymd", "meet_seq", "sb_cd", "media", "sangd_gb", "meet_spot", "meet_corp", "meet_name", "meet_title", "meet_clob", "fexp", "bfname", "conf_sb_cd", "conf_ymd", "conf", "p_visible", "meet_sangd_name") AS (
+SELECT meet.corp_gr, meet.ymd
+     , meet.meet_seq
+     , meet.sb_cd
+     , meet.media
+     , meet.sangd_gb
+     , meet.meet_spot
+     , meet.meet_corp
+     , meet.meet_name
+     , meet.meet_title
+     , meet.meet_clob
+     , meet.fexp
+     , meet.bfname
+     , meet.conf_sb_cd
+     , meet.conf_ymd
+     , case when conf_sb_cd is null then '0' else '1' end  conf
+     , case when conf_ymd is null And  ymd>=TO_DATE(#{workDate,jdbcType=VARCHAR},'YYYYMMDD')-7 then 1 else 0 end p_visible
+     , meet.meet_sangd_name
+  FROM meet
+ WHERE meet.corp_gr = #{corp_gr,jdbcType=VARCHAR}
+   AND meet.ymd BETWEEN TO_DATE(#{fymd,jdbcType=VARCHAR},'YYYYMMDD') AND TO_DATE(#{tymd,jdbcType=VARCHAR},'YYYYMMDD') + 1
+   AND meet.sb_cd IN (SELECT u.user_id FROM fw_user_mst u
+                        WHERE u.corp_gr=meet.corp_gr AND u.dept_cd LIKE #{dddw,jdbcType=VARCHAR})
+)
+SELECT * FROM pb_rows
+ORDER BY "ymd" DESC, "sb_cd" ASC
+    ]]></select>
+
+    <update id="prepareDepositHistory" statementType="CALLABLE">
+        DECLARE
+            result_cursor SYS_REFCURSOR;
+            result_message VARCHAR2(4000);
+        BEGIN
+            SR_IBS20G(#{corp_gr,jdbcType=VARCHAR}, #{fr_ym,jdbcType=VARCHAR}, #{to_ym,jdbcType=VARCHAR},
+                      #{sb_cd,jdbcType=VARCHAR}, result_cursor);
+            FETCH result_cursor INTO result_message;
+            CLOSE result_cursor;
+            #{status,mode=OUT,jdbcType=VARCHAR,javaType=String} := result_message;
+        END;
+    </update>
+
+    <update id="prepareMonthlyDepositHistory" statementType="CALLABLE">
+        DECLARE
+            result_cursor SYS_REFCURSOR;
+            result_message VARCHAR2(4000);
+        BEGIN
+            SR_IBS21A(#{corp_gr,jdbcType=VARCHAR}, #{ym,jdbcType=VARCHAR},
+                      #{sb_cd,jdbcType=VARCHAR}, result_cursor);
+            FETCH result_cursor INTO result_message;
+            CLOSE result_cursor;
+            #{status,mode=OUT,jdbcType=VARCHAR,javaType=String} := result_message;
+        END;
+    </update>
+
+
+    <update id="prepareTurnover" statementType="CALLABLE">
+        DECLARE
+            result_cursor SYS_REFCURSOR;
+            result_message VARCHAR2(4000);
+        BEGIN
+            SR_IBS21G(#{corp_gr,jdbcType=VARCHAR}, #{ym,jdbcType=VARCHAR},
+                      #{sb_cd,jdbcType=VARCHAR}, result_cursor);
+            FETCH result_cursor INTO result_message;
+            CLOSE result_cursor;
+            #{status,mode=OUT,jdbcType=VARCHAR,javaType=String} := result_message;
+        END;
+    </update>
+
+    <update id="SR_COMP4MA_MMTR" statementType="CALLABLE">{CALL SR_COMP4MA_MMTR(#{corp_gr,jdbcType=VARCHAR}, #{fr_ym,jdbcType=VARCHAR}, #{to_ym,jdbcType=VARCHAR}, #{dddw,jdbcType=VARCHAR}, #{dddw2,jdbcType=VARCHAR})}</update>
+
+    <select id="lastMonth" resultType="string">
+        SELECT MAX(check_ym) FROM self_check WHERE corp_gr = #{corp_gr} AND ho = #{ho}
+        <if test="sb_cd != null">AND sb_cd = #{sb_cd}</if>
+    </select>
+
+    <select id="bookMonth" resultType="string">
+        SELECT MAX(start_ym) FROM self_check_book WHERE corp_gr = #{corp_gr} AND ho = #{ho}
+    </select>
+
+    <select id="inspectionStaff" resultType="java.util.LinkedHashMap">
+        SELECT user_id "sb_cd", f_sb_nm(corp_gr,user_id) "sb_nm", dept_cd "bs_cd",
+               dept_nm "bs_nm", naye1 "jc_nm"
+          FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND sys_id='SY' AND user_id=#{sb_cd}
+    </select>
+    <select id="inspectionDepartmentName" resultType="string">
+        SELECT MAX(dept_knm) FROM prt0bs WHERE corp_gr=#{corp_gr} AND dept_cd=#{dept}
+    </select>
+    <select id="inspectionUnit" resultType="string">
+        SELECT MAX(c.bs_cd) KEEP (DENSE_RANK FIRST ORDER BY CASE WHEN c.bs_cd=d.dept_cd THEN 0 ELSE 1 END)
+          FROM ic_check c JOIN prt0bs d ON d.corp_gr=c.corp_gr
+           AND (c.bs_cd=d.dept_cd OR (d.dept_cd!='RM100' AND c.bs_cd=d.dept_parent))
+         WHERE c.corp_gr=#{corp_gr} AND c.check_ym=#{ym} AND d.dept_cd=#{dept}
+    </select>
+    <select id="inspectionLeaders" resultType="string">
+        SELECT sebu_cd_nm FROM szx1gr WHERE corp_gr=#{corp_gr}
+           AND gr_cd='CHECK_IN' AND sebu_cd=#{bs_cd} AND sebu_cd_efnm='확인'
+    </select>
+    <select id="icMonth" resultType="string">
+        SELECT MAX(check_ym) FROM ic_check WHERE corp_gr = #{corp_gr}
+    </select>
+    <select id="department" resultType="string">
+        SELECT dept_cd FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND sys_id='SY' AND user_id=#{user}
+    </select>
+    <select id="userDepartment" resultType="string">
+        SELECT dept_cd FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND user_id=#{user} AND sys_id='SY'
+    </select>
+    <select id="roleSystem" resultType="string">
+        SELECT sys_id FROM fw_pgm_mst WHERE UPPER(pgm_id) = 'W_IBS23A' AND ROWNUM = 1
+    </select>
+
+    <select id="representatives" resultType="string">
+        SELECT sebu_cd_nm FROM szx1gr WHERE corp_gr = #{corp_gr}
+           AND gr_cd = 'CHECK_IN' AND sebu_cd = #{dept} AND sebu_cd_efnm = '조회'
+    </select>
+    <select id="tradeFrom" resultType="string">
+        SELECT TO_CHAR(ADD_MONTHS(TRUNC(SYSDATE,'MM'),CASE WHEN self_check_jugi='1' THEN -1 ELSE -3 END),'yyyymmdd')
+          FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND sys_id='SY' AND user_id=#{user}
+    </select>
+    <select id="selfLocked" resultType="boolean">
+        SELECT CASE WHEN COUNT(*)>0 THEN 1 ELSE 0 END FROM self_check
+         WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} AND check_ym=#{ym} AND ho='3' AND conf_sb_cd IS NOT NULL
+    </select>
+    <select id="deptLocked" resultType="boolean">
+        SELECT CASE WHEN COUNT(*)>0 THEN 1 ELSE 0 END FROM ic_check c JOIN prt0bs d
+          ON d.corp_gr=c.corp_gr AND (d.dept_parent=c.bs_cd OR d.dept_cd=c.bs_cd)
+         WHERE c.corp_gr=#{corp_gr} AND d.dept_cd=#{bs_cd} AND c.check_ym=#{ym} AND c.conf_sb_cd IS NOT NULL
+    </select>
+    <select id="annualStaff" resultType="java.util.LinkedHashMap">
+        SELECT user_id "sb_cd", user_nm "xx_sb_cd", in_ymd "in_ymd"
+          FROM fw_user_mst WHERE corp_gr=#{corp_gr} AND sys_id='SY' AND out_ymd IS NULL ORDER BY user_nm, user_id
+    </select>
+    <select id="annualStaffAccounts" resultType="java.util.LinkedHashMap">
+        SELECT DISTINCT geajwa_no "geajwa_no", geajwa_nm "xx_geajwa_no"
+          FROM comp4ma_info WHERE corp_gr=#{corp_gr} AND sb_cd=#{sb_cd} ORDER BY geajwa_no
+    </select>
+    <select id="annualAccounts" resultType="java.util.LinkedHashMap">
+        SELECT DISTINCT a.corp_gr "corp_gr",#{yyyy} "yyyy",a.sb_cd "sb_cd",s.user_nm "xx_sb_cd",
+               a.geajwa_no "geajwa_no",a.geajwa_nm "xx_geajwa_no",0 "pyunga_aek",
+               s.in_ymd "in_ymd",s.out_ymd "out_ymd"
+          FROM comp4ma_info a JOIN fw_user_mst s ON s.sys_id='SY' AND a.corp_gr=s.corp_gr AND a.sb_cd=s.user_id
+         WHERE a.corp_gr=#{corp_gr} AND a.sangp_gb='1' AND a.close_ymd IS NULL
+           AND s.self_check_jugi!='1' AND s.out_ymd IS NULL ORDER BY "xx_sb_cd"
+    </select>
+    <select id="inspectionMenu" resultType="com.kfp.aams.menu.dto.MenuDto">
+        SELECT pgm_no AS pgmNo, pgm_id AS pgmId, pgm_nm AS pgmNm, fullpgm2
+          FROM fw_pgm_mst
+         WHERE pgm_no=#{pgmNo} AND UPPER(TRIM(pgm_id))='W_IBS23B'
+           AND menu_use_yn='Y' AND pgm_use_yn='Y'
+    </select>
+    <select id="d_icms00a_1" resultType="java.util.LinkedHashMap">
+        SELECT p.sebu_cd "code", p.sebu_cd_nm "name"
+          FROM szx1gr p WHERE p.gr_cd='RO' AND p.corp_gr=#{corp_gr}
+         ORDER BY p.sebu_cd
+    </select>
+    <select id="d_icms00a_2" resultType="java.util.LinkedHashMap">
+        SELECT g.sebu_cd "code", g.sebu_cd_nm "name",
+               CASE WHEN m.corp_gr IS NULL THEN 'N' ELSE 'Y' END "yn"
+          FROM szx0gr g LEFT JOIN resp m
+            ON m.corp_gr=#{corp_gr} AND m.rorg=#{parent} AND m.resp=g.sebu_cd
+         WHERE g.gr_cd='RESP' AND g.sebu_cd != '.'
+         ORDER BY m.corp_gr, g.sebu_cd
+    </select>
+    <select id="d_icms00b_1" resultType="java.util.LinkedHashMap">
+        SELECT p.sebu_cd "code", p.sebu_cd_nm "name"
+          FROM szx0gr p WHERE p.gr_cd='RESP' AND p.sebu_cd != '.'
+         ORDER BY p.sebu_cd
+    </select>
+    <select id="d_icms00b_2" resultType="java.util.LinkedHashMap">
+        SELECT g.sebu_cd "code", g.sebu_cd_nm "name",
+               CASE WHEN m.corp_gr IS NULL THEN 'N' ELSE 'Y' END "yn"
+          FROM szx0gr g LEFT JOIN rlow m
+            ON m.corp_gr=#{corp_gr} AND m.resp=#{parent} AND m.rlow=g.sebu_cd
+         WHERE g.gr_cd='RLOW' AND g.sebu_cd != '.'
+         ORDER BY m.corp_gr, g.sebu_cd
+    </select>
+</mapper>

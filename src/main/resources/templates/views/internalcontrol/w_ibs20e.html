@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs20e" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs20e {gap:0;padding-bottom:0!important}
+        .ibs20e .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs20e #filterDddw {width:110px}
+        .ibs20e .control-panes > .report-card {display:flex!important;flex:1 1 0;min-height:0;padding:0;border-radius:0}
+        .ibs20e .report-card .report-header {gap:6px!important;padding:5px 8px!important;min-height:38px!important}
+        .ibs20e .report-card .report-body {padding:0!important}
+        .ibs20e .report-header .preview-header-title {display:none!important}
+        .ibs20e .report-header .one-page {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:13px;cursor:pointer}
+        .ibs20e .report-header .report-title-area {flex-wrap:wrap;flex-basis:auto!important}
+        @media(max-width:876px) {
+            .ibs20e .control-panes {padding:0 5px 5px}
+            .ibs20e .report-header .export-button-group {max-width:100%;margin-left:0!important}
+        }
+    </style>
+    <!-- 정보제공 현황 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftymd_dddw :: filter}, '※ 수익자 정보제공 요청 리포트 (기간구분 선택 가능)')}"></div>
+    <div class="control-panes" data-report="ole_rd">
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerBottomPane(reportTitle=${config.window.title}, defaultStatus='조회해 주세요.')}"></div>
+    </div>
+    <template class="report-options">
+        <label class="one-page"><input type="checkbox" checked>OnePage</label>
+    </template>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | gubun",
+                    "add": "%,전체,",
+                    "seq": 2,
+                    "def": "%"
+                }
+            ],
+            "systemYear": true, "calendarYear": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation=0, companyVersion=0, ready;
+        find('.report-title-area').prepend(find('.report-options').content.cloneNode(true));
+        const onePage=find('.one-page input');
+        const viewer=window.AamsReport.bindViewer(pane,{
+            getCorpGr:()=>config.corp,
+            reportFile:'rd_ibs20e.mrd',
+            defaultStatus:'조회해 주세요.',
+            getStatus:data=>data.fymd+' ~ '+data.tymd+' · '+data.label,
+            buildParams:({fymd,tymd,gub,onePage})=>({fymd,tymd,gub,onePage})
+        });
+        function resetSearch() {
+            ++generation;
+            viewer.clear();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq=++generation;
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p=ui.params();
+                const date=value=>window.ControlGrid.dot(window.ControlGrid.day(value));
+                viewer.load({
+                    fymd:date(p.fymd),tymd:date(p.tymd),gub:p.dddw || '%',
+                    label:find('#filterDddw').selectedOptions[0]?.textContent || '전체',
+                    onePage:onePage.checked?'Y':'N'
+                },undefined,true);
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) {resetSearch();notify(err);}
+            }
+        }
+        onePage.onchange=loadData;
+        pane.onExcel=()=>viewer.exportReport('excel');
+        pane.ibManageData=false;
+        pane.toolbarReadOnly=true;
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=ui.initFilters();
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

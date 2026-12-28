@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window" th:data-pgm-id="${program}">
+    <!-- 잔고(거래내역) 증명서 등록 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ym_dddw3 :: filter}, 'PDF 파일명칭: ①스캔된 파일명 또는 ②사원명+(잔고,거래,기타)+순번.pdf [예: 홍길동잔고1.pdf]')}"></div>
+    <div class="control-attachments" aria-label="선택 행 첨부파일"></div>
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs22i_st_move" data-default-ratio="48:52">
+        <section class="pane-left" data-window="d_ibs22i"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-right"><iframe class="control-pdf" title="첨부 PDF 미리보기"></iframe></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | jugi",
+                    "add": "%,전체,",
+                    "seq": 1,
+                    "def": "%"
+                },
+                {
+                    "id": "dddw2 | dddw",
+                    "deferred": true,
+                    "add": "",
+                    "seq": 8,
+                    "def": "user"
+                }
+            ],
+            "lockStaff": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, filterChanged);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs22i": [
+                {"field":"check_detail","title":"점검내용","width":553,"align":"left"},
+                {"field":"check_file1","title":"첨부파일 1","width":384,"align":"left"},
+                {"field":"check_file2","title":"첨부파일 2","width":384,"align":"left"},
+                {"field":"check_file3","title":"첨부파일 3","width":384,"align":"left"}
+            ]
+        };
+        function buildColumns(id) {
+            return ui.columns(dataWindows[id]);
+        }
+
+        const listId = 'd_ibs22i';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, autoSelectFirst:false, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId)
+        });
+        ui.bindFiles(master,()=>condition,loadData,()=>false);
+        let staffVersion=0,staffReady,filterKey;
+        function refreshStaff(initial=false) {
+            const ym=find('#filterYm').value.replace(/-/g,'');
+            const cycle=find('#filterDddw1').value || '%';
+            const key=[config.corp,ym,cycle].join('/');
+            if (!initial && key===filterKey) return;
+            filterKey=key;
+            const version=++staffVersion;
+            const el=find('#filterDddw2');
+            const valid=/^\d{4}(0[1-9]|1[0-2])$/.test(ym) && /^(%|[A-Za-z0-9_-]+)$/.test(cycle);
+            const where=(initial?'':"self_check_jugi like '"+cycle+"' and ")+
+                "(out_ymd is null OR CASE WHEN self_check_jugi='1' THEN to_char(add_months(out_ymd,1),'yyyymm') ELSE to_char(add_months(out_ymd,2),'yyyymm') END >= '"+ym+"')";
+            const bind=items=>{
+                if (version!==staffVersion) return;
+                const selected=config.user;
+                if (config.ownOnly && !items.some(item=>item.code===selected)) items.push({code:selected,name:selected});
+                const wrapper=window.f_dddwctl.create2ColSelect(el,items,{defaultVal:selected});
+                el.disabled=wrapper.inert=config.ownOnly;
+            };
+            bind([]);
+            staffReady=valid?window.f_dddwctl(filters.options[1].id,config.corp,filters.options[1].add,filters.options[1].seq,where).then(bind):Promise.resolve();
+            staffReady.catch(notify);
+            return staffReady;
+        }
+        async function initFilters() {
+            const version=companyVersion;
+            await ui.initFilters();
+            if (version===companyVersion) await refreshStaff(true);
+        }
+        function filterChanged() {
+            resetSearch();
+            refreshStaff();
+        }
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                await staffReady;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                const rows = data.rows;
+                await master.setData(rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        pane.ibManageData=false;
+        pane.toolbarReadOnly=true;
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ++staffVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',filterChanged);
+        ready=Promise.all([initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

@@ -2,6 +2,13 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
         "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.kfp.aams.home.mapper.HomeMapper">
+    <select id="selectPointColors" resultType="com.kfp.aams.home.mapper.HomeMapper$PointColor">
+        SELECT LOWER(vari_nm) AS name, rgb_r AS red, rgb_g AS green, rgb_b AS blue
+          FROM fw_sys_color_to
+         WHERE sys_id = 'SY'
+           AND REGEXP_LIKE(vari_nm, '^pointcolor4(objfont|row)_[a-e]$', 'i')
+         ORDER BY rgb_cd, rgb_seq
+    </select>
 
 
     <!-- d_home04: Multi-table Subquery (SJG1JC + SZX0AA) -->

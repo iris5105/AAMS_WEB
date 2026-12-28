@@ -250,6 +250,7 @@
 
         function initGrids() {
             masterGrid = new Tabulator(masterGridEl, {
+                is_resize_column: 'tableNm',
                 layout: 'fitDataFill',
                 height: '100%',
                 selectableRows: 1,
@@ -302,6 +303,7 @@
             });
 
             detailGrid = new Tabulator(detailGridEl, {
+                is_resize_column: 'oldData',
                 layout: 'fitDataFill',
                 height: '100%',
                 selectableRows: 1,

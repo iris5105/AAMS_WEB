@@ -619,6 +619,7 @@
                 var elData = pane.querySelector('#gridData');
                 if (elData) {
                     gridData = new Tabulator(elData, {
+                        is_resize_column: 'colVal',
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,

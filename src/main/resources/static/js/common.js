@@ -3274,7 +3274,7 @@ function setupTabulatorRowSelection(table, onRowChange, options = {}) {
                 return null;
             }
             const rowEl = e.target.closest(".tabulator-row");
-            if (!rowEl) return null;
+            if (!rowEl || rowEl.classList.contains("tabulator-group")) return null;
 
             let targetRow = null;
             if (typeof table.getRow === 'function') {
@@ -4021,7 +4021,7 @@ function aamsCellEdit(e, cell) {
         const span = document.createElement('span');
         span.className = 'aams-code-text';
         const content = opts.content;
-        if (content && content.nodeType === 1) {
+        if (content && (content.nodeType === 1 || content.nodeType === 3)) {
             span.appendChild(content);
         } else if (opts.isHtml) {
             span.innerHTML = content !== undefined && content !== null ? String(content) : '';
@@ -4045,6 +4045,9 @@ function aamsCellEdit(e, cell) {
             if (typeof opts.onClick === 'function') {
                 opts.onClick(e, opts.cell);
             }
+        });
+        btn.addEventListener('dblclick', function(e) {
+            e.stopPropagation();
         });
 
         wrap.appendChild(span);
@@ -4206,7 +4209,8 @@ function aamsCellEdit(e, cell) {
                 return;
             }
             try {
-                if (cell && typeof cell.cancelEdit === 'function') {
+                const cellEl = cell && typeof cell.getElement === 'function' ? cell.getElement() : null;
+                if (cell && typeof cell.cancelEdit === 'function' && cellEl && cellEl.classList.contains('tabulator-editing')) {
                     cell.cancelEdit();
                 }
             } catch (err) {}
@@ -4968,7 +4972,7 @@ function aamsCellEdit(e, cell) {
      * 파워빌더 DataWindow(.srd) 메타데이터와 100% 일치하도록 각 컬럼의 지정된 width를 엄격히 준수하고,
      * 화면 해상도나 레이아웃 모드에 의해 특정 컬럼(예: 계좌명, 종목명 등)이 비정상적으로 과도하게 늘어나는 현상을 방지합니다.
      */
-    function processColumnsFixedWidth(columns, options) {
+    function processColumnsFixedWidth(columns, options, resizeField) {
         if (!Array.isArray(columns) || columns.length === 0) return;
 
         columns.forEach(col => {
@@ -4976,10 +4980,17 @@ function aamsCellEdit(e, cell) {
 
             // 중첩 컬럼 그룹(Group Header)이 있는 경우 재귀 처리
             if (Array.isArray(col.columns) && col.columns.length > 0) {
-                processColumnsFixedWidth(col.columns, options);
+                processColumnsFixedWidth(col.columns, options, resizeField);
                 return;
             }
 
+            if (resizeField && col.field === resizeField) {
+                // Preserve the initial width until a positive remainder is available.
+                col.width ??= col.minWidth;
+                col.minWidth = 1;
+                col.widthGrow = col.widthShrink = 0;
+                return;
+            }
             // 1. col.width가 명시적으로 지정된 경우 (숫자 또는 "120px" 등)
             if (col.width !== undefined && col.width !== null && col.width !== "") {
                 // 어떤 레이아웃 모드에서도 잔여 가용 너비를 추가 배정받아 늘어나거나 줄어들지 않도록 고정
@@ -5017,7 +5028,126 @@ function aamsCellEdit(e, cell) {
 
         const OriginalTabulator = window.Tabulator;
 
+        // PB fw_u_dwo.is_resize_column: scroll position must not affect the column's X.
+        function bindResizeColumn(table, field) {
+            if (!field) return;
+            let frame, observer, destroyed = false;
+            function fit() {
+                frame = null;
+                const holder = table.element.querySelector('.tabulator-tableholder');
+                if (!holder || !holder.clientWidth) return;
+                let remaining = holder.clientWidth;
+                for (const col of table.getColumns()) {
+                    if (!col.isVisible()) continue;
+                    if (col.getField() === field) {
+                        // Keep the previous width and allow horizontal scrolling when space runs out.
+                        if (remaining > 0 && remaining !== col.getWidth()) col.setWidth(remaining);
+                        return;
+                    }
+                    remaining -= col.getWidth();
+                }
+            }
+            function schedule() {
+                if (!destroyed && frame == null) frame = requestAnimationFrame(fit);
+            }
+            table.on('tableBuilt', () => {
+                const holder = table.element.querySelector('.tabulator-tableholder');
+                if (holder && window.ResizeObserver) {
+                    observer = new ResizeObserver(schedule);
+                    observer.observe(holder);
+                } else {
+                    window.addEventListener('resize', schedule);
+                }
+                schedule();
+            });
+            for (const event of ['renderComplete','columnResized','columnMoved','columnVisibilityChanged']) {
+                table.on(event, schedule);
+            }
+            table.on('tableDestroyed', () => {
+                destroyed = true;
+                observer?.disconnect();
+                window.removeEventListener('resize', schedule);
+                if (frame != null) cancelAnimationFrame(frame);
+            });
+            return schedule;
+        }
+
+        // fw_n_style.of_setlist4*pointcolor: the first matching rule wins.
+        function pointRules(source, kind) {
+            if (!source) return [];
+            const defaults = kind === 'row'
+                ? ['#fef9c3','#fee2e2','#e0f2fe','#dcfce7','#e5e7eb']
+                : ['#dc2626','#15803d','#64748b','#1d4ed8','#7e22ce'];
+            const rules = [];
+            for (const part of source.split(';')) {
+                const match = /^([a-zA-Z0-9_]+)=([^=]*)=([a-e])$/.exec(part.trim());
+                if (!match) return [];
+                const [,field,value,code] = match;
+                const camel = field.replace(/_(\w)/g, (_,c)=>c.toUpperCase());
+                const color = window.aamsPointColors?.['pointcolor4'+kind+'_'+code]
+                    || defaults['abcde'.indexOf(code)];
+                rules.push({field,camel,value,color});
+            }
+            return rules;
+        }
+
+        function pointFormatter(options) {
+            const font = pointRules(options.setlist4fontpointcolor,'objfont');
+            const background = pointRules(options.setlist4rowpointcolor,'row');
+            if (!font.length && !background.length) return;
+            const previous = options.rowFormatter;
+            function paint(row) {
+                const el = row.getElement(), data = row.getData();
+                const summary = data.isSummaryRow || window.isAamsSummaryRow?.(row);
+                function apply(rules, property) {
+                    if (!rules.length) return;
+                    const rule = !summary && rules.find(({field,camel,value})=>{
+                        const actual = data[field] ?? data[camel] ?? data[field.toUpperCase()];
+                        return actual != null && String(actual).trimEnd() === value;
+                    });
+                    if (rule) el.style.setProperty(property,rule.color);
+                    else el.style.removeProperty(property);
+                    el.classList.toggle(property.slice(2),!!rule);
+                }
+                apply(font,'--aams-point-font');
+                apply(background,'--aams-point-row');
+            }
+            options.rowFormatter = function(row) {
+                if (typeof previous === 'function') previous.call(this,row);
+                paint(row);
+            };
+            return paint;
+        }
+
+        function bindFirstInsert(table) {
+            const addRow = table.addRow;
+            table.addRow = function(data, position, index) {
+                if (data && (window.isAamsSummaryRow(data) || window.AamsNewRow?.isCopy?.(data))) {
+                    return addRow.apply(this,arguments);
+                }
+                return addRow.call(this,data,true).then(row=>{
+                    if (row.getPosition(true) !== false) {
+                        return row.scrollTo('top',true).catch(()=>{}).then(()=>row);
+                    }
+                    return row;
+                });
+            };
+        }
+
         function AamsTabulator(container, options = {}) {
+            if (options.eb_always_1_insert !== undefined || options.setlist4fontpointcolor || options.setlist4rowpointcolor) {
+                options = {...options};
+            }
+            const firstInsert = options.eb_always_1_insert === true;
+            const paint = pointFormatter(options);
+            delete options.eb_always_1_insert;
+            delete options.setlist4fontpointcolor;
+            delete options.setlist4rowpointcolor;
+            const resizeField = options.is_resize_column;
+            if (resizeField !== undefined) {
+                options = {...options};
+                delete options.is_resize_column;
+            }
             const aamsRowSelectionOptions = {
                 autoSelectFirst: options.autoSelectFirst,
                 hasReportViewer: options.hasReportViewer,
@@ -5098,7 +5228,7 @@ function aamsCellEdit(e, cell) {
                 processColumnsListEditor(options.columns);
                 processColumnsSelectContents(options.columns);
                 processColumnsSuppressRepeating(options.columns, options, container);
-                processColumnsFixedWidth(options.columns, options);
+                processColumnsFixedWidth(options.columns, options, resizeField);
                 processColumnsPastDateLock(options.columns);
             }
 
@@ -5142,6 +5272,9 @@ function aamsCellEdit(e, cell) {
 
             // Instantiate original Tabulator
             const table = new OriginalTabulator(container, options);
+            if (firstInsert) bindFirstInsert(table);
+            if (paint) table.on('cellEdited',cell=>paint(cell.getRow()));
+            const scheduleResize = bindResizeColumn(table, resizeField);
             window.AamsNewRow.bind(table);
             table._aamsPreserveEditorFocusOnMobile = aamsRowSelectionOptions.preserveEditorFocusOnMobile;
             table._aamsTabulatorOnlyOnMobile = aamsRowSelectionOptions.tabulatorOnlyOnMobile;
@@ -5160,10 +5293,12 @@ function aamsCellEdit(e, cell) {
                     processColumnsListEditor(cols);
                     processColumnsSelectContents(cols);
                     processColumnsSuppressRepeating(cols, options, container);
-                    processColumnsFixedWidth(cols, options);
+                    processColumnsFixedWidth(cols, options, resizeField);
                     processColumnsPastDateLock(cols);
                 }
-                return origSetColumns.apply(table, arguments);
+                const result = origSetColumns.apply(table, arguments);
+                scheduleResize?.();
+                return result;
             };
             const origAddColumn = table.addColumn;
             table.addColumn = function(col, before, toColumn) {
@@ -5172,7 +5307,7 @@ function aamsCellEdit(e, cell) {
                     processColumnsListEditor([col]);
                     processColumnsSelectContents([col]);
                     processColumnsSuppressRepeating([col], options, container);
-                    processColumnsFixedWidth([col], options);
+                    processColumnsFixedWidth([col], options, resizeField);
                     processColumnsPastDateLock([col]);
                 }
                 return origAddColumn.apply(table, arguments);

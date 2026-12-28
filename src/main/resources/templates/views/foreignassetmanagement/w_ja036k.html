@@ -133,6 +133,8 @@
             function createGrid() {
                 if (grid) grid.destroy();
                 grid = new Tabulator(field('gridJa036k'), {
+                    setlist4rowpointcolor: 'load_ok=1=e',
+                    is_resize_column: 'loadNaye',
                     layout:'fitDataFill', height:'100%', selectableRows:1,
                     placeholder:'조회된 데이터가 없습니다.',
                     columnDefaults:{ vertAlign:'middle', headerHozAlign:'center', headerSortTristate:true },

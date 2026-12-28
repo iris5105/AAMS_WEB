@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs20b" th:data-pgm-id="${program}">
+    <style>
+        .control-window.ibs20b {gap:0}
+        .ibs20b .control-panes[data-split-key] {padding:0 8px 8px}
+        .ibs20b .control-panes[data-split-key] > section {padding:0}
+        .ibs20b .control-panes > .split-gutter-h {margin:0}
+        .ibs20b .control-grid .tabulator-col-content {padding:3px 1px !important;font:13px/17px "Malgun Gothic",sans-serif}
+        .ibs20b .control-grid .tabulator-cell {padding:1px 3px !important;font:13px/23px "Malgun Gothic",sans-serif}
+        .ibs20b .control-detail {flex:1 1 0;min-height:0;overflow:auto;background:white;border:1px solid #cbd5e1}
+        .ibs20b #filterDddw1 {width:168px}
+        .ibs20b #filterDddw2 {width:100px}
+        .ibs20b .dw-form {width:100%!important;min-width:408px;min-height:max(585px,100%);font-family:"Malgun Gothic",sans-serif}
+        .ibs20b .tabulator-row :is([tabulator-field=tr_gu],[tabulator-field=tr_ymd],[tabulator-field=tr_value]),
+        .ibs20b .dw-form :is([name=tr_gu],[name=tr_ymd],[name=tr_value]) {color:var(--benefit-color)!important}
+        .ibs20b .dw-form [data-field] {overflow:hidden}
+        .ibs20b .dw-form :is(input,select,textarea) {display:block;box-sizing:border-box;width:100%;height:100%;padding:1px 3px;font:13px "Malgun Gothic",sans-serif;text-align:inherit;border:1px solid #aebac8;resize:none}
+        .ibs20b .dw-form :is(input,textarea):read-only {background:#f4f6f8}
+        .ibs20b .dw-form [data-field=tr_ymd] {width:126px!important}
+        .ibs20b .dw-form [data-field=bigo] {height:calc(100% - 474px)!important}
+        .ibs20b .dw-form .notice {top:auto!important;bottom:8px;height:auto!important;min-height:34px}
+        .ibs20b .dw-form .wide {width:calc(100% - 106px)!important}
+        .ibs20b .dw-form [data-field=xx_saupja] {width:calc(100% - 233px)!important}
+        .ibs20b .dw-form .lookup {position:absolute;left:198px;top:101px;width:24px;height:21px;padding:0}
+        .ibs20b dialog {width:min(420px,95vw);border:1px solid #9aaabb;border-radius:6px;padding:14px}
+        .ibs20b dialog form {display:flex;gap:5px;margin:8px 0}
+        .ibs20b dialog input {min-width:0;flex:1}
+        .ibs20b dialog div {max-height:45vh;overflow:auto}
+        .ibs20b dialog div button {display:block;width:100%;text-align:left;padding:6px}
+        @media(max-width:876px){
+            .ibs20b .control-panes[data-split-key] {padding:0 5px 5px !important;gap:6px !important}
+        }
+    </style>
+    <!-- 재산상 이익 제공/수령 승인신청 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftymd_dddw2 :: filter}, null)}"></div>
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs20b_st_move" data-default-ratio="52:48">
+        <section class="pane-left" data-window="d_ibs20b_1"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-right" data-window="d_ibs20b_d1"><div class="control-detail tabulator-aams-grid"></div></section>
+    </div>
+    <template data-form="d_ibs20b_d1">
+      <div class="dw-form" style="width:408px;height:585px">
+        <span class="dw-label" style="left:18px;top:73px;width:74px;height:21px;text-align:right">제공일자</span>
+        <span class="dw-label" style="left:238px;top:17px;width:58px;height:21px;text-align:right">작성일자</span>
+        <span class="dw-label" style="left:238px;top:45px;width:58px;height:21px;text-align:right">등록자</span>
+        <span class="dw-label" style="left:238px;top:73px;width:58px;height:21px;text-align:right">승인자</span>
+        <span class="dw-label" style="left:18px;top:102px;width:74px;height:21px;text-align:right">거래법인</span>
+        <span class="dw-label wide notice" style="left:97px;top:543px;width:301px;height:34px;text-align:left">※ 거래상대방에게 제공 가능한 1회당 재산상
+   이익 제공 금액이 30만원을 초과한 경우</span>
+        <span class="dw-label" style="left:19px;top:129px;width:74px;height:21px;text-align:right">법인부서</span>
+        <span class="dw-label" style="left:19px;top:188px;width:74px;height:21px;text-align:right">거래상대방</span>
+        <span class="dw-label" style="left:19px;top:247px;width:74px;height:21px;text-align:right">내 용 (물)</span>
+        <span class="dw-label" style="left:19px;top:306px;width:74px;height:21px;text-align:right">경제적가치</span>
+        <span class="dw-label" style="left:19px;top:365px;width:74px;height:21px;text-align:right">제공 사유</span>
+        <span class="dw-label" style="left:19px;top:424px;width:74px;height:21px;text-align:right">비고</span>
+        <span class="dw-label" style="left:18px;top:17px;width:74px;height:21px;text-align:right">구분</span>
+        <span class="dw-label" style="left:18px;top:45px;width:74px;height:21px;text-align:right">순번</span>
+        <span class="wide" data-field="tr_buseo" style="left:97px;top:129px;width:303px;height:52px;text-align:left"></span>
+        <span class="wide" data-field="tr_sangd" style="left:97px;top:188px;width:303px;height:52px;text-align:left"></span>
+        <span class="wide" data-field="bigo" style="left:97px;top:424px;width:301px;height:111px;text-align:left"></span>
+        <span data-field="tr_gu" style="left:98px;top:17px;width:98px;height:21px;text-align:center"></span>
+        <span data-field="seq" style="left:98px;top:45px;width:45px;height:21px;text-align:center"></span>
+        <span data-field="tr_ymd" style="left:98px;top:73px;width:98px;height:21px;text-align:center"></span>
+        <span data-field="saupja" style="left:98px;top:101px;width:98px;height:21px;text-align:center"></span>
+        <span class="wide" data-field="tr_naeyong" style="left:98px;top:246px;width:301px;height:52px;text-align:left"></span>
+        <span class="wide" data-field="tr_value" style="left:98px;top:306px;width:301px;height:52px;text-align:left"></span>
+        <span class="wide" data-field="tr_reason" style="left:98px;top:365px;width:301px;height:52px;text-align:left"></span>
+        <span data-field="xx_saupja" style="left:225px;top:102px;width:175px;height:21px;text-align:left"></span>
+        <span data-field="conf_sb_cd" style="left:302px;top:73px;width:98px;height:21px;text-align:left"></span>
+        <span data-field="sb_cd" style="left:302px;top:45px;width:98px;height:21px;text-align:center"></span>
+        <span data-field="ymd" style="left:302px;top:17px;width:98px;height:21px;text-align:center"></span>
+      </div>
+    </template>
+    <template data-form="d_ibs20b_d2">
+      <div class="dw-form" style="width:408px;height:585px">
+        <span class="dw-label" style="left:238px;top:17px;width:58px;height:21px;text-align:right">작성일자</span>
+        <span class="dw-label" style="left:238px;top:45px;width:58px;height:21px;text-align:right">등록자</span>
+        <span class="dw-label" style="left:238px;top:73px;width:58px;height:21px;text-align:right">승인자</span>
+        <span class="dw-label wide notice" style="left:97px;top:543px;width:301px;height:34px;text-align:left">※ 재산상 이익 (제공/수령) 내역서 경제적 가치가
+   3만원을 초과하는 물품,식사,신유형상품권</span>
+        <span class="dw-label" style="left:16px;top:73px;width:76px;height:21px;text-align:right">제공(수령)일</span>
+        <span class="dw-label" style="left:16px;top:102px;width:76px;height:21px;text-align:right">거래법인</span>
+        <span class="dw-label" style="left:16px;top:129px;width:76px;height:21px;text-align:right">법인부서</span>
+        <span class="dw-label" style="left:16px;top:188px;width:76px;height:21px;text-align:right">거래상대방</span>
+        <span class="dw-label" style="left:16px;top:247px;width:76px;height:21px;text-align:right">내 용 (물)</span>
+        <span class="dw-label" style="left:16px;top:306px;width:76px;height:21px;text-align:right">경제적가치</span>
+        <span class="dw-label" style="left:16px;top:365px;width:76px;height:21px;text-align:right">제공 사유</span>
+        <span class="dw-label" style="left:16px;top:424px;width:76px;height:21px;text-align:right">비고</span>
+        <span class="dw-label" style="left:16px;top:17px;width:76px;height:21px;text-align:right">구분</span>
+        <span class="dw-label" style="left:16px;top:45px;width:76px;height:21px;text-align:right">순번</span>
+        <span class="wide" data-field="tr_buseo" style="left:97px;top:129px;width:303px;height:52px;text-align:left"></span>
+        <span class="wide" data-field="tr_sangd" style="left:97px;top:188px;width:303px;height:52px;text-align:left"></span>
+        <span class="wide" data-field="bigo" style="left:97px;top:424px;width:301px;height:111px;text-align:left"></span>
+        <span data-field="tr_gu" style="left:98px;top:17px;width:98px;height:21px;text-align:center"></span>
+        <span data-field="seq" style="left:98px;top:45px;width:45px;height:21px;text-align:center"></span>
+        <span data-field="saupja" style="left:98px;top:101px;width:98px;height:21px;text-align:center"></span>
+        <span class="wide" data-field="tr_naeyong" style="left:98px;top:247px;width:301px;height:52px;text-align:left"></span>
+        <span class="wide" data-field="tr_value" style="left:98px;top:306px;width:301px;height:52px;text-align:left"></span>
+        <span class="wide" data-field="tr_reason" style="left:98px;top:365px;width:301px;height:52px;text-align:left"></span>
+        <span data-field="tr_ymd" style="left:98px;top:73px;width:98px;height:21px;text-align:center"></span>
+        <span data-field="xx_saupja" style="left:225px;top:102px;width:175px;height:21px;text-align:left"></span>
+        <span data-field="conf_sb_cd" style="left:302px;top:73px;width:98px;height:21px;text-align:left"></span>
+        <span data-field="sb_cd" style="left:302px;top:45px;width:98px;height:21px;text-align:center"></span>
+        <span data-field="ymd" style="left:302px;top:17px;width:98px;height:21px;text-align:center"></span>
+      </div>
+    </template>
+    <dialog aria-label="거래법인 검색">
+        <strong>거래법인 검색</strong>
+        <form><input placeholder="사업자번호 또는 법인명" required maxlength="100"><button>조회</button><button type="button">닫기</button></form>
+        <div></div>
+    </dialog>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | dual",
+                    "add": "1,별지 제1호 (30만원초과),,2,별지 제2호 (30만원이하),",
+                    "seq": 1,
+                    "def": "1"
+                },
+                {
+                    "id": "dddw2 | sb_cd",
+                    "add": "%,전체,",
+                    "seq": 9,
+                    "def": "user"
+                }
+            ],
+            "currentStaff": true,
+            "systemYear": true, "calendarYear": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        let response;
+        const spec = config.edit;
+        const {canSave} = ui;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs20b_1": [
+                {"field":"tr_gu","title":"구분","width":45,"align":"center","values":{"S":"제공","R":"수령"}},
+                {"field":"tr_ymd","title":"제공일자","width":78,"align":"center","date":true},
+                {"field":"saupja","title":"거래법인","width":96,"align":"center"},
+                {"field":"xx_saupja","title":"거래법인명","width":170,"align":"left"},
+                {"field":"tr_buseo","title":"거래법인(부서)","width":114,"align":"left"},
+                {"field":"tr_sangd","title":"거래상대방(이름)","width":127,"align":"left"},
+                {"field":"tr_naeyong","title":"내 용 (물)","width":173,"align":"left"},
+                {"field":"tr_value","title":"경제적 가치","width":88,"align":"right","decimals":0},
+                {"field":"tr_reason","title":"제공 사유","width":140,"align":"left"},
+                {"field":"seq","title":"순번","width":45,"align":"center"},
+                {"field":"sb_cd","title":"등록자","width":62,"align":"center","lookup":"sb_cd"},
+                {"field":"conf_sb_cd","title":"승인자","width":62,"align":"center","lookup":"conf_sb_cd"}
+            ],
+            "d_ibs20b_d1": [
+                {"field":"tr_buseo","title":"(한)","width":295,"align":"left"},
+                {"field":"tr_sangd","title":"(한)","width":295,"align":"left"},
+                {"field":"bigo","title":"비고(한)","width":293,"align":"left"},
+                {"field":"tr_gu","title":"구분","width":97,"align":"center","values":{"S":"제공","R":"수령"}},
+                {"field":"seq","title":"순번","width":49,"align":"center"},
+                {"field":"tr_ymd","title":"거래일자","width":97,"align":"center","date":true},
+                {"field":"saupja","title":"사업자번호","width":97,"align":"center"},
+                {"field":"tr_naeyong","title":"내용(한)","width":293,"align":"left"},
+                {"field":"tr_value","title":"가액","width":293,"align":"left","decimals":0},
+                {"field":"tr_reason","title":"제공사유(한)","width":293,"align":"left"},
+                {"field":"xx_saupja","title":"업체명","width":171,"align":"left"},
+                {"field":"conf_sb_cd","title":"승인자","width":140,"align":"left","lookup":"conf_sb_cd"},
+                {"field":"sb_cd","title":"사원","width":97,"align":"center"},
+                {"field":"ymd","title":"등록일자","width":97,"align":"center","date":true}
+            ],
+            "d_ibs20b_2": [
+                {"field":"tr_gu","title":"구분","width":45,"align":"center","values":{"S":"제공","R":"수령"}},
+                {"field":"tr_ymd","title":"제공일자","width":78,"align":"center","date":true},
+                {"field":"saupja","title":"거래법인","width":96,"align":"center"},
+                {"field":"xx_saupja","title":"거래법인명","width":170,"align":"left"},
+                {"field":"tr_buseo","title":"거래법인(부서)","width":114,"align":"left"},
+                {"field":"tr_sangd","title":"거래상대방(이름)","width":127,"align":"left"},
+                {"field":"tr_naeyong","title":"내 용 (물)","width":151,"align":"left"},
+                {"field":"tr_value","title":"경제적 가치","width":88,"align":"right","decimals":0},
+                {"field":"tr_reason","title":"제공 사유","width":127,"align":"left"},
+                {"field":"seq","title":"순번","width":45,"align":"center"},
+                {"field":"sb_cd","title":"등록자","width":57,"align":"center","lookup":"sb_cd"},
+                {"field":"conf_sb_cd","title":"승인자","width":54,"align":"center","lookup":"conf_sb_cd"}
+            ],
+            "d_ibs20b_mk1": [
+                {"field":"tr_gu","title":"구분","width":45,"align":"center","values":{"S":"제공","R":"수령"}},
+                {"field":"tr_ymd","title":"제공일자","width":78,"align":"center","date":true},
+                {"field":"saupja","title":"거래법인","width":96,"align":"center"},
+                {"field":"xx_saupja","title":"거래법인명","width":170,"align":"left"},
+                {"field":"tr_buseo","title":"거래법인(부서)","width":114,"align":"left"},
+                {"field":"tr_sangd","title":"거래상대방(이름)","width":127,"align":"left"},
+                {"field":"tr_naeyong","title":"내 용 (물)","width":245,"align":"left"},
+                {"field":"tr_value","title":"경제적 가치","width":88,"align":"right","decimals":0},
+                {"field":"tr_reason","title":"제공 사유","width":144,"align":"left"},
+                {"field":"sb_cd","title":"등록자","width":62,"align":"center","lookup":"sb_cd"},
+                {"field":"conf_sb_cd","title":"승인자","width":62,"align":"center","lookup":"conf_sb_cd"}
+            ],
+            "d_ibs20b_mk2": [
+                {"field":"tr_gu","title":"구분","width":45,"align":"center","values":{"S":"제공","R":"수령"}},
+                {"field":"tr_ymd","title":"제공일자","width":78,"align":"center","date":true},
+                {"field":"saupja","title":"거래법인","width":96,"align":"center"},
+                {"field":"xx_saupja","title":"거래법인명","width":170,"align":"left"},
+                {"field":"tr_buseo","title":"거래법인(부서)","width":114,"align":"left"},
+                {"field":"tr_sangd","title":"거래상대방(이름)","width":127,"align":"left"},
+                {"field":"tr_naeyong","title":"내 용 (물)","width":245,"align":"left"},
+                {"field":"tr_value","title":"경제적 가치","width":88,"align":"right","decimals":0},
+                {"field":"tr_reason","title":"제공 사유","width":144,"align":"left"},
+                {"field":"sb_cd","title":"등록자","width":62,"align":"center","lookup":"sb_cd"},
+                {"field":"conf_sb_cd","title":"승인자","width":62,"align":"left","lookup":"conf_sb_cd"}
+            ],
+            "d_ibs20b_d2": [
+                {"field":"tr_buseo","title":"(한)","width":295,"align":"left"},
+                {"field":"tr_sangd","title":"(한)","width":295,"align":"left"},
+                {"field":"bigo","title":"비고(한)","width":293,"align":"left"},
+                {"field":"tr_gu","title":"구분","width":97,"align":"center","values":{"S":"제공","R":"수령"}},
+                {"field":"seq","title":"순번","width":49,"align":"center"},
+                {"field":"saupja","title":"사업자번호","width":97,"align":"center"},
+                {"field":"tr_naeyong","title":"(한)","width":293,"align":"left"},
+                {"field":"tr_value","title":"가액","width":293,"align":"left","decimals":0},
+                {"field":"tr_reason","title":"제공사유(한)","width":293,"align":"left"},
+                {"field":"tr_ymd","title":"거래일자","width":97,"align":"center","date":true},
+                {"field":"xx_saupja","title":"업체명","width":171,"align":"left"},
+                {"field":"conf_sb_cd","title":"승인자","width":140,"align":"left","lookup":"conf_sb_cd"},
+                {"field":"sb_cd","title":"사원","width":97,"align":"center"},
+                {"field":"ymd","title":"등록일자","width":97,"align":"center","date":true}
+            ]
+        };
+        function writable(data) {
+            return response && canSave() && (config.manager || !data.conf_ymd)
+                && (!config.ownOnly || data.sb_cd===config.user);
+        }
+        function businessNumber(value) {
+            const code=String(value || '').replaceAll('-','');
+            return code.length===10 ? code.slice(0,3)+'-'+code.slice(3,5)+'-'+code.slice(5) : code;
+        }
+        function lookupButton(row) {
+            const button=document.createElement('button');
+            button.type='button';
+            button.className='lookup';
+            button.title='거래법인 검색';
+            button.textContent='🔍';
+            button.onclick=e=>{
+                e.stopPropagation();
+                if (!writable(row.getData())) return;
+                if (!row.isSelected()) row.select();
+                openCompanies(row);
+            };
+            return button;
+        }
+        function buildColumns(id) {
+            const cols=ui.columns(dataWindows[id],{editable:true});
+            for (const col of cols) {
+                if (col.editor) col.editable=cell=>writable(cell.getData());
+                if (col.field==='saupja') col.formatter=cell=>document.createTextNode(businessNumber(cell.getValue()));
+            }
+            cols.splice(3,0,{title:'',headerSort:false,width:26,minWidth:26,download:false,formatter:cell=>lookupButton(cell.getRow())});
+            cols.unshift({title:'No.',headerSort:false,width:34,minWidth:34,formatter:'rownum',hozAlign:'center'});
+            return cols;
+        }
+        let listId='d_ibs20b_1', detailId='d_ibs20b_d1', lastSeq=0;
+        const master=new Tabulator(find('.control-grid'),{
+            eb_always_1_insert:true,layout:'fitDataFill',height:'100%',selectableRows:1,rowHeight:26,
+            editTriggerEvent:'click',columnHeaderVertAlign:'middle',
+            rowFormatter:row=>row.getElement().style.setProperty('--benefit-color',row.getData().tr_gu==='S'?'#0000cf':'red'),
+            placeholder:'조회된 자료가 없습니다.',columns:buildColumns(listId)
+        });
+        const cud=spec && window.AamsCudManager.create(master);
+        const dialog=find('dialog'),query=find('dialog input'),results=find('dialog div');
+        let lookupVersion=0,lookupRow;
+        async function searchCompanies(row,term,exact=false) {
+            const version=++lookupVersion;
+            if (!term.trim()) return;
+            if (!exact) results.textContent='조회 중…';
+            try {
+                const {rows}=await fetchData('companies',{corpGr:config.corp,term});
+                if (version!==lookupVersion || !writable(row.getData())) return;
+                if (exact) {
+                    if (row.getData().saupja===term) row.update({xx_saupja:rows.find(r=>r.code===term)?.name || ''});
+                    if (row===selected()) refreshFields(row);
+                    return;
+                }
+                results.textContent=rows.length?'':'조회된 자료가 없습니다.';
+                for (const item of rows) {
+                    const button=document.createElement('button');
+                    button.textContent=businessNumber(item.code)+'  '+item.name;
+                    button.onclick=()=>{
+                        if (row===selected() && writable(row.getData())) {
+                            row.update({saupja:item.code,xx_saupja:item.name});
+                            cud.trackChange(row);
+                            refreshFields(row);
+                        }
+                        dialog.close();
+                    };
+                    results.append(button);
+                }
+            } catch(err) {if(version===lookupVersion) notify(err);}
+        }
+        function openCompanies(row) {
+            lookupRow=row;
+            query.value=row.getData().saupja || '';
+            results.textContent='';
+            dialog.showModal();
+            query.select();
+            searchCompanies(row,query.value);
+        }
+        find('dialog form').onsubmit=e=>{e.preventDefault();searchCompanies(lookupRow,query.value);};
+        find('dialog button[type=button]').onclick=()=>dialog.close();
+        dialog.onclose=()=>{++lookupVersion;};
+        function companyChanged(row) {
+            const code=String(row.getData().saupja || '').replaceAll('-','').trim();
+            row.update({saupja:code,xx_saupja:''});
+            searchCompanies(row,code,true);
+        }
+        const detail=find('.control-detail');
+        const fields=new Map();
+        const order=['tr_gu','tr_ymd','saupja','tr_buseo','tr_sangd','tr_naeyong','tr_value','tr_reason','bigo'];
+        function refreshFields(row) {
+            const data=row.getData(),edit=writable(data);
+            detail.style.setProperty('--benefit-color',data.tr_gu==='S'?'#0000cf':'red');
+            for (const [key,input] of fields) {
+                let value=data[key] ?? '';
+                if (key==='saupja') value=businessNumber(value);
+                if (key==='tr_ymd' || key==='ymd') value=String(value).slice(0,10);
+                if (key==='ymd') value=value.replaceAll('-','.');
+                if (key==='sb_cd' || key==='conf_sb_cd') value=ui.lookups.get(key)?.get(String(value)) ?? value;
+                if (key==='tr_value' && value!=='') value=Number(value).toLocaleString('ko-KR');
+                if (input!==document.activeElement) input.value=value;
+                if (key==='tr_gu') input.disabled=!edit;
+                else input.readOnly=!edit || !order.includes(key);
+            }
+            detail.querySelector('.lookup').disabled=!edit;
+        }
+        function showDetail(row) {
+            detail.replaceChildren();
+            fields.clear();
+            if (!row || !response) return;
+            const form=find('template[data-form="'+detailId+'"]').content.firstElementChild.cloneNode(true);
+            const labels={tr_buseo:'법인부서',tr_sangd:'거래상대방',bigo:'비고',tr_reason:'제공 사유',
+                tr_naeyong:'내 용 (물)',tr_value:'경제적가치',tr_ymd:'제공일자',saupja:'거래법인'};
+            for (const {field:key,title,values} of dataWindows[detailId]) {
+                const slot=form.querySelector('[data-field="'+key+'"]');
+                const input=document.createElement(values?'select':slot.classList.contains('wide')?'textarea':'input');
+                input.name=key;
+                if (!order.includes(key)) input.tabIndex=-1;
+                input.setAttribute('aria-label',labels[key] || title);
+                if (values) for (const [code,text] of Object.entries(values)) input.add(new Option(text,code));
+                else if (key==='tr_ymd') input.type='date';
+                else input.maxLength=({saupja:12,tr_buseo:80,bigo:100})[key] || 200;
+                if (key==='tr_value') {
+                    input.onfocus=()=>{input.value=input.value.replaceAll(',','');};
+                    input.onblur=()=>refreshFields(row);
+                }
+                input.onchange=()=>{
+                    if (row!==selected() || !writable(row.getData()) || !order.includes(key)) return;
+                    let value=input.value;
+                    if (key==='tr_value') {
+                        value=value.replaceAll(',','').trim();
+                        if (value && !/^-?[0-9]+$/.test(value)) {
+                            input.value=row.getData()[key] ?? '';
+                            return notify(new Error('경제적가치는 정수로 입력하세요.'));
+                        }
+                    }
+                    row.update({[key]:value});
+                    if (key==='saupja') companyChanged(row);
+                    cud.trackChange(row);
+                    refreshFields(row);
+                };
+                slot.append(input);
+                fields.set(key,input);
+            }
+            for (const key of order) form.append(fields.get(key).parentElement);
+            form.append(lookupButton(row));
+            detail.append(form);
+            refreshFields(row);
+        }
+        master.on('rowSelectionChanged',()=>showDetail(selected()));
+        master.on('cellEdited',cell=>{
+            if (cell.getField()==='tr_gu') cell.getRow().reformat();
+            if (cell.getField()==='saupja') companyChanged(cell.getRow());
+            if (selected()) refreshFields(selected());
+        });
+        pane.addEventListener('buttonSearchStateChanged',()=>{if (selected() && fields.size) refreshFields(selected());});
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            response = null;
+            ++lookupVersion;
+            if (dialog.open) dialog.close();
+            condition=null;
+            cud?.reset();
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                ++lookupVersion;
+                response = data;
+                lastSeq=Number(data.lastSeq || 0);
+                showDetail(null);
+                if (data.list!==listId) master.setColumns(buildColumns(listId=data.list));
+                detailId=data.detail;
+                find('.pane-left').dataset.window=listId;
+                find('.pane-right').dataset.window=detailId;
+                const rows=data.rows.map(row=>({...row,orig_tr_gu:row.tr_gu,orig_tr_ymd:row.tr_ymd,orig_seq:row.seq}));
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+                if (first) refreshFields(first);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add() {
+            if (!response || !canSave() || find('.btn-input')?.disabled) return;
+            if (!condition.dddw2 || condition.dddw2==='%') return notify(new Error('신청사원을 선택하세요.'));
+            const seq=generation;
+            const added=await cud.addRow({seq:++lastSeq,tr_form:condition.dddw,tr_gu:'S',
+                ymd:window.ControlGrid.day(config.workDate),sb_cd:condition.dddw2,p_visible:1},true);
+            if (seq!==generation) return;
+            master.deselectRow();
+            added.select();
+            fields.get('saupja')?.focus();
+        }
+        function saveChanges() {
+            const seq=generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData)
+                .finally(()=>{if (selected()) refreshFields(selected());});
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=false;
+            pane.ebCopyFalse=true;
+            pane.onInput=add;
+            pane.onDelete=()=>{
+                if (!canSave() || find('.btn-delete')?.disabled) return;
+                const row=selected();
+                if (row && writable(row.getData())) return cud.deleteRow(row).then(()=>{
+                    master.getRows('active')[0]?.select();
+                });
+            };
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

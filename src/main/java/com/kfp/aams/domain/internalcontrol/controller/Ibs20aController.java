@@ -41,7 +41,7 @@ public class Ibs20aController {
         if (menu != null) {
             model.addAttribute("fullpgm2", menu.getFullpgm2());
         } else {
-            model.addAttribute("fullpgm2", "사무관리 > 내부통제 > 준법감시인승인 > 준법감시인 사전/단독 승인 내역 [W_IBS20A]");
+            model.addAttribute("fullpgm2", "사무관리 > 내부통제 > 임직원 내부통제 승인(등록) 신청 > 광고심사 등록 [W_IBS20A]");
         }
 
         UserPrincipal principal = (principalObj instanceof UserPrincipal up) ? up : null;
@@ -72,6 +72,8 @@ public class Ibs20aController {
         try {
             UserPrincipal principal = (principalObj instanceof UserPrincipal up) ? up : null;
             return ResponseEntity.ok(ibs20aService.getList(corpGr, yyyy, gu, principal));
+        } catch (IllegalArgumentException iae) {
+            return errorResponse(HttpStatus.BAD_REQUEST, iae.getMessage());
         } catch (AccessDeniedException ade) {
             return errorResponse(HttpStatus.FORBIDDEN, ade.getMessage());
         }
@@ -87,6 +89,8 @@ public class Ibs20aController {
         try {
             UserPrincipal principal = (principalObj instanceof UserPrincipal up) ? up : null;
             return ResponseEntity.ok(ibs20aService.lookupComp1maBySeq(corpGr, yyyy, seq, principal));
+        } catch (IllegalArgumentException iae) {
+            return errorResponse(HttpStatus.BAD_REQUEST, iae.getMessage());
         } catch (AccessDeniedException ade) {
             return errorResponse(HttpStatus.FORBIDDEN, ade.getMessage());
         }

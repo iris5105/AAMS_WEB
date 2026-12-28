@@ -135,17 +135,13 @@
             // 1. 관심종목 그리드 초기화 (dw_list: d_ja032b_ya.srd)
             function initStockGrid() {
                 gridStock = new Tabulator(currentPane.querySelector("#gridStockJa032bYa"), {
+                    setlist4fontpointcolor: 'tuja_yn=Y=a',
+                    setlist4rowpointcolor: 'tuja_yn=Y=c',
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
                     placeholder: "조회된 관심종목 데이터가 없습니다.",
                     editTriggerEvent: "click",
-                    rowFormatter: function (row) {
-                        var data = row.getData();
-                        if (data && data.tujaYn === 'Y') {
-                            row.getElement().classList.add('row-tuja-highlight');
-                        }
-                    },
                     columns: [
                         {
                             title: "No.", headerSort: false,

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs20d" th:data-pgm-id="${program}">
+    <!-- 정보제공 요청 등록 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftymd_dddw :: filter}, '※ 수익자 정보제공 요청시 준법감시인 사전승인 [1개월 이내 경우 수익자명란 필수 기재]')}"></div>
+    <!-- wt_list.dw_list: ScaleToRight / ScaleToBottom, 분할 없는 단일 목록 -->
+    <section class="grid-section" data-window="d_ibs20d">
+        <div class="control-grid tabulator-aams-grid"></div>
+    </section>
+    <style>
+        .view-container.control-window.ibs20d { gap:0; }
+        .ibs20d #filterDddw { width:100px; }
+        .ibs20d > .grid-section { min-width:0; min-height:0; overflow:hidden; padding-top:0; }
+        .ibs20d .control-grid .tabulator-header .tabulator-col-content {
+            padding: 3px 1px !important;
+            font: 13px/19px "Malgun Gothic",sans-serif;
+        }
+        .ibs20d .control-grid.tabulator {
+            flex:1 1 0; min-width:0; min-height:0; border-top:0;
+            background:#fbfbfb; border-radius:0;
+        }
+        .ibs20d .control-grid .tabulator-tableholder { background:#fbfbfb; }
+        .ibs20d .control-grid .tabulator-header .tabulator-col:is([tabulator-field="ymd"],[tabulator-field="gubun"]) { color:#0000cf !important; }
+        .ibs20d .control-grid .tabulator-header .tabulator-col:is([tabulator-field="sb_cd"],
+            [tabulator-field="xx_sb_cd"],[tabulator-field="xx_conf_sb_cd"],[tabulator-field="conf_ymd"]) { color:#008080 !important; }
+        .ibs20d .control-grid .tabulator-header .tabulator-col[tabulator-field="send_ymd"] { color:#800080 !important; }
+        .ibs20d .control-grid .tabulator-row .tabulator-cell {
+            font:400 13px/24px "Malgun Gothic",sans-serif !important;
+            padding:0 2px !important; border-right:1px solid #d5d5d5;
+        }
+        .ibs20d .control-grid .tabulator-row.tabulator-selected,
+        .ibs20d .control-grid .tabulator-row.tabulator-selected .tabulator-cell {
+            background:#bfebff !important; font-weight:400 !important;
+        }
+        .ibs20d .control-grid .tabulator-row.tabulator-selected:not(.receipt-locked) .tabulator-cell.editable-field {
+            border-bottom:1px solid #111 !important;
+        }
+        .ibs20d .control-grid .tabulator-row.tabulator-selected .tabulator-cell.current-field,
+        .ibs20d .control-grid .tabulator-row .tabulator-cell.tabulator-editing,
+        .ibs20d .control-grid .tabulator-cell.tabulator-editing input { background:#ff0 !important; }
+        .ibs20d .control-grid .code-picker {
+            width:19px; height:19px; border:0; background:white; padding:0; color:#3675c9;
+            font-size:12px; line-height:19px; vertical-align:middle; cursor:pointer;
+        }
+        .ibs20d .control-grid .code-picker:disabled { color:#aaa; cursor:default; }
+    </style>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | sb_cd",
+                    "excludeLastDay": true,
+                    "add": "",
+                    "seq": 9,
+                    "def": "user"
+                }
+            ],
+            "calendarYear": true,
+            "systemYear": true,
+            "codeSeq": {"gubun":2}
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        const spec = config.edit;
+        const {canSave} = ui;
+        function withinPeriod(value) {
+            const marker=find('.toolbar-button-group[data-edit-from]');
+            const from=marker?.dataset.editFrom || config.receiptFrom;
+            if (from==='admin') return true;
+            const day=window.ControlGrid.compact(value).slice(0,8);
+            return /^\d{4}-\d{2}-\d{2}$/.test(from) && day.length===8 && day>=window.ControlGrid.compact(from);
+        }
+        pane.canManageSearch=()=>!!config.edit && config.allowUpdate!==false &&
+            pane.buttonAuth?.updateAuthYn!==false && !!condition && withinPeriod(condition.tymd);
+        function protectedRow(row) {
+            return !!row.conf_ymd || !withinPeriod(row.ymd);
+        }
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs20d": [
+                {"field":"ymd","title":"접수일자","width":77,"align":"center","date":true},
+                {"field":"tr_ymd","title":"기준일자","width":77,"align":"center","date":true},
+                {"field":"send_ymd","title":"발송일자","width":77,"align":"center","date":true},
+                {"field":"fund_cd","title":"펀드","width":90,"align":"center"},
+                {"field":"xx_fund_cd","title":"펀 드 명 칭","width":259,"align":"left"},
+                {"field":"panme_nm","title":"판매사명","width":110,"align":"left"},
+                {"field":"suikja_nm","title":"수익자명","width":137,"align":"left"},
+                {"field":"tr_naeyong","title":"요청내용","width":138,"align":"left"},
+                {"field":"gubun","title":"기간구분","width":84,"align":"center","lookup":"gubun"},
+                {"field":"tr_send","title":"제공방법","width":65,"align":"center","values":{"1":"이메일","2":"팩스","3":"우편","9":"기타"}},
+                {"field":"sb_cd","title":"사번","width":40,"align":"center"},
+                {"field":"xx_sb_cd","title":"발송자","width":63,"align":"center"},
+                {"field":"bigo","title":"비고","width":180,"align":"left"},
+                {"field":"xx_conf_sb_cd","title":"승인자","width":54,"align":"center"},
+                {"field":"conf_ymd","title":"승인일자","width":133,"align":"center","date":true}
+            ]
+        };
+        const codeNames = {fund_cd:'xx_fund_cd', sb_cd:'xx_sb_cd'};
+        const limits = {fund_cd:5, panme_nm:30, suikja_nm:30, tr_naeyong:200, bigo:100, sb_cd:3};
+        function writable(data, field) {
+            return canSave() && !protectedRow(data) && !(field === 'sb_cd' && config.ownOnly);
+        }
+        function searchCode(cell) {
+            const field = cell.getField(), row = cell.getRow(), seq = generation;
+            if (!writable(row.getData(),field)) return;
+            const before = cell.getValue();
+            window.DynamicCodeSearch.openModal({
+                columnNm:field, seq:1, corpGr:config.corp, initialKeyword:before || '',
+                addWhere:field === 'sb_cd' ? 'out_ymd is null' : '',
+                // PB 발송자 검색 ORDER BY 3, 2
+                sortFields:field==='sb_cd' ? ['col_2','name'] : undefined,
+                onSelect(code,name) {
+                    if (seq !== generation || before !== cell.getValue() || !writable(row.getData(),field)) return;
+                    row.update({[field]:code, [codeNames[field]]:name});
+                    cud.trackChange(row);
+                }
+            });
+        }
+        function searchButton(field) {
+            return {title:'',field:'xx_btn_'+field,width:26,minWidth:26,headerSort:false,
+                hozAlign:'center',download:false,formatter:cell=>{
+                    const button=document.createElement('button');
+                    button.type='button';
+                    button.title=field==='fund_cd'?'펀드 검색':'발송자 검색';
+                    button.className='code-picker';
+                    button.setAttribute('aria-label',button.title);
+                    button.innerHTML='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" style="vertical-align:middle" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="6.5" cy="6.5" r="5"/><path d="M10 10L15 15"/></svg>';
+                    button.tabIndex=-1;
+                    button.disabled=Number(cell.getData().p_visible)===0 || protectedRow(cell.getData()) || (field==='sb_cd' && config.ownOnly)
+                        || !pane.canManageSearch();
+                    button.onclick=()=>searchCode(cell.getRow().getCell(field));
+                    return button;
+                }};
+        }
+        function buildColumns(id) {
+            const result=[{title:'No.',formatter:'rownum',width:34,minWidth:34,hozAlign:'center',headerSort:false}];
+            for (const col of ui.columns(dataWindows[id], {editable:true})) {
+                const field=col.field;
+
+                if (spec && (spec.allowed.includes(field) || field==='sb_cd')) {
+                    if (field!=='sb_cd' || !config.ownOnly) col.cssClass='editable-field';
+                    col.editable=cell=>writable(cell.getData(),field);
+                    if (field==='sb_cd') Object.assign(col,{editor:'input',cellClick:window.aamsCellEdit});
+                    if (['ymd','tr_ymd','send_ymd'].includes(field) && window.aamsDateEditor) {
+                        col.editor=(cell,rendered,success,cancel,params)=>
+                            window.aamsDateEditor(cell,rendered,value=>{
+                                const message=dateError({...cell.getData(),[field]:value});
+                                if (!message) return success(value);
+                                cancel();
+                                notify(new Error(message));
+                            },cancel,params);
+                    }
+                    if (field==='fund_cd') col.mutatorEdit=value=>String(value ?? '').trim().toUpperCase();
+                    if (limits[field]) col.editorParams={elementAttributes:{maxlength:limits[field]}};
+                }
+                if (field==='conf_ymd') col.formatter=cell=>document.createTextNode(
+                    String(cell.getValue() || '').replace(/-/g,'.'));
+                result.push(col);
+                if (codeNames[field]) result.push(searchButton(field));
+            }
+            return result;
+        }
+        function dateError(row) {
+            const day = value => window.ControlGrid.compact(value).slice(0,8);
+            if (!row.ymd) return '접수일자를 입력하세요.';
+            if (!withinPeriod(row.ymd)) return '접수일자가 입력 가능 기간을 벗어났습니다.';
+            if (row.tr_ymd && day(row.tr_ymd)>day(row.ymd)) return '기준일자가 접수일자 이후는 입력할 수 없습니다.';
+            if (row.send_ymd && day(row.send_ymd)<day(row.ymd)) return '발송일자가 접수일자 이전은 입력할 수 없습니다.';
+        }
+        function paint(row) {
+            row.getElement().classList.toggle('receipt-locked',protectedRow(row.getData()));
+            const code=String(row.getData().gubun || '');
+            const color=(field,value)=>{row.getCell(field).getElement().style.setProperty('color',value,'important');};
+            color('ymd','#0000cf');
+            color('send_ymd',code==='2'?'#0000cf':'#ff0000');
+            color('gubun',['01','02','11'].includes(code)?'#ff0000':'#0000cf');
+            for (const field of ['sb_cd','xx_sb_cd','xx_conf_sb_cd','conf_ymd']) color(field,'#008080');
+        }
+
+        const listId = 'd_ibs20d';
+        const master = new Tabulator(find('.control-grid'), {
+            eb_always_1_insert: true,
+            rowHeight:26, columnDefaults:{headerHozAlign:'center'},
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId), rowFormatter:paint
+        });
+        const cud = spec && window.AamsCudManager.create(master);
+        function markField(cell) {
+            root.querySelector('.current-field')?.classList.remove('current-field');
+            cell?.getElement().classList.add('current-field');
+        }
+        master.on('cellClick',(_,cell)=>markField(cell));
+        master.on('cellEditing',markField);
+        function syncRowActions() {
+            const row=selected()?.getData();
+            pane.ebDeleteFalse=true;
+            pane.ebCopyFalse=!spec || !row || !!row.conf_ymd;
+        }
+        master.on('rowSelectionChanged',()=>{
+            if (!root.querySelector('.tabulator-selected .current-field')) markField(selected()?.getCell('tr_ymd'));
+            if (!pane.isSearched || !condition) return;
+            syncRowActions();
+            window.ButtonRole.setSearchState(pane,true);
+        });
+        master.on('cellEdited',cell=>{
+            const field=cell.getField();
+            if (field==='gubun' || field==='ymd') paint(cell.getRow());
+            if (codeNames[field]) {
+                cell.getRow().update({[codeNames[field]]:''});
+                window.DynamicCodeSearch.resolveCodeForCell(cell,(_,target)=>searchCode(target));
+            }
+        });
+        function resetSearch() {
+            ++generation;
+            condition=null;
+            request?.abort();
+            cud?.reset();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                if (!p.dddw) throw new Error('등록사원을 선택하세요.');
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                const rows = data.rows.map(row=>({...row, orig_ymd:row.ymd, orig_tr_ymd:row.tr_ymd, orig_fund_cd:row.fund_cd,
+                    orig_panme_nm:row.panme_nm, orig_suikja_nm:row.suikja_nm, orig_sb_cd:row.sb_cd}));
+                // 승인일자만 시각까지 표시하고 등록 키의 원본은 보존한다.
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) { first.select(); markField(first.getCell('tr_ymd')); }
+                syncRowActions();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add(copy) {
+            if (!condition || !pane.canManageSearch() || !canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
+            const current=selected()?.getData();
+            if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
+            if (copy && current.conf_ymd) return notify(new Error('승인된 자료는 복사할 수 없습니다.'));
+            const row={p_visible:1,hsj:0};
+            if (copy) {
+                for (const key of spec.allowed) row[key]=current[key];
+                row.xx_fund_cd=current.xx_fund_cd;
+                window.AamsNewRow.markCopied(row);
+            }
+            const p=condition;
+            row.ymd=window.ControlGrid.day(config.workDate);
+            row.sb_cd=p.dddw;
+            if (!row.sb_cd || row.sb_cd==='%') return notify(new Error('등록사원을 선택하세요.'));
+            row.xx_sb_cd=find('#filterDddw').selectedOptions[0]?.textContent.replace(/^[^:]+:\s*/,'') || p.dddw;
+            const seq=generation;
+            const added=await cud.addRow(row,true);
+            if (seq!==generation) return;
+            master.deselectRow();
+            added.select();
+            markField(added.getCell('tr_ymd'));
+            requestAnimationFrame(()=>{
+                if (seq===generation && added.isSelected()) added.getCell('tr_ymd').edit();
+            });
+        }
+
+        function saveChanges() {
+            const changes=cud.getChanges({clean:false});
+            for (const row of changes.itemList) {
+                const message=dateError(row);
+                if (message) return notify(new Error(message));
+                if (!row.tr_ymd || !row.fund_cd || !row.panme_nm?.trim() || !row.suikja_nm?.trim())
+                    return notify(new Error('기준일자, 펀드번호, 판매사명, 수익자명을 입력하세요.'));
+                if (!row.xx_fund_cd || !row.xx_sb_cd) return notify(new Error('펀드번호와 발송자를 확인하세요.'));
+            }
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=true; // dw_list.Tag = "No Delete"
+            pane.ebCopyFalse=true;
+            pane.onInput=()=>add(false);
+            pane.onCopy=()=>add(true);
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

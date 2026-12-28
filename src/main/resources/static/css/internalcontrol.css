@@ -1,0 +1,78 @@
+.control-window, .control-window .control-panes { display:flex; flex-direction:column; min-height:0; height:100%; gap:6px; }
+.control-window .control-panes, .control-window .control-panes > :where(section,aside,textarea,.report-card) { flex:1 1 0; min-height:0; min-width:0; }
+.control-window .control-panes[data-split-key] { gap:0; padding:0; background:transparent; }
+.control-window .control-panes[data-split-key] > :is(section,aside) { border:0; box-shadow:none; }
+.control-window .control-panes[data-split-key] > .control-tree { display:block; }
+.control-window .control-panes[data-split-key] > .control-tree > details { margin-bottom:6px; }
+.control-window .control-panes > section { overflow:hidden; }
+.control-window .control-panes > section:has(> .control-grid, > .control-detail) {
+    box-sizing:border-box;
+    padding:0 6px 6px;
+}
+.control-window .control-panes > .report-card { flex:2 1 0; }
+.control-window > .filter-bar, .w-ibs20a-root > .filter-bar { border-block:1px solid #cbd5e1; }
+.control-window .filter-item:has(.aams-calendar-wrapper), .control-window .filter-item:has(.range-calendar-wrapper) { gap:6px; }
+.control-window .filter-bar .input-year, .w-ibs20a-root .filter-bar .input-year {
+    height:26px; box-sizing:border-box; text-align:center;
+}
+.w-ibs20a-root .filter-bar button[name$="DateYear"] {
+    width:26px; min-width:26px; height:26px; padding:0;
+}
+.control-window .dw-filter-tag { color:#000080; font-size:12px; white-space:normal; }
+/* W_IBS20A 기준. DW_C와 본문 사이만 띄우고 내부 분할 간격은 유지한다. */
+.view-container.control-window:has(> .filter-bar) {
+    --control-inset: 8px;
+    gap: 0;
+    padding-bottom: 0 !important;
+}
+.view-container.control-window:not(.info-log) > .filter-bar ~ :is(.control-panes, .grid-section) {
+    box-sizing: border-box;
+    padding: 4px var(--control-inset) var(--control-inset) !important;
+}
+.view-container.control-window.info-log > .filter-bar ~ .control-panes {
+    margin: 4px var(--control-inset) var(--control-inset);
+}
+.control-window .control-panes > section:first-of-type > .control-grid.tabulator {
+    border-top:none;
+}
+@media (min-width:877px) {
+    .control-window .control-panes.control-side > section > .control-grid.tabulator {
+        border-top:none;
+    }
+}
+.view-container.control-window > .filter-bar ~ .control-panes > section:has(> .control-grid) {
+    padding: 0 !important;
+    border: 0;
+    box-shadow: none;
+}
+.view-container.control-window > .filter-bar ~ .grid-section > .control-grid.tabulator,
+.view-container.control-window > .filter-bar ~ .control-panes > section:first-of-type > .control-grid.tabulator {
+    border-top: 1px solid #cbd5e1 !important;
+}
+@media (max-width:876px) {
+    .view-container.control-window:has(> .filter-bar) { --control-inset: 5px; }
+}
+.control-window .control-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.control-window .control-actions span { font-size:12px; color:var(--bs-secondary-color,#64748b); }
+.control-window .control-panes > .control-answer { flex:0 0 84px; resize:vertical; padding:7px; }
+.control-window .control-check > section:last-child { flex:0 0 104px; }
+.control-window .control-sign > section { flex:0 0 128px; }
+@media (min-width: 877px) {
+    .control-window .control-side { flex-direction:row; }
+}
+.control-window .filter-item[hidden] { display:none !important; }
+.control-window .control-panes:has(.control-tree) { flex-direction:row; }
+.control-window .control-panes .control-tree { flex:0 0 180px; overflow:auto; padding:8px; }
+.control-window .control-tree button { display:block; margin:4px 0 4px 14px; }
+.control-window .control-tree button[aria-pressed=true] { font-weight:bold; color:#1254ae; }
+.control-window .control-popup { width:min(650px,90vw); border:1px solid #94a3b8; border-radius:6px; }
+.control-window .control-popup input { margin:10px 0; }
+.control-window .control-popup::backdrop { background:rgba(15,23,42,.35); }
+.control-window .dw-form { position:relative; font-size:13px; }
+.control-window .dw-form > span { position:absolute; white-space:pre-wrap; line-height:1.3; overflow:auto; }
+.control-window .dw-form .dw-label { padding:2px; }
+.control-window .dw-form .tabulator-cell { width:100% !important; height:100% !important; padding:1px 3px; white-space:pre-wrap; overflow:auto; border:1px solid #ccd5df; text-align:inherit !important; }
+
+.control-attachments {display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.control-attachments:empty {display:none}
+.control-pdf {width:100%;height:100%;border:0}

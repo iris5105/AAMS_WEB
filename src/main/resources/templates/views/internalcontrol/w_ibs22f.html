@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs22f" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs22f {gap:0;padding-bottom:0!important}
+        .ibs22f .control-panes[data-split-key] {padding:0 8px 8px;box-sizing:border-box}
+        .ibs22f .control-panes[data-split-key] > section {padding:0}
+        .ibs22f .control-panes > .split-gutter-h {margin:0}
+        .ibs22f .control-panes > section.active-grid {outline:1px solid #829ec0;outline-offset:-1px}
+        @media(max-width:876px) {
+            .ibs22f .control-panes[data-split-key] {padding:0 5px 5px!important;gap:6px!important}
+        }
+    </style>
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs22f_st_move" data-default-ratio="47:53">
+        <section class="pane-left" data-window="d_ibs22f_1"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-right" data-window="d_ibs22f_2"><div class="control-detail tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            options:[], codeWhere:{check_buseo:"sebu_cd_efnm='Y'"}
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        let detailActive=false;
+        const departments=new Map();
+        const deleted=[];
+        const spec = config.edit;
+        const {canSave} = ui;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs22f_1": [
+                {"field":"inner_gr","title":"점검그룹","width":218,"align":"left","lookup":"inner_gr"},
+                {"field":"inner_no","title":"점검순번","width":62,"align":"center"},
+                {"field":"check_detail","title":"점검내용","width":325,"align":"left"},
+                {"field":"low_detail","title":"관련법규","width":515,"align":"left"},
+                {"field":"check_jugi","title":"점검주기","width":67,"align":"center","lookup":"check_jugi"},
+                {"field":"use_yn","title":"점검중","width":49,"align":"center","checked":"Y","values":{"Y":"","N":""},"unchecked":"N"}
+            ],
+            "d_ibs22f_2": [
+                {"field":"check_buseo","title":"점검부서","width":183,"align":"left","lookup":"check_buseo"}
+            ]
+        };
+        function buildColumns(id) {
+            const fields=dataWindows[id];
+            const cols=ui.columns(fields,{editable:id==='d_ibs22f_1'});
+            cols.forEach((col,i)=>{
+                const lookup=fields[i].lookup;
+                if (lookup) col.accessorDownload=value=>ui.lookups.get(lookup)?.get(String(value).trim()) ?? value;
+                if (col.field==='check_buseo') Object.assign(col,{
+                    editor:'list',editable:()=>canSave(),
+                    editorParams:()=>({values:Object.fromEntries(ui.lookups.get(lookup)||[])})
+                });
+                if (['check_detail','low_detail'].includes(col.field)) {
+                    if (spec) col.editor='textarea';
+                    col.headerDblClick=()=>{
+                        if (!canSave()) return;
+                        for (const row of master.getRows()) {
+                            const value=row.getData()[col.field];
+                            if (value?.includes('\n') && !value.includes('\r\n')) {
+                                row.update({[col.field]:value.replaceAll('\n','\r\n')});
+                                cud.trackChange(row);
+                            }
+                        }
+                    };
+                }
+            });
+            cols.unshift({title:'No.',formatter:'rownum',width:42,hozAlign:'center',headerSort:false});
+            return cols;
+        }
+
+        const listId = 'd_ibs22f_1';
+        const master = new Tabulator(find('.control-grid'), {
+            setlist4rowpointcolor: 'use_yn=N=e',
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            is_resize_column:'check_detail',
+            columns:buildColumns(listId)
+        });
+
+        const detailId = 'd_ibs22f_2';
+        const detail = new Tabulator(find('.control-detail'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            index:'_departmentId', columns:buildColumns(detailId)
+        });
+        const cud = spec && window.AamsCudManager.create(master);
+        let departmentId=0;
+        function activate(right) {
+            detailActive=right;
+            find('.pane-left').classList.toggle('active-grid',!right);
+            find('.pane-right').classList.toggle('active-grid',right);
+        }
+        for (const evt of ['pointerdown','focusin']) {
+            find('.pane-left').addEventListener(evt,()=>activate(false));
+            find('.pane-right').addEventListener(evt,()=>activate(true));
+        }
+        function showDetail(row) {
+            const rows=departments.get(row?.inner_gr) || [];
+            detail.setData(rows).then(()=>detail.getRows('active')[0]?.select());
+        }
+        master.on('rowSelectionChanged',rows=>showDetail(rows[0]));
+        master.on('cellEdited',cell=>{
+            const field=cell.getField(), value=cell.getValue(), old=cell.getOldValue();
+            if (!['inner_gr','check_jugi','inner_no'].includes(field) || value===old) return;
+            const rows=master.getRows('active');
+            let number=Number(value);
+            for (const next of rows.slice(rows.indexOf(cell.getRow())+1)) {
+                const data=next.getData();
+                if (field==='inner_no') {
+                    if (data.inner_gr!==cell.getData().inner_gr || !Number.isFinite(number)) break;
+                    next.update({inner_no:++number});
+                } else {
+                    if (data[field] && data[field]!==old) continue;
+                    next.update({[field]:value});
+                }
+                cud.trackChange(next);
+            }
+            if (field==='inner_gr') {
+                const moved=departments.get(old) || [];
+                departments.delete(old);
+                moved.forEach(item=>item.inner_gr=value);
+                departments.set(value,[...(departments.get(value)||[]),...moved]);
+                showDetail(cell.getData());
+            }
+        });
+        async function addDepartment(copy) {
+            const group=selected()?.getData().inner_gr;
+            if (!group) return notify(new Error('점검그룹을 먼저 선택하세요.'));
+            const source=detail.getSelectedRows()[0]?.getData();
+            if (copy && !source) return notify(new Error('복사할 점검부서를 선택하세요.'));
+            const item={_departmentId:++departmentId,inner_gr:group,check_buseo:copy?source.check_buseo:''};
+            if (!departments.has(group)) departments.set(group,[]);
+            departments.get(group).push(item);
+            const added=await detail.addRow(item,false);
+            detail.deselectRow();
+            added.select();
+            added.getCell('check_buseo').edit();
+        }
+        async function deleteDepartment() {
+            const row=detail.getSelectedRows()[0];
+            if (!row) return;
+            const item=row.getData(), items=departments.get(item.inner_gr);
+            departments.set(item.inner_gr,items.filter(x=>x._departmentId!==item._departmentId));
+            if (item.orig_inner_gr) deleted.push(item);
+            await row.delete();
+            detail.getRows('active')[0]?.select();
+        }
+        function changesWithDepartments() {
+            const changes=cud.getChanges({clean:false});
+            const append=(key,item)=>{
+                changes[key].push({...item,recordType:'department'});
+                changes.hasChanges=true;
+            };
+            deleted.forEach(item=>append('deletes',item));
+            for (const items of departments.values()) {
+                const seen=new Set();
+                for (const item of items) {
+                    if (!item.check_buseo) throw new Error('점검부서를 선택하세요.');
+                    if (seen.has(item.check_buseo)) throw new Error('같은 그룹에 점검부서가 중복되었습니다.');
+                    seen.add(item.check_buseo);
+                    if (!item.orig_inner_gr) append('inserts',item);
+                    else if (item.inner_gr!==item.orig_inner_gr || item.check_buseo!==item.orig_check_buseo)
+                        append('updates',item);
+                }
+            }
+            return changes;
+        }
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            departments.clear();
+            deleted.length=0;
+            activate(false);
+            cud?.reset();
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                departments.clear();
+                deleted.length=0;
+                activate(false);
+                for (const row of data.rows) {
+                    if (!row.inner_gr || departments.has(row.inner_gr)) continue;
+                    departments.set(row.inner_gr,(row._children || []).map(item=>({...item,
+                        _departmentId:++departmentId,orig_inner_gr:item.inner_gr,orig_check_buseo:item.check_buseo
+                    })));
+                }
+                showDetail(null);
+                const rows = data.rows;
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add(copy) {
+            if (!canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
+            if (detailActive) return addDepartment(copy);
+            const current=selected()?.getData();
+            if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
+            const row={};
+            if (copy) {
+                for (const key of spec.allowed) row[key]=current[key];
+                window.AamsNewRow.markCopied(row);
+            }
+            row.use_yn='Y'; row.check_jugi=current?.check_jugi;
+            const added=await cud.addRow(row,true);
+            master.deselectRow();
+            added.select();
+            added.getCell('inner_gr').edit();
+        }
+
+        function saveChanges() {
+            const seq = generation;
+            let changes;
+            try { changes=changesWithDepartments(); } catch(err) { return notify(err); }
+            return ui.saveChanges({getChanges:()=>changes,reset:()=>cud.reset()},condition,()=>seq===generation,loadData);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=false;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onInput=()=>add(false);
+            pane.onCopy=()=>add(true);
+            pane.onDelete=()=>{
+                if (!canSave() || find('.btn-delete')?.disabled) return;
+                if (detailActive) return deleteDepartment();
+                const row=selected();
+                if (row && !row.getData().conf_ymd) return cud.deleteRow(row).then(()=>{
+                    master.getRows('active')[0]?.select();
+                });
+            };
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            return loadData();
+        };
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve)),
+            new Promise(resolve=>detail.on('tableBuilt',resolve))]);
+        window.ButtonRole.setSearchState(pane,false);
+        loadData();
+    })();
+    </script>
+</div>
+</html>

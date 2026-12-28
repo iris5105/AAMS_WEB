@@ -3,6 +3,7 @@ package com.kfp.aams.domain.internalcontrol.service;
 import com.kfp.aams.domain.internalcontrol.dto.Ibs20aDto;
 import com.kfp.aams.domain.internalcontrol.mapper.Ibs20aMapper;
 import com.kfp.aams.security.UserPrincipal;
+import com.kfp.aams.security.CompanyGroupAuthorizationService;
 import java.time.LocalDate;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -26,13 +27,11 @@ public class Ibs20aService {
     private static final Set<String> DELETE_ALLOWED_USERS = Set.of("221", "256", "admin");
 
     private final Ibs20aMapper mapper;
+    private final CompanyGroupAuthorizationService groups;
 
     public boolean canDelete(UserPrincipal principal) {
         if (principal == null) {
             return false;
-        }
-        if ("Y".equalsIgnoreCase(trimToEmpty(principal.getAdminYn()))) {
-            return true;
         }
         String uid = trimToEmpty(principal.getUserId()).toLowerCase(Locale.ROOT);
         return DELETE_ALLOWED_USERS.contains(uid);
@@ -137,19 +136,22 @@ public class Ibs20aService {
             if (status.isEmpty()) continue;
 
             if ("D".equals(status) && !canDelete(principal)) {
-                throw new AccessDeniedException("삭제 권한이 없습니다. (관리자 또는 지정 담당자만 삭제 가능)");
+                throw new AccessDeniedException("삭제 권한이 없습니다. (221, 256, admin만 삭제 가능)");
             }
 
             row.setCorpGr(corpGr);
             row.setGu(gu);
             row.setYmd(normalizeCompactYmd(row.getYmd()));
-            row.setOrigYmd(normalizeCompactYmd(
-                    row.getOrigYmd() != null && !row.getOrigYmd().isBlank() ? row.getOrigYmd() : row.getYmd()));
-            row.setOrigSeq(row.getOrigSeq() != null ? row.getOrigSeq() : row.getSeq());
-            row.setOrigNo(row.getOrigNo() != null ? row.getOrigNo() : row.getNo());
-            row.setFrYmd(normalizeOptionalCompactYmd(row.getFrYmd()));
-            row.setToYmd(normalizeOptionalCompactYmd(row.getToYmd()));
-            if (trimToEmpty(row.getUseId()).isEmpty() && !actorId.isEmpty()) {
+            if (!"C".equals(status)) {
+                row.setOrigYmd(normalizeCompactYmd(row.getOrigYmd()));
+                if (row.getOrigYmd() == null || row.getOrigSeq() == null ||
+                        ("3".equals(gu) && row.getOrigNo() == null)) {
+                    throw new IllegalArgumentException("원본 등록일, 순번 및 순차를 확인하세요.");
+                }
+            }
+            row.setFrYmd(normalizeCompactYmd(row.getFrYmd()));
+            row.setToYmd(normalizeCompactYmd(row.getToYmd()));
+            if ("C".equals(status)) {
                 row.setUseId(actorId);
             }
             if ("Y".equalsIgnoreCase(trimToEmpty(row.getNaKofiaYn()))) {
@@ -158,32 +160,17 @@ public class Ibs20aService {
                 row.setNaKofiaYn("N");
             }
 
-            if ("D".equals(status)) {
-                if (row.getOrigYmd() == null || row.getOrigSeq() == null) {
-                    continue;
-                }
-                if ("3".equals(gu)) {
-                    deleted += mapper.deleteComp1ma(row);
-                } else {
-                    deleted += mapper.deleteComp0ma(row);
-                }
-            } else if ("C".equals(status)) {
-                validateKeyFields(row, gu);
-                if ("3".equals(gu)) {
-                    if (row.getNo() == null) row.setNo(1L);
-                    inserted += mapper.insertComp1ma(row);
-                } else {
-                    inserted += mapper.insertComp0ma(row);
-                }
-            } else if ("U".equals(status)) {
-                validateKeyFields(row, gu);
-                if ("3".equals(gu)) {
-                    if (row.getNo() == null) row.setNo(1L);
-                    updated += mapper.updateComp1ma(row);
-                } else {
-                    updated += mapper.updateComp0ma(row);
-                }
-            }
+            boolean internal = "3".equals(gu);
+            if (!"D".equals(status)) validateKeyFields(row, gu);
+            int affected = switch (status) {
+                case "D" -> internal ? mapper.deleteComp1ma(row) : mapper.deleteComp0ma(row);
+                case "C" -> internal ? mapper.insertComp1ma(row) : mapper.insertComp0ma(row);
+                default -> internal ? mapper.updateComp1ma(row) : mapper.updateComp0ma(row);
+            };
+            if (affected != 1) throw new IllegalArgumentException("자료가 변경되었습니다. 다시 조회하세요.");
+            if ("D".equals(status)) deleted++;
+            else if ("C".equals(status)) inserted++;
+            else updated++;
         }
 
         Map<String, Object> result = new LinkedHashMap<>();
@@ -202,6 +189,8 @@ public class Ibs20aService {
         if (row.getSeq() == null) {
             throw new IllegalArgumentException("순번(SEQ)을 입력하세요.");
         }
+        if (row.getCnt() != null && row.getCnt().stripTrailingZeros().scale() > 0)
+            throw new IllegalArgumentException("수량을 정수로 입력하세요.");
         if ("3".equals(gu) && row.getNo() == null) {
             row.setNo(1L);
         }
@@ -219,8 +208,10 @@ public class Ibs20aService {
     }
 
     private String resolveCorpGr(String corpGrParam, UserPrincipal principal) {
+        if (principal == null) throw new AccessDeniedException("로그인이 필요합니다.");
         String requested = trimToEmpty(corpGrParam);
         if (!requested.isEmpty()) {
+            groups.assertAuthorized(principal, List.of(requested));
             return requested;
         }
         String principalCorpGr = principal != null ? trimToEmpty(principal.getCorpGr()) : "";
@@ -231,28 +222,26 @@ public class Ibs20aService {
     }
 
     private String normalizeYear(String raw) {
-        String digits = raw == null ? "" : raw.replaceAll("[^0-9]", "");
-        if (digits.length() >= 4) {
-            return digits.substring(0, 4);
-        }
-        return String.valueOf(LocalDate.now().getYear());
+        String year = trimToEmpty(raw);
+        if (!year.matches("[0-9]{4}")) throw new IllegalArgumentException("승인년도를 네 자리로 입력하세요.");
+        return year;
     }
 
     private String normalizeGu(String raw) {
         String gu = trimToEmpty(raw);
-        return VALID_GUS.contains(gu) ? gu : "1";
+        if (!VALID_GUS.contains(gu)) throw new IllegalArgumentException("승인종류를 확인하세요.");
+        return gu;
     }
 
     private String normalizeCompactYmd(String raw) {
-        if (raw == null) return null;
-        String digits = raw.replaceAll("[^0-9]", "");
-        return digits.length() >= 8 ? digits.substring(0, 8) : null;
-    }
-
-    private String normalizeOptionalCompactYmd(String raw) {
         if (raw == null || raw.isBlank()) return null;
-        String digits = raw.replaceAll("[^0-9]", "");
-        return digits.length() >= 8 ? digits.substring(0, 8) : null;
+        String digits = raw.trim().replace(".", "").replace("-", "");
+        try {
+            LocalDate.parse(digits, java.time.format.DateTimeFormatter.BASIC_ISO_DATE);
+            return digits;
+        } catch (java.time.DateTimeException e) {
+            throw new IllegalArgumentException("올바른 일자를 입력하세요.");
+        }
     }
 
     private String trimToEmpty(String value) {

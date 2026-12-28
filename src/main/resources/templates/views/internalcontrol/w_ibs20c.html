@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window info-log" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.info-log {gap:0;padding-bottom:0!important}
+        .info-log .control-panes {position:relative;margin:0 8px 8px}
+        .control-window.info-log .control-panes > section {padding:0}
+        .info-log .control-grid .tabulator-col-content {padding:3px 1px!important;font:13px/19px "Malgun Gothic",sans-serif}
+        .info-log .control-grid .tabulator-cell {padding:1px 3px!important;font:13px/23px "Malgun Gothic",sans-serif}
+        .info-log [tabulator-field=ask_agency],.info-log [name=ask_agency] {color:maroon}
+        .info-log .info-editor {position:absolute;right:24px;bottom:48px;width:823px;height:279px;max-width:calc(100% - 48px);
+            max-height:calc(100% - 84px);z-index:5;background:white;border:1px solid #97a9be;box-shadow:0 3px 12px #142c4933}
+        .info-log .info-editor:not([hidden]) {display:flex;flex-direction:column}
+        .info-log .info-editor[hidden] {display:none!important}
+        .info-log .info-editor header {display:flex;align-items:center;justify-content:space-between;background:#e6eef8;padding:3px 9px;font-size:13px}
+        .info-log .control-detail {flex:1 1 auto!important;display:block!important;overflow:auto;min-height:0}
+        .info-log .dw-form input {width:100%;height:100%;box-sizing:border-box;border:1px solid #aabacc;padding:1px 3px;font:13px "Malgun Gothic",sans-serif;text-align:inherit}
+        .info-log .dw-form input:read-only {background:#f2f5f8}
+        .info-log .dw-form [data-field] {overflow:hidden}
+        .info-log .dw-form [data-field=ymd] {width:299px!important}
+        .info-log .dw-form :is([data-field=give_ymd],[data-field=tb_ymd]) {width:223px!important}
+        .info-log .staff-search {padding:0 2px;line-height:19px}
+        .info-log .dw-form .staff-search {position:absolute;left:218px;top:61px;width:25px}
+        .info-log .open-info {margin-left:6px;white-space:nowrap}
+        @media(max-width:876px){
+            .info-log .control-panes {margin:0 5px 5px}
+            .info-log .info-editor {right:0;bottom:0;max-width:100%;max-height:60%}
+            .info-log .dw-form {display:grid;grid-template-columns:135px minmax(0,1fr);width:100%!important;height:auto!important;gap:5px;padding:6px;box-sizing:border-box}
+            .info-log .dw-form > span {position:static!important;width:auto!important;height:23px!important;grid-row:var(--line)}
+            .info-log .dw-form .dw-label {grid-column:1}
+            .info-log .dw-form > span[data-field] {grid-column:2;width:auto!important}
+            .info-log .dw-form [data-field=sb_cd] {margin-right:calc(100% - 58px)}
+            .info-log .dw-form [data-field=sb_nm] {margin-left:88px}
+            .info-log .dw-form .staff-search {left:211px;top:62px}
+        }
+    </style>
+    <!-- 금융거래정보 요구/제공 등록 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <button type="button" class="open-info" disabled>상세 수정 화면</button>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ymd_dddw :: filter(${labelYmd}, ${labelDddw})}, null)}"></div>
+    <div class="control-panes">
+        <section data-window="d_ibs20c1"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section data-window="d_ibs20c2" class="info-editor" hidden>
+            <header>상세 수정 화면<button type="button" aria-label="상세 닫기">×</button></header>
+            <div class="control-detail tabulator-aams-grid"></div>
+        </section>
+        <datalist id="ibs20c-agencies"></datalist>
+        <datalist id="ibs20c-staff"></datalist>
+    </div>
+    <template data-form="d_ibs20c2">
+      <div class="dw-form" style="width:821px;height:246px">
+        <span class="dw-label" style="left:9px;top:9px;width:140px;height:21px;text-align:right">순번</span>
+        <span class="dw-label" style="left:9px;top:35px;width:140px;height:21px;text-align:right">요구일자</span>
+        <span class="dw-label" style="left:9px;top:87px;width:140px;height:21px;text-align:right">요구기관</span>
+        <span class="dw-label" style="left:9px;top:113px;width:140px;height:21px;text-align:right">요구담당자</span>
+        <span class="dw-label" style="left:9px;top:139px;width:140px;height:21px;text-align:right">요구책임자</span>
+        <span class="dw-label" style="left:9px;top:165px;width:140px;height:21px;text-align:right">법적근거</span>
+        <span class="dw-label" style="left:9px;top:191px;width:140px;height:21px;text-align:right">요구받은 인적사항</span>
+        <span class="dw-label" style="left:9px;top:217px;width:140px;height:21px;text-align:right">요구받은 거래정보 등</span>
+        <span class="dw-label" style="left:464px;top:9px;width:122px;height:21px;text-align:right">제공된 인적사항</span>
+        <span class="dw-label" style="left:464px;top:87px;width:122px;height:21px;text-align:right">거부사유</span>
+        <span class="dw-label" style="left:464px;top:113px;width:122px;height:21px;text-align:right">명의인통보일</span>
+        <span class="dw-label" style="left:464px;top:139px;width:122px;height:21px;text-align:right">통보유예기간</span>
+        <span class="dw-label" style="left:464px;top:165px;width:122px;height:21px;text-align:right">통보유예 사유</span>
+        <span class="dw-label" style="left:464px;top:191px;width:122px;height:21px;text-align:right">제공자담당자</span>
+        <span class="dw-label" style="left:464px;top:217px;width:122px;height:21px;text-align:right">제공자책임자</span>
+        <span class="dw-label" style="left:9px;top:61px;width:140px;height:21px;text-align:right">등록자</span>
+        <span class="dw-label" style="left:464px;top:35px;width:122px;height:21px;text-align:right">제공된 거래정보 등</span>
+        <span class="dw-label" style="left:464px;top:61px;width:122px;height:21px;text-align:right">제공일자</span>
+        <span data-field="seq" style="left:154px;top:9px;width:299px;height:21px;text-align:center"></span>
+        <span data-field="ymd" style="left:154px;top:35px;width:272px;height:21px;text-align:center"></span>
+        <span data-field="sb_cd" style="left:154px;top:61px;width:61px;height:21px;text-align:center"></span>
+        <span data-field="ask_person" style="left:154px;top:113px;width:299px;height:21px;text-align:center"></span>
+        <span data-field="ask_admin" style="left:154px;top:139px;width:299px;height:21px;text-align:center"></span>
+        <span data-field="law" style="left:154px;top:165px;width:299px;height:21px;text-align:center"></span>
+        <span data-field="ask_personal" style="left:154px;top:191px;width:299px;height:21px;text-align:center"></span>
+        <span data-field="ask_contents" style="left:154px;top:217px;width:299px;height:21px;text-align:center"></span>
+        <span data-field="ask_agency" style="left:154px;top:87px;width:299px;height:21px;text-align:center"></span>
+        <span data-field="sb_nm" style="left:246px;top:61px;width:207px;height:21px;text-align:left"></span>
+        <span data-field="give_admin" style="left:590px;top:217px;width:223px;height:21px;text-align:center"></span>
+        <span data-field="give_person" style="left:590px;top:191px;width:223px;height:21px;text-align:center"></span>
+        <span data-field="tb_bigo" style="left:590px;top:165px;width:223px;height:21px;text-align:center"></span>
+        <span data-field="tb_gigan" style="left:590px;top:139px;width:223px;height:21px;text-align:center"></span>
+        <span data-field="tb_ymd" style="left:590px;top:113px;width:197px;height:21px;text-align:center"></span>
+        <span data-field="reject_bigo" style="left:590px;top:87px;width:223px;height:21px;text-align:center"></span>
+        <span data-field="give_ymd" style="left:590px;top:61px;width:197px;height:21px;text-align:center"></span>
+        <span data-field="give_contents" style="left:590px;top:35px;width:223px;height:21px;text-align:center"></span>
+        <span data-field="give_personal" style="left:590px;top:9px;width:223px;height:21px;text-align:center"></span>
+      </div>
+    </template>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | sb_cd",
+                    "excludeLastDay": true,
+                    "add": "",
+                    "seq": 9,
+                    "def": "user"
+                }
+            ]
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+
+        const spec = config.edit;
+        const {canSave} = ui;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs20c1": [
+                {"field":"seq","title":"순번","width":45,"align":"center"},
+                {"field":"ymd","title":"요구일자","width":78,"align":"center","date":true},
+                {"field":"sb_cd","title":"사번","width":45,"align":"center"},
+                {"field":"xx_sb_cd","title":"등록인","width":52,"align":"center"},
+                {"field":"ask_agency","title":"요구기관","width":162,"align":"left","lookup":"ask_agency"},
+                {"field":"ask_person","title":"요구담당자","width":80,"align":"center"},
+                {"field":"ask_admin","title":"요구책임자","width":80,"align":"center"},
+                {"field":"law","title":"법적근거","width":238,"align":"left"},
+                {"field":"ask_personal","title":"요구받은 인적사항","width":226,"align":"left"},
+                {"field":"ask_contents","title":"요구받은 거래정보등의 내용","width":249,"align":"left"},
+                {"field":"give_personal","title":"제공된 인적사항","width":114,"align":"left"},
+                {"field":"give_contents","title":"제공된 거래정보등의 내용","width":186,"align":"left"},
+                {"field":"give_ymd","title":"제공일자","width":78,"align":"center","date":true},
+                {"field":"reject_bigo","title":"거부사유","width":107,"align":"center"},
+                {"field":"tb_ymd","title":"명의인통보일","width":90,"align":"center","date":true},
+                {"field":"tb_gigan","title":"통보유예기간","width":106,"align":"center"},
+                {"field":"tb_bigo","title":"통보유예 사유","width":168,"align":"center"},
+                {"field":"give_person","title":"제공자담당자","width":88,"align":"center"},
+                {"field":"give_admin","title":"제공자책임자","width":89,"align":"center"}
+            ],
+            "d_ibs20c2": [
+                {"field":"seq","title":"순번","width":291,"align":"center"},
+                {"field":"ymd","title":"등록일자","width":265,"align":"center","date":true},
+                {"field":"sb_cd","title":"사원","width":75,"align":"center"},
+                {"field":"ask_person","title":"요구자","width":291,"align":"center"},
+                {"field":"ask_admin","title":"요구 책임자","width":291,"align":"center"},
+                {"field":"law","title":"법적 근거","width":291,"align":"center"},
+                {"field":"ask_personal","title":"요구 대상자","width":291,"align":"center"},
+                {"field":"ask_contents","title":"요구 내용","width":291,"align":"center"},
+                {"field":"ask_agency","title":"요구 기관","width":291,"align":"center","lookup":"ask_agency"},
+                {"field":"sb_nm","title":"사원명","width":202,"align":"left"},
+                {"field":"give_admin","title":"제공 책임자","width":218,"align":"center"},
+                {"field":"give_person","title":"제공자","width":218,"align":"center"},
+                {"field":"tb_bigo","title":"통보 비고","width":218,"align":"center"},
+                {"field":"tb_gigan","title":"통보기간","width":218,"align":"center"},
+                {"field":"tb_ymd","title":"통보일자","width":193,"align":"center","date":true},
+                {"field":"reject_bigo","title":"거절 사유","width":218,"align":"center"},
+                {"field":"give_ymd","title":"제공일자","width":193,"align":"center","date":true},
+                {"field":"give_contents","title":"제공 내용","width":218,"align":"center"},
+                {"field":"give_personal","title":"제공 대상자","width":218,"align":"center"}
+            ]
+        };
+        const limits={sb_cd:3,ask_agency:30,ask_person:10,ask_admin:10,law:20,ask_personal:50,
+            ask_contents:100,give_personal:50,give_contents:100,reject_bigo:50,tb_gigan:50,tb_bigo:50,give_person:10,give_admin:10};
+        const staff=new Map();
+        const editor=find('.info-editor'),openButton=find('.open-info');
+        const form=find('template[data-form]').content.firstElementChild.cloneNode(true);
+        // 두 열의 PB 좌표를 좁은 화면에서는 순서대로 한 열에 배치한다.
+        for (const slot of form.children) {
+            const line=1+(parseInt(slot.style.top)-9)/26+(parseInt(slot.style.left)>=464?9:0);
+            slot.style.setProperty('--line',line);
+        }
+        find('.control-detail').append(form);
+        const inputs=new Map();
+        let nextSeq=1;
+        function writable(data) {
+            return canSave() && (data.isNew || config.manager || ['221','256','admin'].includes(config.user)
+                || !data._provided || window.ControlGrid.compact(data.orig_ymd).slice(0,8)===config.workDate);
+        }
+        function allow(data,key) {
+            return writable(data) && (key!=='sb_cd' || !config.ownOnly || config.manager)
+                && !(key==='seq' && data.isNew);
+        }
+        function searchStaff(row) {
+            if (!row || !allow(row.getData(),'sb_cd')) return;
+            if (!row.isSelected()) row.select();
+            editor.hidden=false;
+            const input=inputs.get('sb_cd');
+            input.focus();
+            input.select();
+            try { input.showPicker?.(); } catch { /* 키보드 입력 가능 */ }
+        }
+        function buildColumns(id) {
+            const cols=ui.columns(dataWindows[id],{editable:true});
+            for (const col of cols) {
+                const key=col.field;
+                if (col.editor) col.editable=cell=>allow(cell.getData(),key);
+                if (limits[key]) {
+                    const attrs={maxlength:limits[key]};
+                    if (key==='ask_agency' || key==='sb_cd') {
+                        col.editor='input';
+                        attrs.list=key==='ask_agency'?'ibs20c-agencies':'ibs20c-staff';
+                    }
+                    col.editorParams={elementAttributes:attrs};
+                }
+            }
+            cols.splice(3,0,{title:'',headerSort:false,width:26,minWidth:26,download:false,formatter:cell=>{
+                const button=document.createElement('button');
+                button.className='staff-search';
+                button.title='등록사원 검색';
+                button.textContent='🔍';
+                button.onclick=e=>{e.stopPropagation();searchStaff(cell.getRow());};
+                return button;
+            }});
+            cols.unshift({title:'No.',headerSort:false,width:34,minWidth:34,formatter:'rownum',hozAlign:'center'});
+            return cols;
+        }
+        const master=new Tabulator(find('.control-grid'),{
+            eb_always_1_insert:true,rowHeight:26,
+            layout:'fitDataFill',height:'100%',selectableRows:1,editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.',columnHeaderVertAlign:'middle',columns:buildColumns('d_ibs20c1')
+        });
+        const cud=spec && window.AamsCudManager.create(master);
+        function validate(key,value,old) {
+            if (String(value)===String(old)) return true;
+            if (key==='sb_cd' && !staff.has(value)) return '재직 중인 등록사원을 선택하세요.';
+            if (key==='seq' && !/^[0-9]+$/.test(value)) return '순번은 정수로 입력하세요.';
+            if (key==='ymd' && (!value || (!config.manager && window.ControlGrid.compact(value).slice(0,8)<condition.ymd)))
+                return '등록일 이전은 입력할 수 없습니다.';
+            return true;
+        }
+        function updateField(row,key,value,old) {
+            const result=validate(key,value,old);
+            if (result!==true) {
+                row.update({[key]:old});
+                notify(new Error(result));
+            } else {
+                const patch={[key]:value};
+                if (key==='sb_cd') patch.xx_sb_cd=staff.get(value);
+                row.update(patch);
+                cud.trackChange(row);
+            }
+            if (row===selected()) syncFields(row);
+        }
+        const fields=dataWindows.d_ibs20c2;
+        for (const column of dataWindows.d_ibs20c1) {
+            const key=column.field==='xx_sb_cd'?'sb_nm':column.field;
+            const slot=form.querySelector('[data-field="'+key+'"]');
+            const input=document.createElement('input');
+            input.name=key==='ymd'?'info_ymd':key;
+            input.setAttribute('aria-label',column.title);
+            if (column.date) input.type='date';
+            if (key==='seq') input.type='number';
+            if (limits[key]) input.maxLength=limits[key];
+            if (key==='ask_agency' || key==='sb_cd') input.setAttribute('list',key==='sb_cd'?'ibs20c-staff':'ibs20c-agencies');
+            input.onchange=()=>{
+                const row=selected();
+                if (!row || input.readOnly || !allow(row.getData(),key)) return;
+                updateField(row,key,input.value,row.getData()[key]);
+            };
+            slot.append(input);
+            form.append(slot);
+            inputs.set(key,input);
+        }
+        const staffButton=document.createElement('button');
+        staffButton.className='staff-search';
+        staffButton.title='등록사원 검색';
+        staffButton.textContent='🔍';
+        staffButton.onclick=()=>searchStaff(selected());
+        form.append(staffButton);
+        function syncFields(row) {
+            if (!row) return;
+            const data=row.getData();
+            for (const {field:key,date} of fields) {
+                const input=inputs.get(key);
+                const value=(key==='sb_nm'?data.xx_sb_cd:data[key]) ?? '';
+                input.value=date?String(value).slice(0,10):value;
+                input.readOnly=key==='sb_nm' || !allow(data,key);
+                input.tabIndex=input.readOnly?-1:0;
+            }
+            staffButton.disabled=inputs.get('sb_cd').readOnly;
+        }
+        function showDetail(row) {
+            openButton.disabled=!row;
+            editor.hidden=!row;
+            if (row) syncFields(row);
+            else for (const input of inputs.values()) input.value='';
+        }
+        openButton.onclick=()=>showDetail(selected());
+        find('.info-editor header button').onclick=()=>{editor.hidden=true;};
+        master.on('rowSelectionChanged',()=>showDetail(selected()));
+        master.on('rowDblClick',(_,row)=>{if (!row.isSelected()) row.select();showDetail(row);});
+        master.on('cellEdited',cell=>updateField(cell.getRow(),cell.getField(),cell.getValue(),cell.getOldValue()));
+        pane.addEventListener('buttonSearchStateChanged',()=>syncFields(selected()));
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            condition=null;
+            cud?.reset();
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data,employees] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    window.f_dddwctl('sb_cd',9,config.corp,'out_ymd is null',''),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                nextSeq=Number(data.nextSeq || 1);
+                staff.clear();
+                for (const item of employees) staff.set(String(item.code),item.name);
+                find('#ibs20c-staff').replaceChildren(...Array.from(staff,([code,name])=>new Option(name,code)));
+                find('#ibs20c-agencies').replaceChildren(...Array.from(ui.lookups.get('ask_agency') || [],([code,name])=>new Option(name,code)));
+                showDetail(null);
+                const rows=data.rows.map(row=>({...row,orig_seq:row.seq,orig_ymd:row.ymd,orig_sb_cd:row.sb_cd,_provided:!!row.give_ymd}));
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+                syncFields(first);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add(copy) {
+            if (!condition || (copy && !config.admin) || !canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
+            const current=selected()?.getData();
+            if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
+            const row={};
+            if (copy) {
+                for (const key of spec.allowed) row[key]=current[key];
+                window.AamsNewRow.markCopied(row);
+            }
+            const p=condition, version=generation;
+            row.seq=nextSeq++;
+            row.ymd=new Intl.DateTimeFormat("sv-SE",{timeZone:"Asia/Seoul"}).format(new Date());
+            row.sb_cd=p.dddw;
+            row.xx_sb_cd=staff.get(p.dddw) || find('#filterDddw').selectedOptions[0]?.textContent;
+            const added=await cud.addRow(row,true);
+            if (version!==generation) return;
+            master.deselectRow();
+            added.select();
+            inputs.get("ask_agency").focus();
+        }
+
+        function saveChanges() {
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData).finally(()=>syncFields(selected()));
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=!config.admin;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onInput=()=>add(false);
+            pane.onCopy=()=>add(true);
+            pane.onDelete=()=>{
+                if (!config.admin || !canSave() || find('.btn-delete')?.disabled) return;
+                const row=selected();
+                if (row) return cud.deleteRow(row).then(()=>{
+                    master.getRows('active')[0]?.select();
+                });
+            };
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                pane.ebDeleteFalse=pane.ebCopyFalse=!config.admin;
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

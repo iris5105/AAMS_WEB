@@ -3,7 +3,7 @@
 <body>
     <!-- DDDW + YearMonth Filter (dc_dddw_ym: AamsCalendar Month 모드 규격) -->
     <div th:fragment="filter" class="filter-bar filter-dc-dddw-ym">
-        <div class="filter-item">
+        <div class="filter-item" th:if="${controlOptionCount == null or controlOptionCount >= 1}">
             <label for="filterDddw" th:text="${labelDddw != null ? labelDddw : '구분'}">구분</label>
             <select id="filterDddw" name="dddw" class="filter-select">
                 <option value="">전체</option>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container" data-pgm-id="W_IBS10A">
+    <!-- 자산운용보고서 발송비용 발생 (당사지급분) -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/dc_ymd :: filter(label='입력일자')}"></div>
+    <div style="flex:1;min-height:0;overflow:hidden"><div data-grid="d_ibs10a"></div></div>
+    <script>
+    (() => {
+        const pane = document.currentScript.closest('.tab-pane');
+        const input = pane.querySelector('#filterYmd');
+        const api = '/api/internalcontrol/ibs10a/';
+        const corp = () => resolveCorpGr(pane);
+        const date = () => input.value.replace(/\D/g,'').replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3');
+        let rows = [], removed = [], loaded = '', sequence = 0, request = 0, saving = false;
+        const names = new Map();
+        const canEdit = () => !saving && loaded && loaded === date() && pane.ibManageData === true;
+        const editable = cell => {
+            const row = cell.getRow().getData();
+            return !!canEdit() && !row.isSummaryRow && !row.inchulYmd;
+        };
+        async function json(path, options) {
+            const response = await fetch(api + path, options);
+            if (!response.ok) throw new Error(response.status === 403 ? '화면 권한을 확인하세요.' : '처리하지 못했습니다. 입력값과 인출 여부를 확인하세요.');
+            return response.json();
+        }
+        function lookup(field, title, width) {
+            return {field, title, width, hozAlign:'center', editable, editor:'list', cellClick:aamsCellEdit,
+                cellContext(e,cell) {
+                    if (editable(cell)) { e.preventDefault(); cell.edit(); }
+                },
+                editorParams: {
+                    autocomplete:true, listOnEmpty:true, allowEmpty:false,
+                    valuesLookup: async cell => {
+                        const row = cell.getRow().getData();
+                        if (field !== 'fundCd' && !row.fundCd) return [];
+                        const params = new URLSearchParams({field, corpGr:corp(), ymd:loaded, fund:row.fundCd || ''});
+                        if (row.sicsYmd) params.set('day',row.sicsYmd);
+                        try {
+                            const result = await json('choices?' + params);
+                            return result.map(({code,label}) => {
+                                names.set(field + ':' + code,label);
+                                return {value:code, label:field === 'sicsYmd' ? code : code + '  ' + (label || '')};
+                            });
+                        } catch (error) { alert(error.message); return []; }
+                    }
+                }
+            };
+        }
+        function amount(field,title,width) {
+            return {field,title,width,hozAlign:'right',editor:'number',editorParams:{step:1},
+                editable,cellClick:aamsCellEdit,formatter:cell => cell.getValue() == null ? '' : Number(cell.getValue()).toLocaleString('ko-KR')};
+        }
+        const grid = new Tabulator(pane.querySelector('[data-grid="d_ibs10a"]'), {
+            layout:'fitDataFill', height:'100%', editTriggerEvent:'click', selectableRows:1,
+            selectableRowsCheck:row => !row.getData().isSummaryRow,
+            columnDefaults:{headerSort:false,headerHozAlign:'center'},
+            columns:[
+                {field:'no',title:'No.',width:55,hozAlign:'center'},
+                {field:'ymd',title:'입력일자',width:110,hozAlign:'center'},
+                lookup('fundCd','펀드번호',110),
+                {field:'xxFundCd',title:'펀드명',width:280},
+                lookup('sellCo','판매사',90),
+                {field:'xxSellCo',title:'판매사명',width:165},
+                lookup('sicsYmd','발송기준일',125),
+                amount('account','계좌수',95), amount('aek','발송비용',130)
+            ],
+            rowFormatter(row) {
+                const d = row.getData(), el = row.getElement();
+                el.classList.toggle('aams-summary-row',!!d.isSummaryRow);
+                el.title = d.inchulYmd ? '인출 완료 · ' + d.inchulYmd : '';
+                el.style.fontWeight = d.isSummaryRow ? 'bold' : '';
+                el.style.backgroundColor = d.isSummaryRow ? d.color : '';
+            }
+        });
+        function displayRows(data) {
+            const out = [];
+            let no = 0;
+            const total = (group,label,color) => {
+                const sum = field => group.reduce((n,r) => n + Number(r[field] || 0),0);
+                out.push({id:'sum'+out.length,isSummaryRow:true,xxFundCd:label,color,account:sum('account'),aek:sum('aek')});
+            };
+            const sorted = [...data].sort((a,b) => {
+                for (const field of ['ymd','sellCo','sicsYmd','fundCd']) {
+                    const diff = (a[field] || '').localeCompare(b[field] || '');
+                    if (diff) return diff;
+                }
+                return 0;
+            });
+            const groupBy = (items,field) => {
+                const groups = new Map();
+                for (const item of items) {
+                    if (!groups.has(item[field])) groups.set(item[field],[]);
+                    groups.get(item[field]).push(item);
+                }
+                return groups;
+            };
+            for (const [day, daily] of groupBy(sorted,'ymd')) {
+                for (const [seller,group] of groupBy(daily,'sellCo')) {
+                    for (const row of group) { row.no = ++no; out.push(row); }
+                    total(group,(seller || '판매사 미지정') + ' 소계','#f1f5f9');
+                }
+                total(daily,day + ' 소계','#e0efff');
+            }
+            if (data.length) total(data,'전체 합계','#cce4ff');
+            return out;
+        }
+        async function render(id) {
+            await grid.replaceData(displayRows(rows));
+            if (id && grid.getRow(id)) grid.selectRow(id);
+        }
+        grid.on('cellEdited',cell => {
+            const r = cell.getRow().getData(), field = cell.getField();
+            if (cell.getValue() === cell.getOldValue()) return;
+            if (field === 'fundCd') {
+                r.xxFundCd = names.get('fundCd:' + r.fundCd);
+                r.sicsYmd = null;
+            }
+            if (field === 'sellCo') r.xxSellCo = names.get('sellCo:' + r.sellCo);
+            r.rowStatus ||= 'U';
+            render(r.id);
+        });
+        function reset() {
+            request++;
+            rows = []; removed = []; loaded = '';
+            pane.ibManageData = false;
+            window.ButtonRole?.setSearchState(pane,false);
+            grid.clearData();
+        }
+        async function search() {
+            if (saving) return;
+            reset();
+            const ymd = date(), token = request;
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return;
+            try {
+                const result = await json('list?' + new URLSearchParams({ymd,corpGr:corp()}));
+                if (token !== request || date() !== ymd) return;
+                rows = result.rows.map(r => ({...r,id:++sequence,original:{
+                    ymd:r.ymd,fundCd:r.fundCd,sellCo:r.sellCo,sicsYmd:r.sicsYmd
+                }}));
+                loaded = ymd;
+                pane.ibManageData = result.editable;
+                await render(rows[0]?.id);
+                if (token === request) window.ButtonRole?.setSearchState(pane,true);
+            } catch (error) { if (token === request) alert(error.message); }
+        }
+        async function add(source) {
+            if (!canEdit()) return;
+            const row = {...source,ymd:loaded,id:++sequence,rowStatus:'C',original:null,inchulYmd:null};
+            rows.push(row);
+            await render(row.id);
+            await grid.scrollToRow(row.id);
+            grid.getRow(row.id).getCell('fundCd').edit();
+        }
+        const selected = () => grid.getSelectedData().find(r => !r.isSummaryRow);
+        pane.onInput = () => add();
+        pane.onCopy = () => selected() ? add(selected()) : alert('복사할 행을 선택하세요.');
+        pane.onDelete = () => {
+            if (!canEdit()) return;
+            const row = selected();
+            if (!row) return alert('삭제할 행을 선택하세요.');
+            if (row.inchulYmd) return alert('이미 인출된 발송비용입니다. 삭제할 수 없습니다.');
+            if (row.rowStatus !== 'C') removed.push({...row,rowStatus:'D'});
+            rows = rows.filter(r => r.id !== row.id);
+            render();
+        };
+        pane.onSave = async () => {
+            if (!canEdit()) return;
+            const changed = rows.filter(r => r.rowStatus);
+            if (changed.some(r => !r.fundCd || !r.sellCo || !r.sicsYmd))
+                return alert('펀드, 판매사, 발송기준일을 입력하세요.');
+            const changes = [...removed,...changed].map(({id,no,...data}) => data);
+            if (!changes.length) return;
+            const headers = {'Content-Type':'application/json'};
+            const csrf = document.querySelector('meta[name="_csrf"]')?.content;
+            if (csrf) headers[document.querySelector('meta[name="_csrf_header"]')?.content || 'X-XSRF-TOKEN'] = csrf;
+            saving = true;
+            const token = request;
+            try {
+                await json('save',{method:'POST',headers,body:JSON.stringify({corpGr:corp(),ymd:loaded,rows:changes})});
+            } catch (error) { alert(error.message); return; }
+            finally { saving = false; }
+            if (token === request) await search();
+        };
+        pane.onSearch = pane.onRetrieve = search;
+        pane.onRefresh = pane.onCorpGrChange = reset;
+        pane.onExcel = () => grid.download('xlsx','발송비용_' + loaded + '.xlsx',{sheetName:'발송비용'});
+        const invalidate = () => { if (date() !== loaded) reset(); };
+        initFilterCalendar(pane,{initialYmd:input.value,onSelect:invalidate});
+        input.addEventListener('change',invalidate);
+        input.addEventListener('input',invalidate);
+        grid.on('tableBuilt',search);
+    })();
+    </script>
+</div>
+</html>

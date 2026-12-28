@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="month(inputId, fieldName, initialMonth)" class="aams-calendar-wrapper">
+        <input type="text" th:id="${inputId}" th:name="${fieldName}" class="t-input aams-calendar-input"
+               th:value="${initialMonth}" readonly autocomplete="off"/>
+        <button type="button" class="t-btn btn-calendar" title="월 선택" th:aria-controls="${inputId}"
+                onclick="AamsCalendar.toggle(this.getAttribute('aria-controls'), event)">
+            <i class="fa-regular fa-calendar-days"></i>
+        </button>
+    </div>
+    <div th:fragment="bar(fields, tagText)" class="filter-bar">
+        <div class="filter-left">
+            <th:block th:replace="${fields}"></th:block>
+            <span class="dw-filter-tag" th:if="${tagText != null}" th:text="${tagText}"></span>
+        </div>
+    </div>
+</body>
+</html>

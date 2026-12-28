@@ -383,6 +383,7 @@
                 const elDetail = pane.querySelector('#gridDetail');
                 if (elDetail) {
                     gridDetail = new Tabulator(elDetail, {
+                        is_resize_column: 'fundList',
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,

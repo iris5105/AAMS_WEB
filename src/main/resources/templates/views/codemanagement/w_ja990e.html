@@ -349,18 +349,11 @@
                 const detailEl = pane.querySelector('#ja990e-t1-detail-grid');
 
                 t1MasterTable = new Tabulator(masterEl, {
+                    setlist4rowpointcolor: 'inp_gb=2=a;inp_gb=3=a',
                     layout: 'fitDataFill',
                     height: '100%',
                     selectableRows: 1,
                     placeholder: '조회된 계정과목이 없습니다.',
-                    rowFormatter: function (row) {
-                        const d = row.getData();
-                        if (String(d.inpGb || '') === '2' || String(d.inpGb || '') === '3') {
-                            row.getElement().style.backgroundColor = '#fef9c3';
-                        } else {
-                            row.getElement().style.backgroundColor = '';
-                        }
-                    },
                     columns: [
                         { title: 'No.', formatter: 'rownum', width: 48, hozAlign: 'center', headerSort: false, frozen: true },
                         {

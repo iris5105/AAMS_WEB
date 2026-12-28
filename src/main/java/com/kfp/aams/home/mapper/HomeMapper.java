@@ -8,6 +8,8 @@ import java.util.List;
 
 @Mapper
 public interface HomeMapper {
+    record PointColor(String name, int red, int green, int blue) {}
+    List<PointColor> selectPointColors();
 
     /**
      * d_home02: Multi-table JOIN (SZM0GI + SZM0IA)

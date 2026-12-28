@@ -489,6 +489,20 @@ public class RdReportService {
     /**
      * Map 또는 JSON 기반 Key-Value 데이터를 RD 파라미터 문자열(/rv key[val] ...)로 동적 변환
      */
+    String buildReportParam(String mrd, String corpGr, Map<String, Object> params) {
+        if (!"rd_ibs20e.mrd".equalsIgnoreCase(mrd) && !"rd_ibs21c.mrd".equalsIgnoreCase(mrd)
+                && !"rd_ibs21e.mrd".equalsIgnoreCase(mrd) && !"rd_ibs21h.mrd".equalsIgnoreCase(mrd)
+                && !"rd_ibs21k.mrd".equalsIgnoreCase(mrd) && !"rd_ibs21n.mrd".equalsIgnoreCase(mrd)
+                && !(("rd_ibs22a1.mrd".equalsIgnoreCase(mrd) || "rd_ibs22a2.mrd".equalsIgnoreCase(mrd)
+                       || "rd_ibs22a3.mrd".equalsIgnoreCase(mrd))
+                     && params!=null && params.containsKey("onePage")))
+            return buildRdParam(corpGr, params);
+        Map<String, Object> variables = params == null ? new LinkedHashMap<>() : new LinkedHashMap<>(params);
+        // u_rd.uf_fileopen의 OnePage 옵션은 /rv 변수와 분리한다.
+        boolean onePage = !"N".equals(variables.remove("onePage"));
+        return (onePage ? "/ronepgrpt /rremakerpt " : "") + buildRdParam(corpGr, variables);
+    }
+
     public String buildRdParam(String corpGr, Map<String, Object> params) {
         corpGr = resolveCorpGr(corpGr);
         StringBuilder sb = new StringBuilder();
@@ -596,7 +610,7 @@ public class RdReportService {
         }
 
         Path mrdPath = getTemplatePath(targetMrd);
-        String paramStr = buildRdParam(corpGr, params);
+        String paramStr = buildReportParam(targetMrd, corpGr, params);
 
         log.info("RD 범용 리포트 생성 - MRD: {} (요청: {}), Param: {}, Format: {}", targetMrd, mrdName, paramStr, format);
         return executeRdEngine(mrdPath, paramStr, format, downloadFilename);

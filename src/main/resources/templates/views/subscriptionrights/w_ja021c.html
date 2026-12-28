@@ -479,6 +479,7 @@
                 const elT1Master = pane.querySelector('#gridT1Master');
                 if (elT1Master) {
                     gridT1Master = new Tabulator(elT1Master, {
+                        eb_always_1_insert: true,
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,
@@ -764,6 +765,7 @@
                 const elT2Master = pane.querySelector('#gridT2Master');
                 if (elT2Master) {
                     gridT2Master = new Tabulator(elT2Master, {
+                        eb_always_1_insert: true,
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,

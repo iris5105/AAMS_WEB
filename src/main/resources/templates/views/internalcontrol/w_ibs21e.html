@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs21e" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs21e {gap:0;padding-bottom:0!important}
+        .ibs21e .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs21e .control-panes > .report-card {display:flex!important;flex:1 1 0;min-height:0;padding:0;border-radius:0}
+        .ibs21e .report-card .report-header {gap:6px!important;padding:5px 8px!important;min-height:38px!important}
+        .ibs21e .report-card .report-body {padding:0!important}
+        .ibs21e .report-header .preview-header-title {display:none!important}
+        .ibs21e .report-header .one-page {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:13px;cursor:pointer}
+        .ibs21e .report-header .report-title-area {flex-wrap:wrap;flex-basis:auto!important}
+        .ibs21e #filterDddw1 {width:115px}
+        .ibs21e #filterDddw2 {width:155px}
+        @media(max-width:876px) {
+            .ibs21e .control-panes {padding:0 5px 5px}
+            .ibs21e .report-header .export-button-group {max-width:100%;margin-left:0!important}
+        }
+    </style>
+    <!-- 월말기준 잔고출력 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ym_dddw3 :: filter}, null)}"></div>
+    <div class="control-panes" data-report="ole_rd">
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerBottomPane(reportTitle=${config.window.title}, defaultStatus='조회해 주세요.')}"></div>
+    </div>
+    <template class="report-options">
+        <label class="one-page"><input type="checkbox" checked>OnePage</label>
+    </template>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "currentStaff": true,
+            "options": [
+                {
+                    "id": "dddw | jugi",
+                    "add": "%,전체,",
+                    "seq": 1,
+                    "def": "%"
+                },
+                {
+                    "id": "dddw2 | dddw",
+                    "add": "%,전체,",
+                    "seq": 8,
+                    "def": "%"
+                }
+            ]
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation=0, companyVersion=0, ready;
+        find('.report-title-area').prepend(find('.report-options').content.cloneNode(true));
+        const onePage=find('.one-page input');
+        const viewer=window.AamsReport.bindViewer(pane,{
+            getCorpGr:()=>config.corp,
+            reportFile:'rd_ibs21e.mrd',
+            defaultStatus:'조회해 주세요.',
+            getStatus:data=>data.label,
+            buildParams:({ym,jugi,sb_cd,onePage})=>({ym,jugi,sb_cd,onePage})
+        });
+        const cycle=find('#filterDddw1'), staff=find('#filterDddw2');
+        let staffVersion=0, filtered=false;
+        function month() {
+            const ym=window.ControlGrid.compact(find('#filterYm').value);
+            if (!/^[0-9]{4}(0[1-9]|1[0-2])$/.test(ym)) throw new Error('잔고월을 확인하세요.');
+            return ym;
+        }
+        async function refreshStaff() {
+            const seq=++staffVersion;
+            const jugi=cycle.value || '%', ym=month();
+            if (!/^(%|[a-zA-Z0-9]+)$/.test(jugi)) throw new Error('보고주기를 확인하세요.');
+            const where="self_check_jugi like '"+jugi+"' and (out_ymd is null OR to_char(add_months(out_ymd,1),'yyyymm') >= '"+ym+"')";
+            const opt=filters.options[1];
+            const list=await window.f_dddwctl(opt.id,config.corp,opt.add,opt.seq,where);
+            if (seq!==staffVersion) return;
+            const defaultVal=list.some(item=>item.code===staff.value) ? staff.value : '%';
+            window.f_dddwctl.create2ColSelect(staff,list,{defaultVal,onSelect:resetSearch});
+        }
+        function resetSearch() {
+            ++generation;
+            viewer.clear();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq=++generation;
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const ym=month();
+                const label=[ym.slice(0,4)+'.'+ym.slice(4),cycle.selectedOptions[0]?.textContent,
+                    staff.selectedOptions[0]?.textContent].join(' · ');
+                viewer.load({ym,jugi:cycle.value || '%',sb_cd:staff.value || '%',label,
+                    onePage:onePage.checked?'Y':'N'},undefined,true);
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) {resetSearch();notify(err);}
+            }
+        }
+        onePage.onchange=loadData;
+        pane.onExcel=()=>viewer.exportReport('excel');
+        pane.ibManageData=false;
+        pane.toolbarReadOnly=true;
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ++staffVersion;
+            filtered=false;
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            return loadData();
+        };
+        find('.filter-bar').addEventListener('change',event=>{
+            resetSearch();
+            if (event.target===cycle) filtered=true;
+            if (event.target===cycle || (filtered && event.target.id==='filterYm')) {
+                ready=refreshStaff();
+                ready.catch(notify);
+            }
+        });
+        ready=ui.initFilters();
+        window.ButtonRole.setSearchState(pane,false);
+        loadData();
+    })();
+    </script>
+</div>
+</html>

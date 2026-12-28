@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs22g" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs22g {gap:0;padding-bottom:0!important}
+        .ibs22g .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs22g .control-panes > section {padding:0!important;border:0;box-shadow:none}
+        .ibs22g .dw-form {background:var(--bs-body-bg,white);color:var(--bs-body-color,#222)}
+        .ibs22g .dw-form .tabulator-cell {box-sizing:border-box;line-height:19px;border:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+        .ibs22g .dw-form :is([data-field=conf_answer],[data-field=check_answer]) .tabulator-cell {border:1px solid #ccd5df}
+        .ibs22g .group-head {position:relative;height:38px;background:#eef2f7;color:#164bad}
+        .ibs22g .group-head > span,.ibs22g .dw-form button {position:absolute}
+        .ibs22g .group-head .tabulator-cell,.ibs22g [data-field=conf_answer] .tabulator-cell {color:#164bad!important}
+        .ibs22g .dw-form:not(.first) .group-head,.ibs22g .daily [data-field=check_pass],
+        .ibs22g .excluded .result,.ibs22g .excluded .reviewer {display:none}
+        .ibs22g .dw-form .question {height:72px;position:relative;width:100%}
+        .ibs22g .question > span {position:absolute;box-sizing:border-box}
+        .ibs22g .question [data-field=check_answer] {cursor:pointer}
+        .ibs22g dialog {border:1px solid #a3b1c0;border-radius:6px;padding:16px;max-width:90vw}
+        .ibs22g dialog textarea {display:block;width:min(600px,78vw);height:220px;margin:10px 0}
+        @media(max-width:876px) {.ibs22g .control-panes {padding:0 5px 5px}}
+    </style>
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ymd_dddw :: filter(${labelYmd}, ${labelDddw})}, ${'부서코드 : ' + config.inspectionDept})}"></div>
+    <dialog class="file-dialog"><form method="dialog"><strong>점검 첨부파일</strong>
+        <div class="control-attachments" aria-label="선택 행 첨부파일"></div>
+        <button class="t-btn">닫기</button></form></dialog>
+    <dialog class="answer-dialog"><form method="dialog">
+        <label>점검미비 상세내용<textarea maxlength="4000"></textarea></label>
+        <button class="t-btn" value="cancel">취소</button>
+        <button class="t-btn" value="save">확인</button>
+    </form></dialog>
+    <div class="control-panes">
+        <section data-window="d_ibs22g"><div class="control-grid tabulator-aams-grid"></div></section>
+    </div>
+    <template data-form="d_ibs22g">
+        <div class="dw-form" style="width:1512px;height:72px">
+            <div class="group-head">
+                <span data-field="inner_gr" style="left:100px;top:10px;width:304px;height:23px"></span>
+                <button type="button" class="t-btn group-none" style="left:411px;top:7px">그룹대상없음</button>
+                <span class="reviewer" style="left:891px;top:11px">확인자</span>
+                <span class="reviewer" data-field="conf_sb_cd" style="left:955px;top:10px;width:75px;height:22px"></span>
+            </div>
+            <div class="question">
+                <span class="sequence" style="left:9px;top:9px;width:32px;text-align:center"></span>
+                <span data-field="check_detail" style="left:45px;top:6px;width:983px;height:24px"></span>
+                <span class="result" data-field="conf_answer" style="left:1037px;top:6px;width:468px;height:24px"></span>
+                <span data-field="check_pass" style="left:245px;top:39px;width:121px;height:23px"></span>
+                <span class="result" data-field="check_none" style="left:375px;top:39px;width:83px;height:23px"></span>
+                <span class="result" data-field="check_ok" style="left:467px;top:39px;width:64px;height:23px"></span>
+                <span class="result" data-field="check_conf" style="left:538px;top:39px;width:64px;height:23px"></span>
+                <button type="button" class="result t-btn files" style="left:632px;top:36px">첨부파일</button>
+                <span class="result" style="left:891px;top:40px">점검자</span>
+                <span class="result" data-field="check_sb_cd" style="left:953px;top:39px;width:75px;height:23px"></span>
+                <span class="result" data-field="check_answer" style="left:1037px;top:36px;width:468px;height:24px"></span>
+            </div>
+        </div>
+    </template>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | sb_cd",
+                    "excludeLastDay": true,
+                    "add": "",
+                    "seq": 1,
+                    "def": "user"
+                }
+            ]
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        const spec=config.edit;
+        const {canSave}=ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs22g": [
+                {"field":"check_detail","title":"점검내용","width":950,"align":"left"},
+                {"field":"inner_gr","title":"점검구분","width":296,"align":"left","lookup":"inner_gr"},
+                {"field":"check_pass","title":"통과","width":140,"align":"left","checked":"0","values":{"0":"점검대상아님","1":"점검대상아님"},"unchecked":"1"},
+                {"field":"check_none","title":"해당없음","width":140,"align":"left","checked":"1","values":{"0":"대상없음","1":"대상없음"},"unchecked":"0"},
+                {"field":"check_ok","title":"점검","width":114,"align":"left","checked":"1","values":{"0":"완료","1":"완료"},"unchecked":"0"},
+                {"field":"check_conf","title":"확인","width":140,"align":"left","checked":"1","values":{"0":"미비","1":"미비"},"unchecked":"0"},
+                {"field":"check_sb_cd","title":"점검자","width":153,"align":"left","lookup":"sb_cd"},
+                {"field":"conf_sb_cd","title":"승인자","width":140,"align":"left"},
+                {"field":"conf_answer","title":"확인 의견","width":453,"align":"left"},
+                {"field":"check_answer","title":"점검 의견","width":453,"align":"left"}
+            ]
+        };
+        function buildColumns(id) {
+            const columns=ui.columns(dataWindows[id],{
+                editable:true,
+                allowEdit:(row,key)=>!row.conf_sb_cd && (key==='check_pass'?row.check_jugi!=='10':row.check_pass==='1')
+            });
+            const answer=columns.find(c=>c.field==='check_answer');
+            delete answer.editor;
+            answer.cellClick=(_,cell)=>editAnswer(cell);
+            const pass=columns.find(c=>c.field==='check_pass');
+            const toggle=pass.cellClick;
+            pass.cellClick=(event,cell)=>{
+                const data=cell.getData();
+                if (!canSave() || data.conf_sb_cd || data.check_jugi==='10') return;
+                if (data.check_pass==='1' && data.check_file1) {
+                    if (!confirm('점검미비 입력자료를 삭제합니다. 계속하시겠습니까?')) return;
+                    cell.getRow().update({check_answer:''});
+                }
+                toggle(event,cell);
+            };
+            return columns;
+        }
+        function editAnswer(cell) {
+            const data=cell.getData();
+            if (data.check_pass!=='1') return;
+            if (data.check_conf!=='1') return notify(new Error('점검 미비사항 입력항목입니다.'));
+            const dialog=find('.answer-dialog'), input=dialog.querySelector('textarea');
+            const seq=generation;
+            input.value=data.check_answer || '';
+            input.readOnly=!canSave() || !!data.conf_sb_cd;
+            dialog.returnValue='';
+            dialog.onclose=()=>{
+                if (dialog.returnValue==='save' && seq===generation && !input.readOnly && canSave())
+                    cell.setValue(input.value);
+            };
+            dialog.showModal();
+        }
+        function groupNone(group) {
+            if (!canSave()) return;
+            for (const row of master.getRows()) {
+                const d=row.getData();
+                if (d.inner_gr===group && d.check_pass==='1' && !d.conf_sb_cd &&
+                        d.check_ok!=='1' && d.check_conf!=='1' && d.check_none!=='1')
+                    row.getCell('check_none').setValue('1');
+            }
+        }
+        const listId = 'd_ibs22g';
+        const layout=ui.formLayout(()=>listId);
+        function formatRow(row) {
+            layout.rowFormatter(row);
+            const data=row.getData(), el=row.getElement(), band=el.querySelector('.dw-form');
+            band.classList.toggle('first',data._first);
+            band.classList.toggle('daily',data.check_jugi==='10');
+            band.classList.toggle('excluded',data.check_pass==='0');
+            el.style.height=band.style.height=(72+(data._first?38:0)+(data._last?10:0))+'px';
+            band.querySelector('.sequence').textContent=data._number;
+            band.querySelector('.group-none').onclick=e=>{
+                e.stopPropagation();
+                groupNone(data.inner_gr);
+            };
+            const files=band.querySelector('.files');
+            const count=[1,2,3,4,5].filter(i=>data['check_file'+i]).length;
+            files.textContent='첨부파일 ('+count+'/5)';
+            files.onclick=e=>{
+                e.stopPropagation();
+                if (!row.isSelected()) row.select();
+                if (!find('.control-attachments').childElementCount) return notify(new Error('첨부파일이 없습니다.'));
+                find('.file-dialog').showModal();
+            };
+        }
+        const master = new Tabulator(find('.control-grid'), {
+            autoSelectFirst:false, layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId),
+            ...layout, rowFormatter:formatRow
+        });
+        const cud = spec && window.AamsCudManager.create(master,{autoSelectFirst:false});
+        ui.bindFiles(master,()=>condition,()=>loadData(master.getSelectedRows()[0]?.getData()),
+            ()=>cud?.getChanges({clean:false}).hasChanges);
+        function resetSearch() {
+            find('.answer-dialog').close();
+            find('.file-dialog').close();
+            cud?.reset();
+            ++generation;
+            request?.abort();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData(previous) {
+            find('.file-dialog').close();
+            find('.answer-dialog').close();
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                const rows=data.rows.map((row,i,all)=>({...row,_number:i+1,
+                    _first:i===0 || row.inner_gr!==all[i-1].inner_gr,
+                    _last:i===all.length-1 || row.inner_gr!==all[i+1].inner_gr
+                }));
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const active=master.getRows('active');
+                const target=previous && active.find(r=>r.getData().check_no===previous.check_no &&
+                    r.getData().check_buseo===previous.check_buseo);
+                const first=target || active[0];
+                window.ButtonRole.setSearchState(pane,true);
+                if (first) first.select();
+                if (target) await master.scrollToRow(target,"center",false);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        const results=['check_none','check_ok','check_conf'];
+        master.on('cellEdited',cell=>{
+            const row=cell.getRow(), key=cell.getField();
+            if (key==='check_pass' || results.includes(key)) {
+                row.update(Object.fromEntries(results.filter(k=>k!==key).map(k=>[k,'0'])));
+                row.getElement().querySelector('.dw-form').classList.toggle('excluded',row.getData().check_pass==='0');
+            }
+        });
+        pane.onSave=()=>{
+            const invalid=master.getRows().find(row=>{
+                const data=row.getData();
+                return String(data.check_pass)!=='0' && !results.some(k=>String(data[k])==='1');
+            });
+            if (invalid) {
+                invalid.select();
+                master.scrollToRow(invalid,"center",false);
+                return notify(new Error('점검결과를 입력해야 합니다.'));
+            }
+            const seq=generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        };
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                find('.dw-filter-tag').textContent='부서코드 : '+config.inspectionDept;
+                return ui.initFilters();
+            });
+            return loadData();
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        window.ButtonRole.setSearchState(pane,false);
+        loadData();
+    })();
+    </script>
+</div>
+</html>

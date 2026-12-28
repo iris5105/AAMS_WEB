@@ -69,6 +69,7 @@ public class HomeController {
         model.addAttribute("encryptionEnabled", encEnabled);
         model.addAttribute("encryptionKey", encEnabled ? cryptoProperties.getSecretKey() : "");
         // 카드 데이터는 클라이언트 비동기 REST API(/api/home/...)를 통해 지연 로딩(Lazy Loading)으로 조회
+        model.addAttribute("pointColors", homeService.getPointColors());
         return "w_home5";
     }
 

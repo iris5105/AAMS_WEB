@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs21g-approval" th:data-pgm-id="${program}">
+    <style>
+        .control-window.ibs21g-approval {gap:0;padding-bottom:0!important}
+        .ibs21g-approval .control-panes[data-split-key] {padding:0 8px 8px}
+        .ibs21g-approval .control-panes[data-split-key] > section {padding:0}
+        .ibs21g-approval .control-panes > .split-gutter-h {margin:0}
+        .ibs21g-approval .tabulator-row.ibs-total {background:#eef5ff;font-weight:600}
+        .ibs21g-approval .tabulator-col[tabulator-field="n_01"] .tabulator-col-title {color:red}
+        .ibs21g-approval .tabulator-col[tabulator-field="n_02"] .tabulator-col-title {color:#0000cf}
+        @media(max-width:876px) {
+            .ibs21g-approval .control-panes[data-split-key] {padding:0 5px 5px!important;gap:6px!important}
+        }
+    </style>
+    <!-- 임직원 매매회전율 (분기보고자) 준법감시인 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_dddw_ym :: filter}, '※ 임직원 매매회전율(분기보고자) = 구간별 매수매도 합산 / 기준일 평가금액 * 0.5')}"></div>
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs21g_approval_st_move" data-default-ratio="47:53">
+        <section class="pane-left" data-window="d_ibs21g_l"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-right" data-window="d_ibs21g"><div class="control-detail tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": []
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready;
+        let response;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs21g_l": [
+                {"field":"seq","title":"No.","width":44,"align":"center"},
+                {"field":"c_01","title":"사번","width":119,"align":"center"},
+                {"field":"c_02","title":"사원명","width":119,"align":"center"}
+            ],
+            "d_ibs21g": [
+                {"field":"seq","title":"No.","width":44,"align":"center"},
+                {"field":"c_01","title":"사번","width":119,"align":"center"},
+                {"field":"c_02","title":"사원명","width":119,"align":"center"},
+                {"field":"c_03","title":"년도","width":119,"align":"center"},
+                {"field":"n_03","title":"매매총액(분자)","width":114,"align":"right","decimals":0},
+                {"field":"n_04","title":"평가액(분모)","width":101,"align":"right","decimals":0},
+                {"field":"n_05","title":"매매회전율(%)","width":114,"align":"right","decimals":2},
+                {"field":"c_04","title":"초과여부","width":119,"align":"center"},
+                {"field":"d_01","title":"매매일자","width":100,"align":"center","date":true},
+                {"field":"n_01","title":"매수금액","width":103,"align":"right","decimals":0},
+                {"field":"n_02","title":"매도금액","width":111,"align":"right","decimals":0}
+            ]
+        };
+        const rateFormat = new Intl.NumberFormat('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
+        function buildColumns(id) {
+            return ui.columns(dataWindows[id], {button(column,cell,value) {
+                const row = cell.getRow().getData();
+                const el = document.createElement('span');
+                el.textContent = column.field==='n_05' && row.n_05!=null && row.n_05!==''
+                    ? rateFormat.format(row.n_05) : value;
+                if (column.field==='n_01') el.style.color = 'red';
+                if (column.field==='n_02' || (row.total && column.field==='c_04')) el.style.color = '#0000cf';
+                if (!row.total && ['n_05','c_04'].includes(column.field))
+                    el.style.color = row.n_05 >= 200 ? 'red' : '#0000cf';
+                return el;
+            }});
+        }
+
+        // d_ibs21g trailer.1
+        function withTotals(rows) {
+            const output = [];
+            let buy = 0, sell = 0;
+            rows.forEach((row,i)=>{
+                output.push({...row,seq:i+1});
+                buy += Number(row.n_01 || 0);
+                sell += Number(row.n_02 || 0);
+                const next = rows[i+1];
+                if (!next || next.c_01!==row.c_01 || next.c_03!==row.c_03) {
+                    output.push({total:true,c_04:'년간 합산',n_01:buy,n_02:sell});
+                    buy = sell = 0;
+                }
+            });
+            return ui.groupTotals(output);
+        }
+
+        const listId = 'd_ibs21g_l';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, 
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId)
+        });
+
+        const detailId = 'd_ibs21g';
+        const detail = new Tabulator(find('.control-detail'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, 
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            selectableRowsCheck:row=>!row.getData().total,
+            rowFormatter:row=>row.getElement().classList.toggle('ibs-total',!!row.getData().total),
+            columns:buildColumns(detailId)
+        });
+        function showDetail(row) {
+            if (!row || !response) return detail.clearData();
+            const children = response.children || [];
+            const rows = row.c_01==='%' ? children : children.filter(child=>child.c_01===row.c_01);
+            return detail.setData(withTotals(rows));
+        }
+        master?.on('rowSelectionChanged', rows => showDetail(rows[0]));
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            response = null;
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                const data = await fetchData('list',p,request.signal);
+                if (seq!==generation) return;
+                response = data;
+                showDetail(null);
+                const rows = [...data.rows,{c_01:'%',c_02:'전체'}].map((row,i)=>({...row,seq:i+1}));
+                await master.setData(rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        pane.ibManageData=false;
+        pane.toolbarReadOnly=true;
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = loadData;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve)),
+            new Promise(resolve=>detail.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

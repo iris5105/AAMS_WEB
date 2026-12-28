@@ -879,6 +879,7 @@
 
         function initGrids() {
             listGrid = new Tabulator(listGridEl, {
+                setlist4fontpointcolor: 'read_yn=N=d',
                 layout: 'fitDataFill',
                 height: '100%',
                 selectableRows: 1,
@@ -937,6 +938,7 @@
             });
 
             attachGrid = new Tabulator(attachGridEl, {
+                setlist4fontpointcolor: 'compression=1=e',
                 layout: 'fitDataFill',
                 height: '100%',
                 placeholder: '첨부된 파일이 없습니다.',

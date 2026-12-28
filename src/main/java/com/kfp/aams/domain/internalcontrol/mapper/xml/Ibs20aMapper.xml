@@ -208,7 +208,6 @@
              , CNT         = #{cnt,jdbcType=NUMERIC}
              , NA_KOFIA_YN = #{naKofiaYn,jdbcType=VARCHAR}
              , BIGO        = #{bigo,jdbcType=VARCHAR}
-             , USE_ID      = #{useId,jdbcType=VARCHAR}
              , FUND_NM     = #{fundNm,jdbcType=VARCHAR}
          WHERE CORP_GR = #{corpGr}
            AND GU      = #{gu}
@@ -272,14 +271,11 @@
              , CHG_MEMO  = #{chgMemo,jdbcType=VARCHAR}
              , MARKET_NO = #{marketNo,jdbcType=VARCHAR}
              , BIGO      = #{bigo,jdbcType=VARCHAR}
-             , USE_ID    = #{useId,jdbcType=VARCHAR}
              , FUND_NM   = #{fundNm,jdbcType=VARCHAR}
          WHERE CORP_GR = #{corpGr}
            AND YMD     = TO_DATE(#{origYmd}, 'YYYYMMDD')
            AND SEQ     = #{origSeq}
-           <if test="origNo != null">
            AND NO      = #{origNo}
-           </if>
     </update>
 
     <!-- COMP1MA DELETE -->
@@ -288,9 +284,7 @@
          WHERE CORP_GR = #{corpGr}
            AND YMD     = TO_DATE(#{origYmd}, 'YYYYMMDD')
            AND SEQ     = #{origSeq}
-           <if test="origNo != null">
            AND NO      = #{origNo}
-           </if>
     </delete>
 
 </mapper>

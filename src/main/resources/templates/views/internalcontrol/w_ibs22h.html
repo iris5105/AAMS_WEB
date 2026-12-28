@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs22h" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs22h {gap:0;padding-bottom:0!important}
+        .ibs22h .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs22h .control-panes > section {padding:0!important;border:0;box-shadow:none}
+        .ibs22h .control-generate {margin-left:8px;white-space:nowrap}
+        @media(max-width:876px) {
+            .ibs22h .control-panes {padding:0 5px 5px}
+        }
+    </style>
+    <!-- 증명서 제출일정 생성 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_dddw_ym :: filter}, null)}"></div>
+    <button type="button" class="t-btn control-generate" disabled>증명서제출일정생성</button>
+    <div class="control-panes">
+        <section data-window="d_ibs22h"><div class="control-grid tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": []
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready;
+        find('.filter-left').append(find('.control-generate'));
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs22h": [
+                {"field":"check_buseo","title":"제출사원","width":92,"align":"center","lookup":"sb_cd"},
+                {"field":"check_detail","title":"제출내용","width":325,"align":"left"}
+            ]
+        };
+        function buildColumns(id) {
+            const columns=ui.columns(dataWindows[id],{
+                button(column,cell) {
+                    if (column.field==='check_buseo' && cell.getData()._repeatStaff)
+                        return document.createTextNode('');
+                }
+            });
+            columns[0].accessorDownload=value=>ui.lookups.get('sb_cd')?.get(String(value).trim()) ?? value;
+            columns.unshift({title:'No.',headerSort:false,formatter:'rownum',width:42,hozAlign:'center'});
+            return columns;
+        }
+
+        const listId = 'd_ibs22h';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1,
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            is_resize_column:'check_detail',
+            columns:buildColumns(listId)
+        });
+        // d_ibs22h sparse(names="check_buseo")
+        master.on('dataSorted',(_,rows)=>{
+            rows.forEach((row,index)=>{
+                const data=row.getData();
+                const repeat=index>0 && rows[index-1].getData().check_buseo===data.check_buseo;
+                if (!!data._repeatStaff===repeat) return;
+                data._repeatStaff=repeat;
+                row.reformat();
+            });
+        });
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                const rows = data.rows;
+                await master.setData(rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        pane.ibManageData=false;
+        pane.toolbarReadOnly=true;
+
+        ui.bindGenerate(loadData,{
+            confirmMessage:p=>p.ym.slice(0,4)+'년 '+p.ym.slice(4)+'월 기준 월별·분기별 잔고증명서 제출일정을 생성하시겠습니까?\n기존 일정은 유지하고 누락된 사원별 제출 항목만 추가합니다.',
+            reloadWhenEmpty:true
+        });
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar').addEventListener('change',resetSearch);
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

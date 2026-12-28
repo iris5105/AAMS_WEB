@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs22b3" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs22b3 {gap:0;padding-bottom:0!important}
+        .ibs22b3 .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs22b3 .control-panes > section {padding:0!important;border:0;box-shadow:none}
+        .ibs22b3 .control-generate {margin-left:8px;white-space:nowrap}
+        .ibs22b3 .control-grid :is([tabulator-field="answer_dt"],[tabulator-field="xx_conf_sb_cd"],[tabulator-field="conf_ymd"]) {color:#808080!important}
+        @media(max-width:876px) {
+            .ibs22b3 .control-panes {padding:0 5px 5px}
+        }
+    </style>
+    <!-- 자가진단보고서 일정생성 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_dddw_ym :: filter}, null)}"></div>
+    <button type="button" class="t-btn control-generate" disabled>자가진단보고서생성</button>
+    <div class="control-panes">
+        <section data-window="d_ibs22b"><div class="control-grid tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": []
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        find('.filter-left').append(find('.control-generate'));
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs22b": [
+                {"field":"hangmok","title":"점검항목","width":157,"align":"left"},
+                {"field":"xx_sb_cd","title":"사원","width":92,"align":"center","lookup":"xx_sb_cd"},
+                {"field":"bs_nm","title":"부서명","width":118,"align":"center"},
+                {"field":"jc_nm","title":"직책","width":104,"align":"center"},
+                {"field":"answer_dt","title":"점검일시","width":164,"align":"center","date":true},
+                {"field":"xx_conf_sb_cd","title":"확인자","width":92,"align":"center","lookup":"xx_conf_sb_cd"},
+                {"field":"conf_ymd","title":"확인일시","width":164,"align":"center","date":true}
+            ]
+        };
+        function buildColumns(id) {
+            const columns=ui.columns(dataWindows[id],{
+                button(column,cell) {
+                    if (column.field==='hangmok' && cell.getData()._repeatItem)
+                        return document.createTextNode('');
+                    if (column.date) {
+                        const value=cell.getValue();
+                        return document.createTextNode(window.ControlGrid.dot(value)+String(value || '').slice(10,19));
+                    }
+                }
+            });
+            for (const col of columns) {
+                const lookup=dataWindows[id].find(c=>c.field===col.field)?.lookup;
+                if (lookup) col.accessorDownload=value=>ui.lookups.get(lookup)?.get(String(value).trim()) ?? value;
+            }
+            columns.unshift({title:'No.',headerSort:false,formatter:'rownum',width:42,hozAlign:'center'});
+            return columns;
+        }
+
+        const listId = 'd_ibs22b';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1,
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId)
+        });
+        // d_ibs22b sparse(names="hangmok")
+        master.on('dataSorted',(_,rows)=>{
+            rows.forEach((row,index)=>{
+                const data=row.getData();
+                const repeat=index>0 && rows[index-1].getData().hangmok===data.hangmok;
+                if (!!data._repeatItem===repeat) return;
+                data._repeatItem=repeat;
+                row.reformat();
+            });
+        });
+        const cud=window.AamsCudManager.create(master);
+        function resetSearch() {
+            cud.reset();
+            ++generation;
+            request?.abort();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                const rows = data.rows;
+                await master.setData(cud.formatData(rows));
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        pane.ebDeleteFalse=false;
+        pane.onDelete=async()=>{
+            const row=master.getSelectedRows()[0];
+            if (!row || !ui.canSave() || find('.btn-delete')?.disabled) return;
+            const data=row.getData();
+            if (data.conf_ymd || data.xx_conf_sb_cd) return notify(new Error('승인된 보고서는 삭제할 수 없습니다.'));
+            if (!confirm(data.check_ym+' '+(ui.lookups.get('xx_sb_cd')?.get(String(data.xx_sb_cd).trim()) || data.xx_sb_cd)+' 보고서와 해당 월의 점검 답변을 저장 시 삭제합니다. 계속하시겠습니까?')) return;
+            await cud.deleteRow(row);
+            master.getRows('active')[0]?.select();
+        };
+        pane.onSave=()=>{
+            const seq=generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        };
+
+        ui.bindGenerate(loadData,{
+            confirmMessage:p=>{
+                if (cud.getChanges({clean:false}).hasChanges)
+                    throw new Error('삭제 내역을 먼저 저장하거나 새로고침하세요.');
+                return p.ym.slice(0,4)+'년 '+p.ym.slice(4)+'월 월(분기)별 자가진단보고서 점검자료를 생성하시겠습니까?\n기존 점검자료가 없는 사원만 추가됩니다.';
+            },
+            reloadWhenEmpty:true
+        });
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar').addEventListener('change',resetSearch);
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

@@ -14,12 +14,14 @@ public final class InputDateScreens {
             "weekly", "run", "shm0hj");
 
     public static boolean appliesToView(String name) {
+        if ("views/internalcontrol/w_ibs20d".equals(name)) return true;
         if (name == null || !name.startsWith("views/")) return false;
         String window = name.substring(name.lastIndexOf('/') + 1);
         return window.startsWith("w_") && SCREENS.contains(window.substring(2));
     }
 
     static boolean appliesToApi(String uri) {
+        if (uri.equals("/api/internalcontrol/save/w_ibs20d")) return true;
         if (uri.equals("/api/shm0hj/save") || uri.equals("/api/shm0hj/generate-interest")) return true;
         if (uri.startsWith("/api/daily/run/") || uri.startsWith("/api/common/run/"))
             return uri.endsWith("/execute-step");

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs22d" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs22d {gap:0;padding-bottom:0!important}
+        .ibs22d .control-sign {padding:0 8px 8px;gap:7px;box-sizing:border-box}
+        .ibs22d .control-sign > section {flex:0 0 59px;padding:0!important;border:0;box-shadow:none}
+        .ibs22d .control-sign > .report-card {display:flex!important;flex:1 1 0;padding:0}
+        .ibs22d .dw-form {background:var(--bs-body-bg,white);color:var(--bs-body-color,#222)}
+        .ibs22d .dw-form > span {box-sizing:border-box;overflow:hidden}
+        .ibs22d .dw-form .tabulator-cell {box-sizing:border-box;line-height:17px}
+        .ibs22d .dw-form :is([data-field=answer],[data-field=answer_dt]) .tabulator-cell {border:0}
+        .ibs22d [data-field=answer] {font-size:17px}
+        @media(max-width:1320px) {
+            .ibs22d .control-sign > section {flex-basis:76px}
+        }
+        @media(max-width:876px) {
+            .ibs22d .control-sign {padding:0 5px 5px}
+        }
+    </style>
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div class="control-panes control-sign">
+        <section data-window="d_ibs22d"><div class="control-grid tabulator-aams-grid"></div></section>
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerBottomPane(reportTitle=${config.window.title}, defaultStatus='조회해 주세요.')}"></div>
+    </div>
+    <template data-form="d_ibs22d">
+      <div class="dw-form" style="width:1291px;height:46px">
+        <span class="dw-label" style="left:9px;top:17px;width:75px;height:21px;text-align:right">동의자</span>
+        <span class="dw-label" style="left:182px;top:17px;width:57px;height:21px;text-align:right">소속부서</span>
+        <span class="dw-label" style="left:434px;top:17px;width:35px;height:21px;text-align:right">직위</span>
+        <span class="dw-label" style="left:592px;top:17px;width:500px;height:21px;text-align:right">본인은 준법서약서 내역을 모두 숙지하였으며 이를 충실히 실행함을 서약합니다.</span>
+        <span data-field="sb_cd" style="left:88px;top:17px;width:69px;height:21px;text-align:center"></span>
+        <span data-field="bs_nm" style="left:246px;top:17px;width:148px;height:21px;text-align:center"></span>
+        <span data-field="jc_nm" style="left:477px;top:17px;width:103px;height:21px;text-align:center"></span>
+        <span data-field="answer" style="left:1107px;top:17px;width:22px;height:21px;text-align:left"></span>
+        <span data-field="answer_dt" style="left:1143px;top:17px;width:140px;height:21px;text-align:left"></span>
+      </div>
+    </template>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": []
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        let response;
+        const spec = config.edit;
+        const {canSave} = ui;
+
+        const viewer = window.AamsReport.bindViewer(pane, {
+            getCorpGr: () => config.corp,
+            reportFile: () => 'rd_ibs22a2.mrd',
+            buildParams: row => ({program:config.id,sb_cd:row.sb_cd,check_ym:row.check_ym,rzoom:'140'})
+        });
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs22d": [
+                {"field":"sb_cd","title":"사원","width":75,"align":"center","lookup":"sb_cd"},
+                {"field":"bs_nm","title":"부서명","width":145,"align":"center"},
+                {"field":"jc_nm","title":"직위","width":102,"align":"center"},
+                {"field":"answer","title":"답변","width":88,"align":"left","checked":"Y","values":{"Y":"","N":""},"unchecked":"N"},
+                {"field":"answer_dt","title":"작성일시","width":138,"align":"left","date":true}
+            ]
+        };
+        function buildColumns(id) {
+            return ui.columns(dataWindows[id], {
+                editable: true,
+                allowEdit:data=>!data.conf_ymd && !data._pastAnswer,
+                button(column,cell) {
+                    if (column.field!=='answer_dt') return;
+                    const date=window.ControlGrid.compact(cell.getValue());
+                    return document.createTextNode(date ? date.slice(0,4)+'년 '+date.slice(4,6)+'월 '+date.slice(6,8)+'일' : '');
+                }
+            });
+        }
+
+        const listId = 'd_ibs22d';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId),
+            ...ui.formLayout(()=>listId)
+        });
+        const cud = spec && window.AamsCudManager.create(master);
+        master.on('cellEdited',cell=>{
+            if (cell.getField()!=='answer') return;
+            const today=new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Seoul'});
+            cell.getRow().update({answer_dt:cell.getValue()==='Y'?today:null});
+        });
+        function showDetail(row) {
+            viewer?.clear();
+            if (!row || !response) return;
+            viewer.load(row,undefined,true);
+        }
+        master?.on('rowSelectionChanged', rows => showDetail(rows[0]));
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            response = null;
+            cud?.reset();
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                delete p.ym;
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                response = data;
+                showDetail(null);
+                const rows=data.rows.map(row=>({...row,
+                    _pastAnswer:!!row.answer_dt && window.ControlGrid.compact(row.answer_dt).slice(0,8)<config.workDate
+                }));
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+
+        function saveChanges() {
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=true;
+            pane.ebDeleteFalse=true;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            return loadData();
+        };
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        window.ButtonRole.setSearchState(pane,false);
+        loadData();
+    })();
+    </script>
+</div>
+</html>

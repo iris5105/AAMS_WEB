@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs21j" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs21j {gap:0;padding-bottom:0!important}
+        .ibs21j .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs21j .control-panes > section {padding:0!important;border:0;box-shadow:none}
+        .ibs21j .tabulator-col[tabulator-field="pyunga_aek"] .tabulator-col-title {color:#0000cf}
+        .ibs21j .tabulator-col[tabulator-field="out_ymd"] .tabulator-col-title {color:red}
+        @media(max-width:876px) {
+            .ibs21j .control-panes {padding:0 5px 5px}
+        }
+    </style>
+    <!-- 임직원 매매회전율 평가기준금액 등록 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_yyyy :: filter}, '※ 임직원 평가대상년도 매매회전율을 위한 대상 평가금액 등록')}"></div>
+    <div class="control-panes">
+        <section data-window="d_ibs21j"><div class="control-grid tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": []
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        const spec = config.edit;
+        const {canSave} = ui;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs21j": [
+                {"field":"yyyy","title":"평가년도","width":82,"align":"center"},
+                {"field":"sb_cd","title":"사번","width":62,"align":"center"},
+                {"field":"xx_sb_cd","title":"사원명","width":73,"align":"center"},
+                {"field":"geajwa_no","title":"계좌번호","width":143,"align":"center"},
+                {"field":"xx_geajwa_no","title":"계좌명","width":78,"align":"center"},
+                {"field":"pyunga_aek","title":"평가금액","width":135,"align":"right","decimals":0},
+                {"field":"in_ymd","title":"입사일","width":100,"align":"center","date":true},
+                {"field":"out_ymd","title":"퇴사일","width":100,"align":"center","date":true},
+                {"field":"bigo","title":"비고","width":221,"align":"left"}
+            ]
+        };
+        const choices=new Map();
+        async function searchCodes(cell) {
+            const field=cell.getField(), account=field==='geajwa_no';
+            const staff=cell.getData().sb_cd;
+            if (account && !staff) {
+                notify(new Error('사번을 먼저 선택하세요.'));
+                return [];
+            }
+            const key=account ? 'account:'+staff : 'staff';
+            const seq=generation;
+            if (!choices.has(key)) {
+                const params=account ? {annualLookup:'account',sb_cd:staff} : {annualLookup:'staff'};
+                try {
+                    const data=await fetchData('list',{...condition,...params},request.signal);
+                    if (seq!==generation) return [];
+                    choices.set(key,new Map(data.rows.map(row=>[row[field],row])));
+                } catch (err) {
+                    if (seq===generation) notify(err);
+                    return [];
+                }
+            }
+            return Array.from(choices.get(key),([value,row])=>({value,label:value+' : '+(row['xx_'+field] || '')}));
+        }
+        function buildColumns(id) {
+            const columns=ui.columns(dataWindows[id], {editable:true});
+            for (const col of columns) {
+                if (col.editor && ['sb_cd','geajwa_no'].includes(col.field)) {
+                    col.editor='list';
+                    col.editorParams={valuesLookup:searchCodes,autocomplete:true,listOnEmpty:true};
+                }
+                if (col.field==='bigo') col.editorParams={elementAttributes:{maxlength:100}};
+            }
+            columns.unshift({title:'No.',headerSort:false,formatter:'rownum',width:44,hozAlign:'center'});
+            return columns;
+        }
+
+        const listId = 'd_ibs21j';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            rowFormatter(row) {
+                row.getCell('pyunga_aek').getElement().style.color='#0000cf';
+                row.getCell('out_ymd').getElement().style.color='red';
+            },
+            columns:buildColumns(listId)
+        });
+        const cud = spec && window.AamsCudManager.create(master);
+        master.on('cellEdited',cell=>{
+            const key=cell.getField(), data=cell.getData();
+            if (key==='sb_cd' && cell.getOldValue()!==data.sb_cd) {
+                const staff=choices.get('staff')?.get(data.sb_cd);
+                cell.getRow().update({xx_sb_cd:staff?.xx_sb_cd,in_ymd:staff?.in_ymd,out_ymd:null,
+                    geajwa_no:'',xx_geajwa_no:''});
+            } else if (key==='geajwa_no') {
+                const account=choices.get('account:'+data.sb_cd)?.get(data.geajwa_no);
+                cell.getRow().update({xx_geajwa_no:account?.xx_geajwa_no || ''});
+            }
+        });
+        function resetSearch() {
+            choices.clear();
+            condition=null;
+            ++generation;
+            request?.abort();
+            cud?.reset();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                choices.clear();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                const rows = data.rows;
+                if (data.annualDefaults && cud && pane.buttonAuth?.inputAuthYn!==false && pane.buttonAuth?.updateAuthYn!==false) {
+                    cud.reset();
+                    await master.setData(rows.map(row=>{
+                        window.AamsNewRow.markCopied(row);
+                        return cud.createNewRow(row);
+                    }));
+                } else {
+                    const saved=data.annualDefaults ? [] : rows;
+                    await master.setData(cud ? cud.formatData(saved) : saved);
+                }
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add(copy) {
+            if (!condition || !canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
+            const current=selected()?.getData();
+            if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
+            const row={};
+            if (copy) {
+                for (const key of [...spec.allowed,'xx_sb_cd','xx_geajwa_no','in_ymd','out_ymd']) row[key]=current[key];
+                window.AamsNewRow.markCopied(row);
+            }
+            const p=condition;
+            if (!copy) row.pyunga_aek=0;
+            row.yyyy=p.yyyy;
+            const added=await cud.addRow(row,true);
+            master.deselectRow();
+            added.select();
+            added.getCell('sb_cd').edit();
+        }
+
+        function saveChanges() {
+            const changes=cud.getChanges({clean:false});
+            const keys=new Set();
+            for (const row of master.getData()) {
+                if (!row.sb_cd || !row.geajwa_no) continue;
+                const key=JSON.stringify([row.yyyy,row.sb_cd,row.geajwa_no]);
+                if (keys.has(key)) return notify(new Error('같은 평가년도에 사원과 계좌가 중복되었습니다.'));
+                keys.add(key);
+            }
+            if (changes.inserts.some(row=>!row.sb_cd || !row.geajwa_no))
+                return notify(new Error('사번과 계좌번호를 선택하세요.'));
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=true; // dw_list.Tag = No Delete
+            pane.ebCopyFalse=false;
+            pane.onInput=()=>add(false);
+            pane.onCopy=()=>add(true);
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            return loadData();
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        window.ButtonRole.setSearchState(pane,false);
+        loadData();
+    })();
+    </script>
+</div>
+</html>

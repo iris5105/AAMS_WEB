@@ -22,6 +22,18 @@ public class HomeService {
     private final HomeQueryDslRepository queryDslRepository;
     private final HomeMapper homeMapper;
 
+    public java.util.Map<String,String> getPointColors() {
+        var colors = new java.util.HashMap<String,String>();
+        try {
+            for (var color : homeMapper.selectPointColors()) {
+                colors.put(color.name(), "rgb(%d,%d,%d)".formatted(color.red(), color.green(), color.blue()));
+            }
+        } catch (org.springframework.dao.DataAccessException ex) {
+            log.warn("FW_SYS_COLOR_TO 조회 실패, 기본 색상을 사용합니다.", ex);
+        }
+        return colors;
+    }
+
     /**
      * Tab 1 (dw_1 / d_home01): Single Table query via QueryDSL
      */

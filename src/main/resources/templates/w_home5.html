@@ -27,7 +27,7 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <!-- Tabulator Data Grid (Light Theme) -->
     <link rel="stylesheet" th:href="@{/css/tabulator.min.css}" href="/css/tabulator.min.css">
-    <link rel="stylesheet" th:href="@{/css/tabulator-custom.css(v='20261217_past_date_lock')}" href="/css/tabulator-custom.css?v=20261217_past_date_lock">
+    <link rel="stylesheet" th:href="@{/css/tabulator-custom.css(v='20261224_focus')}" href="/css/tabulator-custom.css?v=20261224_focus">
     <script th:src="@{/js/tabulator.min.js}" src="/js/tabulator.min.js"></script>
     <!-- SheetJS for Excel Import/Export and Tabulator Excel download -->
     <script th:src="@{/js/xlsx.full.min.js}" src="/js/xlsx.full.min.js"></script>
@@ -52,8 +52,9 @@
         }
     </script>
     <!-- Common & Specialized JavaScript Modules -->
-    <script th:src="@{/js/common.js(v='20261223_find_selection')}" src="/js/common.js?v=20261223_find_selection"></script>
-    <script th:src="@{/js/past_date_lock.js(v='20261222_readonly')}" src="/js/past_date_lock.js?v=20261222_readonly"></script>
+    <script th:inline="javascript">window.aamsPointColors = /*[[${pointColors}]]*/ {};</script>
+    <script th:src="@{/js/common.js(v='20261223_point')}" src="/js/common.js?v=20261223_point"></script>
+    <script th:src="@{/js/past_date_lock.js(v='20261224_receipt')}" src="/js/past_date_lock.js?v=20261224_receipt"></script>
     <script th:inline="javascript">
         window.tokenCorpGr = /*[[${tokenCorpGr}]]*/ '';
         window.g_sideMenuDataCache = window.g_sideMenuDataCache || {};
@@ -62,18 +63,20 @@
         /*[/]*/
     </script>
     <script th:src="@{/js/side_menu.js(v='20261222_search')}" src="/js/side_menu.js?v=20261222_search"></script>
-    <script th:src="@{/js/button.js(v='20261217_past_date_lock')}" src="/js/button.js?v=20261217_past_date_lock"></script>
+    <script th:src="@{/js/button.js(v='20261224_focus')}" src="/js/button.js?v=20261224_focus"></script>
     <script th:src="@{/js/detail_paging.js}" src="/js/detail_paging.js"></script>
     <script th:src="@{/js/button_role.js(v='20261222_readonly')}" src="/js/button_role.js?v=20261222_readonly"></script>
     <script th:src="@{/js/f_dddwctl.js}" src="/js/f_dddwctl.js"></script>
+    <link rel="stylesheet" th:href="@{/css/internalcontrol.css(v='20261224_common_header')}" href="/css/internalcontrol.css?v=20261224_common_header">
+    <script th:src="@{/js/control_grid.js(v='20261224_common_month')}" src="/js/control_grid.js?v=20261224_common_month"></script>
     <script th:src="@{/js/tab_manager.js(v='20261223_fund')}" src="/js/tab_manager.js?v=20261223_fund"></script>
     <script th:src="@{/js/aams_splitter.js(v='splitter_mouse_release_1')}" src="/js/aams_splitter.js?v=splitter_mouse_release_1"></script>
     <script th:src="@{/js/aams_report.js(v='20261221_clear_null')}" src="/js/aams_report.js?v=20261221_clear_null"></script>
-    <script th:src="@{/js/filter.js(v='20261223_direct_retrieve')}" src="/js/filter.js?v=20261223_direct_retrieve"></script>
+    <script th:src="@{/js/filter.js(v='20261223_pb_control')}" src="/js/filter.js?v=20261223_pb_control"></script>
     <script th:src="@{/js/aams_calendar.js(v='20261221_pb_us')}" src="/js/aams_calendar.js?v=20261221_pb_us"></script>
     <script th:src="@{/js/dynamic_code_search.js}" src="/js/dynamic_code_search.js"></script>
     <script th:src="@{/js/home_chart.js}" src="/js/home_chart.js"></script>
-    <script th:src="@{/js/home_data.js}" src="/js/home_data.js"></script>
+    <script th:src="@{/js/home_data.js(v='20261223_point')}" src="/js/home_data.js?v=20261223_point"></script>
 </head>
 <body>
 

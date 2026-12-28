@@ -5,7 +5,9 @@
     <div th:fragment="filter" class="filter-bar filter-dc-yyyy-dddw2">
         <div class="filter-item">
             <label for="filterYyyy" th:text="${labelYyyy != null ? labelYyyy : (label != null ? label : '조회년도')}">조회년도</label>
-            <input type="number" id="filterYyyy" name="yyyy" class="filter-input input-year" min="2000" max="2099" step="1" th:value="${yyyy != null ? yyyy : #dates.format(#dates.createNow(), 'yyyy')}"/>
+            <button th:if="${yearButtons == true}" type="button" class="t-btn" name="prevDateYear" title="이전 연도">◀</button>
+            <input type="number" id="filterYyyy" name="yyyy" class="filter-input input-year" th:min="${minYear ?: 2000}" max="2099" step="1" th:value="${yyyy != null ? yyyy : #dates.format(#dates.createNow(), 'yyyy')}"/>
+            <button th:if="${yearButtons == true}" type="button" class="t-btn" name="nextDateYear" title="다음 연도">▶</button>
         </div>
         <div class="filter-item">
             <label for="filterDddw1" th:text="${labelDddw1 != null ? labelDddw1 : (labelDddw != null ? labelDddw : '구분1')}">구분1</label>
@@ -13,7 +15,7 @@
                 <option value="">전체</option>
             </select>
         </div>
-        <div class="filter-item">
+        <div class="filter-item" th:if="${showSecond != false}">
             <label for="filterDddw2" th:text="${labelDddw2 != null ? labelDddw2 : '구분2'}">구분2</label>
             <select id="filterDddw2" name="dddw2" class="filter-select">
                 <option value="">전체</option>

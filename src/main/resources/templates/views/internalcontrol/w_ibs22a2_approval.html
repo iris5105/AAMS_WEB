@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window pledge-approval" th:data-pgm-id="${program}">
+    <style>
+        .control-window.pledge-approval {gap:0;padding-bottom:0!important}
+        .pledge-approval .control-panes[data-split-key] {padding:0 8px 8px}
+        .pledge-approval .control-panes[data-split-key] > section {padding:0}
+        .pledge-approval .control-panes > .split-gutter-h {margin:0}
+        .pledge-approval .control-grid .tabulator-col-content {padding:3px 1px !important;font:13px/17px "Malgun Gothic",sans-serif}
+        .pledge-approval .control-grid .tabulator-cell {padding:1px 3px !important;font:13px/23px "Malgun Gothic",sans-serif}
+        .pledge-approval .control-panes[data-split-key] > .report-card {padding:0;display:flex!important;min-height:0}
+        .pledge-approval .report-card .report-body {flex:1 1 0;min-height:0;padding:0!important}
+        .pledge-approval .report-card .report-header {gap:5px!important;padding:5px 8px!important;min-height:38px!important}
+        .pledge-approval .report-header .preview-header-title {display:none}
+        .pledge-approval .report-header .preview-status {display:block!important}
+        .pledge-approval .control-grid [tabulator-field=chk1] {color:blue;cursor:pointer}
+        .pledge-approval .control-grid .pending .tabulator-cell:not([tabulator-field=sb_nm]):not([tabulator-field=check_ym]):not([tabulator-field=chk1]) {color:maroon!important}
+        .pledge-approval .report-body iframe {zoom:1.35}
+        .pledge-approval .one-page {white-space:nowrap;display:inline-flex;align-items:center;gap:4px}
+        .pledge-approval #filterDddw {width:125px}
+        @media(max-width:876px) {
+            .pledge-approval .control-panes[data-split-key] {padding:0 5px 5px!important;gap:6px!important}
+        }
+    </style>
+    <!-- 준법서약서 승인 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ymd_dddw :: filter(${labelYmd}, ${labelDddw})}, null)}"></div>
+    <button type="button" class="t-btn control-range" disabled title="Shift 또는 Ctrl 키로 여러 행 선택">범위확인</button>
+    <template class="report-options"><label class="one-page"><input type="checkbox" checked>OnePage</label></template>
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs22a2_approval_st_move" data-default-ratio="48:52">
+        <section class="pane-left" data-window="d_ibs22a_approval"><div class="control-grid tabulator-aams-grid"></div></section>
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerPane(reportTitle=${config.window.title}, defaultStatus='조회해 주세요.')}"></div>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw | dual",
+                    "add": "1,확인자료,,2,미확인자료,",
+                    "seq": 1,
+                    "def": "2"
+                }
+            ],
+            "firstDay": true, "systemYear": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        let response;
+        const spec = config.edit;
+        const {canSave} = ui;
+
+        find('.filter-left')?.append(find('.control-range'));
+        find('.report-title-area').prepend(find('.report-options').content.cloneNode(true));
+        const onePage=find('.one-page input');
+        const viewer=window.AamsReport.bindViewer(pane,{
+            getCorpGr:()=>config.corp, reportFile:'rd_ibs22a2.mrd',zoom:135,
+            getStatus:row=>row.sb_nm+' · '+row.check_ym,
+            buildParams:row=>({program:config.id,sb_cd:row.xx_sb_cd,check_ym:row.check_ym,
+                onePage:onePage.checked?'Y':'N'})
+        });
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs22a_approval": [
+                {"field":"sb_nm","title":"사원명","width":70,"align":"center"},
+                {"field":"bs_nm","title":"부서명","width":134,"align":"center"},
+                {"field":"jc_nm","title":"직책","width":75,"align":"center"},
+                {"field":"check_ym","title":"점검월","width":68,"align":"center"},
+                {"field":"answer_dt","title":"본인점검완료","width":162,"align":"center","date":true},
+                {"field":"chk1","title":"확인","width":51,"align":"center","checked":"Y","values":{"Y":"","N":""},"unchecked":"N"},
+                {"field":"conf_ymd","title":"확인일시","width":162,"align":"center","date":true}
+            ]
+        };
+        function buildColumns(id) {
+            const columns=ui.columns(dataWindows[id], {
+                editable:true,
+                button(col,cell) {
+                    if (!col.date) return;
+                    const value=cell.getValue();
+                    return document.createTextNode(window.ControlGrid.dot(value)+String(value || '').slice(10,19));
+                }
+            });
+            const check=columns.find(c=>c.field==='chk1');
+            const toggle=check.cellClick;
+            check.cellClick=(event,cell)=>{
+                if (Number(cell.getData().sb_color)===128)
+                    return notify(new Error('본인확인 되지 않았습니다.'));
+                toggle?.(event,cell);
+            };
+            columns.unshift({title:'No.',headerSort:false,formatter:'rownum',width:42,hozAlign:'center'});
+            return columns;
+        }
+
+        const listId = 'd_ibs22a_approval';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:true, selectableRowsRangeMode:'click', editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            rowFormatter:row=>row.getElement().classList.toggle('pending',Number(row.getData().sb_color)===128),
+            columns:buildColumns(listId)
+        });
+        const cud = spec && window.AamsCudManager.create(master);
+        ui.bindRange(master,cud);
+        let current;
+        function showDetail(row) {
+            current=row;
+            if (!response || !row?.xx_sb_cd || !row.check_ym) return viewer.clear();
+            viewer.load(row,undefined,true);
+        }
+        onePage.onchange=()=>showDetail(current);
+        master.on('rowSelectionChanged',rows=>{
+            if (rows.length) showDetail(rows.at(-1));
+        });
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            response = null;
+            cud?.reset();
+            master?.clearData();
+            showDetail(null);
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows,['xx_sb_cd'])
+                ]);
+                if (seq!==generation) return;
+                response = data;
+                showDetail(null);
+                const rows=data.rows.map(row=>({...row,_initialApproval:{chk1:row.chk1,conf_sb_cd:row.conf_sb_cd,conf_ymd:row.conf_ymd}}));
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first && !first.isSelected()) first.select();
+                if (first && !current) showDetail(first.getData());
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+
+        function saveChanges() {
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=true;
+            pane.ebDeleteFalse=true;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

@@ -88,17 +88,26 @@
                     hozAlign: "center",
                     headerHozAlign: "center",
                     headerSort: false,
-                    formatter: function() {
-                        return '<button type="button" class="btn-grid-addon btn-search" title="검색"><i class="fa-solid fa-magnifying-glass"></i></button>';
+                    formatter: function(cell) {
+                        const editable = isCellEditable(cell);
+                        return '<button type="button" class="btn-grid-addon btn-search"' + (editable ? '' : ' disabled') + ' title="검색"><i class="fa-solid fa-magnifying-glass"></i></button>';
                     },
                     cellClick: function(e, cell) {
+                        if (!isCellEditable(cell)) return;
                         const row = cell.getRow();
-                        if (typeof openDynamicCodeSearchModal === 'function') {
-                            openDynamicCodeSearchModal('p_xx_sj_cd', function(selectedData) {
-                                if (selectedData) {
+                        const rowData = row.getData() || {};
+                        if (window.DynamicCodeSearch && typeof window.DynamicCodeSearch.openModal === 'function') {
+                            window.DynamicCodeSearch.openModal({
+                                columnNm: 'sj_cd',
+                                seq: 1,
+                                corpGr: resolveCorpGr(pane),
+                                initialKeyword: rowData.sjCd || '',
+                                onSelect: function(code, name) {
                                     row.update({
-                                        sjCd: selectedData.code || selectedData.sj_cd || "",
-                                        xxSjCd: selectedData.name || selectedData.sj_nm || ""
+                                        sjCd: code || "",
+                                        xxSjCd: name || "",
+                                        isUpdated: !rowData.isNew,
+                                        rowStatus: rowData.isNew ? 'C' : 'U'
                                     });
                                 }
                             });
@@ -234,6 +243,7 @@
                 if (!gridEl) return;
 
                 gridSjt1tg = new Tabulator(gridEl, {
+                    is_resize_column: 'bigo',
                     data: [],
                     layout: "fitDataFill",
                     columns: columns,

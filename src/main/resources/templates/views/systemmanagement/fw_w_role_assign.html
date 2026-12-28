@@ -231,6 +231,7 @@
 
     function initRoleMstGrid() {
         roleMstTable = new Tabulator(roleMstGridEl, {
+            is_resize_column: 'roleDesc',
             layout: 'fitDataFill',
             height: '100%',
             selectableRows: 1,
@@ -387,15 +388,44 @@
                     title: cat.roleCatNm || ('유형' + slot),
                     field: codeField,
                     minWidth: 140,
+                    hozAlign: 'left',
+                    headerHozAlign: 'center',
+                    editor: 'input',
                     formatter: function(cell) {
                         const rowData = cell.getRow().getData();
                         const val = cell.getValue();
                         const nm = rowData[nameField];
                         if (!val) {
-                            return '<span style="color:#64748b;">All</span> <i class="fa-solid fa-magnifying-glass" style="float:right; margin-top:3px; color:#94a3b8;"></i>';
+                            return '<span style="color:#64748b;">All</span>';
                         }
                         const label = nm && nm !== val ? (nm + ' (' + val + ')') : (codeToName[val] ? (codeToName[val] + ' (' + val + ')') : val);
-                        return '<span>' + escapeHtml(label) + '</span> <i class="fa-solid fa-magnifying-glass" style="float:right; margin-top:3px; color:#64748b;"></i>';
+                        return escapeHtml(label);
+                    },
+                    cellClick: function(e, cell) {
+                        if (typeof aamsCellEdit === 'function') aamsCellEdit(e, cell);
+                    },
+                    cellEdited: function(cell) {
+                        const val = String(cell.getValue() || '').trim();
+                        const nameVal = val ? (codeToName[val] || val) : 'All';
+                        const patch = {};
+                        patch[codeField] = val;
+                        patch[nameField] = nameVal;
+                        if (!cell.getRow().getData().isNew) {
+                            patch.isUpdated = true;
+                            patch.rowStatus = 'U';
+                        }
+                        cell.getRow().update(patch);
+                    }
+                });
+                cols.push({
+                    title: '',
+                    field: 'searchBtn' + slot,
+                    width: 36,
+                    hozAlign: 'center',
+                    headerHozAlign: 'center',
+                    headerSort: false,
+                    formatter: function() {
+                        return '<button type="button" class="btn-grid-addon btn-search" title="검색"><i class="fa-solid fa-magnifying-glass"></i></button>';
                     },
                     cellClick: function(e, cell) {
                         if (!selectedRoleNo) return;

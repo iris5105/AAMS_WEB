@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs21n" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs21n {gap:0;padding-bottom:0!important}
+        .ibs21n .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs21n .control-panes > .report-card {display:flex!important;flex:1 1 0;min-height:0;padding:0;border-radius:0}
+        .ibs21n .report-card .report-header {gap:6px!important;padding:5px 8px!important;min-height:38px!important}
+        .ibs21n .report-card .report-body {padding:0!important}
+        .ibs21n .report-header .preview-header-title {display:none!important}
+        .ibs21n .report-header .one-page {display:inline-flex;align-items:center;gap:4px;white-space:nowrap;font-size:13px;cursor:pointer}
+        .ibs21n .report-header .report-title-area {flex-wrap:wrap;flex-basis:auto!important}
+        .ibs21n #filterDddw1 {width:155px}
+        @media(max-width:876px) {
+            .ibs21n .control-panes {padding:0 5px 5px}
+            .ibs21n .report-header .export-button-group {max-width:100%;margin-left:0!important}
+        }
+    </style>
+    <!-- 금융투자상품 매매 및 사전승인 내역 (임직원개인매매사전신고) 리포트출력 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftmm_dddw2 :: filter}, '※ 임직원 금융상품 계좌등록 후 매매 및 사전승인 현황.')}"></div>
+    <div class="control-panes" data-report="ole_rd">
+        <div th:replace="~{fragments/report/report_viewer :: reportViewerBottomPane(reportTitle=${config.window.title}, defaultStatus='조회해 주세요.')}"></div>
+    </div>
+    <template class="report-options">
+        <label class="one-page"><input type="checkbox" checked>OnePage</label>
+    </template>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [
+                {
+                    "id": "dddw",
+                    "excludeLastDay": true,
+                    "add": "%,전체,",
+                    "seq": 8,
+                    "def": "user"
+                }
+            ],
+            "yearStart": true,
+            "systemYear": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation=0, companyVersion=0, ready;
+        find('.report-title-area').prepend(find('.report-options').content.cloneNode(true));
+        const onePage=find('.one-page input');
+        const viewer=window.AamsReport.bindViewer(pane,{
+            getCorpGr:()=>config.corp,
+            reportFile:'rd_ibs21n.mrd',
+            defaultStatus:'조회해 주세요.',
+            getStatus:data=>data.label,
+            // dc_ftmm_dddw2에는 jugi 컬럼이 없어 전체 주기로 전달한다.
+            buildParams:({fyyyymm,tyyyymm,sb_cd,onePage})=>({fyyyymm,tyyyymm,jugi:'%',sb_cd,onePage})
+        });
+        const staff=find('#filterDddw1');
+        function resetSearch() {
+            ++generation;
+            viewer.clear();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq=++generation;
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p=ui.params();
+                const sb_cd=p.dddw;
+                if (!sb_cd) throw new Error('보고자를 선택하세요.');
+                const label=[find('#filterFMm').value+' ~ '+find('#filterTMm').value,
+                    staff.selectedOptions[0]?.textContent || sb_cd].join(' · ');
+                viewer.load({fyyyymm:p.fr_ym,tyyyymm:p.to_ym,sb_cd,label,
+                    onePage:onePage.checked?'Y':'N'},undefined,true);
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) {resetSearch();notify(err);}
+            }
+        }
+        onePage.onchange=loadData;
+        pane.onExcel=()=>viewer.exportReport('excel');
+        pane.ibManageData=false;
+        pane.toolbarReadOnly=true;
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar').addEventListener('change',resetSearch);
+        ready=ui.initFilters();
+        window.ButtonRole.setSearchState(pane,false);
+        ready.catch(notify);
+    })();
+    </script>
+</div>
+</html>

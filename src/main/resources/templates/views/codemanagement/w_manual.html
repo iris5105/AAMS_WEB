@@ -105,6 +105,7 @@
 
         const number = { title: 'No.', formatter: 'rownum', width: 55, hozAlign: 'center', headerSort: false };
         const master = new Tabulator(q('.manual-master'), {
+            eb_always_1_insert: true,
             layout: 'fitDataFill', height: '100%', selectableRows: 1, editTriggerEvent: 'click',
             columns: [
                 number,
@@ -138,6 +139,7 @@
         }
 
         const detail = new Tabulator(q('.manual-detail'), {
+            is_resize_column: 'xxObjId',
             layout: 'fitDataFill', height: '100%', selectableRows: 1, editTriggerEvent: 'click',
             columns: [
                 number,

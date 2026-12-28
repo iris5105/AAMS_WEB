@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs21f" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs21f {gap:0;padding-bottom:0!important}
+        .ibs21f .control-panes {padding:0 8px 8px;box-sizing:border-box}
+        .ibs21f .control-panes > section {padding:0!important;border:0;box-shadow:none}
+        .ibs21f dialog.control-popup {margin:auto;padding:12px;max-height:90vh}
+        .ibs21f .control-popup .control-popup-grid.tabulator {height:45vh!important;min-height:45vh;flex:none}
+        .ibs21f .control-popup input[type=checkbox] {margin:0}
+        .ibs21f .lookup {padding:0 2px;line-height:19px}
+        .ibs21f #filterDddw1 {width:145px}
+        @media(max-width:876px) {.ibs21f .control-panes {padding:0 5px 5px}}
+    </style>
+    <!-- 매매내역 등록 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftmm_dddw2 :: filter}, '제출대상구간(전분기 또는 전월) 매매내역 등록')}"></div>
+    <div class="control-panes">
+        <section data-window="d_ibs21f1"><div class="control-grid tabulator-aams-grid"></div></section>
+    </div>
+    <dialog class="control-popup">
+        <form method="dialog"><strong></strong><button class="t-btn" style="float:right">닫기</button></form>
+        <input class="filter-input" type="search" placeholder="코드 또는 명칭 검색" aria-label="코드 또는 명칭 검색">
+        <div class="control-popup-grid"></div>
+        <button type="button" class="t-btn control-apply" hidden>선택 적용</button>
+    </dialog>
+    <th:block th:replace="~{views/internalcontrol/w_ibs20f_popup :: popupColumns}"></th:block>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "codeWhere": {"meme_gb":"sebu_cd in ('J1','J2','K1','K2','Z0')","sangp_gb":"sebu_cd < 'C'"},
+            "options": [
+                {
+                    "id": "dddw",
+                    "excludeLastDay": true,
+                    "add": "%,전체,",
+                    "seq": 8,
+                    "def": config.ownOnly ? "user" : "256"
+                }
+            ],
+            "yearStart": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        const spec=config.edit;
+        const {canSave}=ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs21f1": [
+                {"field":"tr_ymd","title":"매매일자","width":98,"align":"center","date":true},
+                {"field":"gyul_ymd","title":"결제일자","width":98,"align":"center","date":true},
+                {"field":"sajun_ymd","title":"사전승인일시","width":138,"align":"center","date":true},
+                {"field":"geajwa_no","title":"계좌번호","width":126,"align":"center"},
+                {"field":"sangp_gb","title":"상품구분","width":111,"align":"center","lookup":"sangp_gb"},
+                {"field":"meme_gb","title":"거래","width":75,"align":"center","lookup":"meme_gb"},
+                {"field":"jm_cd","title":"종목코드","width":112,"align":"center"},
+                {"field":"xx_jm_cd","title":"종목명","width":253,"align":"left"},
+                {"field":"seq","title":"순번","width":45,"align":"center"},
+                {"field":"jusu","title":"주수(액면)","width":88,"align":"right","decimals":0},
+                {"field":"danga","title":"체결단가","width":80,"align":"right","decimals":2},
+                {"field":"susu","title":"수수료","width":80,"align":"right","decimals":2},
+                {"field":"tax","title":"거래세","width":81,"align":"right","decimals":2},
+                {"field":"aek","title":"체결(입출)액","width":108,"align":"right","decimals":2},
+                {"field":"gyul_aek","title":"결제금액","width":117,"align":"right","decimals":2},
+                {"field":"bigo","title":"비고","width":227,"align":"left"}
+            ]
+        };
+        function initFilters() {
+            config.ym=config.systemMonth || config.ym;
+            filters.firstMonth=config.ym.slice(0,4)+'01';
+            filters.options[0].def=config.ownOnly?'user':'256';
+            return ui.initFilters();
+        }
+        const {compact}=window.ControlGrid;
+        const day=value=>compact(value).slice(0,8);
+        const allowed=data=>data.isNew || ['admin','221','256'].includes(config.user)
+            || !!config.tradeFrom && day(data.orig_tr_ymd || data.tr_ymd)>=config.tradeFrom;
+        const searches={sajun_ymd:'사전승인',geajwa_no:'계좌',jm_cd:'종목'};
+        function buildColumns(id) {
+            const cols=ui.columns(dataWindows[id],{editable:true});
+            const amount=new Intl.NumberFormat('ko-KR',{minimumFractionDigits:2,maximumFractionDigits:2});
+            for (const col of cols) {
+                const key=col.field;
+                if (key==='aek' || key==='sajun_ymd') {
+                    delete col.editor;delete col.cellClick;
+                } else if (spec?.allowed.includes(key)) {
+                    col.editable=cell=>canSave() && allowed(cell.getData());
+                    if (key==='seq') col.editor='number';
+                }
+                if (['danga','susu','tax','aek','gyul_aek'].includes(key))
+                    col.formatter=cell=>cell.getValue()==null || cell.getValue()===''?'':amount.format(cell.getValue());
+                if (key==='meme_gb' || key==='geajwa_no') {
+                    const format=col.formatter;
+                    col.formatter=cell=>{
+                        const d=cell.getData();
+                        cell.getElement().style.color=key==='geajwa_no'?(d.close_gb==='X'?'#026475':'black')
+                            :String(d.meme_gb).startsWith('K')?'#0000cf':'red';
+                        return format(cell);
+                    };
+                }
+                if (key==='sajun_ymd') col.cellClick=(_,cell)=>openPopup(key,cell.getRow());
+                if (searches[key]) col.cellContext=(e,cell)=>{e.preventDefault();openPopup(key,cell.getRow());};
+            }
+            for (const [key,title] of Object.entries(searches)) {
+                cols.splice(cols.findIndex(c=>c.field===key)+1,0,{title:'',headerSort:false,width:28,minWidth:28,download:false,formatter:cell=>{
+                    const btn=document.createElement('button');
+                    btn.type='button';btn.className='lookup';btn.title=title+' 검색';btn.textContent='🔍';
+                    btn.disabled=!spec || !allowed(cell.getData());
+                    btn.onclick=e=>{e.stopPropagation();openPopup(key,cell.getRow());};
+                    return btn;
+                }});
+            }
+            cols.unshift({title:'No.',headerSort:false,width:42,formatter:'rownum',hozAlign:'center'});
+            return cols;
+        }
+        const listId = 'd_ibs21f1';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId)
+        });
+        const dialog = find('.control-popup');
+
+        const popupColumns = JSON.parse(find('.popup-columns').content.textContent);
+        let popupTable, popupRequest;
+        dialog.addEventListener('close',()=>{
+            popupRequest?.abort();
+            popupTable?.destroy();
+            popupTable=null;
+        });
+        function nextSeq(data,date=data.tr_ymd) {
+            return master.getRows().reduce((max,r)=>{
+                const other=r.getData();
+                return other!==data && day(other.tr_ymd)===day(date) ? Math.max(max,Number(other.seq)||0) : max;
+            },0)+1;
+        }
+        function amounts(d,calculate=true) {
+            const aek=calculate?Number(d.jusu||0)*Number(d.danga||0):Number(d.aek||0);
+            const net=aek+(d.meme_gb==='J1'?1:-1)*(Number(d.tax||0)+Number(d.susu||0));
+            return {aek:Number(aek.toFixed(8)),gyul_aek:Number(net.toFixed(8))};
+        }
+        function lookup(kind,d,signal) {
+            return fetchData('list',{corpGr:config.corp,tradeLookup:kind,dddw:d.sb_cd,
+                ymd:day(kind==='date'?d.gyul_ymd:d.tr_ymd)},signal);
+        }
+        async function openPopup(key,component) {
+            const row=component.getData();
+            if (!canSave() || !allowed(row)) return;
+            if (!row.tr_ymd) return notify(new Error('매매일자 또는 결제일자 등록 후 조회바랍니다.'));
+            const stock=key==='jm_cd', account=key==='geajwa_no';
+            if (stock && (!row.geajwa_no || !row.meme_gb || !row.sangp_gb))
+                return notify(new Error('계좌번호, 상품구분과 거래를 선택하세요.'));
+            popupRequest?.abort();
+            popupRequest=new AbortController();
+            const signal=popupRequest.signal;
+            try {
+                const data=stock ? await fetchData('list',{corpGr:config.corp,origin:config.id,
+                    sb_cd:row.sb_cd,geajwa_no:row.geajwa_no,tr_co_cd:row.tr_co_cd||'',sangp_gb:row.sangp_gb,
+                    meme_gb:row.meme_gb,ymd:day(row.tr_ymd)},signal,'w_ibs20f_popup')
+                    : await lookup(account?'account':'approval',row,signal);
+                if (signal.aborted || !component.getElement().isConnected) return;
+                dialog.querySelector('strong').textContent=searches[key]+' 조회';
+                const input=dialog.querySelector('input'),apply=find('.control-apply');
+                input.value='';apply.hidden=false;
+                const fields=account?['geajwa_no','xx_geajwa_no','tr_co_cd','relation','sangp_gb']
+                    :['sajun_ymd','geajwa_no','meme_gb','sangp_gb','jm_cd','xx_jm_cd','jusu','danga'];
+                const extra={xx_geajwa_no:{title:'계좌명'},tr_co_cd:{title:'증권사',lookup:'tr_co_cd'},relation:{title:'관계',lookup:'relation'}};
+                const defs=ui.columns(stock?popupColumns[data.list]:fields.map(field=>
+                    dataWindows[listId].find(c=>c.field===field)||{field,width:125,...extra[field]}));
+                const picked=new Set();
+                if (stock) defs.unshift({title:'선택',headerSort:false,width:48,hozAlign:'center',formatter:cell=>{
+                    const box=document.createElement('input'),item=cell.getData();
+                    box.type='checkbox';
+                    box.checked=picked.has(item);
+                    box.onclick=e=>e.stopPropagation();
+                    box.onchange=()=>box.checked?picked.add(item):picked.delete(item);
+                    return box;
+                }});
+
+                dialog.showModal();
+                popupTable=new Tabulator(find('.control-popup-grid'),{height:'45vh',layout:'fitDataFill',
+                    selectableRows:stock?false:1,data:data.rows,columns:defs,placeholder:'조회된 자료가 없습니다.'});
+                async function choose(items) {
+                    if (!items.length || signal.aborted || !canSave()) return;
+                    apply.disabled=true;
+                    let previous=component;
+                    try {
+                        for (const [i,item] of items.entries()) {
+                            if (signal.aborted) break;
+                            let target=component;
+                            if (i) {
+                                const copy={sb_cd:row.sb_cd,tr_co_cd:row.tr_co_cd,p_visible:1};
+                                for (const field of spec.allowed) copy[field]=row[field];
+                                copy.sajun_ymd='';copy.xx_sajun_ymd='';
+                                window.AamsNewRow.markCopied(copy);
+                                target=await cud.addRow(copy,false,previous);
+                            }
+                            const patch=stock?{jm_cd:item.jm_cd,xx_jm_cd:item.xx_jm_cd,seq:nextSeq(target.getData()),
+                                ...(item.jm_cd!==target.getData().jm_cd?{sajun_ymd:'',xx_sajun_ymd:''}:{})}
+                                :account?{...item,sangp_gb:item.sangp_gb==='C'?'':item.sangp_gb,sajun_ymd:'',xx_sajun_ymd:'',jm_cd:'',xx_jm_cd:''}
+                                :{...item,...amounts({...row,...item})};
+                            await target.update(patch);
+                            cud.trackChange(target);
+                            previous=target;
+                        }
+                        dialog.close();
+                    } finally {apply.disabled=false;}
+                }
+                if (stock) popupTable.on('rowClick',(_,choice)=>{
+                    const item=choice.getData();
+                    if (picked.has(item)) picked.delete(item);
+                    else picked.add(item);
+                    choice.reformat();
+                });
+                apply.onclick=()=>choose(stock?Array.from(picked):popupTable.getSelectedData());
+                popupTable.on('rowDblClick',(_,choice)=>choose([choice.getData()]));
+                input.oninput=()=>popupTable.setFilter(item=>Object.values(item).some(v=>
+                    String(v).toLowerCase().includes(input.value.trim().toLowerCase())));
+                input.focus();
+            } catch(err) { if (!signal.aborted) notify(err); }
+        }
+        const cud = spec && window.AamsCudManager.create(master);
+        function resetSearch() {
+            pendingDates.clear();
+            cud?.reset();
+            ++generation;
+            request?.abort();
+            popupRequest?.abort();
+            if (dialog.open) dialog.close();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows,['relation','tr_co_cd'])
+                ]);
+                if (seq!==generation) return;
+                const rows = data.rows;
+                for (const row of rows) for (const key of spec?.keys||[]) row['orig_'+key]=row[key];
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        const pendingDates=new Map();
+        master.on('cellEdited',cell=>{
+            const row=cell.getRow(), d=row.getData(), key=cell.getField();
+            if (key==='tr_ymd' || key==='gyul_ymd') pendingDates.delete(d);
+            if (key==='gyul_ymd' && d.gyul_ymd) {
+                const seq=generation;
+                const task=lookup('date',d,request.signal).then(result=>{
+                    if (seq!==generation || pendingDates.get(d)!==task) return;
+                    const date=result.rows[0]?.tr_ymd;
+                    if (!date) throw new Error('매매일자를 확인하세요.');
+                    return row.update({tr_ymd:date,seq:nextSeq(d,date)});
+                }).catch(err=>{
+                    if (pendingDates.get(d)===task && seq===generation) {
+                        row.update({gyul_ymd:cell.getOldValue()});notify(err);
+                    }
+                }).finally(()=>{if (pendingDates.get(d)===task) pendingDates.delete(d);});
+                pendingDates.set(d,task);
+            }
+            if (key==='tr_ymd') row.update({seq:nextSeq(d)});
+            if (key==='geajwa_no') row.update({tr_co_cd:'',close_gb:'',sajun_ymd:'',xx_sajun_ymd:''});
+            if (key==='xx_jm_cd') row.update({jm_cd:''});
+            if (key==='jm_cd') row.update({xx_jm_cd:''});
+            if (['jm_cd','xx_jm_cd','sangp_gb','meme_gb'].includes(key)) row.update({sajun_ymd:'',xx_sajun_ymd:''});
+            if (key==='sangp_gb') row.update({jm_cd:'',xx_jm_cd:''});
+            if (['jusu','danga','susu','tax','meme_gb'].includes(key))
+                row.update(amounts(d,key==='jusu'||key==='danga'));
+        });
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add() {
+            if (!canSave() || find('.btn-input')?.disabled) return;
+            if (!condition.dddw || condition.dddw==='%') return notify(new Error('등록사원을 선택하세요.'));
+            const added=await cud.addRow({sb_cd:condition.dddw,seq:1,p_visible:1},true);
+            master.deselectRow();
+            added.select();
+        }
+        async function saveChanges() {
+            find('.tabulator-cell.tabulator-editing input')?.blur();
+            const seq = generation;
+            await Promise.all(pendingDates.values());
+            if (seq===generation) return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=false;
+            pane.ebCopyFalse=true;
+            pane.onInput=add;
+
+            pane.onDelete=()=>{
+                if (!canSave() || find('.btn-delete')?.disabled) return;
+                const row=selected();
+                if (row && allowed(row.getData())) return cud.deleteRow(row).then(()=>{
+                    master.getRows('active')[0]?.select();
+                });
+            };
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return initFilters();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

@@ -76,6 +76,7 @@
                 if (!container) return;
 
                 gridMaster = new Tabulator(container, {
+                    is_resize_column: 'bigo',
                     data: initialMasterData || [],
                     layout: "fitDataFill",
                     height: "100%",
@@ -225,6 +226,7 @@
                 if (!container) return;
 
                 gridDetail = new Tabulator(container, {
+                    is_resize_column: 'juso',
                     layout: "fitDataFill",
                     height: "100%",
                     selectableRows: 1,

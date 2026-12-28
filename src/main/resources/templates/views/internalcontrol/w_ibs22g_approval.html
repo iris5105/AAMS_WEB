@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window ibs22ga" th:data-pgm-id="${program}">
+    <style>
+        .view-container.control-window.ibs22ga {gap:0;padding-bottom:0!important}
+        .ibs22ga .control-panes[data-split-key] {padding:0 8px 8px;box-sizing:border-box}
+        .ibs22ga .control-panes[data-split-key] > section {padding:0}
+        .ibs22ga .control-panes > .split-gutter-h {margin:0}
+        .ibs22ga .control-tree h3 {font-size:14px;margin:0 0 8px}
+        .ibs22ga .control-tree summary {cursor:pointer;padding:5px 0}
+        .ibs22ga .control-tree button {height:auto;white-space:normal;text-align:left}
+        .ibs22ga .control-tree button[aria-pressed=true] {background:#dceafe}
+        .ibs22ga .tabulator-group button {margin-left:16px}
+        .ibs22ga .tabulator-cell[tabulator-field=conf_check] {color:#164bad!important;cursor:pointer}
+        .ibs22ga .tabulator-cell[tabulator-field=conf_answer] {cursor:pointer}
+        .ibs22ga .open-file {border:0;background:transparent;color:#164bad;cursor:pointer;text-decoration:underline}
+        .ibs22ga dialog {border:1px solid #a3b1c0;border-radius:6px;padding:16px;max-width:90vw}
+        .ibs22ga textarea {display:block;width:min(600px,78vw);height:220px;margin:10px 0}
+        @media(max-width:876px) {
+            .ibs22ga .control-panes[data-split-key] {padding:0 5px 5px!important;gap:6px!important;flex-direction:column!important}
+        }
+    </style>
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ymd_dddw :: filter(${labelYmd}, ${labelDddw})}, null)}"></div>
+    <dialog><form method="dialog">
+        <label>점검미비 상세내용<textarea maxlength="4000"></textarea></label>
+        <button class="t-btn" value="cancel">취소</button>
+        <button class="t-btn" value="save">확인</button>
+    </form></dialog>
+    <div class="control-panes layout-split-h" data-split-key="w_ibs22g_approval_st_move" data-default-ratio="37:63">
+        <aside class="control-tree pane-left" aria-label="미확인 일자 및 부서"><h3>승인부서 목록</h3><div class="branches"></div></aside>
+        <section class="pane-right" data-window="d_ibs22g_approval"><div class="control-grid tabulator-aams-grid"></div></section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            codeSeq:{inner_gr:10},
+            "options": [
+                {
+                    "id": "dddw | sb_cd",
+                    "excludeLastDay": true,
+                    "add": "",
+                    "seq": 1,
+                    "def": "user"
+                }
+            ]
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        const tree = find('.branches');
+        const {lookups} = ui;
+        const {dot} = window.ControlGrid;
+        const spec = config.edit;
+        const {canSave} = ui;
+        // PowerBuilder DataWindow
+        const dataWindows = {
+            "d_ibs22g_approval": [
+                {"field":"inner_gr","title":"내부통제 점검내용","width":739,"align":"left","lookup":"inner_gr"},
+                {"field":"check_detail","title":"내부통제 점검내용","width":325,"align":"left"},
+                {"field":"check_sb_cd","title":"점검<br>등록자","width":78,"align":"center","lookup":"sb_cd"},
+                {"field":"check_none","title":"대상<br>없음","width":48,"align":"center","checked":"1","values":{"0":"","1":""},"unchecked":"0"},
+                {"field":"check_ok","title":"완료","width":45,"align":"center","checked":"1","values":{"0":"","1":""},"unchecked":"0"},
+                {"field":"check_conf","title":"미비","width":45,"align":"center","checked":"1","values":{"0":"","1":""},"unchecked":"0"},
+                {"field":"check_file1","title":"첨부<br>f1","width":44,"align":"center"},
+                {"field":"check_file2","title":"첨부<br>f2","width":44,"align":"center"},
+                {"field":"check_file3","title":"첨부<br>f3","width":44,"align":"center"},
+                {"field":"check_file4","title":"첨부<br>f4","width":44,"align":"center"},
+                {"field":"check_file5","title":"첨부<br>f5","width":44,"align":"center"},
+                {"field":"conf_check","title":"점검확인","width":70,"align":"center","checked":"1","values":{"0":"","1":""},"unchecked":"0"},
+                {"field":"conf_answer","title":"점검미비시 추가사항","width":322,"align":"left"}
+            ]
+        };
+        async function download(row,slot) {
+            const seq=generation;
+            const query=new URLSearchParams({...condition,ymd:window.ControlGrid.compact(row.check_ymd).slice(0,8),
+                no:row.check_no,deptKey:row.check_buseo,slot});
+            try {
+                const res=await fetch('/api/internalcontrol/attachment/'+config.id+'?'+query,
+                    {headers:{'X-Pgm-Id':config.id.toUpperCase()},signal:request.signal});
+                if (!res.ok) throw new Error('첨부파일을 읽을 수 없습니다.');
+                const blob=await res.blob();
+                if (seq!==generation) return;
+                const link=document.createElement('a');
+                link.href=URL.createObjectURL(blob);
+                link.download=row['check_file'+slot]+(res.headers.get('X-File-Extension') || '');
+                link.click();
+                setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+            } catch(err) { if (seq===generation) notify(err); }
+        }
+        function editAnswer(cell) {
+            const dialog=find('dialog'), input=dialog.querySelector('textarea');
+            const seq=generation;
+            input.value=cell.getValue() || '';
+            input.readOnly=!canSave();
+            dialog.returnValue='';
+            dialog.onclose=()=>{
+                if (dialog.returnValue==='save' && seq===generation && !input.readOnly && canSave())
+                    cell.setValue(input.value);
+            };
+            dialog.showModal();
+        }
+        function buildColumns(id) {
+            const columns=ui.columns(dataWindows[id],{
+                editable:true,
+                button(column,cell) {
+                    if (!column.field.startsWith('check_file')) return;
+                    if (!cell.getValue()) return document.createTextNode('');
+                    const slot=column.field.slice(-1);
+                    const link=document.createElement('button');
+                    link.className='open-file';
+                    link.type='button';
+                    link.textContent='f'+slot;
+                    link.title='첨부파일 '+slot+' 다운로드';
+                    link.onclick=e=>{e.stopPropagation();download(cell.getData(),slot);};
+                    return link;
+                }
+            });
+            columns[0].visible=false;
+            const answer=columns.find(c=>c.field==='conf_answer');
+            delete answer.editor;
+            answer.cellClick=(_,cell)=>editAnswer(cell);
+            columns.unshift({title:'No.',field:'_number',width:42,hozAlign:'center',headerSort:false});
+            return columns;
+        }
+        function groupHeader(value,count,data,group) {
+            const label=document.createElement('span');
+            label.textContent=lookups.get('inner_gr')?.get(String(value).trim()) || value;
+            const button=document.createElement('button');
+            button.type='button';
+            button.className='t-btn';
+            button.textContent='그룹확인';
+            button.onclick=event=>{
+                event.stopPropagation();
+                if (!canSave()) return;
+                for (const row of group.getRows()) {
+                    const d=row.getData();
+                    if (d.conf_check==='0' && d.check_ok==='1') row.getCell('conf_check').setValue('1');
+                }
+            };
+            label.append(button);
+            return label;
+        }
+
+        const listId = 'd_ibs22g_approval';
+        const master = new Tabulator(find('.control-grid'), {
+            layout:'fitDataFill', height:'100%', selectableRows:true, autoSelectFirst:false,
+            groupBy:'inner_gr', groupHeader, groupStartOpen:true, editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
+            columns:buildColumns(listId)
+        });
+        const cud = spec && window.AamsCudManager.create(master,{autoSelectFirst:false});
+        master.on('cellEdited',cell=>{
+            if (cell.getField()!=='conf_check') return;
+            const checked=cell.getValue()==='1';
+            cell.getRow().update({conf_sb_cd:checked?config.user:null,
+                conf_dt:checked?new Date().toISOString():null});
+        });
+        function groupPending(rows) {
+            tree.replaceChildren();
+            const dates=new Map();
+            for (const row of rows) {
+                const date=dot(row.check_ymd);
+                if (!dates.has(date)) dates.set(date,new Map());
+                const groups=dates.get(date);
+                if (!groups.has(row.check_buseo)) groups.set(row.check_buseo,[]);
+                groups.get(row.check_buseo).push(row);
+            }
+            for (const [date,groups] of dates) {
+                const branch=document.createElement('details');
+                const title=document.createElement('summary');
+                title.textContent=date;
+                branch.open=true;
+                branch.append(title);
+                for (const [dept,items] of groups) {
+                    const btn=document.createElement('button');
+                    btn.className='t-btn';
+                    btn.type='button';
+                    const first=items[0];
+                    btn.textContent=dept+' '+first.department_name+' 미확인 건수 : '+Number(first.pending_count).toLocaleString('ko-KR');
+                    items.forEach((row,i)=>row._number=i+1);
+                    btn.onclick=async()=>{
+                        tree.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===btn)));
+                        await master.setData(items);
+                        master.getRows('active')[0]?.select();
+                    };
+                    branch.append(btn);
+                }
+                tree.append(branch);
+            }
+            const first=tree.querySelector('button');
+            first?.setAttribute('aria-pressed','true');
+            return dates.values().next().value?.values().next().value || [];
+        }
+        function resetSearch() {
+            find('dialog').close();
+            ++generation;
+            request?.abort();
+            tree?.replaceChildren();
+            cud?.reset();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = ui.params();
+                condition = p;
+                const [data] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    ui.loadCodes(dataWindows)
+                ]);
+                if (seq!==generation) return;
+                const rows=data.rows.map(row=>({...row,orig_conf_sb_cd:row.conf_sb_cd || '',orig_conf_dt:row.conf_dt || ''}));
+                await master.setData(groupPending(cud ? cud.formatData(rows) : rows));
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+                if (first) first.select();
+                window.ButtonRole.setSearchState(pane,true);
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+
+        function saveChanges() {
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=true;
+            pane.ebDeleteFalse=true;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = loadData;
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',window.ControlGrid.excelName(config),{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return ui.initFilters();
+            });
+            return loadData();
+        };
+        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        window.ButtonRole.setSearchState(pane,false);
+        loadData();
+    })();
+    </script>
+</div>
+</html>

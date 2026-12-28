@@ -324,6 +324,7 @@
                 const elStatus = pane.querySelector('#gridCronStatus');
                 if (elStatus) {
                     gridCronStatus = new Tabulator(elStatus, {
+                        is_resize_column: 'outParam',
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,

@@ -1132,6 +1132,7 @@
             if (!el || typeof Tabulator === 'undefined') return;
 
             st.grid = new Tabulator(el, {
+                setlist4fontpointcolor: tabKey === '9' ? 'siga_agent=1=c;siga_agent=2=c;siga_agent=3=c' : 'siga_agent=S=c',
                 layout: 'fitDataFill',
                 height: '100%',
                 selectableRows: 1,
