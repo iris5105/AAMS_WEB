@@ -182,6 +182,31 @@ function initSplitter() {
 
 ---
 
+### 3.2 PB `st_move`의 드래그 대상과 재오픈 위치
+
+Window(`.srw`)와 탭 사용자 객체(`.sru`)에서 부모의 상속값과 자식의 재정의를 함께 확인합니다. 중첩 분할은 `st_move`, `st_1`, `st_port` 등 각 분할선별로 독립된 `data-split-key`를 부여합니다. 아래 속성은 해당 분할 컨테이너에 지정하고 [공통 분할기](../../src/main/resources/static/js/aams_splitter.js)로 처리합니다.
+
+| PB 화면 계열 | PB 속성 | 웹 속성 | 분할선 이동량만큼 변경할 값 |
+|---|---|---|---|
+| `wt_listdetail`, `wt_listole` · `.layout-split-v` | `TopDragObject` | `data-top-drag-object` | 상단 객체의 높이(`Height`)에 ΔY를 더함 |
+| 동일 | `BottomDragObject` | `data-bottom-drag-object` | 하단 객체의 세로 위치(`Y`)에 ΔY를 더함 |
+| `wt_vertdetail`, `wt_vertole` · `.layout-split-h` | `LeftDragObject` | `data-left-drag-object` | 좌측 객체의 너비(`Width`)에 ΔX를 더함 |
+| 동일 | `RightDragObject` | `data-right-drag-object` | 우측 객체의 가로 위치(`X`)에 ΔX를 더함 |
+
+- 아래쪽과 오른쪽 이동을 양수로 계산합니다. 세미콜론으로 구분된 객체는 선언 순서와 간격을 유지하며 모두 함께 조절합니다. 같은 패널의 자식은 패널 이동으로 처리하고 좌표를 중복 변경하지 않습니다.
+- **좌측 고정**은 `LeftMaxSizeFixed = true`일 때 적용합니다. `data-left-max-size-fixed="true"`와 `data-left-dw-width`를 지정하고, 좌측 첫 DataWindow의 최대 너비를 좌측 패널 너비로 사용합니다.
+- **우측 고정**은 `RightMaxSizeFixed = true`일 때 적용합니다. `data-right-max-size-fixed="true"`와 `data-right-dw-width`를 지정하고, 분할선과 여백을 뺀 가용 너비에서 우측 첫 DataWindow의 최대 너비를 빼 좌측 패널 너비를 구합니다. 양쪽 모두 참이면 PB와 같이 좌측을 우선합니다.
+- 최대 너비는 원본 `.srd`와 PB `u_dw.of_getmax4xpos()`를 기준으로 산정합니다. 표시되거나 태그가 있는 상세 컬럼과 대응 헤더의 `X + Width` 최댓값에 `processing=148`이면 127, 그 외에는 240 PBU를 더합니다. 웹 속성에는 `round((최댓값 + 여유분) × 7 / 32)`로 변환한 px 숫자를 넣습니다. 자동으로 늘어난 그리드 너비를 기준값으로 사용하지 않습니다. 가용 공간이 부족하면 반대쪽 패널의 최소 너비를 확보합니다.
+
+**위치 저장과 복원**
+
+1. 좌우 고정 속성 중 하나가 참이면 화면을 닫고 다시 열 때마다 기존 저장 비율을 무시하고 해당 DataWindow 최대 너비로 위치를 다시 계산합니다. 드래그 결과는 열린 탭에서만 유지하며 영구 저장하지 않습니다. 다른 탭으로 이동했다가 돌아올 때는 초기화하지 않습니다.
+2. 두 고정 속성이 모두 거짓이거나 없으면 기존 분할 비율 저장·복원을 유지합니다. `TopDragObject` 또는 `LeftDragObject` 선언만으로 재오픈 시 초기화하지 않습니다. 상하 분할과 중첩된 다른 분할선도 각각의 저장 정책을 따릅니다.
+3. 분할선을 더블클릭하면 고정형은 해당 DataWindow 최대 너비로, 일반형은 기본 비율로 복원합니다.
+4. 검증 시 이전 저장 비율이 있는 상태에서 좌측 고정·우측 고정·일반형을 각각 열고, 드래그 후 탭 전환과 닫기 후 재오픈을 구분해 확인합니다. 다중 객체와 중첩 분할에서는 해당 분할선에 연결된 객체만 함께 변경되는지 확인합니다.
+
+---
+
 ## 4. 상세 패널 데이터 수정 권한 및 양방향 보호 동기화 (Form Protection)
 
 데이터의 수정 권한이 특정 조건(예: 본인이 작성한 건, 결재 전 상태 등)에만 부여되는 화면의 경우, 그리드 셀의 편집 가능 여부뿐만 아니라 상세 폼 패널의 입력 요소들에도 일관되게 잠금 처리를 동기화합니다.

@@ -74,6 +74,31 @@ formatter: function (cell) {
 
 ---
 
+### 3.1 PB 목록의 조건부 글자색과 행 배경색
+
+화면을 신규 생성하거나 수정할 때 각 DataWindow의 `setlist4fontpointcolor`와 `setlist4rowpointcolor` 선언을 검색합니다. 조건 컬럼이 정의되어 있으면 아래 절차에 따라 웹의 데이터 전달 경로와 색상 처리 코드를 찾아 누락이나 불일치를 수정합니다.
+
+1. **선언 위치 확인** — Window(`.srw`), 상속된 부모, 탭과 사용자 객체(`.sru`), 이벤트에서 실행 중 대입하는 값까지 확인합니다. 해당 선언이 적용되는 마스터·상세·하위 그리드를 구분합니다. PB 처리 기준은 `fw_u_dwo.sru`와 `fw_n_style.sru`의 `of_setlist4fontpointcolor`, `of_setlist4rowpointcolor`입니다.
+2. **조건 컬럼 추적** — `.srd`의 컬럼명, SQL 별칭과 계산식부터 조회 결과, DTO·매퍼, JSON, Tabulator 행 데이터까지 원본 값이 전달되는지 확인합니다. 숨김 컬럼도 비교에 필요하면 행 데이터에 포함하되 화면에 표시하지 않습니다. DDDW 표시명이나 포맷된 문자열 대신 원본 코드로 비교하고 선행 0을 보존합니다.
+3. **공통 처리 연결** — 해당 그리드의 생성 옵션에 PB 조건식을 선언 순서대로 전달합니다. [common.js](../../src/main/resources/static/js/common.js)의 `pointRules`와 `pointFormatter`를 사용하고, 기존 `rowFormatter`는 유지합니다. 여러 화면에 공통된 해석 오류는 공통 함수에서 수정하고 화면별 색상 하드코딩은 피합니다.
+
+| Tabulator 옵션 | 조건이 일치한 행에 적용할 대상 | 공통 색상 키 |
+|---|---|---|
+| `setlist4fontpointcolor` | 행의 글자색 | `pointcolor4objfont_a` ~ `pointcolor4objfont_e` |
+| `setlist4rowpointcolor` | 행의 배경색 | `pointcolor4row_a` ~ `pointcolor4row_e` |
+
+조건식 형식은 `컬럼명=비교값=색상코드`이며 여러 조건은 세미콜론으로 구분합니다. 글자색과 배경색은 서로 독립적으로 각각 **처음 일치하는 조건**을 적용합니다. 색상은 `window.aamsPointColors` 설정과 공통 기본색을 사용합니다.
+
+```javascript
+// W_JA032C의 해당 그리드 옵션. line_color가 a이면 글자색 a와 배경색 c를 함께 적용합니다.
+setlist4fontpointcolor: 'line_color=a=a',
+setlist4rowpointcolor: 'line_color=a=c',
+```
+
+**검증** — 조회·편집·재조회 시 일치, 불일치, 여러 조건 동시 일치, NULL을 확인합니다. 예를 들어 `inp_gb=I=e;use_yn=N=c`에서 두 조건이 모두 맞으면 글자색은 `e`입니다. 조건이 해제되거나 가상 스크롤로 행이 재사용되면 이전 강조색을 제거합니다. 합계행은 조건부 강조에서 제외하고 선택행 표시와 기본 교차 배경색이 정상인지 확인합니다. 공통 로직을 수정하면 [조건부 색상 테스트](../../src/test/js/pb_point_insert.test.cjs)도 실행합니다.
+
+---
+
 ## 4. 호가(Quote) 및 시세 가격 색상 표준 (헤더와 데이터 셀 색상 일치 보장: Zero-Color-Omission)
 
 > [!IMPORTANT]

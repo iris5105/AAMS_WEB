@@ -30,7 +30,8 @@
         <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
     </div>
     <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftymd_dddw2 :: filter}, null)}"></div>
-    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs20b_approval_st_move" data-default-ratio="48:52">
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs20b_approval_st_move" data-default-ratio="48:52"
+         data-left-drag-object="dw_list" data-right-drag-object="ole_rd">
         <section class="pane-left" data-window="d_ibs20b_approval"><div class="control-grid tabulator-aams-grid"></div></section>
         <div th:replace="~{fragments/report/report_viewer :: reportViewerPane(reportTitle=${config.window.title}, defaultStatus='조회해 주세요.')}"></div>
     </div>

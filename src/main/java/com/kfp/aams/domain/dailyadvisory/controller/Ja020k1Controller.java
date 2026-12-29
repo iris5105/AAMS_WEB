@@ -1,6 +1,6 @@
 package com.kfp.aams.domain.dailyadvisory.controller;
 
-import com.kfp.aams.domain.dailyadvisory.dto.Uzm0hyDto;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja020k1MasterDto;
 import com.kfp.aams.domain.dailyadvisory.service.Ja020k1Service;
 import com.kfp.aams.common.service.RdReportService;
 import com.kfp.aams.menu.service.MenuService;
@@ -80,7 +80,7 @@ public class Ja020k1Controller {
 
     @GetMapping("/api/daily/ja020k1/funds")
     @ResponseBody
-    public ResponseEntity<List<Uzm0hyDto>> getFunds(
+    public ResponseEntity<List<Ja020k1MasterDto>> getFunds(
             @AuthenticationPrincipal Object principalObj,
             @RequestParam(value = "corpGr", required = false) String corpGr,
             @RequestParam("ymd") @org.springframework.format.annotation.DateTimeFormat(pattern = "yyyy-MM-dd", fallbackPatterns = {"yyyyMMdd", "yyyy.MM.dd"}) java.time.LocalDate ymd,
@@ -94,7 +94,7 @@ public class Ja020k1Controller {
             return ResponseEntity.ok(Collections.emptyList());
         }
 
-        List<Uzm0hyDto> list = ja020k1Service.selectUzm0hyList(corpGr, ymd);
+        List<Ja020k1MasterDto> list = ja020k1Service.selectUzm0hyList(corpGr, ymd);
         return ResponseEntity.ok(list);
     }
 

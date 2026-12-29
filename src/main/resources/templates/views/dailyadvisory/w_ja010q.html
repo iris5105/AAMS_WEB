@@ -10,7 +10,8 @@
         .ja010q-container .btn-refresh,
         .ja010q-container .btn-input,
         .ja010q-container .btn-delete,
-        .ja010q-container .btn-save {
+        .ja010q-container .btn-save,
+        .ja010q-container .btn-export-format[data-format="hwp"] {
             display: none !important;
         }
         .ja010q-container .btn-excel {
@@ -32,7 +33,8 @@
     </div>
 
     <!-- 3. 메인 분할 영역 (좌: d_ja010q 그리드, 우: RD 리포트 뷰어) -->
-    <div class="layout-split-h split-body" data-split-key="W_JA010Q" data-default-ratio="38:62">
+    <div class="layout-split-h split-body" data-split-key="W_JA010Q" data-default-ratio="38:62"
+         data-left-drag-object="dw_list" data-left-max-size-fixed="true" data-left-dw-width="576" data-right-drag-object="ole_rd">
         <!-- 좌측: 펀드 목록 그리드 -->
         <div class="pane-left left-pane">
             <div class="pane-header">
@@ -157,24 +159,34 @@
                 });
             }
 
-            // AamsReport 통합 바인딩 (5종 내보내기, 새 창, 모바일 모달, 로딩 제어, 자동 반응형 리사이즈)
+            function reportUrl(path, params, format) {
+                return '/api/daily/ja010q/' + path + '?' + new URLSearchParams({
+                    corpGr: resolveCorpGr(currentPane),
+                    fundCd: params.fund_cd,
+                    ymd: params.ymd,
+                    bfStart: params.bf,
+                    format: format
+                });
+            }
+
             var reportViewer = (window.AamsReport && typeof window.AamsReport.bindViewer === 'function')
                 ? window.AamsReport.bindViewer(currentPane, {
-                    reportFile: 'rd_ja010q.mrd',
                     modalId: 'ja010qMobileModal',
-                    zoom: 120,
+                    zoom: 150,
                     grid: function () { return grid; },
                     getCorpGr: function () { return resolveCorpGr(currentPane); },
                     buildParams: function (data) { return buildReportParams(data); },
+                    buildPreviewUrl: function (data, params) {
+                        return reportUrl('preview', params, 'html');
+                    },
+                    buildExportUrl: function (data, format, params) {
+                        return reportUrl('export', params, format);
+                    },
                     getTitle: function (data) {
                         return (data.fundNm || '') + ' (' + (data.fundCd || '') + ') 성과보수 상세내역';
                     },
                     getStatus: function (data, params) {
                         return "기준일: " + formatDateDot(params.ymd);
-                    },
-                    getDownloadName: function (data, params) {
-                        var safeFundNm = (data.fundNm || '').trim().replace(new RegExp('[\\\\/:*?"<>|]', 'g'), "_") || "성과보수상세";
-                        return params.ymd + "_" + safeFundNm + "(" + (data.fundCd || '') + ")";
                     }
                 })
                 : null;
@@ -211,14 +223,14 @@
                     }
                 } else {
                     var corpGr = resolveCorpGr(currentPane);
-                    var ymd = getFilterYmd(currentPane);
-                    var currentKey = corpGr + "_" + ymd + "_" + (data.fundCd || "");
+                    var params = buildReportParams(data);
+                    var currentKey = [corpGr, params.fund_cd, params.bf, params.ymd].join("_");
 
                     if (lastLoadedMasterKey === currentKey) return;
                     lastLoadedMasterKey = currentKey;
 
                     if (reportViewer) {
-                        reportViewer.loadPreview(data);
+                        reportViewer.loadPreview(data, null, true);
                     }
                 }
             }
@@ -252,11 +264,6 @@
                     }
                 }
 
-                var ymdParam = ldt;
-                var afParam = (ldt.length === 8)
-                    ? (ldt.substring(0, 4) + '.' + ldt.substring(4, 6) + '.' + ldt.substring(6, 8))
-                    : ldt;
-
                 var bfParam = '';
                 if (data.bfStart) {
                     var bfClean = data.bfStart.replace(/[-.]/g, '');
@@ -274,10 +281,8 @@
 
                 return {
                     fund_cd: data.fundCd || '',
-                    fund_nm: data.fundNm || '',
-                    ymd: ymdParam,
-                    bf: bfParam,
-                    af: afParam
+                    ymd: ldt,
+                    bf: bfParam
                 };
             }
 
@@ -314,16 +319,10 @@
                                         }, 60);
                                     } else {
                                         grid.deselectRow();
-                                        currentSelectedRowData = null;
-                                        lastLoadedMasterKey = null;
+                                        clearReport();
                                     }
                                 } else {
-                                    var iframe = currentPane.querySelector('#report-frame');
-                                    if (iframe) iframe.src = "about:blank";
-                                    var titleEl = currentPane.querySelector('#preview-header-title');
-                                    if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-file-invoice" style="margin-right: 4px;"></i> 성과보수 상세내역';
-                                    var statusEl = currentPane.querySelector('#preview-status');
-                                    if (statusEl) statusEl.innerText = "조회 결과 없음";
+                                    clearReport("조회 결과 없음");
                                 }
                             });
                         }
@@ -332,6 +331,16 @@
                         console.error("성과보수 계좌 목록 조회 실패:", err);
                         if (typeof showToast === "function") showToast("조회 중 오류가 발생했습니다.", "error");
                     });
+            }
+
+            function clearReport(status) {
+                currentSelectedRowData = null;
+                lastLoadedMasterKey = null;
+                if (reportViewer) reportViewer.clear();
+                var titleEl = currentPane.querySelector('#preview-header-title');
+                if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-file-invoice" style="margin-right: 4px;"></i> 성과보수 상세내역';
+                var statusEl = currentPane.querySelector('#preview-status');
+                if (statusEl) statusEl.textContent = status || '';
             }
 
             function startInit() {
@@ -363,6 +372,7 @@
 
                 // 회사그룹 변경 시 기준일자 갱신 (규칙 19번: 자동 조회 금지, 기준일자 값 갱신만 수행)
                 currentPane.onCorpGrChange = function () {
+                    clearReport();
                     var newCorpGr = resolveCorpGr(currentPane);
                     if (!newCorpGr) return;
 
@@ -389,15 +399,7 @@
                     var modal = currentPane.querySelector('#ja010qMobileModal');
                     if (modal) modal.style.display = 'none';
                     if (grid) grid.clearData();
-                    currentSelectedRowData = null;
-                    lastLoadedMasterKey = null;
-
-                    var frame = currentPane.querySelector('#report-frame');
-                    if (frame) frame.src = 'about:blank';
-                    var statusEl = currentPane.querySelector('#preview-status');
-                    if (statusEl) statusEl.textContent = '';
-                    var titleEl = currentPane.querySelector('#preview-header-title');
-                    if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-file-invoice" style="margin-right: 4px;"></i> 성과보수 상세내역';
+                    clearReport();
 
                     if (typeof showToast === "function") {
                         showToast("화면이 초기화되었습니다.", "info");

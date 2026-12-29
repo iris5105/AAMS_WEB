@@ -30,7 +30,8 @@
     <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ymd_dddw :: filter(${labelYmd}, ${labelDddw})}, null)}"></div>
     <button type="button" class="t-btn control-range" disabled title="Shift 또는 Ctrl 키로 여러 행 선택">범위확인</button>
     <template class="report-options"><label class="one-page"><input type="checkbox" checked>OnePage</label></template>
-    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs22a2_approval_st_move" data-default-ratio="48:52">
+    <div class="control-panes control-side layout-split-h" data-split-key="w_ibs22a2_approval_st_move" data-default-ratio="48:52"
+         data-left-drag-object="dw_list" data-right-drag-object="ole_rd">
         <section class="pane-left" data-window="d_ibs22a_approval"><div class="control-grid tabulator-aams-grid"></div></section>
         <div th:replace="~{fragments/report/report_viewer :: reportViewerPane(reportTitle=${config.window.title}, defaultStatus='조회해 주세요.')}"></div>
     </div>

@@ -14,7 +14,8 @@
 
     <div th:replace="~{fragments/filter/d_manual_c :: filter}"></div>
 
-    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_MANUAL_REPORT_MAIN" data-default-ratio="42:58">
+    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_MANUAL_REPORT_MAIN" data-default-ratio="42:58"
+         data-left-drag-object="dw_list" data-right-drag-object="ole_rd">
         <div class="split-pane pane-left master-section">
             <div class="pane-header"><span><i class="fa-solid fa-list"></i> 업무 목록</span></div>
             <div class="pane-body"><div class="manual-report-grid tabulator-aams-grid"></div></div>

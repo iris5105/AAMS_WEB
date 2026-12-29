@@ -1,10 +1,10 @@
 # 내부통제 Window 연결 현황
 
-메뉴의 PGM_ID를 소문자로 변환한 /views/{id} 경로로 연다. W_IBS20A는 전용 컨트롤러를 사용한다. 나머지 68개 화면은 ControlWindowController에서 views/internalcontrol/{id}.html로 연결한다.
+메뉴의 PGM_ID를 소문자로 변환한 /views/{id} 경로로 연다. W_IBS20A는 전용 컨트롤러를 사용한다. 나머지 69개 화면은 ControlWindowController에서 views/internalcontrol/{id}.html로 연결한다.
 
 각 HTML에서 조회 조건, DataWindow 열과 양식, Tabulator 생성, 조회·초기화, 편집 및 보고서 이벤트를 관리한다. 팝업을 호출하는 화면은 해당 팝업 HTML의 popupColumns 조각을 사용한다. 공통 편집기, 표시 형식, 통신 처리는 control_grid.js에 있고 공통 스타일은 internalcontrol.css에 있다. 서버의 조회 대상과 권한은 windows.json, 저장 가능 범위는 edit.json에서 관리한다.
 
-메뉴 번호와 화면명은 2026-12-28 FW_PGM_MST 등록 기준이다. 활성 메뉴 65건이 Window 64개에 연결된다. W_IBS23B는 두 경로에 등록되어 있다. W_ICMS00C는 미등록 상태다. 번호가 없는 항목의 실제 등록 여부는 [메뉴 점검 SQL](internalcontrol_menu_check.sql)로 확인할 수 있다. 팝업은 상위 메뉴 권한으로 호출한다. 신규 메뉴나 권한은 DB에 자동 등록하지 않는다.
+메뉴 번호와 화면명은 2026-12-28 FW_PGM_MST 등록 기준이다. 활성 메뉴 65건이 Window 64개에 연결된다. W_IBS23B는 두 경로에 등록되어 있다. W_ICMS00C는 12월 28일 기준 미등록이며 12월 29일 ICMS00.pbl의 RCHK 화면으로 구현했다. 번호가 없는 항목의 실제 등록 여부는 [메뉴 점검 SQL](internalcontrol_menu_check.sql)로 확인할 수 있다. 팝업은 상위 메뉴 권한으로 호출한다. 신규 메뉴나 권한은 DB에 자동 등록하지 않는다.
 
 | 라이브러리 | 메뉴 번호 | Window | 화면명 | 조회 조건 | 목록 / 상세 / 보고서 | 구현 범위 |
 |---|---|---|---|---|---|---|
@@ -77,6 +77,7 @@
 | ICMS00 | 00269 | `W_IBS10K_APPROVAL` | 회의(통신)록 승인 | dc_ftymd_dddw | d_ibs10k_approval / d_ibs10k2 | 승인·확인 저장 |
 | ICMS00 | 00272 | `W_ICMS00A` | 직책별 책무관리 |  | d_icms00a_1 / d_icms00a_2 | 연결 설정·해제 |
 | ICMS00 | 00273 | `W_ICMS00B` | 책무별 법규관리 |  | d_icms00b_1 / d_icms00b_2 | 연결 설정·해제 |
+| ICMS00 | — | `W_ICMS00C` | 책무 세부항목 관리 | 책무규모 | d_icms00c_1 | 입력·복사·수정·삭제 |
 
 ## 적용 및 검증 범위
 

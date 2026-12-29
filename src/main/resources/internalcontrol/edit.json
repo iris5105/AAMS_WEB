@@ -870,5 +870,6 @@
     "numbers": []
   },
   "w_icms00a": {"id":"d_icms00a_2","mode":"update","keys":["parent","code"],"allowed":["yn"],"dates":[],"numbers":[]},
+  "w_icms00c": {"id":"d_icms00c_1","mode":"crud","keys":["scale","resp","rdtl_cd"],"allowed":["resp","rdtl_cd","rdtl","rdut","rchk_item","rchk_mthd"],"dates":[],"numbers":[]},
   "w_icms00b": {"id":"d_icms00b_2","mode":"update","keys":["parent","code"],"allowed":["yn"],"dates":[],"numbers":[]}
 }

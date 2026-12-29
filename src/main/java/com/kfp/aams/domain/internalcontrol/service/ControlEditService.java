@@ -7,6 +7,7 @@ import com.kfp.aams.security.UserPrincipal;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
+import com.kfp.aams.domain.internalcontrol.entity.Rchk;
 import lombok.RequiredArgsConstructor;
 import org.apache.ibatis.session.SqlSession;
 import org.springframework.http.HttpStatus;
@@ -18,6 +19,61 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @RequiredArgsConstructor
 public class ControlEditService {
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager em;
+
+    private static Rchk.Key key(String scale, String resp, String code) {
+        if (!("S".equals(scale) || "L".equals(scale)) || resp==null || resp.isBlank() || resp.length()>4
+                || code==null || code.isBlank() || code.length()>4)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"책무와 세부항목을 확인하세요.");
+        return new Rchk.Key(scale,resp,code);
+    }
+
+    private void saveRchk(Change change, boolean insert, boolean delete) {
+        var v=change.values();
+        String op=change.rowStatus();
+        if (!("U".equals(op) || insert && "C".equals(op) || delete && "D".equals(op)))
+            throw new AccessDeniedException("작업 권한이 없습니다.");
+        if (!"D".equals(op)) {
+            for (String field : List.of("rdtl","rdut","rchk_item","rchk_mthd")) {
+                int limit="rchk_mthd".equals(field) ? Rchk.METHOD_LENGTH : 800;
+                String value=v.get(field);
+                if (value!=null && value.length()>limit)
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+            }
+        }
+        Rchk row=null;
+        if (!"C".equals(op)) {
+            var old=key(v.get("scale"),v.get("oldResp"),v.get("oldCode"));
+            row=em.find(Rchk.class,old);
+            if (row==null) throw new ResponseStatusException(HttpStatus.CONFLICT);
+            if ("D".equals(op)) {
+                em.remove(row);
+                em.flush();
+                return;
+            }
+            if (!old.equals(key(v.get("scale"),v.get("resp"),v.get("rdtl_cd")))) {
+                // PB updatekeyinplace=yes. Preserve references and columns outside the DataWindow.
+                em.detach(row);
+                int count=em.createNativeQuery("update RCHK set RESP=?1, RDTL_CD=?2 where SCALE=?3 and RESP=?4 and RDTL_CD=?5")
+                    .setParameter(1,v.get("resp")).setParameter(2,v.get("rdtl_cd"))
+                    .setParameter(3,old.getScale()).setParameter(4,old.getResp()).setParameter(5,old.getRdtlCd())
+                    .executeUpdate();
+                if (count!=1) throw new ResponseStatusException(HttpStatus.CONFLICT);
+                row=em.find(Rchk.class,key(v.get("scale"),v.get("resp"),v.get("rdtl_cd")));
+            }
+        }
+        if (row==null) {
+            var id=key(v.get("scale"),v.get("resp"),v.get("rdtl_cd"));
+            if (em.find(Rchk.class,id)!=null) throw new ResponseStatusException(HttpStatus.CONFLICT);
+            row=new Rchk(id);
+            em.persist(row);
+        }
+        row.setRdtl(v.get("rdtl"));
+        row.setRdut(v.get("rdut"));
+        row.setRchkItem(v.get("rchk_item"));
+        row.setRchkMthd(v.get("rchk_mthd"));
+    }
     private static final String NS = "com.kfp.aams.domain.internalcontrol.mapper.ControlEdit.";
     private final ControlWindowService windows;
     private final ButtonAuthService buttons;
@@ -78,6 +134,10 @@ public class ControlEditService {
         var auth = buttons.getButtonAuth(c.user(),c.corp(),user.getAdminYn(),user.getUserNm(),c.menu().getPgmNo());
         if (auth==null || !auth.isCommBtnAuthYn() || !auth.isUpdateAuthYn())
             throw new AccessDeniedException("저장 권한이 없습니다.");
+        if (c.id().equals("w_icms00c")) {
+            for (Change change : changes) saveRchk(change,auth.isInputAuthYn(),auth.isDeleteAuthYn());
+            return null;
+        }
         if (c.id().equals("w_icms00a") || c.id().equals("w_icms00b")) {
             for (Change change : changes) {
                 var values = change.values();

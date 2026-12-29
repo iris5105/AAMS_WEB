@@ -29,7 +29,8 @@
     </div>
     <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ymd_dddw :: filter(${labelYmd}, ${labelDddw})}, null)}"></div>
     <button type="button" class="t-btn control-range" disabled title="Shift 또는 Ctrl 키로 여러 행 선택">범위확인</button>
-    <div class="control-panes layout-split-v" data-split-key="w_ibs23d_st_move" data-default-ratio="52:48">
+    <div class="control-panes layout-split-v" data-split-key="w_ibs23d_st_move" data-default-ratio="52:48"
+         data-top-drag-object="dw_list" data-bottom-drag-object="dw_detail">
         <section class="pane-top" data-window="d_ibs23d"><div class="control-grid tabulator-aams-grid"></div></section>
         <section class="pane-bottom" data-window="d_ibs23b"><div class="control-detail tabulator-aams-grid"></div></section>
     </div>

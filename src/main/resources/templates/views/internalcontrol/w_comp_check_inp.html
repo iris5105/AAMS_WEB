@@ -66,7 +66,7 @@
                 }
             ]
         };
-        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const ui = window.ControlGrid.create(root, config, filters, ()=>{});
         const {pane, find, notify, fetchData} = ui;
         let generation = 0, companyVersion = 0, request, ready, condition;
         const spec = config.edit;
@@ -196,6 +196,13 @@
             }
             form.querySelector('.clip').disabled=!row;
         }
+        function syncDetail(row) {
+            if (!row) return;
+            if (!row.isSelected()) row.select();
+            showDetail(row);
+        }
+        setupTabulatorRowSelection(master,syncDetail);
+        master.on('rowClick',(_,row)=>syncDetail(row));
         master.on('rowSelectionChanged',()=>showDetail(selected()));
         master.on('cellEdited',cell=>{if(cell.getRow().isSelected()) showDetail(cell.getRow());});
         pane.addEventListener('buttonSearchStateChanged',()=>showDetail(selected()));
@@ -397,9 +404,9 @@
             ready.catch(notify);
             return ready;
         };
-        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        pane.initialRetrieveOnly=true;
         ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
-        ready.catch(notify);
+        ready.then(()=>{ if (!generation) return pane.onSearch(); }).catch(notify);
         window.ButtonRole.setSearchState(pane,false);
     })();
     </script>

@@ -150,11 +150,13 @@
     </style>
 
     <!-- 3. 메인 콘텐츠 섹션 (외부 좌우 수평 분할 AamsSplitter) -->
-    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_JA032D_H" data-default-ratio="58:42" style="flex: 1; min-height: 0;">
+    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_JA032D_H" data-default-ratio="58:42" style="flex: 1; min-height: 0;"
+         data-left-drag-object="dw_list;st_move;dw_detail" data-left-max-size-fixed="true" data-left-dw-width="971" data-right-drag-object="dw_status;dw_data">
 
         <!-- 좌측 패널 (상하 2분할: 마스터 현황 + 건별 상세) -->
         <div class="pane-left master-section aams-nested-pane-host" style="width: 58%; height: 100%; display: flex; flex-direction: column; min-width: 320px;">
-            <div class="layout-split-v" data-split-key="W_JA032D_LEFT_V" data-default-ratio="60:40" style="flex: 1; height: 100%; min-height: 0;">
+            <div class="layout-split-v" data-split-key="W_JA032D_LEFT_V" data-default-ratio="60:40" style="flex: 1; height: 100%; min-height: 0;"
+         data-top-drag-object="dw_list" data-bottom-drag-object="dw_detail">
 
                 <!-- 좌측 상단: API 요청 현황 (dw_list - 별도 제목바 없이 그리드가 전면 차지) -->
                 <div class="pane-top" style="height: 60%; display: flex; flex-direction: column; min-height: 150px; border-bottom: 1px solid #cbd5e1;">

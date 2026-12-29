@@ -17,7 +17,7 @@ import org.springframework.web.bind.annotation.*;
 public class ControlWindowController {
     private final ControlWindowService service;
     private final ControlEditService edits;
-    private static final String WINDOW = "/{id:w_(?:ibs(?:2[0-3]|10k)[a-z0-9_]*|icms00[ab]|batch(?:_run(?:_approval)?)?|comp_check_(?:inp|list))}";
+    private static final String WINDOW = "/{id:w_(?:ibs(?:2[0-3]|10k)[a-z0-9_]*|icms00[abc]|batch(?:_run(?:_approval)?)?|comp_check_(?:inp|list))}";
 
     @GetMapping({"/views"+WINDOW,"/views/internalcontrol"+WINDOW})
     public String view(@PathVariable String id, @RequestParam(required=false) String corpGr,

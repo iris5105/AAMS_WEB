@@ -89,8 +89,8 @@ public class Ja010qController {
 
     @GetMapping("/api/daily/ja010q/preview")
     public ResponseEntity<byte[]> previewReport(
+            @RequestParam("corpGr") String corpGr,
             @RequestParam("fundCd") String fundCd,
-            @RequestParam(value = "fundNm", required = false) String fundNm,
             @RequestParam("ymd") String ymd,
             @RequestParam(value = "haejiYmd", required = false) String haejiYmd,
             @RequestParam(value = "afGyulYmd", required = false) String afGyulYmd,
@@ -104,7 +104,7 @@ public class Ja010qController {
             String effectiveFormat = isMobile ? "html" : "pdf";
 
             RdReportService.ExportResult exportResult = ja010qService.generateReport(
-                    fundCd, fundNm, ymd, haejiYmd, afGyulYmd, bfStart, af, effectiveFormat);
+                    corpGr, fundCd, ymd, haejiYmd, afGyulYmd, bfStart, af, effectiveFormat);
 
             if (isMobile) {
                 return ResponseEntity.ok()
@@ -116,6 +116,8 @@ public class Ja010qController {
                     .contentType(MediaType.APPLICATION_PDF)
                     .header(HttpHeaders.CONTENT_DISPOSITION, com.kfp.aams.common.controller.RdReportController.buildContentDisposition("inline", exportResult.getFilename()))
                     .body(exportResult.getData());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
         } catch (Exception e) {
             log.error("성과보수 상세내역 (w_ja010q) 미리보기 오류: ", e);
             return ResponseEntity.internalServerError().build();
@@ -124,8 +126,8 @@ public class Ja010qController {
 
     @GetMapping("/api/daily/ja010q/export")
     public ResponseEntity<byte[]> exportReport(
+            @RequestParam("corpGr") String corpGr,
             @RequestParam("fundCd") String fundCd,
-            @RequestParam(value = "fundNm", required = false) String fundNm,
             @RequestParam("ymd") String ymd,
             @RequestParam(value = "haejiYmd", required = false) String haejiYmd,
             @RequestParam(value = "afGyulYmd", required = false) String afGyulYmd,
@@ -134,12 +136,14 @@ public class Ja010qController {
             @RequestParam(value = "format", defaultValue = "pdf") String format) {
         try {
             RdReportService.ExportResult exportResult = ja010qService.generateReport(
-                    fundCd, fundNm, ymd, haejiYmd, afGyulYmd, bfStart, af, format);
+                    corpGr, fundCd, ymd, haejiYmd, afGyulYmd, bfStart, af, format);
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType(exportResult.getContentType()))
                     .header(HttpHeaders.CONTENT_DISPOSITION, com.kfp.aams.common.controller.RdReportController.buildContentDisposition("attachment", exportResult.getFilename()))
                     .body(exportResult.getData());
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().build();
         } catch (Exception e) {
             log.error("성과보수 상세내역 (w_ja010q) 내보내기 오류: ", e);
             return ResponseEntity.internalServerError().build();

@@ -50,7 +50,7 @@
             ],
             "systemYear": true, "calendarYear": true
         };
-        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const ui = window.ControlGrid.create(root, config, filters, ()=>{});
         const {pane, find, notify, fetchData} = ui;
         const spec=config.edit;
         const {canSave}=ui;
@@ -185,6 +185,13 @@
             files.replaceChildren(icon(data,true),icon(data,false));
         }
         showDetail(null);
+        function syncDetail(row) {
+            if (!row) return;
+            if (!row.isSelected()) row.select();
+            showDetail(row);
+        }
+        setupTabulatorRowSelection(master,syncDetail);
+        master.on('rowClick',(_,row)=>syncDetail(row));
         master.on('rowSelectionChanged',()=>{
             const row=selected();
             pane.ebDeleteFalse=!row || !canModify(row.getData());
@@ -291,9 +298,9 @@
             ready.catch(notify);
             return ready;
         };
-        find('.filter-bar')?.addEventListener('change',e=>{if(e.target.id!=='stockName')resetSearch();});
+        pane.initialRetrieveOnly=true;
         ready=Promise.all([ui.initFilters(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
-        ready.catch(notify);
+        ready.then(()=>{ if (!generation) return pane.onSearch(); }).catch(notify);
         window.ButtonRole.setSearchState(pane,false);
     })();
     </script>

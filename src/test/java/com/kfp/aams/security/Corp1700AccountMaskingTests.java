@@ -3,6 +3,7 @@ package com.kfp.aams.security;
 import com.kfp.aams.config.MybatisCorp1700MaskingInterceptor;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010bMasterDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010eImportFundDto;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja020k1MasterDto;
 import com.kfp.aams.domain.dailyadvisory.entity.Szm0ia;
 import com.kfp.aams.domain.dailyadvisory.entity.Szm0iaId;
 import com.kfp.aams.domain.dailyadvisory.mapper.querydsl.Ja010bQueryDslRepository;
@@ -55,6 +56,22 @@ class Corp1700AccountMaskingTests {
         importRow.setAcctNo("123-456789");
         runQuery("1700", List.of(importRow));
         assertThat(importRow.getAcctNo()).isEqualTo("123-456789");
+    }
+
+    @Test
+    void masksJa020k1MasterAccountOnlyForCompany1700() throws Throwable {
+        Ja020k1MasterDto masked = new Ja020k1MasterDto();
+        masked.setAcctNo("123-456789");
+        masked.setFundCd("1234");
+        runQuery("1700", List.of(masked));
+
+        Ja020k1MasterDto otherCompany = new Ja020k1MasterDto();
+        otherCompany.setAcctNo("123-456789");
+        runQuery("2402", List.of(otherCompany));
+
+        assertThat(masked.getAcctNo()).isEqualTo("1*********");
+        assertThat(masked.getFundCd()).isEqualTo("1234");
+        assertThat(otherCompany.getAcctNo()).isEqualTo("123-456789");
     }
 
     @Test

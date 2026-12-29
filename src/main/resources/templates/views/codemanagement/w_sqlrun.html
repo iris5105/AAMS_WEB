@@ -133,10 +133,12 @@
     </div>
 
     <!-- 2. 상하 분할 메인 영역 (상: SQL 목록 + SQL 편집기 / 하: 실행 결과) -->
-    <div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_SQLRUN_MAIN" data-default-ratio="52:48">
+    <div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_SQLRUN_MAIN" data-default-ratio="52:48"
+         data-top-drag-object="dw_list;st_move;mle_sql" data-bottom-drag-object="dw_result">
         <!-- 상단 영역 -->
         <div class="split-pane pane-top">
-            <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_SQLRUN_TOP" data-default-ratio="58:42">
+            <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_SQLRUN_TOP" data-default-ratio="58:42"
+         data-left-drag-object="dw_list" data-right-drag-object="rte_func1;mle_sql">
                 <!-- 좌측: SQL 목록 (d_sqlrun) -->
                 <div class="split-pane pane-left master-section">
                     <div class="pane-header">

@@ -24,7 +24,8 @@
         <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
     </div>
     <div th:replace="~{fragments/filter/control_filter :: bar(~{fragments/filter/dc_ftymd_dddw :: filter}, null)}"></div>
-    <div class="control-panes layout-split-v" data-split-key="w_ibs20f_st_move" data-default-ratio="46:54">
+    <div class="control-panes layout-split-v" data-split-key="w_ibs20f_st_move" data-default-ratio="46:54"
+         data-top-drag-object="dw_list" data-bottom-drag-object="dw_detail">
         <section class="pane-top" data-window="d_ibs20f_1"><div class="control-grid tabulator-aams-grid"></div></section>
         <section class="pane-bottom" data-window="d_ibs20f_2">
             <div class="order-tools"><button type="button" class="t-btn add-order" disabled>종목 추가</button>

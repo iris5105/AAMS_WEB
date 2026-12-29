@@ -677,6 +677,7 @@ body.is-splitter-resizing {
     -webkit-user-select: none !important;
 }
 
+body.is-splitter-resizing :is(.layout-split-h, .layout-split-v) :disabled,
 body.is-splitter-resizing iframe,
 body.is-splitter-resizing embed,
 body.is-splitter-resizing object {

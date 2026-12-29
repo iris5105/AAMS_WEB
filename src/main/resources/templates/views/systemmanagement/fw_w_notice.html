@@ -421,7 +421,8 @@
     <!-- 3. 좌우 분할 메인 영역 (PB wt_listshare + st_1) -->
     <div class="layout-split-h split-body fw-notice-split layout-mobile-stack"
          th:attr="data-split-key=|FW_W_NOTICE_MAIN_${noticeBoardNo}|"
-         data-default-ratio="45:55">
+         data-default-ratio="45:55"
+         data-left-drag-object="dw_list" data-left-max-size-fixed="true" data-left-dw-width="594" data-right-drag-object="dw_master;uo_editor;uo_1">
 
         <!-- 좌측: 공지사항 목록 그리드 (PB dw_list: fw_d_notice_1) -->
         <div class="split-pane pane-left master-section">

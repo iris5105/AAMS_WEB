@@ -1239,5 +1239,6 @@
     "variants": []
   },
   "w_icms00a": {"title":"직책별 책무관리","filter":"","labels":[],"options":[],"list":"d_icms00a_1","detail":"d_icms00a_2","share":false,"variants":[]},
+  "w_icms00c": {"title":"책무 세부항목 관리","filter":"","labels":[],"options":[],"list":"d_icms00c_1","share":false,"variants":[]},
   "w_icms00b": {"title":"책무별 법규관리","filter":"","labels":[],"options":[],"list":"d_icms00b_1","detail":"d_icms00b_2","share":false,"variants":[]}
 }

@@ -26,7 +26,8 @@
     </div>
 
     <!-- 3. 메인 콘텐츠 섹션 (파워빌더 wt_vertdetail 원본 100% 반영: 좌우 수평 분할) -->
-    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_API_PARAMS_H" data-default-ratio="55:45" style="flex: 1; min-height: 0; width: 100%; display: flex; overflow: hidden;">
+    <div class="layout-split-h split-body layout-mobile-stack" data-split-key="W_API_PARAMS_H" data-default-ratio="55:45" style="flex: 1; min-height: 0; width: 100%; display: flex; overflow: hidden;"
+         data-left-drag-object="dw_list" data-left-max-size-fixed="true" data-left-dw-width="1402" data-right-drag-object="mle_url;mle_q_value;mle_comments;st_move;mle_queryparams">
 
         <!-- 3-1. 좌측: API 파라미터 목록 그리드 패널 (dw_list) -->
         <div class="pane-left master-section" style="display: flex; flex-direction: column; height: 100%; min-width: 0; overflow: hidden;">
@@ -107,7 +108,8 @@
 
                 <!-- (2) 하단 가변 스플릿 영역: COMMENTS & QUERYPARAMS (st_move 수평 스플릿바 100% 재현) -->
                 <div class="layout-split-v split-sub-body" data-split-key="W_API_PARAMS_V" data-default-ratio="55:45"
-                     style="flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 6px 10px 8px 10px;">
+                     style="flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: 6px 10px 8px 10px;"
+         data-top-drag-object="mle_comments" data-bottom-drag-object="mle_queryparams">
 
                     <!-- 2-1. COMMENTS 패널 (mle_comments) -->
                     <div class="pane-top split-top" style="display: flex; flex-direction: column; min-height: 80px; overflow: hidden;">

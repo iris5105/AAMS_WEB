@@ -132,12 +132,13 @@
         </div>
     </div>
 
-    <!-- 3. 상하 분할 메인 영역 (PB wt_vertdetail: dw_list 테이블로그 / dw_detail 컬럼로그) -->
-    <div class="layout-split-v split-body layout-mobile-stack"
+    <!-- 3. 좌우 분할 메인 영역 (PB wt_vertdetail: dw_list 테이블로그 / dw_detail 컬럼로그) -->
+    <div class="layout-split-h split-body layout-mobile-stack"
          data-split-key="W_WLOG02T_LOG_LIST_MAIN"
-         data-default-ratio="54:46">
-        <!-- 상단: 테이블로그 (dw_list) -->
-        <div class="split-pane pane-top master-section">
+         data-default-ratio="54:46"
+         data-left-drag-object="dw_list" data-right-drag-object="dw_detail">
+        <!-- 좌측: 테이블로그 (dw_list) -->
+        <div class="split-pane pane-left master-section">
             <div class="pane-header">
                 <span><i class="fa-solid fa-database"></i> 테이블로그</span>
                 <span class="wlog02t-count js-master-count">0건</span>
@@ -147,10 +148,10 @@
             </div>
         </div>
 
-        <div class="split-gutter-v" title="드래그하여 상하 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
+        <div class="split-gutter-h" title="드래그하여 좌우 비율 조절 (더블클릭 시 기본 비율로 복원)"></div>
 
-        <!-- 하단: 컬럼로그 (dw_detail, PB islist4subbtnauth='0010000000' -> 엑셀 전용) -->
-        <div class="split-pane pane-bottom detail-section">
+        <!-- 우측: 컬럼로그 (dw_detail, PB islist4subbtnauth='0010000000' -> 엑셀 전용) -->
+        <div class="split-pane pane-right detail-section">
             <div class="pane-header">
                 <span>
                     <i class="fa-solid fa-columns"></i> 컬럼로그

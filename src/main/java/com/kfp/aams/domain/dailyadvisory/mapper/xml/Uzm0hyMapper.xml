@@ -4,7 +4,7 @@
 <mapper namespace="com.kfp.aams.domain.dailyadvisory.mapper.Uzm0hyMapper">
 
     <!-- 1. 계좌(종목)별 주간 운용현황 펀드 목록 (d_uzm0hy) -->
-    <select id="selectUzm0hyList" resultType="com.kfp.aams.domain.dailyadvisory.dto.Uzm0hyDto">
+    <select id="selectUzm0hyList" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja020k1MasterDto">
         SELECT t1.corp_gr                                       AS corpGr
              , t1.enc_acct_no                                   AS encAcctNo
              , t1.fund_cd                                       AS fundCd

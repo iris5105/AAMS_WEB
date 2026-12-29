@@ -77,6 +77,8 @@ mybatis.mapper-locations=classpath*:com/kfp/aams/**/*.xml
 - 최상위는 `view-container`이며 공통 toolbar는 `fragments/tab_header :: toolbarButtons`, breadcrumb는 `toolbarBreadcrumb`를 사용한다.
 - 단일 목록은 `layout-single`, 좌우는 `layout-split-h`, 상하는 `layout-split-v`를 사용한다. USPM처럼 중첩 Split이 필요하면 하위 pane 안에 좌우 Split을 둔다.
 - Split은 `window.AamsSplitter.init(pane)`만 호출한다. `AamsSplitter.create`는 사용하지 않는다.
+- 화면 생성·수정 시 PB의 `setlist4fontpointcolor`와 `setlist4rowpointcolor` 선언을 찾는다. 조건 컬럼이 있으면 숨김 컬럼을 포함해 조회 결과부터 그리드까지 값이 전달되는지 확인하고, 해당 그리드의 글자색·행 배경색 처리 누락을 수정한다. [UI 스타일 규정 3.1절](07-ui-styling-css.md)을 따른다.
+- PB `st_move`는 상단 높이·하단 Y, 좌측 너비·우측 X를 선언된 객체별로 조절한다. `LeftMaxSizeFixed` 또는 `RightMaxSizeFixed`가 참인 분할선만 재오픈 시 해당 DataWindow 최대 너비로 복원한다. 그 외에는 저장 비율을 유지한다. [레이아웃 규정 3.2절](10-layout-and-splitter.md)을 따른다.
 - 화면 스크립트는 `document.currentScript`에서 pane을 찾고 `isInitialized`로 중복 실행을 막는다.
 - 초기화 순서는 `pane 확보 → DDDW 옵션 준비 → Tabulator 생성 → Splitter 초기화 → PB 근거가 있는 초기 조회`를 기본으로 한다. DDDW가 컬럼 editor 생성에 필요하면 DDDW 완료 후 그리드를 만들고, 단순 formatter 옵션이면 그리드 생성 후 비동기 반영할 수 있다.
 - Tabulator는 `tableBuilt` 이전에 `redraw()`하지 않는다. `f_dddwctl` 완료 콜백과 Splitter 리사이즈에서는 `tableBuilt` 완료 여부를 확인한 `safeRedraw(grid)`를 사용하고, 숨겨진 탭은 활성화 후 갱신한다.

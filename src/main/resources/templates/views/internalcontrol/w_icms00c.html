@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div class="view-container layout-mobile-stack-container control-window" th:data-pgm-id="${program}">
+    <!-- 책무 세부항목 관리 -->
+    <div class="view-toolbar">
+        <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
+        <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
+    </div>
+    <style>
+        .icms-checks label {display:flex;flex-direction:column;flex:1;min-height:0;gap:4px;font-weight:600}
+        .icms-checks textarea {flex:1;min-height:0;resize:none;font:400 13px/1.5 "Malgun Gothic",sans-serif;border:1px solid #b8c6d3;padding:6px}
+        .icms-checks textarea:enabled {background:azure}
+        @media(max-width:876px){.control-panes .icms-checks {min-height:390px}}
+    </style>
+    <div class="filter-bar"><div class="filter-left"><label class="filter-item">책무규모
+        <select name="scale" class="filter-select"></select>
+    </label></div></div>
+    <div class="control-panes control-side layout-split-h split-body layout-mobile-stack" data-split-key="w_icms00c_st_move" data-default-ratio="55:45"
+         data-left-drag-object="dw_list" data-right-drag-object="mle_1;mle_2;mle_3;mle_rdut;mle_rchk_item;mle_rchk_mthd">
+        <section class="pane-left master-section" data-window="d_icms00c_1"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-right detail-section icms-checks">
+            <label>[관리의무] 입력<textarea name="rdut" maxlength="800" disabled></textarea></label>
+            <label>[점검항목] 입력<textarea name="rchk_item" maxlength="800" disabled></textarea></label>
+            <label>[점검방법] 입력<textarea name="rchk_mthd" maxlength="1600" disabled></textarea></label>
+        </section>
+    </div>
+    <script th:inline="javascript">
+    (function () {
+        'use strict';
+        const root = document.currentScript.closest('.control-window');
+        const config = /*[[${config}]]*/ {};
+        const filters = {
+            "options": [],
+            "singleDay": true
+        };
+        const ui = window.ControlGrid.create(root, config, filters, resetSearch);
+        const {pane, find, notify, fetchData} = ui;
+        let generation = 0, companyVersion = 0, request, ready, condition;
+        const spec = config.edit;
+        const {canSave} = ui;
+        window.AamsSplitter?.init(root);
+        const scale=find('[name=scale]');
+        const notes=[...root.querySelectorAll('.icms-checks textarea')];
+        let active=null, choices=[], names=new Map();
+        const editable={editor:'input',editable:()=>canSave(),cellClick:aamsCellEdit};
+        function nextCode(resp,except) {
+            const max=master.getData().reduce((n,r)=>r!==except && r.resp===resp ?
+                Math.max(n,Number(r.rdtl_cd)||0):n,0);
+            const next=Math.floor(max/10)*10+10;
+            return next<=9999 ? String(next).padStart(4,'0') : '';
+        }
+        const master=new Tabulator(find('.control-grid'),{
+            layout:'fitDataFill',height:'100%',selectableRows:1,autoSelectFirst:false,editTriggerEvent:'click',
+            placeholder:'조회된 자료가 없습니다.',is_resize_column:'rdtl',
+            columns:[
+                {title:'No.',formatter:'rownum',width:42,hozAlign:'center',headerSort:false},
+                {...editable,title:'책무',field:'resp',width:240,editor:'list',
+                    editorParams:()=>({values:choices,itemFormatter:f_dddwctl.get2ColItemFormatter(70,'코드','책무명')}),
+                    formatter:cell=>document.createTextNode(names.get(cell.getValue()) || cell.getValue() || ''),
+                    cellEdited(cell){
+                        const row=cell.getRow();
+                        row.update({rdtl_cd:nextCode(cell.getValue(),row.getData())});
+                        cud.trackChange(row);
+                    }},
+                {...editable,title:'세부항목',field:'rdtl_cd',width:84,hozAlign:'center',editorParams:{elementAttributes:{maxlength:4}}},
+                {...editable,title:'세부항목내용',field:'rdtl',minWidth:250,widthGrow:1,editorParams:{elementAttributes:{maxlength:800}}}
+            ]
+        });
+        const cud=spec && AamsCudManager.create(master);
+        function syncDetail(row,data) {
+            if (row && !row.isSelected()) row.select();
+            if (active===row && row) return;
+            active=row;
+            for (const el of notes) {
+                el.value=data?.[el.name] ?? '';
+                el.disabled=!row || !canSave();
+            }
+        }
+        const selection=setupTabulatorRowSelection(master,syncDetail,{autoSelectFirst:false});
+        master.on('rowClick',(_,row)=>syncDetail(row,row.getData()));
+        master.on('rowSelectionChanged',(data,rows)=>syncDetail(rows[0]||null,data[0]));
+        for (const el of notes) el.oninput=()=>{
+            if (!active || !canSave()) return;
+            active.getData()[el.name]=el.value;
+            cud.trackChange(active);
+        };
+        async function initScale() {
+            await f_dddwctl(scale,'dddw | dual',config.corp,'S,소규모자문사,,L,자산운용,',1,'',
+                {defaultVal:'S'});
+        }
+        function resetSearch() {
+            ++generation;
+            request?.abort();
+            syncDetail(null);
+            cud?.reset();
+            master?.clearData();
+            window.ButtonRole.setSearchState(pane,false);
+        }
+        async function loadData() {
+            const seq = ++generation;
+            request?.abort();
+            request = new AbortController();
+            try {
+                await ready;
+                if (seq!==generation) return;
+                const p = {corpGr:config.corp,scale:scale.value};
+                condition = p;
+                const [data,codes] = await Promise.all([
+                    fetchData('list',p,request.signal),
+                    f_dddwctl('resp',1,config.corp,'','')
+                ]);
+                if (seq!==generation) return;
+                choices=codes.map(c=>({value:String(c.code),label:c.name}));
+                names=new Map(choices.map(c=>[c.value,c.label]));
+                const rows=data.rows.map(r=>({...r,oldResp:r.resp,oldCode:r.rdtl_cd}));
+                syncDetail(null);
+                await master.setData(cud ? cud.formatData(rows) : rows);
+                if (seq!==generation) return;
+                const first = master.getRows('active')[0];
+
+                window.ButtonRole.setSearchState(pane,true);
+                if (first) {
+                    first.select();
+                    selection.focusRow(first);
+                }
+            } catch (err) {
+                if (seq===generation) { resetSearch(); notify(err); }
+            }
+        }
+        function selected() { return master.getSelectedRows()[0]; }
+        async function add(copy) {
+            if (!canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
+            const current=selected()?.getData();
+            if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
+            // PB ue_insertstart / ue_copyrow clear the three notes on the new row only.
+            const row={scale:condition.scale,rdut:'',rchk_item:'',rchk_mthd:''};
+            if (copy) {
+                row.resp=current.resp;
+                row.rdtl=current.rdtl;
+                row.rdtl_cd=nextCode(row.resp);
+                window.AamsNewRow.markCopied(row);
+            }
+            const added=await cud.addRow(row,true);
+            master.deselectRow();
+            added.select();
+            master.scrollToRow(added,'top',true);
+            if (!copy) requestAnimationFrame(()=>{
+                if (added.isSelected() && canSave()) added.getCell('resp').edit();
+            });
+        }
+
+        function saveChanges() {
+            const seq = generation;
+            return ui.saveChanges(cud,condition,()=>seq===generation,loadData);
+        }
+        pane.toolbarReadOnly=!spec;
+        if (spec) {
+            pane.ibManageData=true;
+            pane.ebNewFalse=false;
+            pane.ebDeleteFalse=false;
+            pane.ebCopyFalse=pane.ebDeleteFalse;
+            pane.onInput=()=>add(false);
+            pane.onCopy=()=>add(true);
+            pane.onDelete=()=>{
+                if (!canSave() || find('.btn-delete')?.disabled) return;
+                const row=selected();
+                if (row) return cud.deleteRow(row).then(()=>{
+                    master.getRows('active')[0]?.select();
+                });
+            };
+            pane.onSave=saveChanges;
+        }
+
+        pane.onSearch = pane.onRetrieve = ()=>{
+            if (!cud?.getChanges({clean:false}).hasChanges || confirm('변경사항을 취소하고 조회하시겠습니까?')) return loadData();
+        };
+        pane.onRefresh = resetSearch;
+        pane.onExcel = () => master.download('xlsx',"책무 세부항목 관리.xlsx",{sheetName:'조회내역'});
+        pane.onCorpGrChange=corpGr=>{
+            resetSearch();
+            ui.lookups.clear();
+            const seq=++companyVersion;
+            ready=fetchData('config',{corpGr}).then(next=>{
+                if (seq!==companyVersion) return;
+                Object.assign(config,next);
+                return initScale();
+            });
+            ready.catch(notify);
+            return ready;
+        };
+        pane.initialRetrieveOnly=true;
+        ready=Promise.all([initScale(), new Promise(resolve=>master.on('tableBuilt',resolve))]);
+        ready.catch(notify);
+        window.ButtonRole.setSearchState(pane,false);
+    })();
+    </script>
+</div>
+</html>

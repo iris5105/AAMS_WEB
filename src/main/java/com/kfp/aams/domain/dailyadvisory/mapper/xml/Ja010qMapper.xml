@@ -24,4 +24,93 @@
          ORDER BY t1.fund_cd ASC
     </select>
 
+    <!-- rd_ja010q.mrd 본문. 화면에서 결정한 정산일을 ymd와 af에 공통 사용한다. -->
+    <select id="selectReportContract" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010qReportData$Contract">
+        SELECT ia.TARGET_JASAN AS targetJasan
+             , ia.FUND_NM AS fundNm
+             , mm.TR_CO_NM AS brokerName
+             , TO_DECRYPTS(ia.ENC_ACCT_NO) AS acctNo
+             , CASE WHEN ia.BASIC_PER = 0 THEN '없음'
+                    ELSE F_N#(ia.BASIC_PER) || ' %' END AS basicPer
+             , F_SBOSU_NM(ia.TARGET_JASAN, ia.BM_PER, ia.SUCCESS_PER) AS overPer
+             , 'c * ' || F_N#(ia.SUCCESS_PER) || ' %' AS overPer2
+             , ia.BM_PER AS bmPer
+             , ia.SUCCESS_PER AS successPer
+             , TO_CHAR(gi.BF_GYUL_YMD + 1, 'YYYY-MM-DD') AS contractDate
+             , TO_CHAR(NVL(gi.HAEJI_YMD, gi.AF_GYUL_YMD), 'YYYY-MM-DD') AS maturityDate
+             , LEAST(NVL(gi.HAEJI_YMD, gi.AF_GYUL_YMD), t1.YMD) - gi.BF_GYUL_YMD AS duration
+             , ss.WONBON_AEK AS principal
+             , ss.NAV AS nav
+             , TO_CHAR(NVL(gi.HAEJI_YMD, LEAST(gi.AF_GYUL_YMD, t1.YMD)), 'yyyy"년" mm"월" dd"일"') AS settlementDate
+          FROM SKT0GI t1
+             , SZM0IA ia
+             , SZM0GI gi
+             , SZX2MM mm
+             , TABLE(F_FUND_SUIK_PER(t1.CORP_GR, t1.FUND_CD, TO_CHAR(#{asOf}, 'YYYYMMDD'))) ss
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.FUND_CD = #{fundCd}
+           AND t1.YMD = #{asOf}
+           AND t1.WORK_GB = 'A'
+           AND ia.CORP_GR = t1.CORP_GR
+           AND ia.FUND_CD = t1.FUND_CD
+           AND gi.CORP_GR = ia.CORP_GR
+           AND gi.FUND_CD = ia.FUND_CD
+           AND #{asOf} BETWEEN gi.BF_GYUL_YMD + 1 AND gi.AF_GYUL_YMD
+           AND mm.CORP_GR = t1.CORP_GR
+           AND mm.TR_CO_CD = ia.MG_CD
+           AND ss.FUND_CD = t1.FUND_CD
+    </select>
+
+    <!-- rd_ja010q.mrd 서브페이지. 공모주 성과수수료 정산내역. -->
+    <select id="selectReportCommission" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010qReportData$Commission">
+        SELECT F_NTRIM(ia.SUCCESS_PER) || ' %' AS successRate
+             , tb.SONIK AS realizedProfit
+             , tb.PYUNGA_SONIK AS unrealizedProfit
+             , tb.COMMISSION_SONIK AS commissionProfit
+             , tb.COMMISSION AS commission
+          FROM SZM0IA ia
+             , SZM0GI gi
+             , TABLE(F_COMMISSION(ia.CORP_GR, ia.FUND_CD, TO_CHAR(#{asOf}, 'YYYYMMDD'))) tb
+         WHERE ia.CORP_GR = #{corpGr}
+           AND ia.FUND_CD = #{fundCd}
+           AND gi.CORP_GR = ia.CORP_GR
+           AND gi.FUND_CD = ia.FUND_CD
+           AND #{asOf} BETWEEN gi.BF_GYUL_YMD + 1 AND gi.AF_GYUL_YMD
+           AND tb.FUND_CD = ia.FUND_CD
+    </select>
+
+    <!-- rd_ja010q.mrd 서브페이지. 실현매매내역과 공모수수료. -->
+    <select id="selectReportTrades" resultType="com.kfp.aams.domain.dailyadvisory.dto.Ja010qReportData$Trade">
+        SELECT t1.TR_YMD AS tradeDate
+             , F_JJ_NM(t1.JM_CD) AS securityName
+             , t1.TR_JUSU AS quantity
+             , CASE WHEN t1.TR_JUSU = 0 THEN 0
+                    ELSE ROUND(t1.TR_AEK / t1.TR_JUSU, 2) END AS unitPrice
+             , t1.TR_AEK AS tradeAmount
+             , NVL(t1.SUSU, 0) AS fee
+             , NVL(t1.TAX, 0) AS tax
+             , t1.GYUL_AEK AS settlementAmount
+             , ja.CY_SUSU AS ipoFee
+             , t1.GYUL_AEK - t1.MEIB_CHUI_AEK - ja.CY_SUSU AS netProfit
+          FROM SJT0JG t1
+          LEFT OUTER JOIN (
+                SELECT b.SJ_JM_CD AS JM_CD
+                     , NVL(SUM(a.CY_SUSU), 0) AS CY_SUSU
+                  FROM SJG1FC a
+                     , SJG1JC b
+                 WHERE a.CORP_GR = #{corpGr}
+                   AND a.FUND_CD = #{fundCd}
+                   AND b.SJ_YMD BETWEEN ADD_MONTHS(#{startDate}, -6) AND #{asOf}
+                   AND b.JC_JOIN = a.JC_JOIN
+                 GROUP BY b.SJ_JM_CD
+          ) ja ON ja.JM_CD = t1.JM_CD
+             , SZM0IA ia
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.FUND_CD = #{fundCd}
+           AND t1.TR_CD LIKE 'K%'
+           AND t1.TR_YMD BETWEEN #{startDate} AND #{asOf}
+           AND ia.CORP_GR = t1.CORP_GR
+           AND ia.FUND_CD = t1.FUND_CD
+         ORDER BY t1.TR_YMD, t1.TR_CO_CD, F_TR_NM1(t1.TR_CD) DESC, t1.KOSCOM_CD
+    </select>
 </mapper>

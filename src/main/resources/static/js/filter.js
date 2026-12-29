@@ -49,7 +49,7 @@ class FilterManager {
         const pane = target.closest('.tab-pane.active');
         if (!pane) return;
         const pgm = pane.dataset.pgmId || target.closest('[data-pgm-id]')?.dataset?.pgmId || '';
-        if (!PB_DIRECT_RETRIEVE.has(pgm.trim().toLowerCase())) return;
+        if (pane.initialRetrieveOnly || !PB_DIRECT_RETRIEVE.has(pgm.trim().toLowerCase())) return;
         if (this.pendingSearch.has(pane)) return;
 
         const timer = setTimeout(() => {

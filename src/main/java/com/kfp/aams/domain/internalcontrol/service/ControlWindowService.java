@@ -25,6 +25,8 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ControlWindowService {
+    @jakarta.persistence.PersistenceContext
+    private jakarta.persistence.EntityManager em;
     private static final String NS = "com.kfp.aams.domain.internalcontrol.mapper.ControlWindow.";
     private static final DateTimeFormatter TIMESTAMP = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss");
     private final Map<String, Window> windows;
@@ -233,6 +235,15 @@ public class ControlWindowService {
         Window w = c.window();
         String id = c.id();
         if (w.list() == null) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+        if (id.equals("w_icms00c")) {
+            String scale=input.get("scale");
+            if (!"S".equals(scale) && !"L".equals(scale))
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"책무규모를 확인하세요.");
+            return Map.of("rows",em.createQuery("select r from Rchk r where r.scale=:scale order by r.resp,r.rdtlCd",
+                    com.kfp.aams.domain.internalcontrol.entity.Rchk.class)
+                .setParameter("scale",scale).getResultList().stream()
+                .map(com.kfp.aams.domain.internalcontrol.dto.Icms00cDto::new).toList());
+        }
         if (id.equals("w_icms00a") || id.equals("w_icms00b")) {
             String parent = input.get("parent");
             if (parent == null) return Map.of("rows",rows(w.list(),Map.of("corp_gr",c.corp())));

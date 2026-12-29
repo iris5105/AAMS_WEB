@@ -21,7 +21,8 @@
     </div>
 
     <!-- 3. Split Master-Detail Layout -->
-    <div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_JA032A_V" data-default-ratio="40:60">
+    <div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_JA032A_V" data-default-ratio="40:60"
+         data-top-drag-object="dw_list" data-bottom-drag-object="dw_detail;dw_port;st_port">
 
         <!-- 3-1. Upper Section: 펀드별 포트폴리오 마스터 목록 (d_ja032a1) -->
         <div class="pane-top master-section">
@@ -38,7 +39,9 @@
 
         <!-- 3-3. Lower Section: 좌우 2분할 (Left: 포트별 설정 목록 / Right: 포트 내 종목 상세 목록) -->
         <div class="pane-bottom detail-section aams-nested-pane-host" style="border: none !important; background: transparent !important; box-shadow: none !important; padding: 0 !important;">
-            <div class="layout-split-h layout-mobile-stack" data-split-key="W_JA032A_H" data-default-ratio="50:50" style="height: 100%; width: 100%; display: flex; flex-direction: row; min-height: 0; padding: 0 !important; background: transparent !important;">
+            <div class="layout-split-h layout-mobile-stack" data-split-key="W_JA032A_H"
+             data-left-drag-object="dw_port" data-right-drag-object="dw_detail"
+             data-left-max-size-fixed="true" data-left-dw-width="791" data-default-ratio="50:50" style="height: 100%; width: 100%; display: flex; flex-direction: row; min-height: 0; padding: 0 !important; background: transparent !important;">
                 
                 <!-- Lower Left: 포트별 설정 목록 (d_ja032a2) -->
                 <div class="pane-left master-section">

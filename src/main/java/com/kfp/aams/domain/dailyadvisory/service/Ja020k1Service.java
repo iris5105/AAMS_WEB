@@ -2,7 +2,7 @@ package com.kfp.aams.domain.dailyadvisory.service;
 
 import com.kfp.aams.common.service.RdReportService;
 import com.kfp.aams.domain.dailyadvisory.dto.GuganDto;
-import com.kfp.aams.domain.dailyadvisory.dto.Uzm0hyDto;
+import com.kfp.aams.domain.dailyadvisory.dto.Ja020k1MasterDto;
 import com.kfp.aams.domain.dailyadvisory.mapper.Uzm0hyMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,7 +31,7 @@ public class Ja020k1Service {
         return workDateService.getWorkDate(corpGr);
     }
 
-    public List<Uzm0hyDto> selectUzm0hyList(String corpGr, LocalDate ymd) {
+    public List<Ja020k1MasterDto> selectUzm0hyList(String corpGr, LocalDate ymd) {
         if (corpGr == null || corpGr.isBlank() || ymd == null) {
             return Collections.emptyList();
         }

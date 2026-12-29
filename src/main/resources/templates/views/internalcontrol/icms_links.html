@@ -5,9 +5,9 @@
         <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
         <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
     </div>
-    <div class="control-panes control-side">
-        <section th:data-window="${config.window.list}"><div class="control-grid tabulator-aams-grid"></div></section>
-        <section th:data-window="${config.window.detail}"><div class="control-detail tabulator-aams-grid"></div></section>
+    <div class="control-panes control-side layout-split-h split-body layout-mobile-stack" th:data-split-key="${config.id + '_st_move'}" data-default-ratio="50:50" data-left-drag-object="dw_list" data-right-drag-object="dw_detail" data-left-max-size-fixed="true" th:data-left-dw-width="${config.id == 'w_icms00a' ? 361 : 664}">
+        <section class="pane-left master-section" th:data-window="${config.window.list}"><div class="control-grid tabulator-aams-grid"></div></section>
+        <section class="pane-right detail-section" th:data-window="${config.window.detail}"><div class="control-detail tabulator-aams-grid"></div></section>
     </div>
     <script th:inline="javascript">
     (() => {
@@ -20,6 +20,7 @@
             {field:'code',title:label+'코드',width:110,formatter:'plaintext'},
             {field:'name',title:label+'명',widthGrow:1,minWidth:180,formatter:'plaintext'}
         ];
+        window.AamsSplitter?.init(root);
         const pending=new Map();
         let version=0, detailVersion=0, saving=false, selected;
         const writable=()=>!!config.edit && !saving && pane.isSearched &&
@@ -57,7 +58,13 @@
                     yn:pending.get(JSON.stringify([parent,row.code]))?.values.yn ?? row.yn})));
             } catch (err) { if (seq===detailVersion) notify(err); }
         }
-        master.on('rowSelectionChanged',rows=>showDetail(rows[0]?.code));
+        function syncDetail(row,data) {
+            if (row && !row.isSelected()) row.select();
+            if (data?.code!==selected) return showDetail(data?.code);
+        }
+        setupTabulatorRowSelection(master,syncDetail);
+        master.on('rowClick',(_,row)=>syncDetail(row,row.getData()));
+        master.on('rowSelectionChanged',(data,rows)=>syncDetail(rows[0],data[0]));
         async function load(parent,corp=config.corp) {
             const seq=++version;
             ++detailVersion;
@@ -81,8 +88,18 @@
         pane.ibManageData=true;
         pane.ebNewFalse=pane.ebCopyFalse=pane.ebDeleteFalse=true;
         pane.canManageSearch=()=>!!config.edit;
-        pane.onSearch=pane.onRetrieve=pane.onRefresh=()=>{
+        pane.onSearch=pane.onRetrieve=()=>{
             if (!saving && (!pending.size || confirm('변경사항을 취소하고 다시 조회하시겠습니까?'))) return load(selected);
+        };
+        pane.onRefresh=()=>{
+            if (saving || (pending.size && !confirm('변경사항을 취소하시겠습니까?'))) return;
+            ++version;
+            ++detailVersion;
+            pending.clear();
+            selected=undefined;
+            master.clearData();
+            detail.clearData();
+            ButtonRole.setSearchState(pane,false);
         };
         pane.onCorpGrChange=corp=>load(null,corp);
         pane.onExcel=()=>detail.download('xlsx',config.window.title+'.xlsx',{sheetName:detailLabel});
@@ -105,7 +122,7 @@
             } catch (err) { if (seq===version) notify(err); }
             finally { saving=false; }
         };
-        load();
+        pane.onSearch();
     })();
     </script>
 </div>

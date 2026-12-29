@@ -28,12 +28,14 @@
 
     <!-- 3. 메인 콘텐츠 섹션: 상하 수직 분할 (st_move: 상단 그리드 영역 62% + 하단 IN_PARAM 에디터 38%) -->
     <div class="layout-split-v split-body layout-mobile-stack" data-split-key="CRON_V" data-default-ratio="62:38"
-         style="flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column;">
+         style="flex: 1; min-height: 0; width: 100%; display: flex; flex-direction: column;"
+         data-top-drag-object="dw_list;st_1;dw_status" data-bottom-drag-object="mle_in_param">
 
         <!-- 3-1. 상단 영역: 좌우 수평 분할 (st_1: 좌측 CRON목록 60% + 우측 실행상태/이력 40%) -->
         <div class="pane-top split-top-section" style="display: flex; flex-direction: column; min-height: 180px; border: none; background: transparent; padding: 0; box-shadow: none; overflow: hidden;">
             <div class="layout-split-h layout-mobile-stack" data-split-key="CRON_H" data-default-ratio="60:40"
-                 style="flex: 1; min-height: 0; width: 100%; height: 100%; padding: 0; background: transparent;">
+                 style="flex: 1; min-height: 0; width: 100%; height: 100%; padding: 0; background: transparent;"
+         data-left-drag-object="dw_list" data-left-max-size-fixed="true" data-left-dw-width="1143" data-right-drag-object="dw_status">
 
                 <!-- 좌측: CRON 목록 (dw_list -> d_cron_q) -->
                 <div class="pane-left master-section" style="display: flex; flex-direction: column; min-width: 280px; overflow: hidden;">

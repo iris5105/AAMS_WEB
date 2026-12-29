@@ -47,8 +47,8 @@
         .ja021e-container .result-info-value-wide { width: 110px; }
         .ja021e-container .result-info-label-emphasis { color: #dc2626 !important; }
 
-        .ja021e-container > .ja021e-master-info-section {
-            flex: 0 0 auto !important;
+        .ja021e-container .ja021e-master-info-section {
+            flex: 0 0 auto;
             height: auto;
             min-height: 42px;
             padding: 0 12px 4px !important;
@@ -64,7 +64,7 @@
 
         @media (max-width: 876px) {
             .ja021e-container .ja021e-master-info-section {
-                flex: 0 0 auto !important;
+                flex: 0 0 auto;
                 min-height: 0 !important;
                 padding-bottom: 4px !important;
             }
@@ -136,7 +136,9 @@
             </div>
         </div>
     </div>
-    <div class="grid-section ja021e-master-info-section">
+    <div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_JA021E_ST_MOVE" data-default-ratio="10:90" data-min-top="42"
+         data-top-drag-object="dw_list" data-bottom-drag-object="dw_detail">
+    <div class="pane-top grid-section ja021e-master-info-section">
         <div class="grid-table-wrapper">
             <div id="ja021e-master-info" class="result-info-bar aams-responsive-fields aams-fields-aligned" aria-live="polite">
                 <div class="result-info-item aams-responsive-field"><label for="ja021e-chg-ga">행사가격</label><input type="text" id="ja021e-chg-ga" class="result-info-value result-info-value-number" readonly aria-readonly="true"></div>
@@ -146,7 +148,7 @@
             </div>
         </div>
     </div>
-    <div class="grid-section" style="flex:1 1 auto;padding:0 12px 10px;min-height:0;">
+    <div class="pane-bottom grid-section" style="flex:1 1 auto;padding:0 12px 10px;min-height:0;">
         <div class="panel-header" style="display:flex;align-items:center;justify-content:flex-end;min-height:28px;padding:2px 4px;background:#f8fafc;border:1px solid #cbd5e1;border-bottom:0;flex-shrink:0;">
             <div class="panel-actions">
                 <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#gridDetail', fileName='채권특이채권리행사', buttons='0010011001')}"></div>
@@ -155,6 +157,7 @@
         <div class="panel-body" style="flex:1;min-height:0;position:relative;">
             <div id="gridDetail" class="tabulator-aams-grid" style="height:100%;"></div>
         </div>
+    </div>
     </div>
     <script th:inline="javascript">
         (function () {

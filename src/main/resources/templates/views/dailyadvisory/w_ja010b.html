@@ -3,6 +3,10 @@
 <div class="view-container layout-split ja010b-container layout-mobile-stack-container" th:fragment="ja010bView" data-pgm-id="W_JA010B">
 
     <style>
+        @media (min-width: 877px) {
+            .ja010b-container .layout-split-v > .split-lr-container.layout-split-h {gap:0 !important}
+            .ja010b-container .split-lr-container > .split-panel {min-width:240px}
+        }
         /* 모바일 환경: 마지막 그리드(입출금 내역)와 화면 사이 여백 추가 규격 */
         @media (max-width: 876px) {
             .ja010b-container.layout-mobile-stack-container {
@@ -44,7 +48,8 @@
     </div>
 
     <!-- Split Master-Detail Layout (Vertical Split: Upper Master, Lower History Detail) -->
-    <div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_JA010B" data-default-ratio="50:50">
+    <div class="layout-split-v split-body layout-mobile-stack" data-split-key="W_JA010B" data-default-ratio="50:50"
+         data-top-drag-object="dw_list" data-bottom-drag-object="dw_detail;st_1;dw_1;mle_special_note">
 
         <!-- Upper Master Grid Section (dw_list / d_ja010b1.srd) -->
         <div class="pane-top master-section aams-grid-frame-owner">
@@ -57,9 +62,11 @@
         </div>
 
         <!-- Lower Detail Section (Bottom: Left History Detail + Right Notes/IO) -->
-        <div class="pane-bottom detail-section split-lr-container">
+        <div class="pane-bottom detail-section split-lr-container layout-split-h layout-mobile-stack" data-split-key="W_JA010B_H"
+             data-left-drag-object="dw_detail" data-right-drag-object="dw_1;mle_special_note"
+             data-left-max-size-fixed="true" data-left-dw-width="588">
             <!-- 2차 좌측 패널 (Left: 결산기별 이력 / SZM0GI) -->
-            <div class="split-left-section split-panel panel-left aams-grid-frame-owner">
+            <div class="pane-left split-left-section split-panel panel-left aams-grid-frame-owner">
                 <div class="sub-grid-header">
                     <span class="sub-title"><i class="fa-solid fa-list-ol"></i> 결산기별 이력</span>
                     <div th:replace="~{fragments/grid/detail_nav :: detailNav(targetGrid='#grid-ja010b-detail', fileName='회기별결산내역', buttons='0011111001')}"></div>
@@ -70,7 +77,7 @@
             </div>
 
             <!-- 2차 우측 패널 (Right: 3차 상하 분할 적용) -->
-            <div class="split-right-section split-panel panel-right">
+            <div class="pane-right split-right-section split-panel panel-right">
                 <!-- 3차 상단: 특이사항 메모 패널 (mle_special_note in w_ja010b.srw) -->
                 <div class="special-note-box">
                     <div class="sub-grid-header">
