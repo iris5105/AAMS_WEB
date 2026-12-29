@@ -86,6 +86,7 @@
         };
         pane.onCorpGrChange=corp=>load(null,corp);
         pane.onExcel=()=>detail.download('xlsx',config.window.title+'.xlsx',{sheetName:detailLabel});
+        pane.hasUnsavedChanges = () => pending.size > 0;
         pane.onSave=async()=>{
             if (!writable()) return;
             if (!pending.size) return notify(new Error('변경된 항목이 없습니다.'));

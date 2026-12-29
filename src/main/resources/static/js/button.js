@@ -232,7 +232,7 @@ function hasUnsavedChangesInPane(pane) {
         if (!tbl) continue;
         try {
             if (tbl._cudManager && typeof tbl._cudManager.getChanges === 'function') {
-                const changes = tbl._cudManager.getChanges();
+                const changes = tbl._cudManager.getChanges({ clean: false });
                 if (changes && changes.hasChanges) return true;
             }
             if (typeof tbl.getData === 'function') {
@@ -296,9 +296,9 @@ function onToolbarRefresh(btn) {
         if (confirm("변경된 사항이 있습니다.\n변경된 내용을 저장하시겠습니까?")) {
             const saveBtn = pane.querySelector('.btn-save');
             if (saveBtn && !saveBtn.disabled && !saveBtn.classList.contains('disabled')) {
-                onToolbarSave(saveBtn);
+                onToolbarSave(saveBtn, { confirmed: true });
             } else {
-                onToolbarSave(btn);
+                onToolbarSave(btn, { confirmed: true });
             }
             return;
         }
@@ -552,25 +552,51 @@ function onToolbarSearch(btn) {
     }
 }
 
+const panesWithSaveConfirmation = new WeakSet();
+
+function confirmSaveChanges(pane, message = '변경된 내용을 저장하시겠습니까?') {
+    return panesWithSaveConfirmation.has(pane) || window.confirm(message);
+}
+
 /**
  * Toolbar Action: [저장] (Save Active Tab)
  * @param {HTMLElement} btn
  */
-function onToolbarSave(btn) {
-    if (btn && (btn.disabled || btn.classList.contains('disabled'))) return;
+function onToolbarSave(btn, { confirmed = false } = {}) {
+    if (btn && (btn.disabled || btn.classList.contains('disabled'))) return false;
     const pane = getActiveTabPane(btn);
-    if (!pane) return;
-    if (window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return;
+    if (!pane) return false;
+    if (pane.pendingToolbarSave) return pane.pendingToolbarSave;
+    if (window.AamsPastDateLock && typeof window.AamsPastDateLock.guardMutation === 'function' && window.AamsPastDateLock.guardMutation(pane)) return false;
+    if (!confirmed) {
+        if (!hasUnsavedChangesInPane(pane)) {
+            window.alert('변경된 내용이 없습니다.');
+            return false;
+        }
+        if (!confirmSaveChanges(pane, pane.getSaveConfirmationMessage?.())) return false;
+    }
 
     if (typeof pane.onSave === 'function') {
-        pane.onSave(btn);
-        return;
+        let result;
+        panesWithSaveConfirmation.add(pane);
+        try {
+            result = pane.onSave(btn);
+        } finally {
+            panesWithSaveConfirmation.delete(pane);
+        }
+        if (result && typeof result.then === 'function') {
+            pane.pendingToolbarSave = Promise.resolve(result).finally(() => {
+                delete pane.pendingToolbarSave;
+            });
+            return pane.pendingToolbarSave;
+        }
+        return result;
     }
 
     pane.dispatchEvent(new CustomEvent('toolbarSave', { bubbles: true, detail: { pane: pane } }));
 
     if (typeof window.onSave === 'function' && window.onSave !== onToolbarSave) {
-        window.onSave(btn);
+        return window.onSave(btn);
     }
 }
 

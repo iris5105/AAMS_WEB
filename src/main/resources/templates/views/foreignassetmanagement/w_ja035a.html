@@ -576,6 +576,7 @@
         pane.onInput = addNewRow;
         pane.onCopy = copySelectedRow;
         pane.onDelete = deleteSelectedRow;
+        pane.hasUnsavedChanges = () => deletedRows.length > 0;
         pane.onSave = saveData;
 
         pane.onRefresh = pane.onClear = function () {

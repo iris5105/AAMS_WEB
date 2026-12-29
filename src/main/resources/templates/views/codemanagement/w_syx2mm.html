@@ -389,6 +389,7 @@
                 pane.onInput = () => addRow();
                 pane.onCopy = () => copyRow();
                 pane.onDelete = () => deleteRow();
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = () => saveAll();
                 pane.onExcel = () => {
                     if (masterGrid) masterGrid.download('xlsx', 'W_SYX2MM_해외보관처.xlsx', { sheetName: '해외보관처' });

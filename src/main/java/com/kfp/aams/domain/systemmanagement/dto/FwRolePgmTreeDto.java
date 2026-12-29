@@ -8,6 +8,8 @@ public class FwRolePgmTreeDto {
     private String roleNo;
     private String pgmNo;
     private String pgmNm;
+    private String pgmId;
+    private String pgmGo;
     private String parentPgm;
     private Integer treeLevel;
     private Integer pgmSeq;

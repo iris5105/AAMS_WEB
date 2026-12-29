@@ -394,8 +394,8 @@
                 {
                     title: '메뉴 명칭',
                     field: 'pgmNm',
+                    width: 271,
                     minWidth: 220,
-                    widthGrow: 1,
                     headerSort: false,
                     formatter: function(cell) {
                         const d = cell.getRow().getData();
@@ -590,6 +590,7 @@
         updateCounts();
         loadRoleList();
     };
+    pane.hasUnsavedChanges = hasUnsavedChanges;
     pane.onSave = saveAll;
     pane.onExcel = () => {
         if (btnPgmTreeTable) {

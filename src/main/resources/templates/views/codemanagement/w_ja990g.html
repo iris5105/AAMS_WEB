@@ -158,6 +158,7 @@
         }
         pane.onSearch = () => loadMaster(false);
         pane.onRefresh = () => loadMaster(false);
+        pane.hasUnsavedChanges = hasChanges;
         pane.onInput = addRow; pane.onCopy = copyRow; pane.onDelete = deleteRow; pane.onSave = save;
         pane.onDetailInput = () => { active = 'detail'; addRow(); };
         pane.onDetailCopy = () => { active = 'detail'; copyRow(); };

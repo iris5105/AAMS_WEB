@@ -2,6 +2,7 @@ package com.kfp.aams.common.service;
 
 import com.kfp.aams.common.dto.DynamicCodeSearchDto;
 import com.kfp.aams.common.mapper.DynamicCodeSearchMapper;
+import com.kfp.aams.security.Corp1700MaskingSupport;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.Logger;
@@ -203,6 +204,7 @@ public class DynamicCodeSearchService {
         List<Map<String, Object>> filteredList = new ArrayList<>();
         int seqNo = 1;
         String kw = (keyword != null) ? keyword.trim().toLowerCase() : "";
+        boolean maskSensitiveFields = Corp1700MaskingSupport.TARGET_CORP_GR.equals(corpGr);
 
         // w_srs_cd.srw: ue_setcodesearch rs_addrow = '%,전체,' 지원 (rcd seq 51)
         if ("rcd".equalsIgnoreCase(columnNm) && Integer.valueOf(51).equals(columnSeq)) {
@@ -238,14 +240,17 @@ public class DynamicCodeSearchService {
                 Map<String, Object> item = new LinkedHashMap<>();
                 item.put("fseq", seqNo++);
                 item.putAll(row);
+                if (maskSensitiveFields) {
+                    Corp1700MaskingSupport.maskObjectGraph(item);
+                }
 
                 // 첫 번째 컬럼을 code, 두 번째 컬럼을 codeName으로 기본 매핑
                 List<String> keys = new ArrayList<>(row.keySet());
                 if (!keys.isEmpty()) {
-                    item.put("codeVal", String.valueOf(row.get(keys.get(0))));
+                    item.put("codeVal", String.valueOf(item.get(keys.get(0))));
                 }
                 if (keys.size() > 1) {
-                    item.put("codeName", String.valueOf(row.get(keys.get(1))));
+                    item.put("codeName", String.valueOf(item.get(keys.get(1))));
                 }
 
                 filteredList.add(item);
@@ -307,10 +312,10 @@ public class DynamicCodeSearchService {
         sql = sql.replace(":arg_code", "'" + code.trim() + "'");
         sql = applyAddWhere(sql, addWhere);
 
-        List<Map<String, Object>> list;
+        Map<String, Object> result;
         long startTime = System.currentTimeMillis();
         try {
-            list = jdbcTemplate.query(sql, (rs, rowNum) -> {
+            List<Map<String, Object>> list = jdbcTemplate.query(sql, (rs, rowNum) -> {
                 ResultSetMetaData meta = rs.getMetaData();
                 int colCount = meta.getColumnCount();
                 Map<String, Object> map = new LinkedHashMap<>();
@@ -321,11 +326,18 @@ public class DynamicCodeSearchService {
             });
             long elapsedTime = System.currentTimeMillis() - startTime;
 
-            String codeName = "";
+            Map<String, Object> firstRow = list.isEmpty() ? Collections.emptyMap() : list.get(0);
+            result = new LinkedHashMap<>(firstRow);
+            if (Corp1700MaskingSupport.TARGET_CORP_GR.equals(corpGr)) {
+                Corp1700MaskingSupport.maskObjectGraph(result);
+            }
+            Object firstValue = result.isEmpty() ? null : result.values().iterator().next();
+            String codeName = firstValue != null ? firstValue.toString() : "";
             if (!list.isEmpty()) {
-                Map<String, Object> firstRow = list.get(0);
-                List<String> keys = new ArrayList<>(firstRow.keySet());
-                codeName = !keys.isEmpty() && firstRow.get(keys.get(0)) != null ? String.valueOf(firstRow.get(keys.get(0))) : "";
+                String trimmedCode = code.trim();
+                result.put("code", trimmedCode);
+                result.put("codeName", codeName);
+                result.put("display", "(" + trimmedCode + ") " + codeName);
             }
 
             StringBuilder sb = new StringBuilder();
@@ -359,20 +371,7 @@ public class DynamicCodeSearchService {
             return null;
         }
 
-        if (list.isEmpty()) {
-            return null;
-        }
-
-        Map<String, Object> firstRow = list.get(0);
-        List<String> keys = new ArrayList<>(firstRow.keySet());
-        String codeName = !keys.isEmpty() && firstRow.get(keys.get(0)) != null ? String.valueOf(firstRow.get(keys.get(0))) : "";
-
-        Map<String, Object> result = new LinkedHashMap<>(firstRow);
-        result.put("code", code.trim());
-        result.put("codeName", codeName);
-        result.put("display", "(" + code.trim() + ") " + codeName);
-
-        return result;
+        return result.isEmpty() ? null : result;
     }
 
     /**

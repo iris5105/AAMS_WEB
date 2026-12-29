@@ -485,6 +485,7 @@
             loadList();
         };
         pane.onDelete = handleDelete;
+        pane.hasUnsavedChanges = () => deletedRows.length > 0;
         pane.onSave = handleSave;
         pane.onExcel = function () {
             if (grid) {

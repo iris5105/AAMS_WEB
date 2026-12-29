@@ -287,6 +287,7 @@
                 pane.onInput = () => addDetailRow(true);
                 pane.onCopy = () => copyDetailRow();
                 pane.onDelete = () => deleteDetailRow();
+                pane.hasUnsavedChanges = () => deletedDetails.length > 0;
                 pane.onSave = () => saveDetails();
                 pane.onExcel = () => {
                     if (detailGrid) detailGrid.download('xlsx', 'W_JA990M_수수료율.xlsx', { sheetName: '수수료율' });

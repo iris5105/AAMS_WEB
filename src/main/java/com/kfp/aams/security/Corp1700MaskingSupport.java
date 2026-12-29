@@ -1,8 +1,11 @@
 package com.kfp.aams.security;
 
-import com.kfp.aams.security.UserPrincipal;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
 import java.net.URLDecoder;
@@ -19,12 +22,17 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
 /**
- * 회사그룹(corp_gr)이 1700인 경우 조회 결과의 enc_acct_no, fund_nm 값을
+ * 회사그룹(corp_gr)이 1700인 경우 조회 결과의 공통 대상 컬럼과 명시적으로 지정한 DTO 필드를
  * 앞 1자리만 남기고 나머지를 '*'로 마스킹하는 공통 유틸리티.
  */
 public final class Corp1700MaskingSupport {
 
     public static final String TARGET_CORP_GR = "1700";
+
+    @Target(ElementType.FIELD)
+    @Retention(RetentionPolicy.RUNTIME)
+    public @interface MaskedField {
+    }
 
     private Corp1700MaskingSupport() {
     }
@@ -33,8 +41,8 @@ public final class Corp1700MaskingSupport {
      * 현재 요청/인증/SQL 파라미터 기준으로 회사그룹이 1700인지 판별한다.
      */
     public static boolean isCorpGr1700(Object sqlParameterObject) {
-        String corpGr = resolveCurrentCorpGr(sqlParameterObject);
-        return TARGET_CORP_GR.equals(corpGr);
+        return TARGET_CORP_GR.equals(extractFromSqlParameter(sqlParameterObject))
+                || TARGET_CORP_GR.equals(resolveCurrentCorpGr(sqlParameterObject));
     }
 
     /**
@@ -111,6 +119,14 @@ public final class Corp1700MaskingSupport {
         return value.substring(0, firstLen) + "*".repeat(totalCodePoints - 1);
     }
 
+    public static boolean isMaskedValue(String value) {
+        if (value == null || value.isEmpty()) {
+            return false;
+        }
+        int firstLength = Character.charCount(value.codePointAt(0));
+        return value.length() > firstLength && value.chars().skip(firstLength).allMatch(ch -> ch == '*');
+    }
+
     /**
      * MyBatis SELECT 결과 객체(List, Map, DTO 등)를 순회하며 대상 필드를 마스킹한다.
      */
@@ -179,7 +195,8 @@ public final class Corp1700MaskingSupport {
                     if (fieldVal == null) {
                         continue;
                     }
-                    if (isMaskTargetField(field.getName()) && fieldVal instanceof String strVal) {
+                    if (fieldVal instanceof String strVal
+                            && (isMaskTargetField(field.getName()) || field.isAnnotationPresent(MaskedField.class))) {
                         field.set(obj, maskKeepFirstChar(strVal));
                     } else if (!isSimpleValue(fieldVal)) {
                         maskRecursive(fieldVal, visited);

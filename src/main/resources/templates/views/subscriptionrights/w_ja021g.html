@@ -965,6 +965,7 @@
                 if(row.getData().isNew)row.delete();else mark(row,{isDeleted:true});
                 state.detail.clearData();
             };
+            pane.hasUnsavedChanges = () => Object.values(states).some(dirty);
             pane.onSave=async()=>{
                 if(saving)return;
                 const tab=active,state=states[tab];

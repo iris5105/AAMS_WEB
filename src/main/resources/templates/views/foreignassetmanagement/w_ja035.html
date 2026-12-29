@@ -1463,7 +1463,8 @@
         pane.onInput = function () { addNewRow(); };
         pane.onCopy = function () { copySelectedRow(); };
         pane.onDelete = function () { deleteSelectedRow(); };
-        pane.onSave = function () { saveActiveTab(); };
+        pane.hasUnsavedChanges = () => Object.values(tabState).some(state => state.deletedRows.length > 0);
+        pane.onSave = saveActiveTab;
         pane.onExcel = function () {
             const st = tabState[activeTab];
             if (st && st.grid) {

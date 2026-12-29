@@ -592,7 +592,7 @@
                     if (!aamsValidateGridDates(gridJa010o, ["collStart", "collEnd"])) return;
                 }
 
-                if (!confirm(`담보 ${saveList.length}건을 저장하고 기존 잔고 ${deleteList.length}건을 삭제하시겠습니까?`)) {
+                if (!confirmSaveChanges(pane, `담보 ${saveList.length}건을 저장하고 기존 잔고 ${deleteList.length}건을 삭제하시겠습니까?`)) {
                     return;
                 }
 
@@ -775,6 +775,10 @@
                     return loadJa010oData(true);
                 };
                 pane.onRetrieve = pane.onSearch;
+                pane.hasUnsavedChanges = () => deleteList.length > 0;
+                pane.getSaveConfirmationMessage = () => deleteList.length
+                    ? `변경된 내용을 반영하고 기존 잔고 ${deleteList.length}건을 삭제하시겠습니까?`
+                    : undefined;
                 pane.onSave = function() {
                     return saveJa010oData();
                 };

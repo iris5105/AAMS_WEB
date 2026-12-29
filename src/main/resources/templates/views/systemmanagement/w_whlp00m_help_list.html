@@ -678,6 +678,7 @@
             if (quickSearchInput) quickSearchInput.value = '';
             loadList(null);
         };
+        pane.hasUnsavedChanges = () => !!selectedRow && isDirty;
         pane.onSave = function () {
             if (selectedRow && isDirty) {
                 handleSave();

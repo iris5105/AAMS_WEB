@@ -1113,6 +1113,7 @@
                 else if (activeTab === 'T2') deleteT2DetailRow();
                 else deleteT3Row();
             };
+            pane.hasUnsavedChanges = () => deletedT1Masters.length > 0 || deletedT1Details.length > 0 || deletedT2Details.length > 0 || deletedT3Rows.length > 0;
             pane.onSave = saveActiveTab;
             pane.onExcel = () => {
                 if (activeTab === 'T1' && t1MasterTable) t1MasterTable.download('xlsx', '계정과목목록.xlsx', { sheetName: '계정관리' });

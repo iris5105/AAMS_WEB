@@ -247,6 +247,7 @@
         pane.onSearch = retrieve;
         pane.onInput = addRow;
         pane.onDelete = deleteRow;
+        pane.hasUnsavedChanges = () => deletedRows.length > 0;
         pane.onSave = saveAll;
         pane.onExcel = () => grid.download('xlsx', '메모목록.xlsx', { sheetName: '메모' });
         pane.onRefresh = async () => {

@@ -982,6 +982,7 @@
                 pane.onInput = () => addNewRow(true);
                 pane.onDetailInput = () => addNewRow();
                 pane.onDelete = pane.onDetailDelete = deleteSelectedRow;
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = saveData;
                 pane.onExcel = pane.onDetailExcel = function () {
                     if (gridList) {

@@ -417,6 +417,7 @@
                 [field('filterCjCd'), field('filterKoscomCd')].forEach(input => input.addEventListener('blur', () => {
                     input.value = input.value.trim().toUpperCase();
                 }));
+                pane.hasUnsavedChanges = () => dirty.size > 0 || deleted.size > 0;
                 pane.onSearch = () => loadData(); pane.onSave = save;
                 pane.onInput = pane.onCopy = () => showToast('보유계좌는 조회 시 생성됩니다.', 'info');
                 const deleteSelectedRow = async () => {

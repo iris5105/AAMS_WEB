@@ -253,6 +253,7 @@
                 pane.onInput = pane.onInsert = () => insertRow().catch(error => toast(error.message, 'error'));
                 pane.onCopy = () => copyRow().catch(error => toast(error.message, 'error'));
                 pane.onDelete = deleteRow;
+                pane.hasUnsavedChanges = () => deletedRows.length > 0;
                 pane.onSave = () => save().catch(error => toast(error.message, 'error'));
                 pane.onExcel = downloadExcel;
                 pane.onCorpGrChange = value => changeCorpGr(value).catch(error => toast(error.message, 'error'));

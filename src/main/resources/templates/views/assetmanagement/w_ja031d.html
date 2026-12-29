@@ -893,6 +893,7 @@
                 pane.onSearch = loadData;
                 pane.onInput = addNewRow;
                 pane.onDelete = deleteSelectedRow;
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = saveData;
                 pane.onExcel = pane.onDetailExcel = function () {
                     if (gridList) {

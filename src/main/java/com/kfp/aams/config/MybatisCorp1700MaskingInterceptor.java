@@ -15,7 +15,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * MyBatis SELECT 결과 마스킹 인터셉터.
- * 현재 회사그룹(corp_gr)이 1700인 경우, 조회 결과 중 enc_acct_no / fund_nm 필드를
+ * 회사그룹(corp_gr)이 1700인 경우, 조회 결과 중 enc_acct_no / fund_nm 및 지정 필드를
  * 앞 1자리만 노출하고 나머지는 '*'로 마스킹한다.
  */
 @Component

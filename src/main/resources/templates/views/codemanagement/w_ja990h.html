@@ -1729,6 +1729,7 @@
                 pane.onInput = handleInput;
                 pane.onCopy = handleCopy;
                 pane.onDelete = handleDelete;
+                pane.hasUnsavedChanges = () => deletedBondList.length > 0 || deletedPeriodList.length > 0 || deletedBondTypeList.length > 0;
                 pane.onSave = handleSave;
                 pane.onExcel = function() {
                     if (activeTab === "T2" && gridBondType) {

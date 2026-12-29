@@ -219,6 +219,8 @@
              , #{roleNo}                                              AS roleNo
              , a.PGM_NO                                               AS pgmNo
              , a.PGM_NM                                               AS pgmNm
+             , a.PGM_ID                                               AS pgmId
+             , a.PGM_GO                                               AS pgmGo
              , a.PARENT_PGM                                           AS parentPgm
              , LEVEL                                                  AS treeLevel
              , NVL(a.SORT_ORDER, 9999)                                AS pgmSeq

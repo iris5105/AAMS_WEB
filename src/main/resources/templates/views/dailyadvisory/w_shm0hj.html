@@ -1141,7 +1141,7 @@
                     }
                 }
 
-                if (!confirm(`신규 ${insertList.length}건, 수정 ${updateList.length}건, 삭제 ${deleteList.length}건을 저장하시겠습니까?`)) {
+                if (!confirmSaveChanges(pane, `신규 ${insertList.length}건, 수정 ${updateList.length}건, 삭제 ${deleteList.length}건을 저장하시겠습니까?`)) {
                     return;
                 }
 

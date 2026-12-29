@@ -1082,7 +1082,8 @@
         pane.onInput = function () { addNewRow(); };
         pane.onCopy = function () { copySelectedRow(); };
         pane.onDelete = function () { deleteSelectedRow(); };
-        pane.onSave = function () { saveData(); };
+        pane.hasUnsavedChanges = () => deletedRows.length > 0;
+        pane.onSave = saveData;
         pane.onExcel = function () {
             if (grid) {
                 grid.download('xlsx', '외화주식_종목등록.xlsx', { sheetName: '외화주식종목' });

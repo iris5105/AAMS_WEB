@@ -846,6 +846,7 @@
 
                 pane.onSearch = loadMasterList;
                 pane.onRetrieve = loadMasterList;
+                pane.hasUnsavedChanges = () => deletedDetailList.length > 0;
                 pane.onSave = handleSave;
                 pane.onExcel = function() {
                     if (gridMaster) {

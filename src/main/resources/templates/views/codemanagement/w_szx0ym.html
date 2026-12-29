@@ -427,6 +427,7 @@
                 pane.onInput = () => addRow(activeGridKey, true);
                 pane.onCopy = () => copyRow(activeGridKey);
                 pane.onDelete = () => deleteRow(activeGridKey);
+                pane.hasUnsavedChanges = () => deletedMasters.length > 0 || deletedDetails.length > 0;
                 pane.onSave = () => saveAll();
                 pane.onExcel = () => {
                     const grid = activeGridKey === 'DETAIL' ? detailGrid : masterGrid;

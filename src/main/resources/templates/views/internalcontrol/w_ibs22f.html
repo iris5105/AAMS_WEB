@@ -259,6 +259,10 @@
                     master.getRows('active')[0]?.select();
                 });
             };
+            pane.hasUnsavedChanges = () => deleted.length > 0 ||
+                Array.from(departments.values()).some(items => items.some(item => item.orig_inner_gr
+                    ? item.inner_gr !== item.orig_inner_gr || item.check_buseo !== item.orig_check_buseo
+                    : !!item.check_buseo));
             pane.onSave=saveChanges;
         }
 

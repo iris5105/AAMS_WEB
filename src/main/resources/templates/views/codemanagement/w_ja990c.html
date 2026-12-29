@@ -710,6 +710,7 @@
                 pane.onDelete = function() {
                     deleteRow();
                 };
+                pane.hasUnsavedChanges = () => deletedMasterList.length > 0;
                 pane.onSave = function() {
                     save();
                 };

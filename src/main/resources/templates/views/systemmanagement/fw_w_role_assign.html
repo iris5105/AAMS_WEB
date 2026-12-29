@@ -24,6 +24,97 @@
             cursor: pointer;
             margin: 0;
         }
+        .roleassign-container .tree-hdr-opts input,
+        .roleassign-container .js-tree-chk {
+            accent-color: #0066bd;
+            cursor: pointer;
+        }
+        .roleassign-container .role-pgm-tree-grid {
+            --role-tree-indent: 21px;
+            --role-tree-line: #8a929a;
+            background: #fff;
+        }
+        .roleassign-container .role-pgm-tree-grid .tabulator-row {
+            min-height: 20px;
+            background: #fff !important;
+            border-bottom: 0 !important;
+        }
+        .roleassign-container .role-pgm-tree-grid .tabulator-cell {
+            padding: 0 4px !important;
+            border: 0 !important;
+            font-size: 13px;
+        }
+        .roleassign-container .role-tree-indent {
+            flex: none;
+            width: 0;
+        }
+        .roleassign-container .role-tree-lines {
+            position: absolute;
+            inset: 0 auto 0 calc(4px + var(--role-tree-indent));
+            display: flex;
+            pointer-events: none;
+        }
+        .roleassign-container .role-tree-line {
+            position: relative;
+            width: var(--role-tree-indent);
+        }
+        .roleassign-container .role-tree-line-vertical::before {
+            position: absolute;
+            inset: 0 auto 0 4px;
+            border-left: 1px dotted var(--role-tree-line);
+            content: "";
+        }
+        .roleassign-container .role-tree-line-end::before {
+            bottom: 50%;
+        }
+        .roleassign-container .role-tree-line-branch::after {
+            position: absolute;
+            top: 50%;
+            left: 4px;
+            width: 11px;
+            border-top: 1px dotted var(--role-tree-line);
+            content: "";
+        }
+        .roleassign-container .role-tree-toggle {
+            position: relative;
+            flex: 0 0 9px;
+            width: 9px;
+            height: 9px;
+            margin: 0 6px 0 0;
+            padding: 0;
+            border: 1px solid #89949f;
+            border-radius: 1px;
+            background: #f7f9fb;
+            color: #34495e;
+            font: 9px/7px Arial, sans-serif;
+            text-align: center;
+            cursor: pointer;
+        }
+        .roleassign-container .role-tree-leaf {
+            flex: 0 0 15px;
+        }
+        .roleassign-container .js-tree-chk {
+            flex: none;
+            width: 13px;
+            height: 13px;
+            margin: 0 2px 0 0;
+        }
+        .roleassign-container .role-tree-icon {
+            flex: 0 0 16px;
+            width: 16px;
+            height: 16px;
+            margin-right: 4px;
+        }
+        .roleassign-container .role-tree-program:not(:checked) ~ .role-tree-label {
+            font-weight: 700;
+        }
+        .roleassign-container .role-tree-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .roleassign-container .js-tree-chk:focus-visible ~ .role-tree-label {
+            background: #bae6fd;
+        }
     </style>
 
     <!-- 1. 상단 공통 툴바 -->
@@ -69,20 +160,20 @@
         <!-- 우측: 권한별 프로그램 메뉴 체크트리 (tv_pgm) -->
         <div class="split-pane pane-right detail-section">
             <div class="pane-header">
-                <span><i class="fa-solid fa-sitemap"></i> 권한별 프로그램 메뉴</span>
+                <span>프로그램 권한</span>
                 <div class="tree-hdr-opts">
                     <label>
-                        <input type="checkbox" class="js-cbx-expand" style="cursor: pointer;">
+                        <input type="checkbox" class="js-cbx-expand">
                         <span>열린 메뉴</span>
                     </label>
                     <label>
-                        <input type="checkbox" class="js-cbx-hierarchy" checked style="cursor: pointer;">
+                        <input type="checkbox" class="js-cbx-hierarchy" checked>
                         <span>하위항목 일괄선택</span>
                     </label>
                 </div>
             </div>
             <div class="pane-body">
-                <div class="role-pgm-tree-grid tabulator-aams-grid"></div>
+                <div class="role-pgm-tree-grid tabulator-aams-grid" aria-label="프로그램 권한"></div>
             </div>
         </div>
     </div>
@@ -167,6 +258,7 @@
     let currentPgmChkMap = {};
     let treeNodeByPgmNo = {};
     let treeParentMap = {};
+    const treeCheckboxes = new WeakMap();
 
     let activePopupContext = null;
 
@@ -519,55 +611,51 @@
             }
         });
 
-        // 빈 _children 제거 (Tabulator 트리 화살표 깔끔하게 표시)
-        Object.values(nodeMap).forEach(n => {
-            if (n._children && n._children.length === 0) {
-                delete n._children;
+        // 마지막 형제 아래에서는 같은 깊이의 세로 점선을 이어 그리지 않는다.
+        const setTreeLines = (nodes, ancestorLines) => nodes.forEach((node, index) => {
+            node.treeLines = ancestorLines ? [...ancestorLines, index < nodes.length - 1] : [];
+            if (node._children.length) {
+                setTreeLines(node._children, node.treeLines);
+            } else {
+                delete node._children;
             }
         });
+        setTreeLines(roots);
 
         return roots;
     }
 
     function applyCheckCascade(pgmNo, checked) {
         const val = checked ? 'Y' : 'N';
-        currentPgmChkMap[pgmNo] = val;
-        if (treeNodeByPgmNo[pgmNo]) {
-            treeNodeByPgmNo[pgmNo].pgmChk = val;
-        }
+        const setChecked = (node) => {
+            currentPgmChkMap[node.pgmNo] = val;
+            node.pgmChk = val;
+            const input = treeCheckboxes.get(node);
+            if (input) input.checked = checked;
+        };
+        const node = treeNodeByPgmNo[pgmNo];
+        if (!node) return;
+        setChecked(node);
 
         // 하위 항목 일괄 선택/해제
         if (cbxHierarchy && cbxHierarchy.checked) {
             const walkChildren = (node) => {
                 if (!node || !node._children) return;
                 node._children.forEach(child => {
-                    currentPgmChkMap[child.pgmNo] = val;
-                    child.pgmChk = val;
+                    setChecked(child);
                     walkChildren(child);
                 });
             };
-            walkChildren(treeNodeByPgmNo[pgmNo]);
+            walkChildren(node);
         }
 
         // 체크 시 상위 부모 노드 자동 체크 (PB ue_checked 동일)
         if (checked) {
             let parentNo = treeParentMap[pgmNo];
             while (parentNo && parentNo !== 'ROOT' && treeNodeByPgmNo[parentNo]) {
-                currentPgmChkMap[parentNo] = 'Y';
-                treeNodeByPgmNo[parentNo].pgmChk = 'Y';
+                setChecked(treeNodeByPgmNo[parentNo]);
                 parentNo = treeParentMap[parentNo];
             }
-        }
-
-        // 화면 체크박스 DOM 즉시 동기화
-        if (rolePgmTreeEl) {
-            const inputs = rolePgmTreeEl.querySelectorAll('input.js-tree-chk[data-pgm-no]');
-            inputs.forEach(inp => {
-                const pNo = inp.getAttribute('data-pgm-no');
-                if (pNo && currentPgmChkMap[pNo] !== undefined) {
-                    inp.checked = currentPgmChkMap[pNo] === 'Y';
-                }
-            });
         }
     }
 
@@ -575,78 +663,83 @@
         rolePgmTreeTable = new Tabulator(rolePgmTreeEl, {
             layout: 'fitDataFill',
             height: '100%',
+            rowHeight: 20,
+            headerVisible: false,
+            selectableRows: false,
             dataTree: true,
-            dataTreeStartExpanded: false,
+            dataTreeStartExpanded: (row, level) => level === 0 || cbxExpand.checked,
             dataTreeChildField: '_children',
             dataTreeElementColumn: 'pgmNm',
+            dataTreeChildIndent: 21,
+            dataTreeBranchElement: '<span class="role-tree-indent" aria-hidden="true"></span>',
+            dataTreeExpandElement: '<button type="button" class="role-tree-toggle" aria-label="하위 메뉴 펼치기" aria-expanded="false">+</button>',
+            dataTreeCollapseElement: '<button type="button" class="role-tree-toggle" aria-label="하위 메뉴 접기" aria-expanded="true">−</button>',
             placeholder: '권한을 선택하면 프로그램 메뉴가 표시됩니다.',
             columns: [
                 {
-                    title: '선택',
-                    field: 'pgmChk',
-                    width: 54,
-                    hozAlign: 'center',
-                    headerSort: false,
-                    formatter: function(cell) {
-                        const d = cell.getRow().getData();
-                        const checked = (currentPgmChkMap[d.pgmNo] || d.pgmChk) === 'Y' ? 'checked' : '';
-                        return '<input type="checkbox" class="js-tree-chk" data-pgm-no="' + escapeHtml(d.pgmNo) + '" ' + checked + ' style="cursor:pointer;">';
-                    },
-                    cellClick: function(e, cell) {
-                        const d = cell.getRow().getData();
-                        const target = e.target;
-                        let nextChecked;
-                        if (target && target.classList && target.classList.contains('js-tree-chk')) {
-                            nextChecked = !!target.checked;
-                        } else {
-                            nextChecked = (currentPgmChkMap[d.pgmNo] || d.pgmChk) !== 'Y';
-                        }
-                        applyCheckCascade(d.pgmNo, nextChecked);
-                    }
-                },
-                {
                     title: '프로그램 메뉴명',
                     field: 'pgmNm',
-                    minWidth: 260,
-                    widthGrow: 1,
+                    width: '100%',
                     headerSort: false,
-                    formatter: function(cell) {
-                        const d = cell.getRow().getData();
-                        const isFolder = d.pgmType === 'M' || (d._children && d._children.length > 0);
-                        const icon = isFolder
-                            ? '<i class="fa-regular fa-folder-open" style="color:#f59e0b; margin-right:6px;"></i>'
-                            : '<i class="fa-regular fa-file-lines" style="color:#3b82f6; margin-right:6px;"></i>';
-                        return icon + '<span>' + escapeHtml(d.pgmNm || '') + '</span>';
-                    }
-                },
-                {
-                    title: '프로그램 No.',
-                    field: 'pgmNo',
-                    width: 110,
-                    hozAlign: 'center',
-                    headerSort: false
+                    formatter: formatRoleTreeNode
                 }
             ]
         });
+        rolePgmTreeEl.addEventListener('change', event => {
+            const checkbox = event.target;
+            if (checkbox.matches('.js-tree-chk')) {
+                applyCheckCascade(checkbox.dataset.pgmNo, checkbox.checked);
+            }
+        });
+    }
+
+    function formatRoleTreeNode(cell, formatterParams, onRendered) {
+        const node = cell.getRow().getData();
+        const isFolder = node.pgmType === 'M' || !!node._children;
+        const isChecked = currentPgmChkMap[node.pgmNo] === 'Y';
+        const icon = isFolder ? (node.parentPgm === 'ROOT' ? 'lvl1open.gif' : 'lvl3close.gif') : 'clicked_no.gif';
+        const programId = node.pgmId ? ' (' + node.pgmId + ')' : '';
+        const name = (node.pgmNm || '') + programId;
+        const label = escapeHtml(isFolder ? name : (node.pgmGo || '....') + ' ' + name);
+        const lines = node.treeLines.map((continues, index, levels) => {
+            if (index === levels.length - 1) {
+                const end = continues ? '' : ' role-tree-line-end';
+                return '<span class="role-tree-line role-tree-line-vertical role-tree-line-branch' + end + '"></span>';
+            }
+            return '<span class="role-tree-line' + (continues ? ' role-tree-line-vertical' : '') + '"></span>';
+        }).join('');
+        onRendered(() => {
+            const input = cell.getElement().querySelector('.js-tree-chk');
+            if (input) {
+                input.checked = currentPgmChkMap[node.pgmNo] === 'Y';
+                treeCheckboxes.set(node, input);
+            }
+        });
+
+        return '<span class="role-tree-lines" aria-hidden="true">' + lines + '</span>' +
+            (node._children ? '' : '<span class="role-tree-leaf" aria-hidden="true"></span>') +
+            '<input type="checkbox" class="js-tree-chk' + (isFolder ? '' : ' role-tree-program') +
+                '" data-pgm-no="' + escapeHtml(node.pgmNo) + '" aria-label="' + label + '"' +
+                (isChecked ? ' checked' : '') + '>' +
+            '<img class="role-tree-icon" src="/img/role-tree/' + icon + '" alt="">' +
+            '<span class="role-tree-label" title="' + label + '">' + label + '</span>';
     }
 
     function applyTreeExpandState() {
         if (!rolePgmTreeTable) return;
         const expandAll = !!(cbxExpand && cbxExpand.checked);
-        const toggleRows = (rows) => {
-            (rows || []).forEach(row => {
-                if (expandAll) {
-                    row.treeExpand();
-                } else {
-                    row.treeCollapse();
+        const toggleRows = (rows, level) => {
+            rows.forEach(row => {
+                const children = row.getTreeChildren();
+                if (!children.length) return;
+                const shouldExpand = expandAll || level === 0;
+                if (shouldExpand !== row.isTreeExpanded()) {
+                    row.treeToggle();
                 }
-                const children = row.getTreeChildren ? row.getTreeChildren() : [];
-                if (children && children.length > 0) {
-                    toggleRows(children);
-                }
+                toggleRows(children, level + 1);
             });
         };
-        toggleRows(rolePgmTreeTable.getRows());
+        toggleRows(rolePgmTreeTable.getRows(), 0);
     }
 
     async function selectRole(row) {
@@ -675,7 +768,6 @@
             roleMembTable.setData(detail.membList || []);
             const treeData = buildTreeData(detail.pgmTree || []);
             await rolePgmTreeTable.setData(treeData);
-            applyTreeExpandState();
             updateCounts();
         } catch (err) {
             console.error(err);
@@ -708,7 +800,7 @@
                 await selectRole(targetRow);
             } else {
                 roleMembTable.setData([]);
-                rolePgmTreeTable.setData([]);
+                await rolePgmTreeTable.setData(buildTreeData([]));
                 if (selectedRoleLabelEl) selectedRoleLabelEl.textContent = '';
                 updateCounts();
             }
@@ -900,7 +992,7 @@
 
         if (mstChanged.length === 0 && membChanged.length === 0 && pgmChanges.length === 0) {
             if (typeof showToast === 'function') showToast('변경된 내용이 없습니다.', 'info');
-            return;
+            return false;
         }
 
         try {
@@ -920,9 +1012,11 @@
             }
             if (typeof showToast === 'function') showToast('저장되었습니다.', 'success');
             await loadRoleList(selectedRoleNo);
+            return true;
         } catch (err) {
             console.error(err);
             if (typeof showToast === 'function') showToast(err.message || '저장 중 오류가 발생했습니다.', 'error');
+            return false;
         }
     }
 
@@ -982,6 +1076,7 @@
     };
     pane.onInput = addRoleRow;
     pane.onDelete = deleteSelectedRole;
+    pane.hasUnsavedChanges = hasUnsavedChanges;
     pane.onSave = saveAll;
     pane.onExcel = () => {
         if (roleMstTable) {

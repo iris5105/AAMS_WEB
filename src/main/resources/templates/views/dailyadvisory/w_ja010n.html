@@ -222,6 +222,7 @@
             if (pane) {
                 pane.onSearch = loadList;
                 pane.onInput = doInput;
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = doSave;
                 pane.onDelete = doDelete;
                 pane.onExcel = function() {

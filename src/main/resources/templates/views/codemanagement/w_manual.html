@@ -347,6 +347,7 @@
         pane.onSearch = search;
         pane.onInput = addMasterRow;
         pane.onDelete = deleteMasterRow;
+        pane.hasUnsavedChanges = () => deletedMasters.length > 0 || deletedDetails.length > 0;
         pane.onSave = saveAll;
         pane.onDetailInput = pane.onDetailAdd = addDetailRow;
         pane.onDetailDelete = deleteDetailRow;

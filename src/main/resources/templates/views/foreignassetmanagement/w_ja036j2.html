@@ -213,6 +213,7 @@
                     await row.delete();
                     await historyGrid.clearData();
                 };
+                pane.hasUnsavedChanges = () => deletedRows.length > 0;
                 pane.onSave = () => save().catch(error => notify(error.message, 'error'));
                 pane.onClear = pane.onRefresh = () => { ++revision; ++historyRequest; deletedRows = []; masterGrid.clearData(); historyGrid.clearData(); };
                 pane.onCorpGrChange = nextCorpGr => { pane.dataset.corpGr = nextCorpGr || ''; pane.onRefresh(); };

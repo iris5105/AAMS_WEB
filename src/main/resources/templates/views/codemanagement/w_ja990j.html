@@ -468,6 +468,7 @@
             pane.onSearch = () => retrieve().catch(err => notify(err.message, 'error'));
             pane.onInput = addRow;
             pane.onDelete = deleteRow;
+            pane.hasUnsavedChanges = () => deletedRows.length > 0;
             pane.onSave = save;
             pane.onExcel = () => grid && grid.download('xlsx', '공휴일관리_' + nationCd() + '.xlsx', { sheetName: '공휴일' });
             pane.onRefresh = async () => {

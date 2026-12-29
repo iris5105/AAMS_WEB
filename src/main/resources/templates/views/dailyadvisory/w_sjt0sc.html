@@ -302,7 +302,7 @@
                     return;
                 }
 
-                if (!confirm("변경 사항을 저장하시겠습니까?")) return;
+                if (!confirmSaveChanges(pane, "변경 사항을 저장하시겠습니까?")) return;
 
                 const payload = {
                     corpGr: corpGr,
@@ -339,6 +339,7 @@
             if (pane) {
                 pane.onSearch = loadList;
                 pane.onInput = doInput;
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = doSave;
                 pane.onDelete = doDelete;
                 pane.onExcel = function() {

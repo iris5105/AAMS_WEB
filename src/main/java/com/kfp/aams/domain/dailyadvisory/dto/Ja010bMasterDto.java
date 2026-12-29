@@ -1,6 +1,7 @@
 package com.kfp.aams.domain.dailyadvisory.dto;
 
 import com.fasterxml.jackson.annotation.JsonFormat;
+import com.kfp.aams.security.Corp1700MaskingSupport.MaskedField;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -60,6 +61,7 @@ public class Ja010bMasterDto {
     private String aliasCode;
     private String specialNote;
     private String noteText;
+    @MaskedField
     private String acctNo;
     private Integer pVisible;
     private Boolean isNew;

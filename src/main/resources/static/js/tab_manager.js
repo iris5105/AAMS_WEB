@@ -467,21 +467,78 @@ class TabManager {
         }
     }
 
-    closeAllTabs() {
-        this.openTabs = [];
-        this.activeTabKey = null;
-        this.activeTopPgmNo = null;
+    async closeAllTabs() {
+        if (this.closingAllTabs) return;
+        this.closingAllTabs = true;
+        const closeAllButton = document.getElementById('btnCloseAllTabs');
+        closeAllButton.disabled = true;
+        try {
+            const focused = document.activeElement;
+            if (focused?.closest('#tabContentContainer .tab-pane')) focused.blur();
 
-        const tabBar = document.getElementById("tabBar");
-        if (tabBar) tabBar.innerHTML = "";
+            for (const tab of [...this.openTabs]) {
+                const pane = document.getElementById('tab-pane-' + tab.tabKey);
+                if (!pane) {
+                    this.closeTab(tab.tabKey);
+                    continue;
+                }
+                if (pane.pendingToolbarSave) await pane.pendingToolbarSave;
+                if (pane.querySelector('.tabulator-editing')) {
+                    this.switchTab(tab.tabKey);
+                    window.showToast('편집 중인 셀의 입력을 마친 뒤 다시 시도해 주세요.', 'warning');
+                    return;
+                }
+                if (hasUnsavedChangesInPane(pane)) {
+                    const choice = await this.askToSaveBeforeClosing(tab.title);
+                    if (choice !== 'save' && choice !== 'discard') return;
+                    if (choice === 'save') {
+                        this.switchTab(tab.tabKey);
+                        const saveButton = pane.querySelector('.view-toolbar .btn-save');
+                        if (!saveButton || saveButton.disabled || saveButton.hidden ||
+                            saveButton.classList.contains('btn-auth-hidden') || getComputedStyle(saveButton).display === 'none') {
+                            window.showToast('이 화면에서 저장 버튼을 사용할 수 없습니다.', 'warning');
+                            return;
+                        }
+                        const saving = onToolbarSave(saveButton, { confirmed: true });
+                        const saved = await saving;
+                        // 완료 결과가 확인되거나 저장 Promise가 끝나고 변경사항이 해제된 경우에만 닫는다.
+                        if (saved === false || (saved !== true && !saving?.then) || hasUnsavedChangesInPane(pane)) {
+                            window.showToast('저장 완료를 확인하지 못했습니다. 화면에서 저장 결과를 확인해 주세요.', 'warning');
+                            return;
+                        }
+                    }
+                }
+                this.closeTab(tab.tabKey);
+            }
+        } catch (err) {
+            console.error(err);
+            window.showToast('모두 닫기 중 오류가 발생했습니다. 열린 화면의 저장 상태를 확인해 주세요.', 'error');
+        } finally {
+            closeAllButton.disabled = false;
+            this.closingAllTabs = false;
+        }
+    }
 
-        const container = document.getElementById("tabContentContainer");
-        if (container) container.innerHTML = "";
-
-        this.updateHomeVisibility();
-        this.highlightSidebarMenu(null);
-        this.updateTabNavControls();
-        this.saveStateToStorage();
+    askToSaveBeforeClosing(title) {
+        const dialog = document.getElementById('closeAllSaveDialog');
+        dialog.querySelector('.close-all-dialog-screen').textContent = title;
+        dialog.showModal();
+        return new Promise(resolve => {
+            const listeners = new AbortController();
+            const finish = (choice) => {
+                listeners.abort();
+                dialog.close();
+                resolve(choice);
+            };
+            dialog.addEventListener('submit', event => {
+                event.preventDefault();
+                finish(event.submitter?.value || 'cancel');
+            }, { signal: listeners.signal });
+            dialog.addEventListener('cancel', event => {
+                event.preventDefault();
+                finish('cancel');
+            }, { signal: listeners.signal });
+        });
     }
 
     updateHomeVisibility() {

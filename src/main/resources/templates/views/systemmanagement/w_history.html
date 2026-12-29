@@ -656,6 +656,7 @@
             else syncEditorState(null);
         };
 
+        pane.hasUnsavedChanges = () => deletedRows.length > 0;
         pane.onSave = async function() {
             const currentData = grid.getData();
             const payload = [];

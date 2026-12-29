@@ -982,7 +982,7 @@
                 };
 
                 const doSave = function() {
-                    fetch("/api/daily/ja010m3/save", {
+                    return fetch("/api/daily/ja010m3/save", {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json"
@@ -1013,13 +1013,7 @@
                     });
                 };
 
-                if (window.AamsModal) {
-                    window.AamsModal.confirm("수정된 결산현황 데이터를 저장하시겠습니까?", doSave);
-                } else {
-                    if (confirm("수정된 결산현황 데이터를 저장하시겠습니까?")) {
-                        doSave();
-                    }
-                }
+                if (confirmSaveChanges(pane, "수정된 결산현황 데이터를 저장하시겠습니까?")) return doSave();
             }
 
             // Toolbar Contract Binding (Rule 9)
@@ -1027,9 +1021,7 @@
                 pane.onSearch = function() {
                     loadGrid();
                 };
-                pane.onSave = function() {
-                    save();
-                };
+                pane.onSave = save;
                 // 공통버튼 지침: 새로고침은 조회 전 초기화 상태로 되돌린다.
                 pane.onRefresh = function() {
                     if (cudManager) cudManager.reset();

@@ -510,6 +510,7 @@
                 pane.onSearch = retrieve;
                 pane.onInput = insert;
                 pane.onDelete = removeSelected;
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = save;
                 pane.onExcel = () => grid.download('xlsx', '신주인수권_매매등록.xlsx', {sheetName: '신주인수권매매'});
                 pane.onRefresh = async () => {

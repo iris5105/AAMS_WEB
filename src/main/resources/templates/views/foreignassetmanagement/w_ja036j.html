@@ -188,6 +188,7 @@
                     if (!data.isNew) deletedRows.push({...data, isDeleted: true, rowStatus: 'D'});
                     await row.delete();
                 };
+                pane.hasUnsavedChanges = () => deletedRows.length > 0;
                 pane.onSave = () => save().catch(error => toast(error.message, 'error'));
                 pane.onRefresh = () => { deletedRows = []; grid.clearData(); };
                 pane.onCorpGrChange = nextCorpGr => {

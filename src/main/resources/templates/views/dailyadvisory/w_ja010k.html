@@ -497,7 +497,7 @@
                 };
 
                 const doSave = function() {
-                    fetch("/api/daily/ja010k/save", {
+                    return fetch("/api/daily/ja010k/save", {
                         method: "POST",
                         headers: {
                             "Content-Type": "application/json"
@@ -537,13 +537,7 @@
                     });
                 };
 
-                if (window.AamsModal) {
-                    window.AamsModal.confirm("수정된 벤처구주 금액을 저장하시겠습니까?", doSave);
-                } else {
-                    if (confirm("수정된 벤처구주 금액을 저장하시겠습니까?")) {
-                        doSave();
-                    }
-                }
+                if (confirmSaveChanges(pane, "수정된 벤처구주 금액을 저장하시겠습니까?")) return doSave();
             }
 
             // Toolbar Contract Binding (Rule 9)
@@ -551,9 +545,7 @@
                 pane.onSearch = function() {
                     loadMasterGrid();
                 };
-                pane.onSave = function() {
-                    save();
-                };
+                pane.onSave = save;
                 pane.onCorpGrChange = function() {
                     currentSelectedMaster = null;
                     lastLoadedMasterKey = null;

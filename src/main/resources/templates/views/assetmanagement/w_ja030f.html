@@ -158,6 +158,7 @@
                 pane.onSearch = () => retrieve().catch(error => message(error.message, 'error'));
                 pane.onInput = insert;
                 pane.onDelete = remove;
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = save;
                 pane.onExcel = () => grid.download('xlsx', '현금_매입거래_등록.xlsx', {sheetName: '현금매입거래'});
                 pane.onRefresh = async () => { deletedList = []; field('filterYmd').value = initialYmd; initCalendar(); await retrieve(); };

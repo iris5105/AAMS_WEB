@@ -738,6 +738,7 @@
             pane.onInput = addTrRow;
             pane.onCopy = copyTrRow;
             pane.onDelete = deleteTrRow;
+            pane.hasUnsavedChanges = () => deletedTrRows.length > 0 || deletedJeokyoRows.length > 0 || deletedEntryRows.length > 0 || deletedMarketRows.length > 0;
             pane.onSave = saveAll;
             pane.onExcel = () => {
                 if (trTable) trTable.download('xlsx', '거래코드목록.xlsx', { sheetName: '거래코드' });

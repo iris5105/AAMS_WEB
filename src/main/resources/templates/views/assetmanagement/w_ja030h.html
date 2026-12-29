@@ -164,6 +164,7 @@
                 await initDddw(); initCalendar();
                 pane.onSearch = () => retrieve().catch(error => message(error.message, 'error'));
                 pane.onInput = () => message('관리번호를 선택한 후 조회하면 보유 종목이 자동으로 생성됩니다.', 'info');
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onDelete = remove; pane.onSave = save;
                 pane.onExcel = () => grid.download('xlsx', '주식_매도거래_등록.xlsx', {sheetName: '주식매도거래'});
                 pane.onRefresh = async () => { deletedList = []; field('filterYmd').value = initialYmd; field('filterFundCd').value = ''; field('textFundName').textContent = ''; await initDddw(); initCalendar(); await grid.clearData(); };

@@ -1546,7 +1546,8 @@
         pane.onInput = function () { addMasterRow(); };
         pane.onCopy = function () { copyMasterRow(); };
         pane.onDelete = function () { deleteMasterRow(); };
-        pane.onSave = function () { saveAllData(); };
+        pane.hasUnsavedChanges = () => deletedMasterRows.length > 0 || deletedGuganRows.length > 0;
+        pane.onSave = saveAllData;
         pane.onExcel = function () {
             if (masterGrid) {
                 masterGrid.download('xlsx', '외화채권_종목등록.xlsx', { sheetName: '외화채권종목' });

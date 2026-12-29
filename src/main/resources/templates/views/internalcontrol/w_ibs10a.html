@@ -167,6 +167,7 @@
             rows = rows.filter(r => r.id !== row.id);
             render();
         };
+        pane.hasUnsavedChanges = () => removed.length > 0 || rows.some(window.AamsNewRow.isDirty);
         pane.onSave = async () => {
             if (!canEdit()) return;
             const changed = rows.filter(r => r.rowStatus);

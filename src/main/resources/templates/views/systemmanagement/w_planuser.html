@@ -946,12 +946,24 @@
             ymInput.value = defaultYm;
             loadMonthly();
         };
+        function readScheduleDraft() {
+            const fromModal = !modalBackdrop.classList.contains('is-hidden');
+            return {
+                ymd: fromModal ? modalYmd : selectedYmd,
+                importance: getRadioVal(fromModal ? 'puModalImp' : 'puEditImp') || '1',
+                description: (fromModal ? modalDescEl : editDescEl).value.trim(),
+                fromModal
+            };
+        }
+        pane.hasUnsavedChanges = () => {
+            const draft = readScheduleDraft();
+            const saved = dayMap[draft.ymd];
+            return !!saved && (draft.description !== (saved.description || '').trim() ||
+                draft.importance !== (saved.importance || '1'));
+        };
         pane.onSave = function () {
-            if (!modalBackdrop.classList.contains('is-hidden')) {
-                saveSchedule(modalYmd, getRadioVal('puModalImp'), modalDescEl.value, true);
-            } else {
-                saveSchedule(selectedYmd, getRadioVal('puEditImp'), editDescEl.value, false);
-            }
+            const { ymd, importance, description, fromModal } = readScheduleDraft();
+            return saveSchedule(ymd, importance, description, fromModal);
         };
         pane.onDelete = function () {
             deleteSchedule(selectedYmd, false);

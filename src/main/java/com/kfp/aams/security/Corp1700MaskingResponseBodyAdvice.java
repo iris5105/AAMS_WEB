@@ -1,5 +1,7 @@
 package com.kfp.aams.security;
 
+import com.fasterxml.jackson.core.JsonParser;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
@@ -65,7 +67,12 @@ public class Corp1700MaskingResponseBodyAdvice implements ResponseBodyAdvice<Obj
         try {
             JsonNode root = objectMapper.valueToTree(body);
             if (maskJsonNode(root)) {
-                return root;
+                // Jackson 2 트리를 Jackson 3 HTTP 변환기에 직접 전달하면 JSON 구조가 바뀐다.
+                try (JsonParser parser = root.traverse(objectMapper)) {
+                    return objectMapper.readerFor(Object.class)
+                            .with(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+                            .readValue(parser);
+                }
             }
             return body;
         } catch (Exception e) {

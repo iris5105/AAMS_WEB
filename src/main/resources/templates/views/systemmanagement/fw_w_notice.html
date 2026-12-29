@@ -1653,6 +1653,7 @@
             loadList();
         };
         pane.onInput = handleInput;
+        pane.hasUnsavedChanges = hasDocumentChanges;
         pane.onSave = handleSave;
         pane.onDelete = handleDelete;
         pane.onExcel = function () {

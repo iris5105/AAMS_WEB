@@ -401,7 +401,7 @@
                     return;
                 }
 
-                if (!confirm(`저장하시겠습니까?\n(신규: ${insertList.length}건, 수정: ${updateList.length}건, 삭제: ${deletedList.length}건)`)) {
+                if (!confirmSaveChanges(pane, `저장하시겠습니까?\n(신규: ${insertList.length}건, 수정: ${updateList.length}건, 삭제: ${deletedList.length}건)`)) {
                     return;
                 }
 
@@ -615,6 +615,7 @@
                     pane.onSearch = searchData;
                     pane.onRetrieve = searchData;
                     pane.onInput = addRow;
+                    pane.hasUnsavedChanges = () => deletedList.length > 0;
                     pane.onSave = saveData;
                     pane.onDelete = deleteRow;
                     pane.onExcel = exportExcel;

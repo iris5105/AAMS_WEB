@@ -186,6 +186,7 @@
                     window.AamsCalendar.init('filterYmd', { pane: pane, initialYmd: initialYmd, onSelect: refreshTradeCodes });
                 }
                 await refreshTradeCodes(); await updateDates();
+                pane.hasUnsavedChanges = () => deletedRows.length > 0;
                 pane.onSearch = retrieve; pane.onRetrieve = retrieve; pane.onInput = addRow; pane.onDelete = deleteRow; pane.onSave = save;
                 pane.onExcel = pane.onDetailExcel = function () { if (grid) grid.download('xlsx', '원화증거금거래등록.xlsx', { sheetName: 'W_JA031C' }); };
                 pane.onRefresh = async function () { deletedRows = []; if (grid) await grid.clearData(); if (field('filterYmd')) field('filterYmd').value = initialYmd; await refreshTradeCodes(); await updateDates(); };

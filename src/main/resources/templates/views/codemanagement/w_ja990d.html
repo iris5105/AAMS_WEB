@@ -1550,7 +1550,7 @@
                 };
 
                 const doSave = function() {
-                    fetch("/api/daily/ja990d/save", {
+                    return fetch("/api/daily/ja990d/save", {
                         method: "POST",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify(saveDto)
@@ -1575,11 +1575,7 @@
                     });
                 };
 
-                if (window.AamsModal) {
-                    window.AamsModal.confirm("종목 정보를 저장하시겠습니까?", doSave);
-                } else {
-                    if (confirm("종목 정보를 저장하시겠습니까?")) doSave();
-                }
+                if (confirmSaveChanges(pane, "종목 정보를 저장하시겠습니까?")) return doSave();
             }
 
             // Toolbar Contract Binding (Rule 9)
@@ -1597,7 +1593,8 @@
                 };
                 pane.onInput = function() { inputRow(); };
                 pane.onDelete = function() { deleteRow(); };
-                pane.onSave = function() { save(); };
+                pane.hasUnsavedChanges = () => (currentTab === "stock" ? deletedStockList : deletedRightList).length > 0;
+                pane.onSave = save;
                 pane.onCorpGrChange = function() {
                     selectedStockRow = null;
                     lastLoadedMasterKey = null;

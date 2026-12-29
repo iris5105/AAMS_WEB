@@ -486,6 +486,7 @@
                 pane.onInput = handleInput;
                 pane.onCopy = handleCopy;
                 pane.onDelete = handleDelete;
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = handleSave;
                 pane.onExcel = function() {
                     if (gridMaster) {

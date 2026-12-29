@@ -4,6 +4,7 @@ import com.kfp.aams.domain.dailyadvisory.dto.Ja010bDetailDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010bIoDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010bMasterDto;
 import com.kfp.aams.domain.dailyadvisory.entity.*;
+import com.kfp.aams.security.Corp1700MaskingSupport;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
@@ -57,6 +58,9 @@ public class Ja010bQueryDslRepository {
     }
 
     public void insertMaster(Ja010bMasterDto m) {
+        if (isMaskedAccount(m)) {
+            throw new IllegalArgumentException("신규 계좌는 원본 계좌번호를 입력해 주세요.");
+        }
         String encAcctNo = encrypt(m.getAcctNo());
 
         Szm0ia entity = Szm0ia.builder()
@@ -98,7 +102,12 @@ public class Ja010bQueryDslRepository {
         Szm0iaId id = new Szm0iaId(m.getCorpGr(), m.getFundCd());
         Szm0ia entity = em.find(Szm0ia.class, id);
         if (entity != null) {
-            entity.setFundNm(m.getFundNm());
+            boolean maskedFundName = Corp1700MaskingSupport.TARGET_CORP_GR.equals(m.getCorpGr())
+                    && m.getFundNm() != null
+                    && m.getFundNm().equals(Corp1700MaskingSupport.maskKeepFirstChar(entity.getFundNm()));
+            if (!maskedFundName) {
+                entity.setFundNm(m.getFundNm());
+            }
             entity.setTypeGb(m.getTypeGb());
             entity.setFstSeoljYmd(m.getFstSeoljYmd());
             entity.setSintakGigan(m.getSintakGigan());
@@ -123,10 +132,15 @@ public class Ja010bQueryDslRepository {
             entity.setExpenseYn(m.getExpenseYn());
             entity.setSpecialNote(m.getSpecialNote());
 
-            if (m.getAcctNo() != null && !m.getAcctNo().isBlank()) {
+            if (m.getAcctNo() != null && !m.getAcctNo().isBlank() && !isMaskedAccount(m)) {
                 entity.setEncAcctNo(encrypt(m.getAcctNo()));
             }
         }
+    }
+
+    private boolean isMaskedAccount(Ja010bMasterDto master) {
+        return Corp1700MaskingSupport.TARGET_CORP_GR.equals(master.getCorpGr())
+                && Corp1700MaskingSupport.isMaskedValue(master.getAcctNo());
     }
 
     public void insertDetail(Ja010bDetailDto d) {

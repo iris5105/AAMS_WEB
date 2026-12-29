@@ -365,6 +365,7 @@
             pane.onSearch = load;
             pane.onInput = add;
             pane.onDelete = remove;
+            pane.hasUnsavedChanges = () => deleted.length > 0;
             pane.onSave = save;
             pane.onRefresh = () => { deleted = []; grid.setData([]).then(updateFooterVisibility); };
             pane.onCorpGrChange = (newCorpGr) => { grid.setData([]).then(updateFooterVisibility); loadOptions(); loadFilter(); if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') window.AamsCalendar.loadHighlightDates('filterYmd', '/api/usportfoliomodel/ja035b1/dates', newCorpGr || corpGr()); };

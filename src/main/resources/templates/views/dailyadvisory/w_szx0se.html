@@ -399,7 +399,7 @@
                     return;
                 }
 
-                if (!confirm(`저장하시겠습니까?\n(신규: ${insertList.length}건, 수정: ${updateList.length}건, 삭제: ${deleteList.length}건)`)) {
+                if (!confirmSaveChanges(pane, `저장하시겠습니까?\n(신규: ${insertList.length}건, 수정: ${updateList.length}건, 삭제: ${deleteList.length}건)`)) {
                     return;
                 }
 
@@ -439,6 +439,7 @@
                 pane.onSearch = loadSzx0seData;
                 pane.onInput = addRow;
                 pane.onDelete = deleteRow;
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = saveData;
                 pane.onExcel = function() {
                     if (gridSzx0se) gridSzx0se.download("xlsx", `상품분류_설정_${resolveCorpGr(pane)}.xlsx`);

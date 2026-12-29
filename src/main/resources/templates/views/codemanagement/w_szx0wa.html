@@ -277,6 +277,7 @@
                 pane.onInput = () => addRow();
                 pane.onCopy = () => copyRow();
                 pane.onDelete = () => deleteRow();
+                pane.hasUnsavedChanges = () => deletedList.length > 0;
                 pane.onSave = () => saveAll();
                 pane.onExcel = () => {
                     if (masterGrid) masterGrid.download('xlsx', 'W_SZX0WA_국가코드.xlsx', { sheetName: '국가코드' });

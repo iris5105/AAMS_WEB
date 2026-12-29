@@ -204,7 +204,7 @@
                     return;
                 }
 
-                if (!confirm("변경된 신용등급을 저장하시겠습니까?")) return;
+                if (!confirmSaveChanges(pane, "변경된 신용등급을 저장하시겠습니까?")) return;
 
                 const payload = {
                     corpGr: corpGr,

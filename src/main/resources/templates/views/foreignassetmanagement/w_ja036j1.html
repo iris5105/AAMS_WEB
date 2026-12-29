@@ -150,6 +150,7 @@
                     if (data.isNew) await row.delete();
                     else { deletedRows.push({...data, isDeleted: true}); await row.delete(); }
                 };
+                pane.hasUnsavedChanges = () => deletedRows.length > 0;
                 pane.onSave = () => save().catch(error => message(error.message, 'error'));
                 pane.onRefresh = pane.onClear = reset;
                 pane.onCorpGrChange = nextCorpGr => { pane.dataset.corpGr = nextCorpGr || ''; reset(); };

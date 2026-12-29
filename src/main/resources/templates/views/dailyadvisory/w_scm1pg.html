@@ -510,6 +510,7 @@
             if (pane) {
                 pane.onSearch = loadMaster;
                 pane.onInput = doInput;
+                pane.hasUnsavedChanges = () => deletedDetailList.length > 0;
                 pane.onSave = doSave;
                 pane.onDelete = doDelete;
                 pane.onDetailAdd = doInput;

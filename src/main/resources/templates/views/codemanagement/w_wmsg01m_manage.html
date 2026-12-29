@@ -221,6 +221,7 @@
             });
         };
 
+        pane.hasUnsavedChanges = () => deletedRows.length > 0;
         pane.onSave = async () => {
             if (saving) return;
             const rows = grid.getData();
