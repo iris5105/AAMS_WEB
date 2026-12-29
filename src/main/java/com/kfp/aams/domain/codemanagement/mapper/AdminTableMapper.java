@@ -2,6 +2,7 @@ package com.kfp.aams.domain.codemanagement.mapper;
 
 import com.kfp.aams.domain.codemanagement.dto.AdminTableColumnDto;
 import com.kfp.aams.domain.codemanagement.dto.AdminTableDto;
+import com.kfp.aams.domain.codemanagement.dto.AdminTableReportDto;
 import java.util.List;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
@@ -23,4 +24,11 @@ public interface AdminTableMapper {
     int countUserTable(@Param("tableName") String tableName);
 
     int countUserColumn(@Param("tableName") String tableName, @Param("columnName") String columnName);
+
+    List<AdminTableReportDto.Table> selectReportTables(@Param("tableNames") List<String> tableNames);
+
+    List<AdminTableReportDto.Column> selectReportColumns(@Param("tableName") String tableName,
+                                                        @Param("a4") boolean a4);
+
+    List<AdminTableReportDto.IndexColumn> selectReportIndexes(@Param("tableName") String tableName);
 }

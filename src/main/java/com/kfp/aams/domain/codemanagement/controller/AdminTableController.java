@@ -1,7 +1,9 @@
 package com.kfp.aams.domain.codemanagement.controller;
 
+import com.kfp.aams.common.controller.RdReportController;
 import com.kfp.aams.domain.codemanagement.dto.AdminTableColumnDto;
 import com.kfp.aams.domain.codemanagement.dto.AdminTableDto;
+import com.kfp.aams.domain.codemanagement.service.AdminTableJasperReportService;
 import com.kfp.aams.domain.codemanagement.service.AdminTableService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
@@ -10,6 +12,9 @@ import java.util.Map;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -24,6 +29,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class AdminTableController {
     private final AdminTableService service;
+    private final AdminTableJasperReportService reportService;
     private final MenuService menuService;
 
     @GetMapping({
@@ -82,6 +88,34 @@ public class AdminTableController {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
         }
         return Map.of("comments", service.getSampleColumnComment(columnName));
+    }
+
+    @GetMapping("/api/codemanagement/admin-table/report")
+    public ResponseEntity<byte[]> report(@AuthenticationPrincipal UserPrincipal principal,
+                                         @RequestParam("tableName") List<String> tableNames,
+                                         @RequestParam AdminTableJasperReportService.Layout layout,
+                                         @RequestParam(defaultValue = "html") String format) throws Exception {
+        if (principal == null || principal.getUserId() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        }
+        if (!"Y".equalsIgnoreCase(principal.getAdminYn())) {
+            var programs = menuService.getPermittedPgmSet(principal.getUserId(), principal.getUserNm());
+            if (programs == null || programs.stream().noneMatch("W_ADMIN_TABLE"::equalsIgnoreCase)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "TABLE LAYOUT 관리 권한이 필요합니다.");
+            }
+        }
+
+        try {
+            var result = reportService.generateReport(tableNames, format, layout);
+            String disposition = "html".equalsIgnoreCase(format) ? "inline" : "attachment";
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(result.getContentType()))
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            RdReportController.buildContentDisposition(disposition, result.getFilename()))
+                    .body(result.getData());
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        }
     }
 
     @PostMapping("/api/codemanagement/admin-table/save")

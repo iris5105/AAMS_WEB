@@ -44,8 +44,12 @@
         let active=null, choices=[], names=new Map();
         const editable={editor:'input',editable:()=>canSave(),cellClick:aamsCellEdit};
         function nextCode(resp,except) {
-            const max=master.getData().reduce((n,r)=>r!==except && r.resp===resp ?
-                Math.max(n,Number(r.rdtl_cd)||0):n,0);
+            // PB uf_rdtl_cd includes filtered rows and skips the edited row.
+            const max=master.getRows().reduce((n,row)=>{
+                if (row===except) return n;
+                const r=row.getData();
+                return r.resp===resp ? Math.max(n,Number(r.rdtl_cd)||0) : n;
+            },0);
             const next=Math.floor(max/10)*10+10;
             return next<=9999 ? String(next).padStart(4,'0') : '';
         }
@@ -59,7 +63,7 @@
                     formatter:cell=>document.createTextNode(names.get(cell.getValue()) || cell.getValue() || ''),
                     cellEdited(cell){
                         const row=cell.getRow();
-                        row.update({rdtl_cd:nextCode(cell.getValue(),row.getData())});
+                        row.update({rdtl_cd:nextCode(cell.getValue(),row)});
                         cud.trackChange(row);
                     }},
                 {...editable,title:'세부항목',field:'rdtl_cd',width:84,hozAlign:'center',editorParams:{elementAttributes:{maxlength:4}}},
@@ -132,11 +136,13 @@
             if (!canSave() || find(copy?'.btn-copy':'.btn-input')?.disabled) return;
             const current=selected()?.getData();
             if (copy && !current) return notify(new Error('복사할 행을 선택하세요.'));
-            // PB ue_insertstart / ue_copyrow clear the three notes on the new row only.
+            // PB ue_copyrow clears only 점검방법.
             const row={scale:condition.scale,rdut:'',rchk_item:'',rchk_mthd:''};
             if (copy) {
                 row.resp=current.resp;
                 row.rdtl=current.rdtl;
+                row.rdut=current.rdut ?? '';
+                row.rchk_item=current.rchk_item ?? '';
                 row.rdtl_cd=nextCode(row.resp);
                 window.AamsNewRow.markCopied(row);
             }

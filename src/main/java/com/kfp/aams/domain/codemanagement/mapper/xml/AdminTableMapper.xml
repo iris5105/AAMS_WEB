@@ -95,4 +95,70 @@
            AND column_name = UPPER(#{columnName})
     </select>
 
+    <select id="selectReportTables" resultType="com.kfp.aams.domain.codemanagement.dto.AdminTableReportDto$Table">
+        SELECT t1.table_name AS select_table
+             , t1.table_name || ' (' || t1.tablespace_name || ',' || TO_CHAR(t3.created, 'yyyy.mm.dd')
+               || CASE WHEN t1.buffer_pool = 'DEFAULT' THEN '' ELSE ',' || t1.buffer_pool END
+               || ') -&gt; ' || t2.comments AS table_info
+          FROM user_tables t1
+          JOIN user_tab_comments t2
+            ON t2.table_name = t1.table_name
+          JOIN user_objects t3
+            ON t3.object_name = t1.table_name
+         WHERE t1.table_name IN
+        <foreach collection="tableNames" item="tableName" open="(" separator="," close=")">
+            #{tableName}
+        </foreach>
+         ORDER BY t1.table_name
+    </select>
+
+    <select id="selectReportColumns" resultType="com.kfp.aams.domain.codemanagement.dto.AdminTableReportDto$Column">
+        SELECT t1.column_id
+             , LOWER(t1.column_name) AS column_name
+             , LOWER(t1.data_type) AS column_type
+             , CASE WHEN t1.nullable = 'N' THEN
+                   <choose>
+                       <when test="a4">'not null'</when>
+                       <otherwise>'not'</otherwise>
+                   </choose>
+                   ELSE ''
+               END AS nullable
+             , t2.comments AS col_comment
+             , CASE t1.data_type
+                   WHEN 'CLOB' THEN 'clob'
+                   WHEN 'DATE' THEN 'date'
+                   WHEN 'LONG' THEN 'long'
+                   WHEN 'LONG RAW' THEN 'long raw'
+                   WHEN 'ROWID' THEN 'rowid'
+                   WHEN 'NUMBER' THEN t1.data_precision || CASE
+                       WHEN NVL(t1.data_scale, 0) = 0 THEN NULL
+                       ELSE ',' || f_ntrim(t1.data_scale)
+                   END
+                   ELSE f_ntrim(t1.data_length)
+               END AS column_length
+          FROM user_tab_columns t1
+          JOIN user_col_comments t2
+            ON t2.table_name = t1.table_name
+           AND t2.column_name = t1.column_name
+         WHERE t1.table_name = #{tableName}
+         ORDER BY t1.column_id
+    </select>
+
+    <select id="selectReportIndexes" resultType="com.kfp.aams.domain.codemanagement.dto.AdminTableReportDto$IndexColumn">
+        SELECT t1.index_name
+             , t1.tablespace_name
+             , CASE WHEN t1.uniqueness = 'UNIQUE' THEN '중복불가' ELSE '중복허용' END AS uniq
+             , t2.column_position
+             , t2.column_name
+             , t2.column_length
+          FROM user_indexes t1
+          JOIN user_ind_columns t2
+            ON t2.table_name = t1.table_name
+           AND t2.index_name = t1.index_name
+         WHERE t1.table_name = #{tableName}
+         ORDER BY CASE WHEN t1.uniqueness = 'UNIQUE' THEN 0 ELSE 1 END
+                , t1.index_name
+                , t2.column_position
+    </select>
+
 </mapper>

@@ -1,0 +1,188 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="admin_table_rd" pageWidth="842" pageHeight="595" orientation="Landscape"
+              columnWidth="802" leftMargin="25" rightMargin="15" topMargin="28" bottomMargin="17"
+              whenNoDataType="NoDataSection">
+
+    <style name="BaseFont" isDefault="true" fontName="SansSerif" fontSize="8"/>
+    <style name="Cell" style="BaseFont">
+        <box leftPadding="2" rightPadding="2"><pen lineWidth="0.5"/></box>
+    </style>
+    <style name="Heading" style="Cell" mode="Opaque" backcolor="#E7E6F8"/>
+    <style name="TableTitle" style="Cell" mode="Opaque" backcolor="#FFD39E"/>
+
+    <parameter name="PRINTED_AT" class="java.lang.String"/>
+    <field name="section" class="java.lang.Integer"/>
+    <field name="indexPage" class="java.lang.Boolean"/>
+    <field name="tableInfo" class="java.lang.String"/>
+    <field name="columnId" class="java.lang.Integer"/>
+    <field name="firstText" class="java.lang.String"/>
+    <field name="secondText" class="java.lang.String"/>
+    <field name="thirdText" class="java.lang.String"/>
+    <field name="lastText" class="java.lang.String"/>
+    <field name="columnPosition" class="java.lang.Integer"/>
+
+    <group name="Section" isStartNewPage="true" isReprintHeaderOnEachPage="true">
+        <groupExpression><![CDATA[$F{section}]]></groupExpression>
+        <groupHeader>
+            <band height="33" splitType="Prevent">
+                <printWhenExpression><![CDATA[!$F{indexPage}]]></printWhenExpression>
+                <staticText>
+                    <reportElement style="TableTitle" x="0" y="0" width="69" height="17"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[Table Name]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="TableTitle" x="69" y="0" width="326" height="17"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{tableInfo}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Heading" x="0" y="17" width="21" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[No]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Heading" x="21" y="17" width="80" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[Column ID]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Heading" x="101" y="17" width="42" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[Type]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Heading" x="143" y="17" width="32" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[Size]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Heading" x="175" y="17" width="220" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[Remark]]></text>
+                </staticText>
+            </band>
+            <band height="51" splitType="Prevent">
+                <printWhenExpression><![CDATA[$F{indexPage}]]></printWhenExpression>
+                <staticText>
+                    <reportElement style="Heading" x="21" y="27" width="53" height="24"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[Table Space]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Heading" x="74" y="27" width="92" height="24"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[Index 명]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Heading" x="166" y="27" width="54" height="24"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[유일조건]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Heading" x="220" y="27" width="26" height="24"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[순서]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Heading" x="246" y="27" width="136" height="24"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[Index Column]]></text>
+                </staticText>
+            </band>
+        </groupHeader>
+    </group>
+
+    <detail>
+        <band height="16" splitType="Prevent">
+            <printWhenExpression><![CDATA[!$F{indexPage} && $F{columnId} != null]]></printWhenExpression>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="0" y="0" width="21" height="16"/>
+            <textElement textAlignment="Center" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{columnId}]]></textFieldExpression>
+        </textField>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="21" y="0" width="80" height="16"/>
+            <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{firstText}]]></textFieldExpression>
+        </textField>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="101" y="0" width="42" height="16"/>
+            <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{secondText}]]></textFieldExpression>
+        </textField>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="143" y="0" width="32" height="16"/>
+            <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{thirdText}]]></textFieldExpression>
+        </textField>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="175" y="0" width="220" height="16"/>
+            <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{lastText}]]></textFieldExpression>
+        </textField>
+        </band>
+        <band height="13" splitType="Prevent">
+            <printWhenExpression><![CDATA[$F{indexPage} && $F{columnPosition} != null]]></printWhenExpression>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="21" y="0" width="53" height="13"/>
+            <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{firstText}]]></textFieldExpression>
+        </textField>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="74" y="0" width="92" height="13"/>
+            <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{secondText}]]></textFieldExpression>
+        </textField>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="166" y="0" width="54" height="13"/>
+            <textElement textAlignment="Center" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{thirdText}]]></textFieldExpression>
+        </textField>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="220" y="0" width="26" height="13"/>
+            <textElement textAlignment="Center" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{columnPosition}]]></textFieldExpression>
+        </textField>
+        <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+            <reportElement style="Cell" x="246" y="0" width="136" height="13"/>
+            <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{lastText}]]></textFieldExpression>
+        </textField>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="12">
+            <printWhenExpression><![CDATA[!Boolean.TRUE.equals($F{indexPage})]]></printWhenExpression>
+        <textField isBlankWhenNull="true">
+            <reportElement style="BaseFont" x="0" y="0" width="180" height="12"/>
+            <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$P{PRINTED_AT}]]></textFieldExpression>
+        </textField>
+        <textField isBlankWhenNull="true">
+            <reportElement style="BaseFont" x="355" y="0" width="65" height="12"/>
+            <textElement textAlignment="Right" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER} + " of "]]></textFieldExpression>
+        </textField>
+        <textField isBlankWhenNull="true" evaluationTime="Report">
+            <reportElement style="BaseFont" x="420" y="0" width="30" height="12"/>
+            <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+        </textField>
+        </band>
+    </pageFooter>
+
+    <noData>
+        <band height="20">
+        <staticText>
+            <reportElement style="BaseFont" x="0" y="0" width="395" height="20"/>
+            <textElement textAlignment="Center" verticalAlignment="Middle"/>
+            <text><![CDATA[출력할 테이블이 없습니다.]]></text>
+        </staticText>
+        </band>
+    </noData>
+</jasperReport>
