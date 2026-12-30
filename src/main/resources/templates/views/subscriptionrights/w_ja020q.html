@@ -320,6 +320,7 @@
                 if (!gridEl) return;
 
                 gridFund = new Tabulator(gridEl, {
+                    pbGroupGap: { fields: ['mgCd'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -331,25 +332,10 @@
                     rowFormatter: function (row) {
                         var el = row.getElement();
                         if (!el) return;
-                        var data = row.getData();
+
                         if (row.isSelected && row.isSelected()) {
                             if (!el.classList.contains("tabulator-selected")) {
                                 el.classList.add("tabulator-selected");
-                            }
-                        }
-
-                        // 그룹 구분선 처리: 다음 행의 mgCd가 현재 행의 mgCd와 다를 때 구분선 추가
-                        if (data && row.getNextRow) {
-                            var nextRow = row.getNextRow();
-                            if (nextRow) {
-                                var nextData = nextRow.getData();
-                                if (nextData && (nextData.mgCd || "") !== (data.mgCd || "")) {
-                                    el.classList.add("aams-group-separator-row");
-                                } else {
-                                    el.classList.remove("aams-group-separator-row");
-                                }
-                            } else {
-                                el.classList.remove("aams-group-separator-row");
                             }
                         }
                     },
@@ -676,9 +662,6 @@
                     var previewStatus = pane.querySelector("#preview-status");
                     if (previewStatus) previewStatus.textContent = "선택된 항목 없음";
 
-                    if (typeof showToast === "function") {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 // 상단 회사그룹 변경

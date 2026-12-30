@@ -214,9 +214,6 @@ window.ControlGrid = (() => {
                     dialog.showModal();
                 } catch(err) { if (!signal.aborted) notify(err); }
             }
-            detail.on('dataSorted',(_,rows)=>rows.forEach((row,i)=>{
-                row.getElement().classList.toggle('group-end',i+1<rows.length && row.getData().gr!==rows[i+1].getData().gr);
-            }));
             detail.on('rowSelectionChanged',rows=>answerDetail.value=rows.at(-1)?.answer_detail || '');
             async function showDetail(row) {
                 const version=++detailVersion;

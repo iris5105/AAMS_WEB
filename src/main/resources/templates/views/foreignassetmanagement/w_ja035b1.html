@@ -47,6 +47,7 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd_dddw :: filter(labelYmd='영업일자', labelDddw='매매구분')}"></div>
+            <span th:replace="~{fragments/filter/tag_text :: tag('대출채권은 경과이자가 계산되지 않습니다.', null)}"></span>
         </div>
     </div>
     <section class="grid-section" aria-label="해외채권 매매내역">

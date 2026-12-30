@@ -1088,9 +1088,6 @@
             currentPane.onClear = currentPane.onRefresh = function () {
                 if (gridList) gridList.clearData();
                 curMaxTrSeq = 0;
-                if (typeof window.showToast === 'function') {
-                    window.showToast("화면이 초기화되었습니다.", "info");
-                }
             };
         }
 

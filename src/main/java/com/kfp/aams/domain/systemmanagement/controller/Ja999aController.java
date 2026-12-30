@@ -1,11 +1,18 @@
 package com.kfp.aams.domain.systemmanagement.controller;
 
+import com.kfp.aams.common.controller.RdReportController;
 import com.kfp.aams.common.service.WorkDateService;
+import com.kfp.aams.domain.systemmanagement.service.Ja999aJasperReportService;
 import com.kfp.aams.menu.dto.MenuDto;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
+import java.time.LocalDate;
 import java.util.Map;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -14,6 +21,7 @@ import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * 원장생성 작업내역 화면 (W_JA999A / 9399)
@@ -25,6 +33,7 @@ public class Ja999aController {
 
     private final MenuService menuService;
     private final WorkDateService workDateService;
+    private final Ja999aJasperReportService reportService;
 
     @GetMapping({ "/views/w_ja999a", "/views/systemmanagement/w_ja999a", "/views/ja999/w_ja999a" })
     public String view(
@@ -60,6 +69,35 @@ public class Ja999aController {
                 ? workDateService.getGijungaDateOrDefault(corpGr)
                 : "";
         return ResponseEntity.ok(Map.of("corpGr", corpGr == null ? "" : corpGr.trim(), "ymd", ymd));
+    }
+
+    @GetMapping("/api/systemmanagement/ja999a/report")
+    public ResponseEntity<byte[]> report(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam String corpGr,
+            @RequestParam @DateTimeFormat(pattern = "yyyyMMdd") LocalDate ymd,
+            @RequestParam String mgCd,
+            @RequestParam(defaultValue = "html") String format) throws Exception {
+        if (principal == null || principal.getUserId() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        }
+        if (!"Y".equalsIgnoreCase(principal.getAdminYn())) {
+            var programs = menuService.getPermittedPgmSet(principal.getUserId(), principal.getUserNm());
+            if (programs == null || programs.stream().noneMatch("W_JA999A"::equalsIgnoreCase)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "원장생성 작업내역 조회 권한이 필요합니다.");
+            }
+        }
+        try {
+            var result = reportService.generate(corpGr, ymd, mgCd, format);
+            String disposition = "html".equalsIgnoreCase(format) ? "inline" : "attachment";
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(result.getContentType()))
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            RdReportController.buildContentDisposition(disposition, result.getFilename()))
+                    .body(result.getData());
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        }
     }
 
     private String resolveCorpGr(String paramCorpGr, String savedCorpGr, String cookieCorpGr, Object principalObj) {

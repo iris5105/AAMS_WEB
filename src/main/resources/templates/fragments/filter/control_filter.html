@@ -12,7 +12,7 @@
     <div th:fragment="bar(fields, tagText)" class="filter-bar">
         <div class="filter-left">
             <th:block th:replace="${fields}"></th:block>
-            <span class="dw-filter-tag" th:if="${tagText != null}" th:text="${tagText}"></span>
+            <span th:replace="~{fragments/filter/tag_text :: tag(${tagText}, null)}"></span>
         </div>
     </div>
 </body>

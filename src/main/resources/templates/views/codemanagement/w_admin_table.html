@@ -127,45 +127,32 @@
         }
 
         const engine = window.AamsReport;
-        const viewerA4 = engine && typeof engine.bindViewer === 'function'
+        const reportViewer = engine && typeof engine.bindViewer === 'function'
             ? engine.bindViewer(pane, {
-                reportFile: 'rd_admin_table_a4.mrd',
+                reportFile: data => data.useRdView ? 'rd_admin_table.mrd' : 'rd_admin_table_a4.mrd',
+                jasperKey: reportKey,
                 modalId: 'adminTableReportModal',
                 defaultStatus: '선택된 테이블 없음',
-                buildParams: data => ({ table_in: data.tableIn }),
-                getTitle: () => 'TABLE LAYOUT 출력',
+                buildParams: data => ({ tableNames: data.tableNames }),
+                getTitle: data => data.useRdView ? 'TABLE LAYOUT (RD View)' : 'TABLE LAYOUT 출력',
                 getStatus: data => data.statusText || '',
-                getDownloadName: () => 'TABLE_LAYOUT',
-                buildPreviewUrl: data => buildJasperReportUrl(data, 'A4', 'html'),
-                buildExportUrl: (data, format, params) => buildReportExportUrl(data, 'A4', format, params)
-            })
-            : null;
-        const viewerRd = engine && typeof engine.bindViewer === 'function'
-            ? engine.bindViewer(pane, {
-                reportFile: 'rd_admin_table.mrd',
-                modalId: 'adminTableReportModal',
-                defaultStatus: '선택된 테이블 없음',
-                buildParams: data => ({ table_in: data.tableIn }),
-                getTitle: () => 'TABLE LAYOUT (RD View)',
-                getStatus: data => data.statusText || '',
-                getDownloadName: () => 'TABLE_LAYOUT_RD',
-                buildPreviewUrl: data => buildJasperReportUrl(data, 'RD', 'html'),
-                buildExportUrl: (data, format, params) => buildReportExportUrl(data, 'RD', format, params)
+                buildExportUrl: buildReportExportUrl
             })
             : null;
 
-        function buildJasperReportUrl(data, layout, format) {
-            const params = new URLSearchParams({ layout, format });
-            data.tableNames.forEach(tableName => params.append('tableName', tableName));
-            return '/api/codemanagement/admin-table/report?' + params.toString();
+        function reportKey(data) {
+            return data.useRdView ? 'admin_table_rd' : 'admin_table_a4';
         }
 
-        function buildReportExportUrl(data, layout, format, params) {
-            if (format !== 'hwp') return buildJasperReportUrl(data, layout, format);
-            const isA4 = layout === 'A4';
-            return engine.buildExportUrl(isA4 ? 'rd_admin_table_a4.mrd' : 'rd_admin_table.mrd', params, format, {
-                corpGr: resolveCorpGr(pane),
-                downloadName: isA4 ? 'TABLE_LAYOUT' : 'TABLE_LAYOUT_RD'
+        function buildReportExportUrl(data, format, params) {
+            const corpGr = resolveCorpGr(pane);
+            if (format !== 'hwp') {
+                return engine.buildJasperExportUrl(reportKey(data), params, format, { corpGr, rootPane: pane });
+            }
+            return engine.buildExportUrl(data.useRdView ? 'rd_admin_table.mrd' : 'rd_admin_table_a4.mrd', {
+                table_in: data.tableIn
+            }, format, {
+                corpGr, downloadName: data.useRdView ? 'TABLE_LAYOUT_RD' : 'TABLE_LAYOUT'
             });
         }
 
@@ -182,13 +169,12 @@
                 notify('출력할 테이블을 선택하세요.', 'warning');
                 return;
             }
-            const targetViewer = useRdView ? viewerRd : viewerA4;
-            if (!targetViewer) {
+            if (!reportViewer) {
                 notify('리포트 뷰어를 초기화할 수 없습니다.', 'error');
                 return;
             }
             const tableIn = tableNames.map(name => "'" + name.replaceAll("'", "''") + "'").join(',');
-            targetViewer.open({ tableNames, tableIn, statusText: tableIn }, { openModal: true });
+            reportViewer.openModal({ useRdView, tableNames, tableIn, statusText: tableIn });
         }
 
         const listGrid = new Tabulator(q('.admin-table-list-grid'), {

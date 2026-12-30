@@ -723,13 +723,11 @@
                     });
                 }
 
-                // [TAB 1] 펀드별 배당권리 상세 (d_ja021c_t22) - 파워빌더 group by corp_gr 방안 B 적용
+                // [TAB 1] 펀드별 배당권리 상세 (d_ja021c_t22)
                 const elT1Detail = pane.querySelector('#gridT1Detail');
                 if (elT1Detail) {
                     gridT1Detail = new Tabulator(elT1Detail, {
-                        height: "100%",
-                        layout: "fitDataFill",
-                        selectableRows: 1,
+                        pbGroupGap: { fields: ['corpGr'] },
                         groupBy: function (data) {
                             return data.corpNm || data.corpGr || '';
                         },
@@ -738,6 +736,9 @@
                         },
                         groupStartOpen: true,
                         groupToggleElement: false,
+                        height: "100%",
+                        layout: "fitDataFill",
+                        selectableRows: 1,
                         columns: [
                             { title: "No.", headerSort: false, formatter: "rownum", width: 50, hozAlign: "center", headerHozAlign: "center" },
                             {
@@ -861,13 +862,11 @@
                     });
                 }
 
-                // [TAB 2] 펀드별 배당권리 상세 (d_ja021c_t32) - 파워빌더 group by corp_gr 방안 B 적용
+                // [TAB 2] 펀드별 배당권리 상세 (d_ja021c_t32)
                 const elT2Detail = pane.querySelector('#gridT2Detail');
                 if (elT2Detail) {
                     gridT2Detail = new Tabulator(elT2Detail, {
-                        height: "100%",
-                        layout: "fitDataFill",
-                        selectableRows: 1,
+                        pbGroupGap: { fields: ['corpGr'] },
                         groupBy: function (data) {
                             return data.corpNm || data.corpGr || '';
                         },
@@ -876,6 +875,9 @@
                         },
                         groupStartOpen: true,
                         groupToggleElement: false,
+                        height: "100%",
+                        layout: "fitDataFill",
+                        selectableRows: 1,
                         columns: [
                             { title: "No.", headerSort: false, formatter: "rownum", width: 50, hozAlign: "center", headerHozAlign: "center" },
                             {
@@ -999,13 +1001,11 @@
                     });
                 }
 
-                // [TAB 3] 펀드별 배당권리 상세 (d_ja021c_t42) - 파워빌더 group by corp_gr 방안 B 적용
+                // [TAB 3] 펀드별 배당권리 상세 (d_ja021c_t42)
                 const elT3Detail = pane.querySelector('#gridT3Detail');
                 if (elT3Detail) {
                     gridT3Detail = new Tabulator(elT3Detail, {
-                        height: "100%",
-                        layout: "fitDataFill",
-                        selectableRows: 1,
+                        pbGroupGap: { fields: ['corpGr'] },
                         groupBy: function (data) {
                             return data.corpNm || data.corpGr || '';
                         },
@@ -1014,6 +1014,9 @@
                         },
                         groupStartOpen: true,
                         groupToggleElement: false,
+                        height: "100%",
+                        layout: "fitDataFill",
+                        selectableRows: 1,
                         columns: [
                             { title: "No.", headerSort: false, formatter: "rownum", width: 50, hozAlign: "center", headerHozAlign: "center" },
                             {
@@ -1510,9 +1513,6 @@
                     updateToolbarButtons(currentTab);
                     updateAllDetailNavButtons();
 
-                    if (typeof showToast === 'function') {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 pane.onExcel = function () {

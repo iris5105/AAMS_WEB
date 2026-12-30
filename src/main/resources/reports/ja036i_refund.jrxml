@@ -1,0 +1,623 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ja036i_refund" pageWidth="595" pageHeight="842" orientation="Portrait"
+              columnWidth="520" leftMargin="37" rightMargin="38" topMargin="72" bottomMargin="70"
+              whenNoDataType="NoPages">
+
+    <style name="Base" isDefault="true" fontName="SansSerif" fontSize="9"/>
+    <style name="Cell" style="Base">
+        <box leftPadding="3" rightPadding="3"><pen lineWidth="0.5"/></box>
+    </style>
+    <style name="Heading" style="Cell" fontSize="10" isBold="true"/>
+    <style name="TitleCell" style="Cell" fontSize="13" isBold="true"/>
+
+    <parameter name="applicant" class="com.kfp.aams.domain.foreignassetmanagement.dto.Ja036iReportDto.Applicant"/>
+    <parameter name="amounts" class="com.kfp.aams.domain.foreignassetmanagement.dto.Ja036iReportDto.Amounts"/>
+    <parameter name="registrationNumber" class="java.lang.String"/>
+    <parameter name="startDateText" class="java.lang.String"/>
+    <parameter name="endDateText" class="java.lang.String"/>
+    <parameter name="reportDateText" class="java.lang.String"/>
+    <parameter name="incomePattern" class="java.lang.String"/>
+
+    <field name="application" class="java.lang.Boolean"/>
+    <field name="detail" class="java.lang.Object"/>
+    <field name="soGubun" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="detail.soGubun"/>
+    </field>
+    <field name="napKookga" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="detail.napKookga"/>
+    </field>
+    <field name="ymd" class="java.time.LocalDate">
+        <property name="net.sf.jasperreports.javabean.field.property" value="detail.ymd"/>
+    </field>
+    <field name="wonGwaAek" class="java.math.BigDecimal">
+        <property name="net.sf.jasperreports.javabean.field.property" value="detail.wonGwaAek"/>
+    </field>
+    <field name="saeYul" class="java.math.BigDecimal">
+        <property name="net.sf.jasperreports.javabean.field.property" value="detail.saeYul"/>
+    </field>
+    <field name="saeAek" class="java.math.BigDecimal">
+        <property name="net.sf.jasperreports.javabean.field.property" value="detail.saeAek"/>
+    </field>
+    <field name="gongSaeAek" class="java.math.BigDecimal">
+        <property name="net.sf.jasperreports.javabean.field.property" value="detail.gongSaeAek"/>
+    </field>
+    <field name="gongDaeAek" class="java.math.BigDecimal">
+        <property name="net.sf.jasperreports.javabean.field.property" value="detail.gongDaeAek"/>
+    </field>
+
+    <variable name="wonGwaAekTotal" class="java.math.BigDecimal" resetType="Group" resetGroup="Section" calculation="Sum">
+        <variableExpression><![CDATA[$F{wonGwaAek}]]></variableExpression>
+    </variable>
+    <variable name="saeAekTotal" class="java.math.BigDecimal" resetType="Group" resetGroup="Section" calculation="Sum">
+        <variableExpression><![CDATA[$F{saeAek}]]></variableExpression>
+    </variable>
+    <variable name="gongSaeAekTotal" class="java.math.BigDecimal" resetType="Group" resetGroup="Section" calculation="Sum">
+        <variableExpression><![CDATA[$F{gongSaeAek}]]></variableExpression>
+    </variable>
+    <variable name="gongDaeAekTotal" class="java.math.BigDecimal" resetType="Group" resetGroup="Section" calculation="Sum">
+        <variableExpression><![CDATA[$F{gongDaeAek}]]></variableExpression>
+    </variable>
+
+    <group name="Section" isStartNewPage="true" isReprintHeaderOnEachPage="true">
+        <groupExpression><![CDATA[$F{application}]]></groupExpression>
+        <groupHeader>
+            <band height="643" splitType="Prevent">
+                <printWhenExpression><![CDATA[$F{application}]]></printWhenExpression>
+                <staticText>
+                    <reportElement style="Base" x="0" y="0" width="520" height="18"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[[별지 제64호의4서식]]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="18" width="65" height="26"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[※ 접수번호]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="44" width="65" height="26"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="TitleCell" x="65" y="18" width="392" height="52"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[외국납부세액 환급신청서]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="457" y="18" width="63" height="26"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[처리기간]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="457" y="44" width="63" height="26"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[즉  시]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Heading" x="0" y="70" width="520" height="25"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[1. 신청인]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="95" width="92" height="27"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[① 법 인 명]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="92" y="95" width="428" height="27"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{applicant}.getCompanyName()]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="122" width="92" height="26"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[② 사업자등록번호]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="92" y="122" width="168" height="26"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{registrationNumber}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="260" y="122" width="93" height="26"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[③ 대표자 성명]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="353" y="122" width="167" height="26"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{applicant}.getCeoNm()]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="148" width="92" height="34"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[④ 업 태 / 종 목]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="92" y="148" width="168" height="34"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[금융서비스,금융/증권투자신탁,자문매매,투자자문]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="260" y="148" width="93" height="34"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑤ 전 화 번 호]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="353" y="148" width="167" height="34"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{applicant}.getTelNo()]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="182" width="92" height="24"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑥ 소 재 지]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="92" y="182" width="428" height="24"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{applicant}.getAddress1()]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Heading" x="0" y="206" width="520" height="29"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[2. 환급신청 내역]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="235" width="92" height="32"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑦ 투자신탁의
+   금융상품명]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="92" y="235" width="260" height="32"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{applicant}.getFundNm()]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="352" y="235" width="168" height="32"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑧ (상품코드: F G I)]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="267" width="92" height="34"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑨ 투자신탁의
+   회계기간]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="92" y="267" width="428" height="34"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{startDateText} + " ~ " + $P{endDateText}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="301" width="92" height="120"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑩ 환급신청
+금액계산]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="92" y="301" width="260" height="24"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑪ 해당 회계기간의 환급대상 외국납부내역]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="352" y="301" width="168" height="24"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0106(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="92" y="325" width="260" height="24"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑫ 환급비율]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="0.0000">
+                    <reportElement style="Cell" x="352" y="325" width="168" height="24"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0105(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="92" y="349" width="260" height="24"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑬ 환급 받을 수 있는 금액(⑪×⑫)]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="352" y="349" width="168" height="24"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0108(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="92" y="373" width="260" height="24"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑭ 해당 사업연도의 법인세액]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="352" y="373" width="168" height="24"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.math.BigDecimal.ZERO]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="92" y="397" width="260" height="24"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑮ 환급신청세액(⑬ - ⑭)]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="352" y="397" width="168" height="24"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0108(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="426" width="273" height="24"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[국세환급금 계좌신고]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="450" width="69" height="23"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑯ 예 입 처]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="69" y="450" width="204" height="23"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="473" width="69" height="23"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑰ 예입 종류]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="69" y="473" width="204" height="23"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="496" width="69" height="23"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑱ 계좌 번호]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="69" y="496" width="204" height="23"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="290" y="426" width="230" height="52"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[「법인세법」제57조의2 및 동법 시행령 제94조2 제8항에 따라 외국납부세액 환급신청서를 제출합니다.]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="290" y="478" width="230" height="20"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{reportDateText}]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="290" y="498" width="158" height="35"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA["신 청 인    " + java.util.Objects.toString($P{applicant}.getCompanyName(), "")]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="448" y="498" width="72" height="35"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[(서명 또는 인)]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="533" width="448" height="50"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[세 무 서 장    귀하]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="583" width="448" height="60"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[구비서류: 간접투자회사 등의 외국납부세액 계산서]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="448" y="533" width="72" height="62"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="448" y="595" width="72" height="24"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[수수료]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="448" y="619" width="72" height="24"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[없 음]]></text>
+                </staticText>
+            </band>
+            <band height="370" splitType="Prevent">
+                <printWhenExpression><![CDATA[!$F{application}]]></printWhenExpression>
+                <staticText>
+                    <reportElement style="Base" x="0" y="0" width="520" height="18"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[[별지 제11호 서식]]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="18" width="47" height="56"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[사업연도]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="47" y="18" width="76" height="56"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.toString($P{applicant}.getFstSeoljYmd(), "") + "\n~ " + java.util.Objects.toString($P{applicant}.getSanghwYmd(), "")]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="TitleCell" x="123" y="18" width="244" height="56"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[간접투자회사 등의 외국납부세액 계산서]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="367" y="18" width="69" height="26"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[법인명]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="436" y="18" width="84" height="26"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{applicant}.getCompanyName()]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="367" y="44" width="69" height="30"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[사업자등록번호]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="436" y="44" width="84" height="30"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{registrationNumber}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Heading" x="0" y="81" width="520" height="31"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[1. 환급비율 계산]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="112" width="104" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[① 각 사업연도
+소득금액]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="0" y="167" width="104" height="23"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0101(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                    <patternExpression><![CDATA[$P{incomePattern}]]></patternExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="104" y="112" width="104" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[② 비과세소득]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="104" y="167" width="104" height="23"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0102(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                    <patternExpression><![CDATA[$P{incomePattern}]]></patternExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="208" y="112" width="104" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[③ 해당 사업연도 소득금액 중
+과세대상 소득금액
+(① - ②)]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="208" y="167" width="104" height="23"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0103(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                    <patternExpression><![CDATA[$P{incomePattern}]]></patternExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="312" y="112" width="104" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[④ 해당 사업연도 소득금액 중
+국외원천 과세대상 소득금액]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="312" y="167" width="104" height="23"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0104(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                    <patternExpression><![CDATA[$P{incomePattern}]]></patternExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="416" y="112" width="104" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑤ 환급비율
+(③/④)]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="0.0000">
+                    <reportElement style="Cell" x="416" y="167" width="104" height="23"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0105(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Heading" x="0" y="190" width="520" height="32"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[2. 공제(환급) 신청금액 계산]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="222" width="174" height="40"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑥ 공제(환급)대상 세액
+(=⑯ 합계)]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="0" y="262" width="174" height="25"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0106(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="174" y="222" width="173" height="40"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑦ 환급비율
+(=⑤)]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="0.0000">
+                    <reportElement style="Cell" x="174" y="262" width="173" height="25"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0107(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="347" y="222" width="173" height="40"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑧ 공제(환급) 신청금액
+(⑥×⑦)]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="347" y="262" width="173" height="25"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($P{amounts}.getE0108(), java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Heading" x="0" y="287" width="520" height="28"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[3. 해당 사업연도의 외국납부세액의 계산]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="315" width="42" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑨소득
+종류]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="42" y="315" width="47" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑩납부국가]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="89" y="315" width="98" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑪과세대상
+소득금액]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="187" y="315" width="203" height="28"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[외국납부]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="187" y="343" width="73" height="27"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑫연월일]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="260" y="343" width="65" height="27"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑬세율]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="325" y="343" width="65" height="27"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑭세액]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="390" y="315" width="65" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑮공제한도
+세액
+(⑪×세율)]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="455" y="315" width="65" height="55"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[⑯공제(환급)
+대상 세액
+(⑭또는⑮중
+적은금액)]]></text>
+                </staticText>
+            </band>
+        </groupHeader>
+        <groupFooter>
+            <band height="28" splitType="Prevent">
+                <printWhenExpression><![CDATA[!$F{application}]]></printWhenExpression>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="0" width="89" height="28"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[합계]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="187" y="0" width="73" height="28"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="260" y="0" width="65" height="28"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="89" y="0" width="98" height="28"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{wonGwaAekTotal}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="325" y="0" width="65" height="28"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{saeAekTotal}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="390" y="0" width="65" height="28"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{gongSaeAekTotal}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Cell" x="455" y="0" width="65" height="28"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{gongDaeAekTotal}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupFooter>
+    </group>
+
+    <detail>
+        <band height="27" splitType="Prevent">
+            <printWhenExpression><![CDATA[$F{detail} != null]]></printWhenExpression>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="0" y="0" width="42" height="27"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{soGubun}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="42" y="0" width="47" height="27"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{napKookga}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="89" y="0" width="98" height="27"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{wonGwaAek}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="187" y="0" width="73" height="27"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{ymd} == null ? null : $F{ymd}.format(java.time.format.DateTimeFormatter.ofPattern("uuuu.MM.dd"))]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="0.00">
+                <reportElement style="Cell" x="260" y="0" width="65" height="27"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{saeYul}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="325" y="0" width="65" height="27"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{saeAek}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="390" y="0" width="65" height="27"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{gongSaeAek}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="455" y="0" width="65" height="27"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{gongDaeAek}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>

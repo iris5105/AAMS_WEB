@@ -250,7 +250,6 @@
                         const dd = String(today.getDate()).padStart(2, '0');
                         ymdInput.value = `${yyyy}-${mm}-${dd}`;
                     }
-                    if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
                 pane.onCorpGrChange = function(newCorpGr) {
                     retrieveDddw();

@@ -1,0 +1,127 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ja990a_common" pageWidth="595" pageHeight="842" orientation="Portrait"
+              columnWidth="527" leftMargin="36" rightMargin="32" topMargin="43" bottomMargin="30"
+              whenNoDataType="AllSectionsNoDetail">
+
+    <style name="Base" isDefault="true" fontName="SansSerif" fontSize="8"/>
+    <style name="Cell" style="Base">
+        <box leftPadding="2" rightPadding="2"><pen lineWidth="0.5"/></box>
+    </style>
+
+    <field name="gr" class="java.lang.String"/>
+    <field name="sebuCd" class="java.lang.String"/>
+    <field name="sebuCdNm" class="java.lang.String"/>
+    <field name="sebuCdEfnm" class="java.lang.String"/>
+    <field name="sebuCdEnm" class="java.lang.String"/>
+    <field name="grName" class="java.lang.String"/>
+    <field name="subEfnm" class="java.lang.String"/>
+    <field name="subEnm" class="java.lang.String"/>
+
+    <group name="GroupCode">
+        <groupExpression><![CDATA[$F{gr}]]></groupExpression>
+        <groupFooter>
+            <band height="15" splitType="Prevent">
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="0" y="0" width="50" height="15"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{gr}]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="50" y="0" width="51" height="15"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{grName}]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="101" y="0" width="149" height="15"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{grName}]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="250" y="0" width="148" height="15"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{subEfnm}]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="398" y="0" width="129" height="15"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{subEnm}]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupFooter>
+    </group>
+
+    <pageHeader>
+        <band height="18">
+            <staticText>
+                <reportElement x="0" y="0" width="527" height="18"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font size="12" isBold="true"/>
+                </textElement>
+                <text><![CDATA[그 룹 코 드]]></text>
+            </staticText>
+        </band>
+    </pageHeader>
+
+    <columnHeader>
+        <band height="17">
+            <staticText>
+                <reportElement style="Cell" x="0" y="0" width="50" height="17"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[그룹]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="50" y="0" width="51" height="17"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[세부코드]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="101" y="0" width="149" height="17"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[세부코드 한글명]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="250" y="0" width="148" height="17"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[영문명]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="398" y="0" width="129" height="17"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[영문약칭]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="13" splitType="Prevent">
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="0" y="0" width="50" height="13"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{gr}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="50" y="0" width="51" height="13"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{sebuCd}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="101" y="0" width="149" height="13"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{sebuCdNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="250" y="0" width="148" height="13"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{sebuCdEfnm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="398" y="0" width="129" height="13"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{sebuCdEnm}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>

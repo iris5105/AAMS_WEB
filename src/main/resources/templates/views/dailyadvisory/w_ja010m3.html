@@ -14,6 +14,7 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd_dddw :: filter(labelYmd='결산기준일', labelDddw='정렬구분', ymd=${ymd})}"></div>
+            <span th:replace="~{fragments/filter/tag_text :: tag('고객명순으로 조회시 최초설정일부터 조회', null)}"></span>
         </div>
     </div>
 
@@ -805,6 +806,7 @@
                 if (!gridEl) return;
 
                 grid = new Tabulator(gridEl, {
+                    pbGroupGap: { fields: ['xxFundCd'] },
                     setlist4rowpointcolor: 'tbl_gb=b=b',
                     data: [],
                     layout: "fitDataFill",
@@ -1050,7 +1052,6 @@
                         placeholder.innerHTML = `<i class="fa-regular fa-file-lines" style="font-size: 36px; margin-bottom: 8px;"></i><span>선택된 결산건의 보고서가 여기에 표출됩니다.</span>`;
                     }
 
-                    if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
                 pane.onCorpGrChange = function() {
                     const corpGr = resolveCorpGr();

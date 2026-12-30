@@ -31,6 +31,7 @@
             <button type="button" class="t-btn btn-action" id="btnJa051cSend" title="선택된 회사 및 항목에 대해 핀케치 주문자료를 생성하고 발송합니다.">
                 <i class="fa-solid fa-paper-plane"></i> 자료생성
             </button>
+            <span th:replace="~{fragments/filter/tag_text :: tag('주문을 위해 핀케치에 발송할 자료 생성 및 발송', null)}"></span>
         </div>
     </div>
 
@@ -468,9 +469,6 @@
 
                     if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
                         window.ButtonRole.setSearchState(pane, false);
-                    }
-                    if (typeof window.showToast === 'function') {
-                        window.showToast('화면이 초기화되었습니다.', 'info');
                     }
                 };
 

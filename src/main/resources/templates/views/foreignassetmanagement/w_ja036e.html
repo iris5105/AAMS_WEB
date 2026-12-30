@@ -129,8 +129,8 @@
         const reportViewer = (window.AamsReport && typeof window.AamsReport.bindViewer === 'function')
             ? window.AamsReport.bindViewer(pane, {
                 reportFile: 'rd_ja036e.mrd',
+                jasperKey: 'ja036e',
                 modalId: 'ja036eMobileModal',
-                zoom: 120,
                 grid: () => grid,
                 getCorpGr: () => corpGr(),
                 buildParams: data => buildReportParams(data),
@@ -341,6 +341,15 @@
                 Promise.all([initFilterMgCdDddw(), loadGridOptions()])
                     .then(() => load())
                     .catch(err => notify(err.message, 'error'));
+            };
+            pane.onPrint = function () {
+                if (!currentSelectedRowData || !reportViewer) {
+                    notify('인쇄할 계좌를 선택해 주세요.', 'warning');
+                    return;
+                }
+                const url = AamsReport.buildJasperPreviewUrl('ja036e', buildReportParams(currentSelectedRowData),
+                    { corpGr: corpGr(), rootPane: pane });
+                printReportUrl(url);
             };
             pane.onExcel = function () {
                 if (reportViewer && currentSelectedRowData) {

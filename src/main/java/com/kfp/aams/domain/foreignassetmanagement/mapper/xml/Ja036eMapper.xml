@@ -26,4 +26,60 @@
                 , ia.FUND_CD ASC
     </select>
 
+    <update id="prepareReport" statementType="CALLABLE">
+        { CALL SR_JA036E(
+            #{corpGr,mode=IN,jdbcType=VARCHAR},
+            #{rtKey,mode=IN,jdbcType=VARCHAR},
+            #{ymd,mode=IN,jdbcType=DATE},
+            #{fundCd,mode=IN,jdbcType=VARCHAR},
+            'KRW',
+            '1'
+        ) }
+    </update>
+
+    <select id="selectReportRows" resultType="com.kfp.aams.domain.foreignassetmanagement.dto.Ja036eReportRowDto">
+        <![CDATA[
+        SELECT c_01
+             , c_02
+             , CASE WHEN d_02 IS NULL THEN 'del'
+                                      ELSE TO_CHAR(d_02,'yyyy.mm.dd') || '일 만기'
+               END AS mangi
+             , c_03
+             , c_04
+             , c_05
+             , CASE WHEN c_05='원' THEN '2원화'
+                                   ELSE '1외화'
+               END AS cur
+             , d_01
+             , SUM(n_01) AS n_01
+             , SUM(n_02) AS n_02
+             , SUM(n_03) AS n_03
+             , SUM(n_04) AS n_04
+             , SUM(n_05) AS n_05
+             , SUM(n_06) AS n_06
+             , CASE WHEN #{corpGr} = '1803' AND c_01 = '20' THEN SUM(n_06)
+                    ELSE SUM(n_07)
+               END AS n_07
+             , SUM(n_08) AS n_08
+             , SUM(n_09) AS n_09
+             , SUM(n_10) AS n_10
+             , MAX(n_21) AS n_21
+             , COUNT(DISTINCT c_05) OVER (PARTITION BY c_01)  AS cnt
+          FROM GZZX0RT t1
+         WHERE t1.rt_key = #{rtKey}
+         GROUP BY CASE WHEN c_05='원' THEN '2원화'
+                                      ELSE '1외화' END
+                , c_01, c_02, d_02, c_03, c_04, c_05, d_01
+         ORDER BY CASE WHEN c_05='원' THEN '2원화'
+                                      ELSE '1외화' END
+                , c_01, d_02, c_05, d_01, c_04
+        ]]>
+    </select>
+
+    <select id="selectReportCompanyName" resultType="string">
+        SELECT COMPANY_NAME
+          FROM SZX0AA
+         WHERE CORP_GR = #{corpGr}
+    </select>
+
 </mapper>

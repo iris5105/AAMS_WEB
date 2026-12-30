@@ -580,6 +580,7 @@
                 currentRenderedCorpIs2402 = is2402();
 
                 grid = new Tabulator(el, {
+                    pbGroupGap: { fields: ['fundCd'], enabled: is2402 },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -763,7 +764,6 @@
                         updateFooterVisibility([]);
                     }
                     if (cudManager) cudManager.reset();
-                    if (typeof showToast === 'function') showToast('화면이 초기화되었습니다.', 'info');
                 };
 
                 pane.onCorpGrChange = function (newCorpGr) {

@@ -123,10 +123,19 @@
             };
         }
 
+        function getDownloadName(data) {
+            const invalidChars = new RegExp('[\\\\/:*?"<>|]', 'g');
+            const f = data.frYmd.replace(/\./g, '');
+            const t = data.toYmd.replace(/\./g, '');
+            const safeNm = (data.sebuNm || '전체').replace(invalidChars, '_');
+            return '시스템이력관리_' + f + '_' + t + '_' + safeNm;
+        }
+
         const engine = window.AamsReport;
         const viewer = (engine && typeof engine.bindViewer === 'function')
             ? engine.bindViewer(pane, {
                 reportFile: 'rd_history.mrd',
+                jasperKey: 'history_prt',
                 modalId: 'historyPrtMobileModal',
                 defaultStatus: '작업구간과 작업구분을 확인하세요.',
                 getCorpGr: getCorpGr,
@@ -135,13 +144,7 @@
                 getStatus: function (data) {
                     return '작업구간: ' + data.frYmd + ' ~ ' + data.toYmd + ' / 작업구분: ' + (data.sebuNm || '전체');
                 },
-                getDownloadName: function (data) {
-                    const invalidChars = new RegExp('[\\\\/:*?"<>|]', 'g');
-                    const f = String(data.frYmd || '').replace(/\./g, '');
-                    const t = String(data.toYmd || '').replace(/\./g, '');
-                    const safeNm = String(data.sebuNm || '전체').replace(invalidChars, '_');
-                    return '시스템이력관리_' + f + '_' + t + '_' + safeNm;
-                }
+                getDownloadName: getDownloadName
             })
             : null;
 
@@ -243,8 +246,9 @@
                 notify('인쇄할 이력 보고서를 먼저 조회하세요.', 'warning');
                 return;
             }
-            if (typeof window.printMrdReport === 'function') {
-                window.printMrdReport('rd_history.mrd', buildReportParams(currentReportData), { corpGr: getCorpGr() });
+            if (engine && typeof window.printReportUrl === 'function') {
+                window.printReportUrl(engine.buildJasperPreviewUrl(
+                    'history_prt', buildReportParams(currentReportData), { corpGr: getCorpGr(), rootPane: pane }));
             }
         };
 

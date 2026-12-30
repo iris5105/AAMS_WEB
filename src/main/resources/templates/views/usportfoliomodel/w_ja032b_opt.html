@@ -249,6 +249,7 @@
             // 2. 종목 목록 그리드 초기화 (d_ja032b.srd)
             function initStockGrid() {
                 gridStock = new Tabulator(currentPane.querySelector("#gridStockJa032bOpt"), {
+                    pbGroupGap: { fields: ['ovrsExcgCd'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -855,9 +856,6 @@
                 currentStockRowData = null;
                 currentFymd = null;
 
-                if (window.showToast) {
-                    window.showToast("화면이 초기화되었습니다.", "info");
-                }
             };
 
             currentPane.onCorpGrChange = function (newCorpGr) {

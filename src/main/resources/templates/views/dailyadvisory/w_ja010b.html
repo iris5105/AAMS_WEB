@@ -190,6 +190,7 @@
                 if (!container) return;
 
                 gridMaster = new Tabulator(container, {
+                    pbGroupGap: { fields: ['mgCd'] },
                     data: initialMasterData || [],
                     layout: "fitDataFill",
                     height: "100%",
@@ -993,7 +994,6 @@
                     lastLoadedMasterKey = null;
                     const mle = pane ? pane.querySelector("#mleSpecialNote") : document.getElementById("mleSpecialNote");
                     if (mle) mle.value = "";
-                    if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
                 pane.onCorpGrChange = function(val) {
                     lastLoadedMasterKey = null;

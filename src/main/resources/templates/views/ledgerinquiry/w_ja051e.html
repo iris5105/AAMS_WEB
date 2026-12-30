@@ -28,6 +28,7 @@
             <button type="button" class="t-btn btn-action" id="btnJa051eGenerate" title="선택된 테이블 기준으로 발송 자료를 생성합니다.">
                 <i class="fa-solid fa-paper-plane"></i> 자료생성
             </button>
+            <span th:replace="~{fragments/filter/tag_text :: tag('주문을 위해 H2O에 발송할 자료 조회 및 생성(발송)', null)}"></span>
         </div>
     </div>
 
@@ -363,9 +364,6 @@
             pane.onRefresh = pane.onClear = function () {
                 lastLoadedMasterKey = null;
                 loadMasterData();
-                if (typeof showToast === 'function') {
-                    showToast('화면이 초기화되었습니다.', 'info');
-                }
             };
 
             pane.onCorpGrChange = function (newCorpGr) {

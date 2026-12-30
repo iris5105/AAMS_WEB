@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 @Builder
 public class Ja021aDetailDto {
 
+    private String originalJjCd;
     private String corpGr;
     private String trYmd;     // YYYY-MM-DD
     private String trCd;      // 거래코드

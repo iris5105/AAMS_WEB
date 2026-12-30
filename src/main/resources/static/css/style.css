@@ -1622,6 +1622,17 @@ body.header-compact-mode.sidebar-backdrop-open::after {
 }
 
 /* 라벨과 컨트롤은 한 묶음으로 줄바꿈하고 컨트롤의 지정 너비는 유지한다. */
+.filter-bar .dw-filter-tag {
+  min-width: 0;
+  max-width: 100%;
+  font-size: 12px;
+  color: #000080;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.filter-bar .dw-filter-tag:empty { display: none; }
+
 .filter-bar .filter-item {
   flex: 0 0 auto !important;
   flex-wrap: nowrap !important;

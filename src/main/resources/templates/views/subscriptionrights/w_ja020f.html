@@ -152,6 +152,7 @@
                 if (!el) return;
 
                 gridList = new Tabulator(el, {
+                    pbGroupGap: { fields: ['corpGr'] },
                     height: '100%',
                     layout: 'fitDataFill',
                     selectableRows: 1,
@@ -506,7 +507,6 @@
                     if (rcdSearch) rcdSearch.setValue('%');
                     if (field('filterYmd')) field('filterYmd').value = initialYmd;
                     initCalendar(initialYmd);
-                    if (typeof showToast === 'function') showToast('화면이 초기화되었습니다.', 'info');
                 };
 
                 pane.onCorpGrChange = async function (newCorpGr) {

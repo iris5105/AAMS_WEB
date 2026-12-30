@@ -139,13 +139,20 @@
             };
         }
 
+        function getDownloadName(data) {
+            const invalidChars = new RegExp('[\\\\/:*?"<>|]', 'g');
+            const safeCorp = (data.corpNm || data.corpGr).replace(invalidChars, '_');
+            return '원장생성작업내역_' + data.ymd + '_' + safeCorp;
+        }
+
         const engine = window.AamsReport;
         const viewer = (engine && typeof engine.bindViewer === 'function')
             ? engine.bindViewer(pane, {
                 reportFile: 'rd_ja999a.mrd',
+                jasperKey: 'ja999a',
                 modalId: 'ja999aMobileModal',
                 defaultStatus: '운용사와 기준일자를 확인하세요.',
-                getCorpGr: getSelectedCorpGr,
+                getCorpGr: data => data ? data.corpGr : getSelectedCorpGr(),
                 buildParams: buildReportParams,
                 getTitle: function () { return '원장생성 작업내역'; },
                 getStatus: function (data) {
@@ -153,11 +160,7 @@
                         + ' / 기준일자: ' + formatDotDate(data.ymd)
                         + ' / 증권사: ' + (data.mgNm || '전체');
                 },
-                getDownloadName: function (data) {
-                    const invalidChars = new RegExp('[\\\\/:*?"<>|]', 'g');
-                    const safeCorp = String(data.corpNm || data.corpGr || '').replace(invalidChars, '_');
-                    return '원장생성작업내역_' + (data.ymd || '') + (safeCorp ? '_' + safeCorp : '');
-                }
+                getDownloadName: getDownloadName
             })
             : null;
 
@@ -303,8 +306,9 @@
                 notify('인쇄할 작업내역을 먼저 조회하세요.', 'warning');
                 return;
             }
-            if (typeof window.printMrdReport === 'function') {
-                window.printMrdReport('rd_ja999a.mrd', buildReportParams(currentReportData), { corpGr: currentReportData.corpGr });
+            if (engine && typeof window.printReportUrl === 'function') {
+                window.printReportUrl(engine.buildJasperPreviewUrl('ja999a', buildReportParams(currentReportData),
+                    { corpGr: currentReportData.corpGr, rootPane: pane }));
             }
         };
 

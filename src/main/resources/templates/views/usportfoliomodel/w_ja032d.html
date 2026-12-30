@@ -504,6 +504,7 @@
                 var elMaster = pane.querySelector('#gridMaster');
                 if (elMaster) {
                     gridMaster = new Tabulator(elMaster, {
+                        pbGroupGap: { fields: ['company'] },
                         autoSelectFirst: false,
                         height: "100%",
                         layout: "fitDataFill",
@@ -1215,7 +1216,6 @@
                     updateDetailPagingUI();
                     clearStatusForm();
 
-                    if (typeof window.showToast === 'function') window.showToast("화면이 초기화되었습니다.", "info");
                 };
 
                 pane.onCorpGrChange = function (newCorpGr) {

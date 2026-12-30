@@ -53,9 +53,8 @@ public class Ja021aController {
                 : "사무관리 > 공모청약(권리) > 공모청약(권리)관리 > (자문사별)예상배당 공시등록";
 
         // 작업일자 연동 (SZX0AA.HYUN_YMD)
-        String workDate = (paramYmd != null && !paramYmd.isBlank())
-                ? paramYmd
-                : ja021aService.getWorkDate(corpGr);
+        String workDate = ja021aService.getWorkDate(corpGr);
+        String initialYmd = paramYmd != null && !paramYmd.isBlank() ? paramYmd : workDate;
 
         // 운용사명 연동 (SZX0AA.COMPANY_NAME 또는 클라이언트 파라미터/쿠키/세션)
         String corpNm = (paramCorpNm != null && !paramCorpNm.isBlank()) ? paramCorpNm.trim() : "";
@@ -88,8 +87,9 @@ public class Ja021aController {
         model.addAttribute("corpGr", corpGr != null ? corpGr : "");
         model.addAttribute("corpNm", corpNm != null ? corpNm : "");
         model.addAttribute("workDate", workDate);
-        model.addAttribute("initialYmd", workDate);
-        model.addAttribute("ymd", workDate);
+        model.addAttribute("adminYn", principal != null ? principal.getAdminYn() : "N");
+        model.addAttribute("initialYmd", initialYmd);
+        model.addAttribute("ymd", initialYmd);
         model.addAttribute("trDates", ja021aService.getHighlightDates(corpGr));
 
         return "views/subscriptionrights/w_ja021a";
@@ -136,6 +136,7 @@ public class Ja021aController {
     @GetMapping("/api/subscriptionrights/ja021a/master")
     @ResponseBody
     public ResponseEntity<List<Ja021aMasterDto>> getMasterList(
+            @RequestParam(name = "workCorp", required = false) String workCorp,
             @RequestParam(name = "corpGr", required = false) String paramCorpGr,
             @RequestParam(name = "ymd") String ymd,
             @RequestParam(name = "trCd", defaultValue = "G10") String trCd,
@@ -145,12 +146,10 @@ public class Ja021aController {
 
         UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
         String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
-        String corpGr = resolveCorpGr(paramCorpGr, cookieCorpGr, principal);
+        String corpGr = resolveCorpGr(workCorp, cookieCorpGr, principal);
+        String targetCorpGr = paramCorpGr == null || paramCorpGr.isBlank() ? corpGr : paramCorpGr.trim();
 
-        // 상단 배당적용대상이 '%'이면 paramCorpGr가 '%'로 넘어옴
-        String targetCorpGr = (paramCorpGr != null && !paramCorpGr.isBlank()) ? paramCorpGr : corpGr;
-
-        List<Ja021aMasterDto> list = ja021aService.getMasterList(targetCorpGr, ymd, trCd);
+        List<Ja021aMasterDto> list = ja021aService.getMasterList(corpGr, targetCorpGr, ymd, trCd);
         return ResponseEntity.ok(list != null ? list : Collections.emptyList());
     }
 
@@ -160,6 +159,7 @@ public class Ja021aController {
     @GetMapping("/api/subscriptionrights/ja021a/detail")
     @ResponseBody
     public ResponseEntity<List<Ja021aDetailDto>> getDetailList(
+            @RequestParam(name = "workCorp", required = false) String workCorp,
             @RequestParam(name = "corpGr", required = false) String paramCorpGr,
             @RequestParam(name = "ymd") String ymd,
             @RequestParam(name = "trCd", defaultValue = "G10") String trCd,
@@ -170,11 +170,10 @@ public class Ja021aController {
 
         UserPrincipal principal = (principalObj instanceof UserPrincipal p) ? p : null;
         String cookieCorpGr = (cookieCorpGr1 != null && !cookieCorpGr1.isBlank()) ? cookieCorpGr1 : cookieCorpGr2;
-        String corpGr = resolveCorpGr(paramCorpGr, cookieCorpGr, principal);
+        String corpGr = resolveCorpGr(workCorp, cookieCorpGr, principal);
+        String targetCorpGr = paramCorpGr == null || paramCorpGr.isBlank() ? corpGr : paramCorpGr.trim();
 
-        String targetCorpGr = (paramCorpGr != null && !paramCorpGr.isBlank()) ? paramCorpGr : corpGr;
-
-        List<Ja021aDetailDto> list = ja021aService.getDetailList(targetCorpGr, ymd, trCd, balhCo);
+        List<Ja021aDetailDto> list = ja021aService.getDetailList(corpGr, targetCorpGr, ymd, trCd, balhCo);
         return ResponseEntity.ok(list != null ? list : Collections.emptyList());
     }
 
@@ -221,14 +220,29 @@ public class Ja021aController {
     }
 
     /**
-     * CUD 일괄 저장
+     * 공시적용일 휴장 여부 및 작업일 확인
      */
+    @GetMapping("/api/subscriptionrights/ja021a/validate-date")
+    @ResponseBody
+    public Map<String, Object> validateDate(@RequestParam("workCorp") String workCorp,
+            @RequestParam("ymd") String ymd, @AuthenticationPrincipal UserPrincipal principal) {
+        String workDate = ja021aService.validateDate(resolveCorpGr(workCorp, null, principal), ymd, false);
+        return Map.of("workDate", workDate == null ? "" : workDate);
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseBody
+    public ResponseEntity<Map<String, String>> invalidInput(IllegalArgumentException ex) {
+        return ResponseEntity.badRequest().body(Map.of("message", ex.getMessage()));
+    }
+
     @PostMapping("/api/subscriptionrights/ja021a/save")
     @ResponseBody
-    public ResponseEntity<Map<String, Object>> saveData(@RequestBody Ja021aSaveDto saveDto) {
+    public ResponseEntity<Map<String, Object>> saveData(@RequestBody Ja021aSaveDto saveDto,
+            @RequestParam("workCorp") String workCorp, @AuthenticationPrincipal UserPrincipal principal) {
         Map<String, Object> result = new HashMap<>();
         try {
-            ja021aService.save(saveDto);
+            ja021aService.save(resolveCorpGr(workCorp, null, principal), saveDto);
             result.put("success", true);
             result.put("message", "정상적으로 저장되었습니다.");
             return ResponseEntity.ok(result);
@@ -241,6 +255,9 @@ public class Ja021aController {
     }
 
     private String resolveCorpGr(String paramCorpGr, String cookieCorpGr, UserPrincipal principal) {
+        if (principal != null && !"Y".equalsIgnoreCase(principal.getAdminYn())) {
+            return principal.getCorpGr() == null ? "" : principal.getCorpGr().trim();
+        }
         if (paramCorpGr != null && !paramCorpGr.isBlank()) {
             return paramCorpGr.trim();
         }

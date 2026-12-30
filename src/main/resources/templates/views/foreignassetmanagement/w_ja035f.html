@@ -18,6 +18,7 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd_dddw_xx :: filter(labelYmd='영업일자', labelDddw='권리구분', labelXx='변경전종목', columnNm='rcd', seq=13)}"></div>
+            <span th:replace="~{fragments/filter/tag_text :: tag('변경전 종목을 선택하면 보유내역 생성', null)}"></span>
         </div>
     </div>
 
@@ -227,10 +228,8 @@
                     addWhere: () => `t2.ymd = '${ymdDot()}'`,
                     onSelect: function (code, name, rowData) {
                         selectedCurrency = (rowData && (rowData.currency || rowData.CURRENCY)) ? (rowData.currency || rowData.CURRENCY) : '';
-                        const nameEl = pane.querySelector('#textXxName');
-                        if (nameEl && selectedCurrency) {
-                            nameEl.textContent = `${nameEl.textContent || ''} (${selectedCurrency})`.trim();
-                        }
+                        const tag = pane.querySelector('.filter-left .dw-filter-tag');
+                        if (tag) tag.textContent = selectedCurrency ? '(' + selectedCurrency + ')' : '변경전 종목을 선택하면 보유내역 생성';
                     }
                 });
             } else if (retryCount < 10) {
@@ -685,7 +684,6 @@
                 if (cudManager) cudManager.reset();
                 hasSucceededSearch = false;
                 syncToolbarButtonState();
-                notify('화면이 초기화되었습니다.', 'info');
             };
             pane.onCorpGrChange = async function (newCorpGr) {
                 await loadDddwOptions();

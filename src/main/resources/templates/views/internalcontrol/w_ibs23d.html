@@ -14,7 +14,6 @@
         .ibs23d .control-detail .tabulator-cell[tabulator-field=ic_naye] {
             white-space:pre-wrap!important;overflow-wrap:anywhere;line-height:1.5;display:inline-block!important
         }
-        .ibs23d .control-detail .group-end {border-bottom:4px solid #e2e8f0}
         .ibs23d .clip {border:0;background:none;color:#164bad;cursor:pointer;min-height:20px;width:100%;padding:0}
         .ibs23d .control-popup li {margin:7px 0;overflow-wrap:anywhere}
         @media(max-width:876px) {
@@ -127,6 +126,7 @@
 
         const detailId = 'd_ibs23b';
         const detail = new Tabulator(find('.control-detail'), {
+            pbGroupGap: { fields: ['gr'] },
             layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
             placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
             autoSelectFirst:false,

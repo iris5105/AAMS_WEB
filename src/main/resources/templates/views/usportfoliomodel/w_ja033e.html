@@ -330,6 +330,7 @@
                 if (!gridEl) return;
 
                 gridDetail = new Tabulator(gridEl, {
+                    pbGroupGap: { fields: ['xxYjCd', 'optJmCd'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -801,9 +802,6 @@
                     detailTitle.innerHTML = '<i class="fa-solid fa-chart-line"></i> 포트/종목별 종가대비 행사가격';
                 }
 
-                if (typeof showToast === 'function') {
-                    showToast("화면이 초기화되었습니다.", "info");
-                }
             };
 
             currentPane.onExcel = function () {

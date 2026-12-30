@@ -141,6 +141,7 @@ function initDayTrGrid() {
     const el = document.getElementById('grid-daytr');
     if (!el || gridDayTr) return;
     gridDayTr = new Tabulator(el, {
+        pbGroupGap: { fields: ['jasanGb'] },
         layout: "fitColumns",
         height: "100%",
         selectableRows: 1,
@@ -169,6 +170,7 @@ function initGyulGrid() {
     const el = document.getElementById('grid-gyul');
     if (!el || gridGyul) return;
     gridGyul = new Tabulator(el, {
+        pbGroupGap: { fields: ['gyulYmd'] },
         layout: "fitColumns",
         height: "100%",
         selectableRows: 1,

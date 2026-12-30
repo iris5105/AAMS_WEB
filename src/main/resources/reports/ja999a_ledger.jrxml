@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ja999a_ledger" pageWidth="595" pageHeight="842" orientation="Portrait"
+              columnWidth="528" leftMargin="39" rightMargin="28" topMargin="48" bottomMargin="28"
+              whenNoDataType="NoDataSection">
+
+    <style name="Base" isDefault="true" fontName="SansSerif" fontSize="8"/>
+    <style name="Title" style="Base" fontSize="13" isBold="true"/>
+    <style name="Cell" style="Base">
+        <box leftPadding="2" rightPadding="2">
+            <pen lineWidth="0.5"/>
+        </box>
+    </style>
+    <style name="Difference" style="Cell" forecolor="#B62925"/>
+
+    <parameter name="HEADING" class="java.lang.String"/>
+    <field name="fundCd" class="java.lang.String"/>
+    <field name="fundNm" class="java.lang.String"/>
+    <field name="jwa1" class="java.math.BigDecimal"/>
+    <field name="jwa2" class="java.math.BigDecimal"/>
+    <field name="aek1" class="java.math.BigDecimal"/>
+    <field name="aek2" class="java.math.BigDecimal"/>
+    <field name="comDt" class="java.lang.String"/>
+
+    <pageHeader>
+        <band height="23">
+            <textField textAdjust="ScaleFont">
+                <reportElement style="Title" x="0" y="0" width="528" height="22"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$P{HEADING}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageHeader>
+
+    <columnHeader>
+        <band height="28">
+            <staticText>
+                <reportElement style="Cell" x="104" y="0" width="157" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[좌수(백만좌)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="261" y="0" width="157" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[순자산총액(백만원)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="0" y="0" width="104" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[관리번호 / 계좌명]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="104" y="14" width="45" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[변경전]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="149" y="14" width="45" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[변경후]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Difference" x="194" y="14" width="67" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[차이(좌)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="261" y="14" width="46" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[변경전]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="307" y="14" width="46" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[변경후]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Difference" x="353" y="14" width="65" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[차이(원)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="418" y="0" width="110" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[재계산 일시]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="14" splitType="Prevent">
+            <textField textAdjust="ScaleFont" isBlankWhenNull="true">
+                <reportElement style="Cell" x="0" y="0" width="104" height="14"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{fundCd} + ($F{fundNm} == null ? "" : " " + $F{fundNm})]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="ScaleFont" isBlankWhenNull="true" pattern="#,##0.######">
+                <reportElement style="Cell" x="104" y="0" width="45" height="14"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{jwa1} == null ? null : $F{jwa1}.movePointLeft(6)]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="ScaleFont" isBlankWhenNull="true" pattern="#,##0.######">
+                <reportElement style="Cell" x="149" y="0" width="45" height="14"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{jwa2} == null ? null : $F{jwa2}.movePointLeft(6)]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="ScaleFont" isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Difference" x="194" y="0" width="67" height="14"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{jwa1} == null || $F{jwa2} == null ? null : $F{jwa2}.subtract($F{jwa1})]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="ScaleFont" isBlankWhenNull="true" pattern="#,##0.######">
+                <reportElement style="Cell" x="261" y="0" width="46" height="14"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{aek1} == null ? null : $F{aek1}.movePointLeft(6)]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="ScaleFont" isBlankWhenNull="true" pattern="#,##0.######">
+                <reportElement style="Cell" x="307" y="0" width="46" height="14"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{aek2} == null ? null : $F{aek2}.movePointLeft(6)]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="ScaleFont" isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Difference" x="353" y="0" width="65" height="14"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{aek1} == null || $F{aek2} == null ? null : $F{aek2}.subtract($F{aek1})]]></textFieldExpression>
+            </textField>
+            <textField textAdjust="ScaleFont" isBlankWhenNull="true">
+                <reportElement style="Cell" x="418" y="0" width="110" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{comDt}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <noData>
+        <band height="43">
+            <textField textAdjust="ScaleFont">
+                <reportElement style="Title" x="0" y="0" width="528" height="22"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$P{HEADING}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement style="Base" x="0" y="23" width="528" height="20"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[조회된 원장생성 작업내역이 없습니다.]]></text>
+            </staticText>
+        </band>
+    </noData>
+</jasperReport>

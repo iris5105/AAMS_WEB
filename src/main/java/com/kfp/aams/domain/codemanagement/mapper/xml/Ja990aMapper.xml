@@ -90,4 +90,46 @@
            AND ROWNUM = 1
     </select>
 
+    <select id="selectCompanyReportRows" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990aReportRowDto">
+        SELECT t1.GR_CD AS gr
+             , t1.SEBU_CD_NM AS gr_name
+             , t1.SEBU_CD_EFNM AS sub_efnm
+             , t1.SEBU_CD_ENM AS sub_enm
+             , t2.CORP_GR
+             , t3.COMPANY_NAME
+             , t2.SEBU_CD
+             , t2.SEBU_CD_NM
+             , t2.SEBU_CD_EFNM
+             , t2.SEBU_CD_ENM
+        FROM SZX1GR t1
+           , SZX1GR t2
+           , SZX0AA t3
+        WHERE t1.CORP_GR LIKE '0000'
+          AND t1.GR_CD = #{grCd}
+          AND t2.GR_CD = t1.GR_CD
+          AND t3.CORP_GR = t2.CORP_GR
+        ORDER BY t1.GR_CD
+               , t2.CORP_GR
+               , t2.SEBU_CD
+    </select>
+
+    <select id="selectCommonReportRows" resultType="com.kfp.aams.domain.codemanagement.dto.Ja990aReportRowDto">
+        SELECT t1.GR_CD AS gr
+             , t1.SEBU_CD_NM AS gr_name
+             , t1.SEBU_CD_EFNM AS sub_efnm
+             , t1.SEBU_CD_ENM AS sub_enm
+             , t2.SEBU_CD
+             , t2.SEBU_CD_NM
+             , t2.SEBU_CD_EFNM
+             , t2.SEBU_CD_ENM
+        FROM SZX0GR t1
+           , SZX0GR t2
+        WHERE t1.GR_CD = #{grCd}
+          AND t1.SEBU_CD = '.'
+          AND t2.GR_CD = t1.GR_CD
+          AND t2.SEBU_CD != '.'
+        ORDER BY t1.GR_CD
+               , t2.SEBU_CD
+    </select>
+
 </mapper>

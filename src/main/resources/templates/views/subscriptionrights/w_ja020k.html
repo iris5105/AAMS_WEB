@@ -114,26 +114,13 @@
                 var reportEngine = window.AamsReport;
                 reportViewer = (reportEngine && typeof reportEngine.bindViewer === 'function')
                     ? reportEngine.bindViewer(pane, {
+                        jasperKey: 'ja020k',
                         zoom: 150,
-                        buildPreviewUrl: function (data) {
-                            var corpGr = resolveCorpGr(pane);
-                            var ymd = getFilterYmd(pane, 'YYYYMMDD');
-                            var seriesGb = getFilterSeriesGb();
-                            var rawUrl = '/api/daily/ja020k/preview?corpGr=' + encodeURIComponent(corpGr) +
-                                '&ymd=' + encodeURIComponent(ymd) +
-                                '&seriesGb=' + encodeURIComponent(seriesGb) +
-                                '&t=' + new Date().getTime();
-                            return reportEngine.formatPreviewUrl(rawUrl, 150);
-                        },
-                        buildExportUrl: function (data, format) {
-                            var corpGr = resolveCorpGr(pane);
-                            var ymd = getFilterYmd(pane, 'YYYYMMDD');
-                            var seriesGb = getFilterSeriesGb();
-                            return '/api/daily/ja020k/export?corpGr=' + encodeURIComponent(corpGr) +
-                                '&ymd=' + encodeURIComponent(ymd) +
-                                '&seriesGb=' + encodeURIComponent(seriesGb) +
-                                '&format=' + encodeURIComponent(format || 'pdf') +
-                                '&t=' + new Date().getTime();
+                        buildParams: function () {
+                            return {
+                                ymd: getFilterYmd(pane, 'YYYYMMDD'),
+                                seriesGb: getFilterSeriesGb()
+                            };
                         },
                         getTitle: function (data) {
                             var seriesNm = getFilterSeriesNm();
@@ -205,9 +192,6 @@
                     if (iframe) iframe.src = 'about:blank';
                     var statusEl = pane.querySelector('#report-status');
                     if (statusEl) statusEl.innerText = "조회 대기 중";
-                    if (typeof showToast === "function") {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
             }
 

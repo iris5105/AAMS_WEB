@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="history_prt" pageWidth="595" pageHeight="842" orientation="Portrait"
+              columnWidth="540" leftMargin="27" rightMargin="28" topMargin="40" bottomMargin="27"
+              whenNoDataType="NoDataSection">
+
+    <style name="Base" isDefault="true" fontName="SansSerif" fontSize="8"/>
+    <style name="Title" style="Base" fontSize="16" isBold="true"/>
+    <style name="Cell" style="Base">
+        <box leftPadding="3" rightPadding="3" topPadding="2" bottomPadding="2">
+            <pen lineWidth="0.5"/>
+        </box>
+    </style>
+
+    <parameter name="PERIOD" class="java.lang.String"/>
+    <field name="sebuCd" class="java.lang.String"/>
+    <field name="sebuCdNm" class="java.lang.String"/>
+    <field name="ymd" class="java.lang.String"/>
+    <field name="title" class="java.lang.String"/>
+    <field name="basis" class="java.lang.String"/>
+    <field name="subject" class="java.lang.String"/>
+
+    <group name="WorkCategory" isReprintHeaderOnEachPage="true" minHeightToStartNewPage="77">
+        <groupExpression><![CDATA[$F{sebuCd}]]></groupExpression>
+        <groupHeader>
+            <band height="57" splitType="Prevent">
+                <textField textAdjust="ScaleFont">
+                    <reportElement style="Title" x="0" y="0" width="540" height="26"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[($F{sebuCdNm} == null ? "" : $F{sebuCdNm} + " ") + "시스템 작업일지"]]></textFieldExpression>
+                </textField>
+                <textField textAdjust="ScaleFont">
+                    <reportElement x="0" y="26" width="540" height="15"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{PERIOD}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="41" width="52" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[작업일자]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="52" y="41" width="380" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[제 목]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="432" y="41" width="108" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[관련근거]]></text>
+                </staticText>
+            </band>
+        </groupHeader>
+    </group>
+
+    <detail>
+        <band height="34" splitType="Stretch">
+            <frame>
+                <reportElement x="0" y="0" width="540" height="17"/>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="0" y="0" width="52" height="17" stretchType="ContainerHeight"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{ymd}]]></textFieldExpression>
+                </textField>
+                <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+                    <reportElement style="Cell" x="52" y="0" width="380" height="17" stretchType="ContainerHeight"/>
+                    <textElement verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{title}]]></textFieldExpression>
+                </textField>
+                <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+                    <reportElement style="Cell" x="432" y="0" width="108" height="17" stretchType="ContainerHeight"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{basis}]]></textFieldExpression>
+                </textField>
+            </frame>
+            <frame>
+                <reportElement positionType="Float" x="0" y="17" width="540" height="17"/>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="0" width="52" height="17" stretchType="ContainerHeight"/>
+                    <textElement textAlignment="Center" verticalAlignment="Top"/>
+                    <text><![CDATA[작업내용]]></text>
+                </staticText>
+                <textField textAdjust="StretchHeight" isBlankWhenNull="true">
+                    <reportElement style="Cell" x="52" y="0" width="488" height="17"/>
+                    <textElement verticalAlignment="Top"/>
+                    <textFieldExpression><![CDATA[$F{subject}]]></textFieldExpression>
+                </textField>
+            </frame>
+        </band>
+    </detail>
+
+    <noData>
+        <band height="58">
+            <staticText>
+                <reportElement style="Title" x="0" y="0" width="540" height="26"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[시스템 작업일지]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="26" width="540" height="15"/>
+                <textFieldExpression><![CDATA[$P{PERIOD}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement x="0" y="41" width="540" height="17"/>
+                <text><![CDATA[조회된 이력이 없습니다.]]></text>
+            </staticText>
+        </band>
+    </noData>
+</jasperReport>

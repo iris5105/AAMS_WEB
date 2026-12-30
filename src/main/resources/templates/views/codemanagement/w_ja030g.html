@@ -241,6 +241,7 @@
                 if (!container) return;
 
                 gridMaster = new Tabulator(container, {
+                    pbGroupGap: { fields: ['cashCd'] },
                     layout: "fitDataFill",
                     height: "100%",
                     selectableRows: 1,

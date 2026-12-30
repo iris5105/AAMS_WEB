@@ -1,18 +1,26 @@
 package com.kfp.aams.domain.systemmanagement.controller;
 
+import com.kfp.aams.common.controller.RdReportController;
 import com.kfp.aams.common.service.WorkDateService;
+import com.kfp.aams.domain.systemmanagement.service.HistoryJasperReportService;
 import com.kfp.aams.menu.dto.MenuDto;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import lombok.RequiredArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.CookieValue;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * 시스템 이력관리 출력 화면 (W_HISTORY_PRT / 9313)
@@ -27,6 +35,7 @@ public class HistoryPrtController {
 
     private final MenuService menuService;
     private final WorkDateService workDateService;
+    private final HistoryJasperReportService reportService;
 
     @GetMapping({ "/views/w_history_prt", "/views/systemmanagement/w_history_prt", "/views/dba/w_history_prt" })
     public String view(
@@ -58,6 +67,39 @@ public class HistoryPrtController {
         model.addAttribute("fYmd", DEFAULT_FROM_YMD);
         model.addAttribute("tYmd", toYmd);
         return "views/systemmanagement/w_history_prt";
+    }
+
+    @GetMapping("/api/systemmanagement/history-prt/report")
+    public ResponseEntity<byte[]> report(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam String corpGr,
+            @RequestParam @DateTimeFormat(pattern = "yyyy.MM.dd") LocalDate fromYmd,
+            @RequestParam @DateTimeFormat(pattern = "yyyy.MM.dd") LocalDate toYmd,
+            @RequestParam String sebuCd,
+            @RequestParam(defaultValue = "html") String format) throws Exception {
+        if (principal == null || principal.getUserId() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        }
+        if (corpGr.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "회사그룹을 선택하세요.");
+        }
+        if (!"Y".equalsIgnoreCase(principal.getAdminYn())) {
+            var programs = menuService.getPermittedPgmSet(principal.getUserId(), principal.getUserNm());
+            if (programs == null || programs.stream().noneMatch("W_HISTORY_PRT"::equalsIgnoreCase)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "시스템 이력관리 출력 권한이 필요합니다.");
+            }
+        }
+        try {
+            var result = reportService.generate(fromYmd, toYmd, sebuCd, format);
+            String disposition = "html".equalsIgnoreCase(format) ? "inline" : "attachment";
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType(result.getContentType()))
+                    .header(HttpHeaders.CONTENT_DISPOSITION,
+                            RdReportController.buildContentDisposition(disposition, result.getFilename()))
+                    .body(result.getData());
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        }
     }
 
     private String formatToDotYmd(String raw) {

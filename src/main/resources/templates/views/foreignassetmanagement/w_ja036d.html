@@ -7,7 +7,9 @@
         <div class="toolbar-left"><div th:replace="~{fragments/tab_header :: toolbarButtons}"></div></div>
         <div th:replace="~{fragments/tab_header :: toolbarBreadcrumb}"></div>
     </div>
-    <div class="filter-bar"><div class="filter-left"><div th:replace="~{fragments/filter/dc_ymd :: filter(label='영업일자')}"></div></div></div>
+    <div class="filter-bar"><div class="filter-left"><div th:replace="~{fragments/filter/dc_ymd :: filter(label='영업일자')}"></div>
+            <span th:replace="~{fragments/filter/tag_text :: tag('(결산일자)', null)}"></span>
+        </div></div>
     <section class="grid-section" aria-label="외화 납부세금 환급 목록"><div class="grid-table-wrapper"><div id="gridJa036d" class="tabulator-aams-grid"></div></div></section>
     <script>
     (function () {
@@ -181,7 +183,7 @@
                 await load();
             } catch (error) { notify(error.message || '저장 중 오류가 발생했습니다.', 'error'); }
         }
-        function refresh() { hasSucceededSearch = false; if (grid) grid.clearData(); restoreToolbarState(); notify('화면이 초기화되었습니다.', 'info'); }
+        function refresh() { hasSucceededSearch = false; if (grid) grid.clearData(); restoreToolbarState(); }
         function start() {
             pane.ebNewFalse = true; pane.ebCopyFalse = true; restoreToolbarState(); pane.addEventListener('buttonAuthApplied', restoreToolbarState);
             if (window.initFilterCalendar) {

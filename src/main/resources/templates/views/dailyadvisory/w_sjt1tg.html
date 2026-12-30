@@ -586,7 +586,6 @@
                 // 공통버튼 지침: 새로고침은 조회 전 초기화 상태로 되돌린다.
                 pane.onRefresh = function() {
                     clearList();
-                    if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
                 pane.onCorpGrChange = clearList;
                 pane.addEventListener("corpGrChanged", clearList);

@@ -10,6 +10,11 @@ import java.util.List;
 @Mapper
 public interface Ja021aMapper {
 
+    String selectStockHoliday(@Param("ymd") java.time.LocalDate ymd);
+    int countEligibleStock(@Param("balhCo") String balhCo, @Param("jjCd") String jjCd);
+    int countInvalidDetails(Ja021aMasterDto dto);
+    int moveDetails(Ja021aMasterDto dto);
+
     /**
      * 마스터 목록 조회 (d_ja021a1)
      */

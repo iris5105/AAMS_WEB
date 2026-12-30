@@ -12,6 +12,12 @@
     </style>
     <style name="Heading" style="Cell" mode="Opaque" backcolor="#E7E6F8"/>
     <style name="TableTitle" style="Cell" mode="Opaque" backcolor="#FFD39E"/>
+    <style name="ColumnCell" style="Cell">
+        <conditionalStyle>
+            <conditionExpression><![CDATA["not".equals($F{nullable})]]></conditionExpression>
+            <style mode="Opaque" backcolor="#FFF0F0"/>
+        </conditionalStyle>
+    </style>
 
     <parameter name="PRINTED_AT" class="java.lang.String"/>
     <field name="section" class="java.lang.Integer"/>
@@ -23,6 +29,7 @@
     <field name="thirdText" class="java.lang.String"/>
     <field name="lastText" class="java.lang.String"/>
     <field name="columnPosition" class="java.lang.Integer"/>
+    <field name="nullable" class="java.lang.String"/>
 
     <group name="Section" isStartNewPage="true" isReprintHeaderOnEachPage="true">
         <groupExpression><![CDATA[$F{section}]]></groupExpression>
@@ -100,27 +107,27 @@
         <band height="16" splitType="Prevent">
             <printWhenExpression><![CDATA[!$F{indexPage} && $F{columnId} != null]]></printWhenExpression>
         <textField textAdjust="StretchHeight" isBlankWhenNull="true">
-            <reportElement style="Cell" x="0" y="0" width="21" height="16"/>
+            <reportElement style="ColumnCell" x="0" y="0" width="21" height="16"/>
             <textElement textAlignment="Center" verticalAlignment="Middle"/>
             <textFieldExpression><![CDATA[$F{columnId}]]></textFieldExpression>
         </textField>
         <textField textAdjust="StretchHeight" isBlankWhenNull="true">
-            <reportElement style="Cell" x="21" y="0" width="80" height="16"/>
+            <reportElement style="ColumnCell" x="21" y="0" width="80" height="16"/>
             <textElement textAlignment="Left" verticalAlignment="Middle"/>
             <textFieldExpression><![CDATA[$F{firstText}]]></textFieldExpression>
         </textField>
         <textField textAdjust="StretchHeight" isBlankWhenNull="true">
-            <reportElement style="Cell" x="101" y="0" width="42" height="16"/>
+            <reportElement style="ColumnCell" x="101" y="0" width="42" height="16"/>
             <textElement textAlignment="Left" verticalAlignment="Middle"/>
             <textFieldExpression><![CDATA[$F{secondText}]]></textFieldExpression>
         </textField>
         <textField textAdjust="StretchHeight" isBlankWhenNull="true">
-            <reportElement style="Cell" x="143" y="0" width="32" height="16"/>
+            <reportElement style="ColumnCell" x="143" y="0" width="32" height="16"/>
             <textElement textAlignment="Left" verticalAlignment="Middle"/>
             <textFieldExpression><![CDATA[$F{thirdText}]]></textFieldExpression>
         </textField>
         <textField textAdjust="StretchHeight" isBlankWhenNull="true">
-            <reportElement style="Cell" x="175" y="0" width="220" height="16"/>
+            <reportElement style="ColumnCell" x="175" y="0" width="220" height="16"/>
             <textElement textAlignment="Left" verticalAlignment="Middle"/>
             <textFieldExpression><![CDATA[$F{lastText}]]></textFieldExpression>
         </textField>

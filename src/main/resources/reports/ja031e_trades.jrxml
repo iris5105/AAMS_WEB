@@ -1,0 +1,336 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ja031e_trades" pageWidth="842" pageHeight="595" orientation="Landscape"
+              columnWidth="773" leftMargin="44" rightMargin="25" topMargin="35" bottomMargin="17"
+              whenNoDataType="AllSectionsNoDetail">
+
+    <style name="Base" isDefault="true" fontName="SansSerif" fontSize="8"/>
+    <style name="Title" style="Base" fontSize="13" isBold="true"/>
+    <style name="Cell" style="Base">
+        <box leftPadding="2" rightPadding="2"><pen lineWidth="0.5"/></box>
+    </style>
+    <style name="TaxCell" style="Cell" mode="Opaque" backcolor="#FFFDE2"/>
+    <style name="DateSubtotal" style="Cell" mode="Opaque" backcolor="#E7E7FF"/>
+    <style name="TradeSubtotal" style="Cell" mode="Opaque" backcolor="#FFD39B" isBold="true"/>
+    <style name="Footer" style="Base" fontSize="7"/>
+
+    <parameter name="periodLabel" class="java.lang.String"/>
+    <parameter name="company" class="java.lang.String"/>
+
+    <field name="trCd" class="java.lang.String"/>
+    <field name="trNm" class="java.lang.String"/>
+    <field name="fundCd" class="java.lang.String"/>
+    <field name="fundNm" class="java.lang.String"/>
+    <field name="tasaJmCd" class="java.lang.String"/>
+    <field name="tasaJmNm" class="java.lang.String"/>
+    <field name="trYmd" class="java.time.LocalDate"/>
+    <field name="gijungaYmd" class="java.time.LocalDate"/>
+    <field name="trJwa" class="java.math.BigDecimal"/>
+    <field name="gijunga" class="java.math.BigDecimal"/>
+    <field name="susu" class="java.math.BigDecimal"/>
+    <field name="trAek" class="java.math.BigDecimal"/>
+    <field name="gtrJwa" class="java.math.BigDecimal"/>
+
+    <variable name="TradeTypeTrJwa" class="java.math.BigDecimal" resetType="Group" resetGroup="TradeType" calculation="Sum">
+        <variableExpression><![CDATA[$F{trJwa}]]></variableExpression>
+    </variable>
+    <variable name="TradeTypeSusu" class="java.math.BigDecimal" resetType="Group" resetGroup="TradeType" calculation="Sum">
+        <variableExpression><![CDATA[$F{susu}]]></variableExpression>
+    </variable>
+    <variable name="TradeTypeTrAek" class="java.math.BigDecimal" resetType="Group" resetGroup="TradeType" calculation="Sum">
+        <variableExpression><![CDATA[$F{trAek}]]></variableExpression>
+    </variable>
+    <variable name="TradeDayTrJwa" class="java.math.BigDecimal" resetType="Group" resetGroup="TradeDay" calculation="Sum">
+        <variableExpression><![CDATA[$F{trJwa}]]></variableExpression>
+    </variable>
+    <variable name="TradeDaySusu" class="java.math.BigDecimal" resetType="Group" resetGroup="TradeDay" calculation="Sum">
+        <variableExpression><![CDATA[$F{susu}]]></variableExpression>
+    </variable>
+    <variable name="TradeDayTrAek" class="java.math.BigDecimal" resetType="Group" resetGroup="TradeDay" calculation="Sum">
+        <variableExpression><![CDATA[$F{trAek}]]></variableExpression>
+    </variable>
+
+    <group name="TradeType">
+        <groupExpression><![CDATA[$F{trCd}]]></groupExpression>
+        <groupFooter>
+            <band height="16" splitType="Prevent">
+                <textField isBlankWhenNull="true">
+                    <reportElement style="TradeSubtotal" x="0" y="0" width="434" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.toString($F{trNm}, "") + " 합계"]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.######">
+                    <reportElement style="TradeSubtotal" x="434" y="0" width="67" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$V{TradeTypeTrJwa}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="TradeSubtotal" x="501" y="0" width="38" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="TradeSubtotal" x="539" y="0" width="48" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$V{TradeTypeSusu}]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="TradeSubtotal" x="587" y="0" width="68" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$V{TradeTypeTrAek}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="TradeSubtotal" x="655" y="0" width="68" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="TradeSubtotal" x="723" y="0" width="50" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+            </band>
+        </groupFooter>
+    </group>
+
+    <group name="TradeDay">
+        <groupExpression><![CDATA[$F{trYmd}]]></groupExpression>
+        <groupFooter>
+            <band height="16" splitType="Prevent">
+                <printWhenExpression><![CDATA[$V{TradeDay_COUNT} > 1]]></printWhenExpression>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="DateSubtotal" x="0" y="0" width="434" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA["매매일별 합계"]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.######">
+                    <reportElement style="DateSubtotal" x="434" y="0" width="67" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$V{TradeDayTrJwa}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="DateSubtotal" x="501" y="0" width="38" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="DateSubtotal" x="539" y="0" width="48" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$V{TradeDaySusu}]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="DateSubtotal" x="587" y="0" width="68" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$V{TradeDayTrAek}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="DateSubtotal" x="655" y="0" width="68" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="DateSubtotal" x="723" y="0" width="50" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+            </band>
+        </groupFooter>
+    </group>
+
+    <group name="Fund">
+        <groupExpression><![CDATA[$F{fundCd}]]></groupExpression>
+        <groupFooter>
+            <band height="13" splitType="Prevent">
+                <staticText>
+                    <reportElement style="Cell" x="0" y="0" width="168" height="13"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="168" y="0" width="217" height="13"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="385" y="0" width="49" height="13"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="434" y="0" width="67" height="13"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="501" y="0" width="38" height="13"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="539" y="0" width="48" height="13"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="587" y="0" width="68" height="13"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="TaxCell" x="655" y="0" width="68" height="13"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="723" y="0" width="50" height="13"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <text><![CDATA[]]></text>
+                </staticText>
+            </band>
+        </groupFooter>
+    </group>
+
+    <pageHeader>
+        <band height="20">
+            <staticText>
+                <reportElement style="Title" x="0" y="0" width="773" height="20"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[타사 집합투자증권 매매내역서]]></text>
+            </staticText>
+        </band>
+    </pageHeader>
+
+    <columnHeader>
+        <band height="42">
+            <textField isBlankWhenNull="true">
+                <reportElement style="Base" x="0" y="0" width="773" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$P{periodLabel}]]></textFieldExpression>
+            </textField>
+            <staticText>
+                <reportElement style="Cell" x="0" y="14" width="168" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[계좌명]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="168" y="14" width="217" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[타사수익증권]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="385" y="14" width="49" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[매매일자]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="434" y="14" width="67" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[매매좌수]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="501" y="14" width="38" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[기준가]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="539" y="14" width="48" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[선지급
+수수료]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="587" y="14" width="68" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[매매금액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="TaxCell" x="655" y="14" width="68" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[과표좌수]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Cell" x="723" y="14" width="50" height="28"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[기준가
+적용일]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="15" splitType="Prevent">
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="0" y="0" width="168" height="15"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.toString($F{fundCd}, "") + " " + java.util.Objects.toString($F{fundNm}, "")]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="168" y="0" width="217" height="15"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.toString($F{tasaJmCd}, "") + " " + java.util.Objects.toString($F{tasaJmNm}, "")]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="385" y="0" width="49" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{trYmd} == null ? null : $F{trYmd}.format(java.time.format.DateTimeFormatter.ofPattern("uuuu.MM.dd"))]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.######">
+                <reportElement style="Cell" x="434" y="0" width="67" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{trJwa}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.00####">
+                <reportElement style="Cell" x="501" y="0" width="38" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{gijunga}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="539" y="0" width="48" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{susu}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="587" y="0" width="68" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{trAek}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.######">
+                <reportElement style="TaxCell" x="655" y="0" width="68" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{gtrJwa}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="723" y="0" width="50" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{gijungaYmd} == null ? null : $F{gijungaYmd}.format(java.time.format.DateTimeFormatter.ofPattern("uuuu.MM.dd"))]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="12">
+            <textField isBlankWhenNull="true" pattern="yyyy.MM.dd HH:mm">
+                <reportElement style="Footer" x="0" y="0" width="260" height="12"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Footer" x="323" y="0" width="65" height="12"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER} + " of "]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" evaluationTime="Report">
+                <reportElement style="Footer" x="388" y="0" width="30" height="12"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Footer" x="533" y="0" width="240" height="12"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$P{company}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+</jasperReport>

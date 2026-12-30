@@ -440,6 +440,7 @@
             // 3. 옵션종목 일별추이 그리드 초기화 (dw_day: d_ja032p3.srd)
             function initDayGrid() {
                 gridDay = new Tabulator(currentPane.querySelector("#gridDayJa032p"), {
+                    pbGroupGap: { fields: ['week'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -967,9 +968,6 @@
                     var titleDay = currentPane.querySelector("#titleDaySection");
                     if (titleDay) titleDay.innerHTML = '<i class="fa-solid fa-chart-line"></i> 옵션종목 일별추이';
 
-                    if (typeof showToast === 'function') {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 // 상단 회사그룹 변경

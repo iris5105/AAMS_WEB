@@ -54,6 +54,7 @@
         const viewer = engine && typeof engine.bindViewer === 'function'
             ? engine.bindViewer(pane, {
                 reportFile: 'rd_manual.mrd',
+                jasperKey: 'manual',
                 modalId: 'manualReportMobileModal',
                 defaultStatus: '선택된 항목 없음',
                 getCorpGr: () => corpGr,
@@ -185,9 +186,8 @@
                 notify('인쇄할 업무를 먼저 선택하세요.', 'warning');
                 return;
             }
-            if (typeof window.printMrdReport === 'function') {
-                window.printMrdReport('rd_manual.mrd', { rt_key: currentReportData.rtKey }, { corpGr });
-            }
+            printReportUrl(engine.buildJasperPreviewUrl('manual', { rt_key: currentReportData.rtKey },
+                { corpGr, rootPane: pane }));
         };
 
         grid.on('tableBuilt', async () => {

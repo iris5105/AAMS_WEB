@@ -448,7 +448,6 @@
                     await gridDetail.clearData();
                     calendar(initialYmd, []); bondSearch.clear(); koscomSearch.clear();
                     await ue_dddw_retrieve(resolveCorpGr(pane));
-                    showToast('화면이 초기화되었습니다.', 'info');
                 };
                 pane.onCorpGrChange = async corpGr => {
                     ++dataRequest; loading = false;

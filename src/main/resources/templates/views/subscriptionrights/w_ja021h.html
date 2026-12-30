@@ -996,6 +996,7 @@
                     });
 
                     const detail = new Tabulator(detailEl, {
+                        pbGroupGap: { fields: ['corpGr'] },
                         height: '100%',
                         layout: 'fitDataFill',
                         selectableRows: 1,
@@ -1103,7 +1104,6 @@
                         if (state.detail) state.detail.clearData();
                     }
                     activate(tab).then(function () {
-                        notify('화면이 초기화되었습니다.', 'info');
                     }).catch(function (e) {
                         notify(e.message, 'error');
                     });

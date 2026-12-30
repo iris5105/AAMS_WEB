@@ -751,12 +751,17 @@
                     showToast('출력할 거래코드를 선택해주세요.', 'warning');
                     return;
                 }
-                if (window.AamsReport && typeof window.AamsReport.buildPreviewUrl === 'function') {
-                    const url = window.AamsReport.buildPreviewUrl('rd_szx0ga.mrd', { tr_cd: "'" + selectedTrCd + "'" }, { corpGr: corpGr });
-                    window.open(url, '_blank');
-                } else {
-                    showToast('리포트 미리보기 기능을 사용할 수 없습니다.', 'warning');
+                if (!corpGr) {
+                    showToast('회사그룹을 선택해주세요.', 'warning');
+                    return;
                 }
+                if (!window.AamsReport) {
+                    showToast('리포트 미리보기 기능을 사용할 수 없습니다.', 'warning');
+                    return;
+                }
+                const url = window.AamsReport.buildJasperPreviewUrl('ja990f', { trCd: selectedTrCd },
+                    { corpGr, rootPane: pane });
+                window.open(url, '_blank');
             };
             pane.onCorpGrChange = async () => {
                 await loadDddwOptions();

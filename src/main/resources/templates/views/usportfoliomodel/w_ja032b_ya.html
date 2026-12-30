@@ -697,6 +697,7 @@
             function initDetailGrid() {
                 currentDetailGridMode = 'OVERSEAS';
                 gridDetail = new Tabulator(currentPane.querySelector("#gridDetailJa032bYa"), {
+                    pbGroupGap: { fields: ['week'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -1049,9 +1050,6 @@
                     lastLoadedStockKey = null;
                     currentSelectedStock = null;
                     currentDetailGridMode = null;
-                    if (typeof showToast === 'function') {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 currentPane.onExcel = function () {

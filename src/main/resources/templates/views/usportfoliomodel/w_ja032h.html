@@ -113,6 +113,7 @@
                 if (!el) return;
 
                 gridJa032h = new Tabulator(el, {
+                    pbGroupGap: { fields: ['frid'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -425,9 +426,6 @@
                     var fridSelect = pane.querySelector('#ja032hFilterFrid');
                     if (fridSelect) fridSelect.value = '';
 
-                    if (typeof showToast === 'function') {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 pane.onCorpGrChange = function (newCorpGr) {

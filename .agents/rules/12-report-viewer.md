@@ -172,9 +172,19 @@ currentPane.onExcel = function () {
 
 ---
 
-## 7. JasperReports 미리보기 확대 비율 표준 (150% / 가로 자동 폭 맞춤)
+## 7. JasperReports 공통 아키텍처 및 미리보기 확대 비율 표준
 
-신규 및 전환되는 모든 **JasperReports** 리포트의 HTML 미리보기는 공통 유틸리티 `JasperHtmlExportSupport.exportHtml(jasperPrint)`를 사용합니다.
-- **세로(Portrait) 리포트**: 기본 확대 비율 **150%** (`zoomRatio = 1.5f`) 적용
-- **가로(Landscape) 리포트**: 뷰어 좌우 폭에 꽉 차도록 자동 맞춤(`fitLandscapeToWidth`) 적용 (창 리사이즈·스플리터 드래그 시 자동 재조정)
-- **프론트엔드 (`aams_report.js` / 각 화면 HTML)**: `AamsReport.DEFAULT_ZOOM` 기본값은 `150`이며, `AamsReport.bindViewer(..., { zoom: 150, ... })` 및 `AamsReport.formatPreviewUrl(rawUrl, 150)`을 사용합니다.
+신규 및 전환되는 모든 **JasperReports** 리포트는 `com.kfp.aams.common.jasper` 공통 아키텍처를 사용합니다.
+
+### 7.1 백엔드 구조 (공통 엔진 + 구분자 기반 Provider)
+- **공통 컨트롤러**: `CommonJasperReportController` (`GET/POST /api/common/jasper/preview`, `/api/common/jasper/export`)
+  - 개별 화면 컨트롤러에 `/preview`, `/export` 엔드포인트를 중복 생성하지 않습니다.
+- **공통 엔진**: `JasperReportEngine` (`compile`, `fillAndExport`)
+  - JRXML 컴파일 캐싱, 한글 폰트(`KoreanReportFontResolver`), PDF/HTML/XLSX/DOCX/PPTX 내보내기를 공통 제공합니다.
+  - **세로(Portrait) 리포트**: 기본 확대 비율 **150%** (`zoomRatio = 1.5f`) 적용
+  - **가로(Landscape) 리포트**: `JasperHtmlExportSupport`를 통해 뷰어 좌우 폭에 꽉 차도록 자동 맞춤(`fitLandscapeToWidth`) 적용
+- **리포트 추가 방법**: `JasperReportProvider` 인터페이스를 구현하는 `@Service` 빈을 추가하고 고유 구분자(`getReportKey()`)를 반환하면 `CommonJasperReportService`에 자동 등록됩니다.
+
+### 7.2 프론트엔드 호출 표준 (`aams_report.js`)
+- 각 화면 HTML에서는 `AamsReport.bindViewer(pane, { jasperKey: '리포트구분자', buildParams: ... })`만 지정하면 미리보기/5종 내보내기/모바일 모달/새 창 보기가 자동 연동됩니다.
+- `AamsReport.DEFAULT_ZOOM` 기본값은 `150`입니다.

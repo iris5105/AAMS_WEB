@@ -75,32 +75,17 @@
             // AamsReport 통합 바인딩 (5종 내보내기, 새 창, 모바일 모달, 로딩 제어 - JasperReports 연동)
             var reportViewer = (window.AamsReport && typeof window.AamsReport.bindViewer === 'function')
                 ? window.AamsReport.bindViewer(pane, {
+                    jasperKey: 'ja010h1',
+                    zoom: 150,
                     modalId: 'ja010h1MobileModal',
                     grid: function() { return grid; },
                     getCorpGr: function () { return resolveCorpGr(pane); },
-                    buildPreviewUrl: function (data) {
-                        var corpGr = resolveCorpGr(pane);
-                        var ymd = getFilterYmd(pane);
-                        var fundCd = (data && data.fundCd) ? data.fundCd : '';
-                        var fundNm = (data && data.fundNm) ? data.fundNm : '';
-                        var rawUrl = '/api/daily/ja010h1/preview?corpGr=' + encodeURIComponent(corpGr) +
-                            '&ymd=' + encodeURIComponent(ymd) +
-                            '&fundCd=' + encodeURIComponent(fundCd) +
-                            '&fundNm=' + encodeURIComponent(fundNm) +
-                            '&t=' + new Date().getTime();
-                        return window.AamsReport.formatPreviewUrl(rawUrl, 150);
-                    },
-                    buildExportUrl: function (data, format) {
-                        var corpGr = resolveCorpGr(pane);
-                        var ymd = getFilterYmd(pane);
-                        var fundCd = (data && data.fundCd) ? data.fundCd : '';
-                        var fundNm = (data && data.fundNm) ? data.fundNm : '';
-                        return '/api/daily/ja010h1/export?corpGr=' + encodeURIComponent(corpGr) +
-                            '&ymd=' + encodeURIComponent(ymd) +
-                            '&fundCd=' + encodeURIComponent(fundCd) +
-                            '&fundNm=' + encodeURIComponent(fundNm) +
-                            '&format=' + encodeURIComponent(format || 'pdf') +
-                            '&t=' + new Date().getTime();
+                    buildParams: function (data) {
+                        return {
+                            ymd: getFilterYmd(pane),
+                            fundCd: (data && data.fundCd) ? data.fundCd : '',
+                            fundNm: (data && data.fundNm) ? data.fundNm : ''
+                        };
                     },
                     getTitle: function (data) {
                         return (data.fundNm || '') + ' (' + (data.fundCd || '') + ') 자산명세표1';
@@ -545,7 +530,6 @@
                     var titleEl = pane.querySelector('#preview-header-title');
                     if (titleEl) titleEl.innerHTML = '<i class="fa-solid fa-file-invoice" style="margin-right: 4px;"></i> 자산명세표1 리포트';
 
-                    if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
 
                 // 회사그룹 변경 이벤트: 해당 회사의 기준일자를 비동기로 조회하여 달력 갱신

@@ -136,4 +136,36 @@
           FROM MANUAL t
          WHERE t.BFNAME = #{bfname}
     </insert>
+    <select id="selectReportRows" resultType="com.kfp.aams.domain.codemanagement.dto.ManualReportRowDto">
+        SELECT t1.BUN
+             , t4.SEBU_CD_NM AS time_nm
+             , t1.TITLE || CASE WHEN t1.WORK_TIME IS NOT NULL THEN ' [' || t1.WORK_TIME || ']' END AS title
+             , t1.WORK_USER
+             , F_SB_NM(#{corpGr}, t1.WORK_USER) AS sb_nm
+             , ROWIDTOCHAR(t1.ROWID) AS manual_rowid
+             , t1.CWORK AS manual_cwork
+             , CASE WHEN SUBSTR(t1.WORK_TIME, 3, 1) = '+' THEN 1 ELSE 0 END AS manual_highlight
+             , t2.CWORK AS detail_cwork
+             , CASE WHEN NVL(t2.POINT, '0') = '0' THEN 0 ELSE 1 END AS detail_highlight
+             , t2.OBJ_ID
+             , NVL(F_OBJ_NO(t1.BUN, t2.OBJ_ID), '....') AS obj_no
+             , (SELECT help.OBJ_HELP
+                  FROM WHLP00M help
+                 WHERE help.OBJ_ID = t2.OBJ_ID) AS obj_help
+        FROM ROWID_IN t0
+        JOIN MANUAL t1
+          ON t1.BFNAME = t0.ROW_ID
+        LEFT JOIN MANUAL_DETAIL t2
+          ON t2.BFNAME = t1.BFNAME
+        LEFT JOIN SZX0GR t4
+          ON t4.GR_CD = 'W2'
+         AND t4.SEBU_CD = t1.M_TIME_ZONE
+        WHERE t0.RT_KEY = #{rtKey}
+        ORDER BY t1.M_BUN
+               , t1.M_TIME_ZONE
+               , t1.ROWID
+               , t2.OBJ_ID
+               , t2.WORK_TIME
+    </select>
+
 </mapper>

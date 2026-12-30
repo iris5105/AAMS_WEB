@@ -39,10 +39,7 @@
           FROM SJT0BK t1
           LEFT OUTER JOIN SJX0JB jb
                        ON jb.BALH_CO = t1.BALH_CO
-         WHERE 1=1
-           <if test="corpGr != null and corpGr != ''">
-               AND t1.corp_gr = #{corpGr}
-           </if>
+         WHERE t1.CORP_GR = #{corpGr}
            AND t1.TR_YMD  = TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD')
            AND t1.TR_CD   = #{trCd}
          ORDER BY t1.balh_co ASC
@@ -67,10 +64,7 @@
                     ELSE 0
                END                                                                    AS pVisible
           FROM sjt0bj t1
-         WHERE 1=1
-           <if test="corpGr != null and corpGr != ''">
-               AND t1.corp_gr = #{corpGr}
-           </if>
+         WHERE t1.CORP_GR = #{corpGr}
            AND t1.TR_YMD  = TO_DATE(REPLACE(#{ymd}, '-', ''), 'YYYYMMDD')
            AND t1.TR_CD   = #{trCd}
            AND t1.BALH_CO = #{balhCo}
@@ -115,10 +109,7 @@
                   #{stockIlbanRt},
                   #{stockWoosRt},
                   TO_DATE(REPLACE(#{brokYmd}, '-', ''), 'YYYYMMDD'),
-                  CASE WHEN #{juchongYmd} IS NOT NULL AND #{juchongYmd} != ''
-                 THEN TO_DATE(REPLACE(#{juchongYmd}, '-', ''), 'YYYYMMDD')
-                 ELSE NULL
-            END,
+                  TO_DATE(REPLACE(#{juchongYmd}, '-', ''), 'YYYYMMDD'),
                   #{ilbanAek},
                   #{woosAek}
         )
@@ -126,23 +117,21 @@
 
     <update id="updateMaster">
         UPDATE SJT0BK
-           SET BAED_MTH       = #{baedMth}
+           SET BALH_CO        = #{balhCo}
+             , BAED_MTH       = #{baedMth}
              , BAEJ_MTH       = #{baejMth}
              , CASH_ILBAN_RT  = #{cashIlbanRt}
              , CASH_WOOS_RT   = #{cashWoosRt}
              , STOCK_ILBAN_RT = #{stockIlbanRt}
              , STOCK_WOOS_RT  = #{stockWoosRt}
              , BROK_YMD       = TO_DATE(REPLACE(#{brokYmd}, '-', ''), 'YYYYMMDD')
-             , JUCHONG_YMD    = CASE WHEN #{juchongYmd} IS NOT NULL AND #{juchongYmd} != ''
-                                     THEN TO_DATE(REPLACE(#{juchongYmd}, '-', ''), 'YYYYMMDD')
-                                     ELSE NULL
-                                END
+             , JUCHONG_YMD    = TO_DATE(REPLACE(#{juchongYmd}, '-', ''), 'YYYYMMDD')
              , ILBAN_AEK      = #{ilbanAek}
              , WOOS_AEK       = #{woosAek}
          WHERE CORP_GR = #{corpGr}
            AND TR_YMD  = TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD')
            AND TR_CD   = #{trCd}
-           AND BALH_CO = #{balhCo}
+           AND BALH_CO = #{originalBalhCo}
     </update>
 
     <delete id="deleteMaster">
@@ -179,14 +168,15 @@
 
     <update id="updateDetail">
         UPDATE SJT0BJ
-           SET CASH_RT  = #{cashRt}
+           SET JM_CD    = #{jjCd}
+             , CASH_RT  = #{cashRt}
              , STOCK_RT = #{stockRt}
              , BAED_AEK = #{baedAek}
          WHERE CORP_GR = #{corpGr}
            AND TR_YMD  = TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD')
            AND TR_CD   = #{trCd}
            AND BALH_CO = #{balhCo}
-           AND JM_CD   = #{jjCd}
+           AND JM_CD   = #{originalJjCd}
     </update>
 
     <delete id="deleteDetail">
@@ -219,4 +209,29 @@
          ORDER BY 1
     </select>
 
+    <select id="selectStockHoliday" resultType="string">
+        SELECT F_STOCK(#{ymd,jdbcType=DATE}) FROM DUAL
+    </select>
+
+    <select id="countEligibleStock" resultType="int">
+        SELECT COUNT(*) FROM SJM0JJ
+         WHERE BALH_CO = #{balhCo} AND JM_CD = #{jjCd} AND WOOS_ILBAN_GB &lt;&gt; '0'
+    </select>
+
+    <select id="countInvalidDetails" resultType="int">
+        SELECT COUNT(*) FROM SJT0BJ d
+         WHERE d.CORP_GR = #{corpGr}
+           AND d.TR_YMD = TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD')
+           AND d.TR_CD = #{trCd} AND d.BALH_CO = #{balhCo}
+           AND NOT EXISTS (SELECT 1 FROM SJM0JJ j
+                            WHERE j.JM_CD = d.JM_CD AND j.BALH_CO = d.BALH_CO
+                              AND j.WOOS_ILBAN_GB &lt;&gt; '0')
+    </select>
+
+    <update id="moveDetails">
+        UPDATE SJT0BJ SET BALH_CO = #{balhCo}
+         WHERE CORP_GR = #{corpGr}
+           AND TR_YMD = TO_DATE(REPLACE(#{trYmd}, '-', ''), 'YYYYMMDD')
+           AND TR_CD = #{trCd} AND BALH_CO = #{originalBalhCo}
+    </update>
 </mapper>

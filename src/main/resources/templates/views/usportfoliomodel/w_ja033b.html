@@ -177,6 +177,7 @@
                 if (!elMaster) return;
 
                 gridMaster = new Tabulator(elMaster, {
+                    pbGroupGap: { fields: ['infoType'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -345,9 +346,6 @@
                     }
                     const infoTypeSelect = pane.querySelector('#filterInfoType');
                     if (infoTypeSelect) infoTypeSelect.value = '';
-                    if (typeof showToast === 'function') {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 pane.onCorpGrChange = function (newCorpGr) {

@@ -71,6 +71,7 @@
 
                 // srd 명세 및 스크린샷 1:1 일치 컬럼 정의 (fitDataFill로 패널 너비를 자연스럽게 채움)
                 grid = new Tabulator(gridEl, {
+                    pbGroupGap: { fields: ['fundCd'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectable: 1,
@@ -401,9 +402,6 @@
                     if (grid) grid.clearData();
                     clearReport();
 
-                    if (typeof showToast === "function") {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 // 파워빌더 eb_direct_retrieve = true 규격: 화면 진입 시 자동 조회

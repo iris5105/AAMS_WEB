@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.assetmanagement.mapper.Ja031eMapper">
+    <select id="selectReportRows" resultType="com.kfp.aams.domain.assetmanagement.dto.Ja031eReportRowDto">
+        SELECT t1.TR_YMD
+             , t1.TR_CD
+             , F_TR_NM(t1.TR_CD) AS tr_nm
+             , t1.FUND_CD
+             , t3.FUND_NM
+             , t1.TASA_JM_CD
+             , t2.FUND_NM AS tasa_jm_nm
+             , t1.TR_JWA
+             , t1.GIJUNGA
+             , t1.TR_AEK
+             , t1.GTR_JWA
+             , t1.SUSU
+             , t1.GIJUNGA_YMD
+          FROM SJT5SG t1
+          JOIN SJM0SC t2
+            ON t2.CORP_GR = t1.CORP_GR
+           AND t2.TASA_JM_CD = t1.TASA_JM_CD
+          JOIN SZM0IA t3
+            ON t3.CORP_GR = t1.CORP_GR
+           AND t3.FUND_CD = t1.FUND_CD
+         WHERE t1.CORP_GR = #{corpGr}
+           AND t1.TR_YMD BETWEEN #{fymd,jdbcType=DATE} AND #{tymd,jdbcType=DATE}
+         ORDER BY t1.TR_CD
+                , t1.TR_YMD
+                , t1.FUND_CD
+                , t1.TASA_JM_CD
+    </select>
+</mapper>

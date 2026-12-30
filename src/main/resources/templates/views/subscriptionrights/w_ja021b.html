@@ -135,11 +135,7 @@
                     <option value="자문회사">자문회사</option>
                 </select>
             </div>
-
-            <!-- 안내 태그 (파워빌더 dw_c tag 일치) -->
-            <span class="badge" style="background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; font-size: 12px; padding: 4px 10px; border-radius: 4px; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-circle-info"></i> 확정배당 종목별등록은 확정일자 더블클릭
-            </span>
+            <span th:replace="~{fragments/filter/tag_text :: tag('확정배당 종목별등록은 확정일자 더블클릭', null)}"></span>
         </div>
     </div>
 
@@ -943,6 +939,7 @@
                 const elT3Detail = pane.querySelector('#gridT3Detail');
                 if (elT3Detail) {
                     gridT3Detail = new Tabulator(elT3Detail, {
+                        pbGroupGap: { fields: ['corpGr'] },
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,
@@ -1061,6 +1058,7 @@
                 const elT4Detail = pane.querySelector('#gridT4Detail');
                 if (elT4Detail) {
                     gridT4Detail = new Tabulator(elT4Detail, {
+                        pbGroupGap: { fields: ['corpGr'] },
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,
@@ -1193,6 +1191,7 @@
                 const elT5Detail = pane.querySelector('#gridT5Detail');
                 if (elT5Detail) {
                     gridT5Detail = new Tabulator(elT5Detail, {
+                        pbGroupGap: { fields: ['corpGr'] },
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,
@@ -1860,9 +1859,6 @@
 
                     updateToolbarButtons(currentTab);
 
-                    if (typeof showToast === 'function') {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 pane.onExcel = function () {

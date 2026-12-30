@@ -89,6 +89,7 @@
                 <label><input type="radio" name="ja060cQuarter" value="4" /> 4분기</label>
             </div>
             <span id="ja060cRangeLabel" class="ja060c-range-badge"></span>
+            <span th:replace="~{fragments/filter/tag_text :: tag('AAMS@aams.kr 메일로 발송', null)}"></span>
         </div>
         <div class="filter-actions d-flex align-items-center gap-1">
             <span class="small text-muted"><i class="fa-solid fa-circle-info text-primary me-1"></i> 수익률 더블클릭: 기준일자별 상세</span>
@@ -574,7 +575,6 @@
                     if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
                         window.ButtonRole.setSearchState(pane, false);
                     }
-                    if (typeof window.showToast === 'function') window.showToast('화면이 초기화되었습니다.', 'info');
                 };
             }
 

@@ -28,9 +28,7 @@
                     </button>
                 </div>
             </div>
-        </div>
-        <div class="filter-actions">
-            <span class="small text-muted"><i class="fa-solid fa-circle-info text-primary me-1"></i>7영업일전 입,출금은 등록을 의뢰하십시오.</span>
+            <span th:replace="~{fragments/filter/tag_text :: tag('7영업일전 입.출금은 등록을 의뢰 하십시오.', null)}"></span>
         </div>
     </div>
 
@@ -290,7 +288,6 @@
                     window.ButtonRole.setSearchState(pane, false);
                     if (cudManager) cudManager.reset();
                     if (gridJa010d) gridJa010d.clearData();
-                    if (typeof showToast === "function") showToast("화면이 초기화되었습니다.", "info");
                 };
 
                 pane.onCorpGrChange = function(val) {

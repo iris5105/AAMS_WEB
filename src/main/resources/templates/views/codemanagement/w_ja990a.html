@@ -865,14 +865,15 @@
                         notify('업종코드 탭은 인쇄 리포트가 없습니다.', 'info');
                         return;
                     }
-                    const mrd = activeTab === 'T1' ? 'rd_szx0gr_corp.mrd' : 'rd_szx0gr.mrd';
+                    const reportKey = activeTab === 'T1' ? 'ja990a_corp' : 'ja990a_common';
                     const grCd = activeTab === 'T1' ? selectedT1GrCd : selectedT2GrCd;
                     if (!grCd) {
                         notify('인쇄할 대분류 코드를 선택해 주세요.', 'warning');
                         return;
                     }
-                    if (window.AamsReport && typeof window.AamsReport.buildPreviewUrl === 'function') {
-                        const url = window.AamsReport.buildPreviewUrl(mrd, { gr_cd: "'" + grCd + "'" }, { corpGr: corpGr });
+                    if (window.AamsReport && typeof window.AamsReport.buildJasperPreviewUrl === 'function') {
+                        const url = window.AamsReport.buildJasperPreviewUrl(reportKey, { grCd },
+                            { corpGr, rootPane: pane });
                         window.open(url, '_blank');
                     }
                 };

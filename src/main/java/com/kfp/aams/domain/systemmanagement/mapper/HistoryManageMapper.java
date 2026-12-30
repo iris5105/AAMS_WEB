@@ -1,6 +1,7 @@
 package com.kfp.aams.domain.systemmanagement.mapper;
 
 import com.kfp.aams.domain.systemmanagement.dto.HistoryManageDto;
+import com.kfp.aams.domain.systemmanagement.dto.HistoryReportRowDto;
 import java.util.List;
 import java.util.Map;
 import org.apache.ibatis.annotations.Mapper;
@@ -12,6 +13,10 @@ public interface HistoryManageMapper {
     List<HistoryManageDto> selectHistoryList(@Param("ymd") String ymd);
 
     List<HistoryManageDto> searchHistoryList(@Param("keyword") String keyword);
+
+    List<HistoryReportRowDto> selectHistoryReport(@Param("fromYmd") String fromYmd,
+                                                 @Param("toYmd") String toYmd,
+                                                 @Param("sebuCd") String sebuCd);
 
     String selectHistoryClob(@Param("bfname") String bfname);
 

@@ -37,6 +37,27 @@
          ORDER BY t1.SEBU_CD ASC, t1.YMD DESC
     </select>
 
+    <select id="selectHistoryReport" resultType="com.kfp.aams.domain.systemmanagement.dto.HistoryReportRowDto">
+        SELECT TO_CHAR(t1.ymd, 'yyyy.mm.dd') AS ymd
+             , t1.basis
+             , t1.title
+             , t1.sebu_cd
+             , t2.subname AS sebu_cd_nm
+             , (
+                   SELECT blob.clob_s
+                     FROM KFP.HISTORY_BLOB blob
+                    WHERE blob.bfname = t1.bfname
+               ) AS subject
+          FROM KFP.HISTORY t1
+          JOIN KFP.WGRPCODE t2
+            ON t2.subcode = t1.sebu_cd
+         WHERE t1.sebu_cd LIKE #{sebuCd}
+           AND t1.ymd BETWEEN TO_DATE(#{fromYmd}, 'yyyy.mm.dd') AND TO_DATE(#{toYmd}, 'yyyy.mm.dd')
+           AND t2.grpcode = 'HISTORY'
+         ORDER BY t1.sebu_cd
+                , t1.ymd
+    </select>
+
     <select id="selectHistoryClob" resultType="string">
         SELECT CLOB_S
           FROM KFP.HISTORY_BLOB

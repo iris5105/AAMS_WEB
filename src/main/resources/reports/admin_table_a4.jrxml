@@ -25,7 +25,21 @@
     <field name="columnPosition" class="java.lang.Integer"/>
     <field name="nullable" class="java.lang.String"/>
     <field name="rightHeading" class="java.lang.Boolean"/>
-    <field name="rightIndex" class="com.kfp.aams.domain.codemanagement.dto.AdminTableReportDto$IndexColumn"/>
+    <field name="rightTablespaceName" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="rightIndex.tablespaceName"/>
+    </field>
+    <field name="rightIndexName" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="rightIndex.indexName"/>
+    </field>
+    <field name="rightUniq" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="rightIndex.uniq"/>
+    </field>
+    <field name="rightColumnPosition" class="java.lang.Integer">
+        <property name="net.sf.jasperreports.javabean.field.property" value="rightIndex.columnPosition"/>
+    </field>
+    <field name="rightColumnName" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="rightIndex.columnName"/>
+    </field>
 
     <group name="Section" isStartNewPage="true" isReprintHeaderOnEachPage="true">
         <groupExpression><![CDATA[$F{section}]]></groupExpression>
@@ -202,38 +216,38 @@
             </textField>
             <textField isBlankWhenNull="true" textAdjust="ScaleFont">
                 <reportElement style="Cell" x="276" y="0" width="46" height="13">
-                    <printWhenExpression><![CDATA[$F{rightIndex} != null]]></printWhenExpression>
+                    <printWhenExpression><![CDATA[$F{rightColumnPosition} != null]]></printWhenExpression>
                 </reportElement>
                 <textElement textAlignment="Left" verticalAlignment="Middle"/>
-                <textFieldExpression><![CDATA[$F{rightIndex}.getTablespaceName()]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{rightTablespaceName}]]></textFieldExpression>
             </textField>
             <textField isBlankWhenNull="true" textAdjust="ScaleFont">
                 <reportElement style="Cell" x="322" y="0" width="63" height="13">
-                    <printWhenExpression><![CDATA[$F{rightIndex} != null]]></printWhenExpression>
+                    <printWhenExpression><![CDATA[$F{rightColumnPosition} != null]]></printWhenExpression>
                 </reportElement>
                 <textElement textAlignment="Left" verticalAlignment="Middle"/>
-                <textFieldExpression><![CDATA[$F{rightIndex}.getIndexName()]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{rightIndexName}]]></textFieldExpression>
             </textField>
             <textField isBlankWhenNull="true" textAdjust="ScaleFont">
                 <reportElement style="Cell" x="385" y="0" width="48" height="13">
-                    <printWhenExpression><![CDATA[$F{rightIndex} != null]]></printWhenExpression>
+                    <printWhenExpression><![CDATA[$F{rightColumnPosition} != null]]></printWhenExpression>
                 </reportElement>
                 <textElement textAlignment="Center" verticalAlignment="Middle"/>
-                <textFieldExpression><![CDATA[$F{rightIndex}.getUniq()]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{rightUniq}]]></textFieldExpression>
             </textField>
             <textField isBlankWhenNull="true" textAdjust="ScaleFont">
                 <reportElement style="Cell" x="433" y="0" width="23" height="13">
-                    <printWhenExpression><![CDATA[$F{rightIndex} != null]]></printWhenExpression>
+                    <printWhenExpression><![CDATA[$F{rightColumnPosition} != null]]></printWhenExpression>
                 </reportElement>
                 <textElement textAlignment="Center" verticalAlignment="Middle"/>
-                <textFieldExpression><![CDATA[$F{rightIndex}.getColumnPosition()]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{rightColumnPosition}]]></textFieldExpression>
             </textField>
             <textField isBlankWhenNull="true" textAdjust="ScaleFont">
                 <reportElement style="Cell" x="456" y="0" width="88" height="13">
-                    <printWhenExpression><![CDATA[$F{rightIndex} != null]]></printWhenExpression>
+                    <printWhenExpression><![CDATA[$F{rightColumnPosition} != null]]></printWhenExpression>
                 </reportElement>
                 <textElement textAlignment="Left" verticalAlignment="Middle"/>
-                <textFieldExpression><![CDATA[$F{rightIndex}.getColumnName()]]></textFieldExpression>
+                <textFieldExpression><![CDATA[$F{rightColumnName}]]></textFieldExpression>
             </textField>
         </band>
     </detail>

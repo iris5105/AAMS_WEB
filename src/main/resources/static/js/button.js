@@ -418,10 +418,6 @@ function onToolbarRefresh(btn) {
 
             const textareas = pane.querySelectorAll('textarea');
             textareas.forEach(t => t.value = '');
-
-            if (typeof showToast === 'function') {
-                showToast("화면이 초기화되었습니다.", "info");
-            }
         } catch (err) {
             console.warn('[onToolbarRefresh] 기본 초기화 처리 중 경고:', err);
         }
@@ -1016,6 +1012,11 @@ function printMrdReport(mrdName, params, options) {
         ? window.AamsReport.buildPreviewUrl(mrdName, params, { corpGr: corpGr, downloadName: options.downloadName })
         : ('/api/common/rd/preview?mrdName=' + encodeURIComponent(mrdName) + '&corpGr=' + encodeURIComponent(corpGr));
 
+    printReportUrl(previewUrl);
+}
+
+function printReportUrl(previewUrl) {
+    if (!previewUrl) return;
     if (typeof showToast === 'function') {
         showToast("리포트 인쇄를 준비하고 있습니다...", "info");
     }
@@ -1039,7 +1040,7 @@ function printMrdReport(mrdName, params, options) {
                 printFrame.contentWindow.focus();
                 printFrame.contentWindow.print();
             } catch (e) {
-                console.warn('[printMrdReport] iframe 인쇄 실패, 새 창으로 인쇄 시도:', e);
+                console.warn('[printReportUrl] iframe 인쇄 실패, 새 창으로 인쇄 시도:', e);
                 window.open(previewUrl, '_blank');
             }
         }, 500);

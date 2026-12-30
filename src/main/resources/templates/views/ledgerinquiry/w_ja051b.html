@@ -197,6 +197,7 @@
                 if (!detailGridEl || typeof Tabulator === 'undefined') return;
 
                 detailGrid = new Tabulator(detailGridEl, {
+                    pbGroupGap: { fields: ['mailGb'] },
                     layout: "fitDataFill",
                     height: "100%",
                     selectableRows: 1,
@@ -582,9 +583,6 @@
                 if (masterGrid) masterGrid.clearData();
                 if (detailGrid) detailGrid.clearData();
                 loadMasterData();
-                if (typeof showToast === 'function') {
-                    showToast('화면이 초기화되었습니다.', 'info');
-                }
             };
 
             // 초기화 및 진입 시 자동 조회 (w_ja051b.srw: eb_direct_retrieve = true)

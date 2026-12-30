@@ -251,6 +251,7 @@
 
         function initGrids() {
             masterGrid = new Tabulator(masterGridEl, {
+                pbGroupGap: { fields: ['corpGr'] },
                 is_resize_column: 'tableNm',
                 layout: 'fitDataFill',
                 height: '100%',

@@ -589,6 +589,7 @@
                 const elDetail = pane.querySelector('#gridDetail');
                 if (elDetail) {
                     gridDetail = new Tabulator(elDetail, {
+                        pbGroupGap: { fields: ['week'] },
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,
@@ -926,7 +927,6 @@
                     const titleText = pane.querySelector('#detailTitleText');
                     if (titleText) titleText.textContent = "종목 일별 시세 (최근 1년)";
 
-                    if (typeof showToast === 'function') showToast("화면이 초기화되었습니다.", "info");
                 };
 
                 pane.onCorpGrChange = function (newCorpGr) {

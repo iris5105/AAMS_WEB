@@ -1,0 +1,621 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ja036e_assets" pageWidth="842" pageHeight="595" orientation="Landscape"
+              columnWidth="796" leftMargin="32" rightMargin="14" topMargin="34" bottomMargin="16"
+              whenNoDataType="AllSectionsNoDetail">
+
+    <style name="Base" fontName="SansSerif" fontSize="8" isDefault="true"/>
+    <style name="Title" style="Base" fontSize="13" isBold="true"/>
+    <style name="Cell" style="Base">
+        <box leftPadding="2" rightPadding="2"><pen lineWidth="0.5"/></box>
+    </style>
+    <style name="Header" style="Cell" isBold="true"/>
+    <style name="Subtotal" style="Cell" mode="Opaque" backcolor="#E7E7FF"/>
+    <style name="Total" style="Cell" mode="Opaque" backcolor="#FFD39B" isBold="true"/>
+    <style name="Footer" style="Base" fontSize="7"/>
+
+    <parameter name="reportTitle" class="java.lang.String"/>
+    <parameter name="reportDate" class="java.lang.String"/>
+    <parameter name="company" class="java.lang.String"/>
+
+    <field name="c01" class="java.lang.String"/>
+    <field name="c02" class="java.lang.String"/>
+    <field name="c04" class="java.lang.String"/>
+    <field name="c05" class="java.lang.String"/>
+    <field name="cur" class="java.lang.String"/>
+    <field name="mangi" class="java.lang.String"/>
+    <field name="cnt" class="java.lang.Integer"/>
+    <field name="n01" class="java.math.BigDecimal"/>
+    <field name="n02" class="java.math.BigDecimal"/>
+    <field name="n03" class="java.math.BigDecimal"/>
+    <field name="n04" class="java.math.BigDecimal"/>
+    <field name="n05" class="java.math.BigDecimal"/>
+    <field name="n06" class="java.math.BigDecimal"/>
+    <field name="n07" class="java.math.BigDecimal"/>
+    <field name="n08" class="java.math.BigDecimal"/>
+    <field name="n09" class="java.math.BigDecimal"/>
+    <field name="n10" class="java.math.BigDecimal"/>
+    <field name="n21" class="java.math.BigDecimal"/>
+
+    <variable name="Maturityn01" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n01}]]></variableExpression>
+    </variable>
+    <variable name="Maturityn02" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n02}]]></variableExpression>
+    </variable>
+    <variable name="Maturityn03" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n03}]]></variableExpression>
+    </variable>
+    <variable name="Maturityn04" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n04}]]></variableExpression>
+    </variable>
+    <variable name="Maturityn05" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n05}]]></variableExpression>
+    </variable>
+    <variable name="Maturityn06" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n06}]]></variableExpression>
+    </variable>
+    <variable name="Maturityn07" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n07}]]></variableExpression>
+    </variable>
+    <variable name="Maturityn08" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n08}]]></variableExpression>
+    </variable>
+    <variable name="Maturityn09" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n09}]]></variableExpression>
+    </variable>
+    <variable name="Maturityn10" class="java.math.BigDecimal" resetType="Group" resetGroup="Maturity" calculation="Sum">
+        <variableExpression><![CDATA[$F{n10}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn01" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n01}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn02" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n02}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn03" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n03}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn04" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n04}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn05" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n05}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn06" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n06}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn07" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n07}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn08" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n08}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn09" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n09}]]></variableExpression>
+    </variable>
+    <variable name="Currencyn10" class="java.math.BigDecimal" resetType="Group" resetGroup="Currency" calculation="Sum">
+        <variableExpression><![CDATA[$F{n10}]]></variableExpression>
+    </variable>
+    <variable name="Assetn01" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n01}]]></variableExpression>
+    </variable>
+    <variable name="Assetn02" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n02}]]></variableExpression>
+    </variable>
+    <variable name="Assetn03" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n03}]]></variableExpression>
+    </variable>
+    <variable name="Assetn04" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n04}]]></variableExpression>
+    </variable>
+    <variable name="Assetn05" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n05}]]></variableExpression>
+    </variable>
+    <variable name="Assetn06" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n06}]]></variableExpression>
+    </variable>
+    <variable name="Assetn07" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n07}]]></variableExpression>
+    </variable>
+    <variable name="Assetn08" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n08}]]></variableExpression>
+    </variable>
+    <variable name="Assetn09" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n09}]]></variableExpression>
+    </variable>
+    <variable name="Assetn10" class="java.math.BigDecimal" resetType="Group" resetGroup="Asset" calculation="Sum">
+        <variableExpression><![CDATA[$F{n10}]]></variableExpression>
+    </variable>
+    <variable name="Totaln01" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n01}]]></variableExpression>
+    </variable>
+    <variable name="Totaln02" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n02}]]></variableExpression>
+    </variable>
+    <variable name="Totaln03" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n03}]]></variableExpression>
+    </variable>
+    <variable name="Totaln04" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n04}]]></variableExpression>
+    </variable>
+    <variable name="Totaln05" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n05}]]></variableExpression>
+    </variable>
+    <variable name="Totaln06" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n06}]]></variableExpression>
+    </variable>
+    <variable name="Totaln07" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n07}]]></variableExpression>
+    </variable>
+    <variable name="Totaln08" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n08}]]></variableExpression>
+    </variable>
+    <variable name="Totaln09" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n09}]]></variableExpression>
+    </variable>
+    <variable name="Totaln10" class="java.math.BigDecimal" resetType="Report" calculation="Sum">
+        <variableExpression><![CDATA[$F{n10}]]></variableExpression>
+    </variable>
+
+    <group name="CurrencyType">
+        <groupExpression><![CDATA[$F{cur}]]></groupExpression>
+    </group>
+    <group name="Asset">
+        <groupExpression><![CDATA[$F{c01}]]></groupExpression>
+        <groupFooter>
+            <band height="16" splitType="Prevent">
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Subtotal" x="0" y="0" width="195" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.toString($F{c02}, "") + " 합계"]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="195" y="0" width="47" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn01}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="242" y="0" width="44" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn02}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="286" y="0" width="66" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn03}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="352" y="0" width="64" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn04}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="416" y="0" width="65" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn05}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="481" y="0" width="66" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn06}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="547" y="0" width="66" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn07}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="613" y="0" width="63" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn08}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="676" y="0" width="61" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn09}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="737" y="0" width="59" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Assetn10}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupFooter>
+    </group>
+    <group name="Currency">
+        <groupExpression><![CDATA[$F{c05}]]></groupExpression>
+        <groupFooter>
+            <band height="16" splitType="Prevent">
+                <printWhenExpression><![CDATA[$F{cnt} != null && $F{cnt} > 1 && $V{Currency_COUNT} > 1]]></printWhenExpression>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Subtotal" x="0" y="0" width="195" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA["통화(" + java.util.Objects.toString($F{c05}, "") + ") " + ("20".equals($F{c01}) ? "잔액" : "합계")]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="195" y="0" width="47" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn01}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="242" y="0" width="44" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn02}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="286" y="0" width="66" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn03}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="352" y="0" width="64" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn04}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="416" y="0" width="65" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn05}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="481" y="0" width="66" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn06}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="547" y="0" width="66" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn07}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="613" y="0" width="63" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn08}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="676" y="0" width="61" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn09}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="737" y="0" width="59" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Currencyn10}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupFooter>
+    </group>
+    <group name="Maturity">
+        <groupExpression><![CDATA[$F{mangi}]]></groupExpression>
+        <groupFooter>
+            <band height="16" splitType="Prevent">
+                <printWhenExpression><![CDATA[$F{mangi} != null && !"del".equals($F{mangi})]]></printWhenExpression>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Subtotal" x="0" y="0" width="195" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{mangi}]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="195" y="0" width="47" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn01}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="242" y="0" width="44" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn02}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="286" y="0" width="66" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn03}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="352" y="0" width="64" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn04}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0.##">
+                    <reportElement style="Subtotal" x="416" y="0" width="65" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn05}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="481" y="0" width="66" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn06}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="547" y="0" width="66" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn07}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="613" y="0" width="63" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn08}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="676" y="0" width="61" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn09}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+                <textField isBlankWhenNull="true" pattern="#,##0">
+                    <reportElement style="Subtotal" x="737" y="0" width="59" height="16"/>
+                    <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Maturityn10}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupFooter>
+    </group>
+
+    <pageHeader>
+        <band height="34">
+            <textField isBlankWhenNull="true">
+                <reportElement style="Title" x="0" y="0" width="796" height="20"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$P{reportTitle}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Base" x="0" y="20" width="796" height="14"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$P{reportDate}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageHeader>
+
+    <columnHeader>
+        <band height="31">
+            <staticText>
+                <reportElement style="Header" x="0" y="0" width="14" height="31"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[구
+분]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="14" y="0" width="125" height="31"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[종 목 명]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="139" y="0" width="31" height="31"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[행사
+가격]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="170" y="0" width="25" height="31"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[통화]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="195" y="0" width="91" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[주수(액면)]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="286" y="0" width="195" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[통화별 금액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="481" y="0" width="315" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[원화금액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="195" y="15" width="47" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[잔고]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="242" y="15" width="44" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[당일증감]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="286" y="15" width="66" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[취득액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="352" y="15" width="64" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[당일증감]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="416" y="15" width="65" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[평가액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="481" y="15" width="66" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[취득액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="547" y="15" width="66" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[평가액]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="613" y="15" width="63" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[평가손익]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="676" y="15" width="61" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[환산손익]]></text>
+            </staticText>
+            <staticText>
+                <reportElement style="Header" x="737" y="15" width="59" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[손익전일대비]]></text>
+            </staticText>
+        </band>
+    </columnHeader>
+
+    <detail>
+        <band height="15" splitType="Prevent">
+            <staticText>
+                <reportElement style="Cell" x="0" y="0" width="14" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[]]></text>
+            </staticText>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="14" y="0" width="125" height="15"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{c04}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.0#">
+                <reportElement style="Cell" x="139" y="0" width="31" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n21}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="170" y="0" width="25" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{c05}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Cell" x="195" y="0" width="47" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n01}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Cell" x="242" y="0" width="44" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n02}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Cell" x="286" y="0" width="66" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n03}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Cell" x="352" y="0" width="64" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n04}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Cell" x="416" y="0" width="65" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n05}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="481" y="0" width="66" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n06}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="547" y="0" width="66" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n07}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="613" y="0" width="63" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n08}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="676" y="0" width="61" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n09}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Cell" x="737" y="0" width="59" height="15"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{n10}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+
+    <pageFooter>
+        <band height="12">
+            <textField isBlankWhenNull="true" pattern="yyyy.MM.dd HH:mm">
+                <reportElement style="Footer" x="0" y="0" width="255" height="12"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[new java.util.Date()]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Footer" x="334" y="0" width="65" height="12"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA["Page " + $V{PAGE_NUMBER} + " of "]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" evaluationTime="Report">
+                <reportElement style="Footer" x="399" y="0" width="30" height="12"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$V{PAGE_NUMBER}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Footer" x="556" y="0" width="240" height="12"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$P{company}]]></textFieldExpression>
+            </textField>
+        </band>
+    </pageFooter>
+
+    <summary>
+        <band height="16" splitType="Prevent">
+            <staticText>
+                <reportElement style="Total" x="0" y="0" width="195" height="16"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <text><![CDATA[자산합계]]></text>
+            </staticText>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Total" x="195" y="0" width="47" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln01}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Total" x="242" y="0" width="44" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln02}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Total" x="286" y="0" width="66" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln03}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Total" x="352" y="0" width="64" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln04}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0.##">
+                <reportElement style="Total" x="416" y="0" width="65" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln05}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Total" x="481" y="0" width="66" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln06}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Total" x="547" y="0" width="66" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln07}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Total" x="613" y="0" width="63" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln08}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Total" x="676" y="0" width="61" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln09}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" pattern="#,##0">
+                <reportElement style="Total" x="737" y="0" width="59" height="16"/>
+                <textElement textAlignment="Right" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[java.util.Objects.requireNonNullElse($V{Totaln10}, java.math.BigDecimal.ZERO)]]></textFieldExpression>
+            </textField>
+        </band>
+    </summary>
+</jasperReport>

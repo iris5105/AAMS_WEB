@@ -16,12 +16,6 @@
      th:data-corp-gr="${corpGr}">
 
     <style>
-        .ja060b-container .ja060b-range-info {
-            font-size: 12px;
-            font-weight: 600;
-            color: #1e40af;
-            margin-left: 8px;
-        }
         .ja060b-container .ja060b-info-panel {
             display: flex;
             align-items: center;
@@ -112,7 +106,7 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_dddw_ym :: filter(labelYm='보고서생성년월', labelDddw='증권사')}"></div>
-            <span id="ja060bRangeInfo" class="ja060b-range-info"></span>
+            <span th:replace="~{fragments/filter/tag_text :: tag('최종생성 : 2021년 01월', 'ja060bRangeInfo')}"></span>
         </div>
     </div>
 
@@ -151,6 +145,7 @@
 
             const btnCreate = pane.querySelector('#btnJa060bCreate');
             const rangeInfoEl = pane.querySelector('#ja060bRangeInfo');
+            const initialRangeInfo = rangeInfoEl?.textContent || '';
             const statusTextEl = pane.querySelector('#ja060bStatusText');
             const mgSelect = pane.querySelector('#filterDddw');
             const ymInput = pane.querySelector('#filterYm');
@@ -369,7 +364,7 @@
                             if (typeof window.showToast === 'function') window.showToast('조회 중 오류가 발생했습니다.', 'error');
                             return;
                         }
-                        if (rangeInfoEl) rangeInfoEl.textContent = data.infoText || '';
+                        if (rangeInfoEl) rangeInfoEl.textContent = data.infoText || initialRangeInfo;
                         loadedKey = key;
                         canCreate = data.canCreate === true && !!data.list?.length;
                         create.sync();
@@ -481,12 +476,11 @@
                     if (grid) grid.clearData();
                     if (ymInput && initialYm) ymInput.value = initialYm.replace(/-/g, '.');
                     if (mgSelect) mgSelect.value = '%';
-                    if (rangeInfoEl) rangeInfoEl.textContent = '';
+                    if (rangeInfoEl) rangeInfoEl.textContent = initialRangeInfo;
                     if (statusTextEl) statusTextEl.textContent = '작업완료건수 : 0 건';
                     if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
                         window.ButtonRole.setSearchState(pane, false);
                     }
-                    if (typeof window.showToast === 'function') window.showToast('화면이 초기화되었습니다.', 'info');
                 };
 
                 // PB eb_direct_retrieve = true

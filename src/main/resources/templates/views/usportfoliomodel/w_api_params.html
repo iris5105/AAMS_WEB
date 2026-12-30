@@ -22,6 +22,7 @@
     <div class="filter-bar">
         <div class="filter-left" style="display: flex; align-items: center; flex-wrap: wrap; gap: 8px;">
             <div th:replace="~{fragments/filter/dc_ymd_dddw :: filter(labelYmd='기준일자', labelDddw='매매처')}"></div>
+            <span th:replace="~{fragments/filter/tag_text :: tag('URL / API_Q 요청자료 (더블클릭)생성 / COMMENTS / QUERYPARAMS  ( ctrl + 오늘쪽화살표로 TAB 설정 )', null)}"></span>
         </div>
     </div>
 
@@ -855,7 +856,6 @@
                 if (gridApiParams) gridApiParams.clearData();
                 clearMleInputs();
                 lastLoadedTrCoCd = null;
-                if (window.showToast) window.showToast("화면이 초기화되었습니다.", "info");
             };
 
             pane.onCorpGrChange = function (newCorpGr) {

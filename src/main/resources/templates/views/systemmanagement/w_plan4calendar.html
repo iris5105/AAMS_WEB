@@ -316,6 +316,7 @@
 
         function initGrid() {
             grid = new Tabulator(gridEl, {
+                pbGroupGap: { fields: ['weekSeq'] },
                 layout: 'fitDataFill',
                 height: '100%',
                 selectableRows: 1,

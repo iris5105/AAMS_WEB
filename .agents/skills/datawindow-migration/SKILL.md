@@ -59,6 +59,10 @@ PowerBuilder `.srd` 파일의 SQL, 컬럼 메타데이터, Summary 밴드, DDDW/
 
 ---
 
+- **빈 그룹 밴드** (04-tabulator-grid-basic.md)
+  - 각 group의 by와 header.height, trailer.height 및 해당 레벨의 표시 객체를 확인한다. 높이가 양수이고 내용이 없는 밴드는 Tabulator 공통 옵션 `pbGroupGap: { fields: ['week'] }`로 처리한다. 복합키는 모든 필드를 포함한다.
+  - 원본 높이와 무관하게 그룹 간 공백은 **3px**로 통일한다. 별도 데이터 행과 화면별 CSS를 추가하지 않고 실제 소계와 제목은 유지한다.
+
 ## 4. Thymeleaf 뷰 및 레이아웃 연결
 
 - 최상위 `.view-container`에 `.layout-mobile-stack-container` 적용

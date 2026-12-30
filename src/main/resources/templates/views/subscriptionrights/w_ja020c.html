@@ -1002,7 +1002,6 @@
                     clearKoscomSelection();
                     initCalendars(initialYmd, initialTrDates);
                     await ue_dddw_retrieve((typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '');
-                    if (typeof showToast === 'function') showToast('화면이 초기화되었습니다.', 'info');
                 };
 
                 pane.onCorpGrChange = async function (newCorpGr) {

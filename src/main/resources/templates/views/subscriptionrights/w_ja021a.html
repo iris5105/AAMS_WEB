@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <div class="view-container layout-split ja021a-container layout-mobile-stack-container" th:fragment="mainView"
-     th:attr="data-work-date=${workDate}, data-corp-nm=${corpNm}, data-company-name=${corpNm}">
+     th:attr="data-work-date=${workDate}, data-admin-yn=${adminYn}, data-corp-gr=${corpGr}, data-corp-nm=${corpNm}, data-company-name=${corpNm}">
 
     <!-- 1. 상단 공통 툴바 (Row 1) -->
     <div class="view-toolbar">
@@ -16,6 +16,7 @@
         <div class="filter-left">
             <!-- 공통 프래그먼트: 일자 + DDDW 2개 (dc_ymd_dddw2) -->
             <div th:replace="~{fragments/filter/dc_ymd_dddw2 :: filter(labelYmd='공시적용일', labelDddw1='거래코드', labelDddw2='배당적용대상')}"></div>
+            <span th:replace="~{fragments/filter/tag_text :: tag('예상배당 기준변경에 따라 일괄생성 없이 등록처리', null)}"></span>
         </div>
     </div>
 
@@ -69,7 +70,7 @@
             let gridMaster = null;
             let gridDetail = null;
             let isInitialized = false;
-            let lastLoadedMasterKey = null;
+            let detailLoading = false;
             let currentMasterRowData = null;
             const initialTrDates = /*[[${trDates}]]*/ [];
 
@@ -121,7 +122,7 @@
                         corpGr: curCorpGr,
                         historyTitle: '공시내역 존재',
                         onSelect: function (selectedDate) {
-                            // 규칙 08 준수: 필터 변경 시 자동 조회를 절대 실행하지 않음
+                            validateDate();
                         }
                     });
                 }
@@ -168,13 +169,14 @@
                         window.f_dddwctl.get2ColItemFormatter(selectDddw2, options, {
                             codeTitle: "코드",
                             nameTitle: "구분명",
-                            defaultVal: "%",
+                            defaultVal: admin ? "%" : curCorpGr,
                             onSelect: function (code, name) {
                                 selectDddw2.value = code;
                             }
                         });
                     } else {
-                        selectDddw2.innerHTML = '<option value="%">전운용사적용</option><option value="' + curCorpGr + '">' + targetName + '</option>';
+                        selectDddw2.replaceChildren(...options.map(o => new Option(o.name, o.code)));
+                        selectDddw2.value = admin ? '%' : curCorpGr;
                     }
 
                     // 회사명이 아직 없으면 백엔드 비동기 API로 조회하여 레이블 즉시 갱신
@@ -190,7 +192,7 @@
                             .catch(() => {});
                     }
                 }
-                renderFilterDddw2();
+                renderFilterDddw2(view.dataset.corpNm);
 
                 // 파워빌더 dw_list::ue_dddw_retrieve 100% 반영:
                 // F_DDDWCTL (THIS, 'baed_mth', gaa.corp_gr, '', 1, "")
@@ -201,9 +203,9 @@
             // 편집 가능 여부 판단 함수
             function isCellEditable(cell) {
                 const data = cell.getRow().getData();
-                if (data.isNew || data._isNew) return true;
-                // pVisible이 1이면 편집 가능, 0이면 불가
-                return data.pVisible === 1 || data.pVisible === "1";
+                return !saving && !data.isDeleted && pane.ibManageData && !!active
+                    && JSON.stringify(active) === JSON.stringify(filters())
+                    && (admin || data.isNew || Number(data.pVisible) === 1);
             }
 
             // [포매터] 숫자 및 호가 색상 포매터
@@ -223,7 +225,7 @@
             function formatRateDec(cell) {
                 const val = cell.getValue();
                 if (val == null || val === '') return '';
-                const str = Number(val).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 11 });
+                const str = Number(val).toLocaleString(undefined, { minimumFractionDigits: 11, maximumFractionDigits: 11 });
                 return '<span class="cell-text-blue">' + str + '</span>';
             }
 
@@ -236,12 +238,14 @@
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,
+                        selectableRowsRollingSelection: true,
                         editTriggerEvent: "click",
                         columns: [
                             { title: "No.", headerSort: false, formatter: "rownum", width: 45, hozAlign: "center", headerHozAlign: "center"},
                             {
                                 title: "발행<br>기관",
                                 field: "balhCo",
+                                editorParams: {elementAttributes: {maxlength: 5}},
                                 width: 85,
                                 hozAlign: "center",
                                 headerHozAlign: "center",
@@ -261,11 +265,13 @@
                                 headerSort: false,
                                 resizable: false,
                                 formatter: function (cell) {
+                                    if (!isCellEditable(cell)) return "";
                                     return '<button type="button" class="btn-grid-addon btn-search" title="발행기관 검색"><i class="fa-solid fa-magnifying-glass"></i></button>';
                                 },
                                 cellClick: function (e, cell) {
                                     e.stopPropagation();
                                     const row = cell.getRow();
+                                    if (!isCellEditable(cell)) return;
                                     if (gridMaster) { gridMaster.deselectRow(); row.select(); }
                                     openBalhCoSearchModal(row);
                                 }
@@ -284,7 +290,10 @@
                                 width: 100,
                                 hozAlign: "center",
                                 headerHozAlign: "center",
-                                formatter: cell => getDddwLabel('baed_mth', cell.getValue()),
+                                formatter: cell => {
+                                    cell.getElement().style.color = cell.getValue() === '1' ? '' : 'blue';
+                                    return getDddwLabel('baed_mth', cell.getValue());
+                                },
                                 editor: "list",
                                 editorParams: {
                                     autocomplete: false,
@@ -314,7 +323,7 @@
                                     valuesLookup: function (cell) {
                                         const row = cell.getRow();
                                         const data = row.getData();
-                                        const baedMth = (data.baedMth || "1").toString();
+                                        const baedMth = String(data.baedMth || "");
                                         // 파워빌더 dw_list::itemfocuschanged 로직 100% 반영:
                                         // IF Object.baed_mth [row] = '1' Then f_dddw_filter (THIS, 'baej_mth', "mid(cd,2,1)='0'")
                                         // ELSE f_dddw_filter (THIS, 'baej_mth', "mid(cd,2,1)<>'0'")
@@ -337,6 +346,7 @@
                             {
                                 title: "보통주당<br>현금배당금",
                                 field: "ilbanAek",
+                                validator: "numeric",
                                 width: 110,
                                 hozAlign: "right",
                                 headerHozAlign: "center",
@@ -344,11 +354,12 @@
                                 editable: isCellEditable,
                                 cellClick: (window.aamsCellEdit || null),
                                 formatter: formatNumber2,
-                                cellEdited: onMasterIlbanAekEdited
+                                cellEdited: cell => calculateAmount(cell)
                             },
                             {
                                 title: "우선주당<br>현금배당금",
                                 field: "woosAek",
+                                validator: "numeric",
                                 width: 110,
                                 hozAlign: "right",
                                 headerHozAlign: "center",
@@ -356,11 +367,12 @@
                                 editable: isCellEditable,
                                 cellClick: (window.aamsCellEdit || null),
                                 formatter: formatNumber2,
-                                cellEdited: onMasterWoosAekEdited
+                                cellEdited: cell => calculateAmount(cell)
                             },
                             {
                                 title: "보통현금(%)",
                                 field: "cashIlbanPer",
+                                validator: "numeric",
                                 width: 100,
                                 hozAlign: "right",
                                 headerHozAlign: "center",
@@ -371,9 +383,10 @@
                                 formatter: formatRate3,
                                 cellEdited: function (cell) {
                                     const r = cell.getRow();
-                                    const v = parseFloat(cell.getValue()) || 0;
+                                    calculations.delete(r.getData());
+                                    const v = cell.getValue() === "" || cell.getValue() == null ? null : Number(cell.getValue());
                                     r.update({
-                                        cashIlbanRt: v / 100,
+                                        cashIlbanRt: v == null ? null : v / 100,
                                         isUpdated: true,
                                         rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U'
                                     });
@@ -382,6 +395,7 @@
                             {
                                 title: "우선현금(%)",
                                 field: "cashWoosPer",
+                                validator: "numeric",
                                 width: 100,
                                 hozAlign: "right",
                                 headerHozAlign: "center",
@@ -392,9 +406,10 @@
                                 formatter: formatRate3,
                                 cellEdited: function (cell) {
                                     const r = cell.getRow();
-                                    const v = parseFloat(cell.getValue()) || 0;
+                                    calculations.delete(r.getData());
+                                    const v = cell.getValue() === "" || cell.getValue() == null ? null : Number(cell.getValue());
                                     r.update({
-                                        cashWoosRt: v / 100,
+                                        cashWoosRt: v == null ? null : v / 100,
                                         isUpdated: true,
                                         rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U'
                                     });
@@ -403,19 +418,21 @@
                             {
                                 title: "주식배당<br>보통(%)",
                                 field: "stockIlbanPer",
+                                validator: "numeric",
                                 width: 105,
-                                hozAlign: "right",
+                                hozAlign: "center",
                                 headerHozAlign: "center",
                                 headerCssClass: "col-hdr-blue",
                                 editor: "input",
                                 editable: isCellEditable,
                                 cellClick: (window.aamsCellEdit || null),
-                                formatter: formatRate3,
+                                formatter: cell => { cell.getElement().style.color = "blue"; return cell.getValue() ?? ""; },
                                 cellEdited: function (cell) {
                                     const r = cell.getRow();
-                                    const v = parseFloat(cell.getValue()) || 0;
+                                    calculations.delete(r.getData());
+                                    const v = cell.getValue() === "" || cell.getValue() == null ? null : Number(cell.getValue());
                                     r.update({
-                                        stockIlbanRt: v / 100,
+                                        stockIlbanRt: v == null ? null : v / 100,
                                         isUpdated: true,
                                         rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U'
                                     });
@@ -424,19 +441,21 @@
                             {
                                 title: "주식배당<br>우선(%)",
                                 field: "stockWoosPer",
+                                validator: "numeric",
                                 width: 105,
-                                hozAlign: "right",
+                                hozAlign: "center",
                                 headerHozAlign: "center",
                                 headerCssClass: "col-hdr-blue",
                                 editor: "input",
                                 editable: isCellEditable,
                                 cellClick: (window.aamsCellEdit || null),
-                                formatter: formatRate3,
+                                formatter: cell => { cell.getElement().style.color = "blue"; return cell.getValue() ?? ""; },
                                 cellEdited: function (cell) {
                                     const r = cell.getRow();
-                                    const v = parseFloat(cell.getValue()) || 0;
+                                    calculations.delete(r.getData());
+                                    const v = cell.getValue() === "" || cell.getValue() == null ? null : Number(cell.getValue());
                                     r.update({
-                                        stockWoosRt: v / 100,
+                                        stockWoosRt: v == null ? null : v / 100,
                                         isUpdated: true,
                                         rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U'
                                     });
@@ -454,6 +473,7 @@
                                 formatter: window.aamsDatePickerFormatter,
                                 _calTitle: "날짜 선택",
                                 _openCalendar: function (e, cell) {
+                                    if (!isCellEditable(cell)) return;
                                     const row = cell.getRow();
                                     const curVal = row.getData().brokYmd || "";
                                     if (window.AamsCalendar && typeof window.AamsCalendar.openDatePicker === 'function') {
@@ -486,6 +506,7 @@
                             {
                                 title: "주총일",
                                 field: "juchongYmd",
+                                formatter: cell => String(cell.getValue() || "").replaceAll("-", "."),
                                 width: 100,
                                 hozAlign: "center",
                                 headerHozAlign: "center"
@@ -522,6 +543,7 @@
                             {
                                 title: "종목코드",
                                 field: "jjCd",
+                                editorParams: {elementAttributes: {maxlength: 12}},
                                 width: 110,
                                 hozAlign: "center",
                                 headerHozAlign: "center",
@@ -541,7 +563,7 @@
                                 resizable: false,
                                 formatter: function (cell) {
                                     const d = cell.getRow().getData();
-                                    const editable = (d.isNew || d._isNew || d.pVisible === 1 || d.pVisible === "1");
+                                    const editable = isCellEditable(cell);
                                     const disClass = editable ? "" : "disabled";
                                     return `<button type="button" class="btn-grid-addon btn-search ${disClass}" title="종목 검색"><i class="fa-solid fa-magnifying-glass"></i></button>`;
                                 },
@@ -549,7 +571,7 @@
                                     e.stopPropagation();
                                     const row = cell.getRow();
                                     const d = row.getData();
-                                    const editable = (d.isNew || d._isNew || d.pVisible === 1 || d.pVisible === "1");
+                                    const editable = isCellEditable(cell);
                                     if (gridDetail) { gridDetail.deselectRow(); row.select(); }
                                     if (!editable) return;
                                     openJjCdSearchModal(row);
@@ -565,18 +587,19 @@
                             {
                                 title: "배당금",
                                 field: "baedAek",
+                                validator: "numeric",
                                 width: 120,
-                                hozAlign: "right",
+                                hozAlign: "center",
                                 headerHozAlign: "center",
                                 editor: "input",
                                 editable: isCellEditable,
                                 cellClick: (window.aamsCellEdit || null),
-                                formatter: formatNumber2,
-                                cellEdited: onDetailBaedAekEdited
+                                cellEdited: cell => calculateAmount(cell, true)
                             },
                             {
                                 title: "현금배당<br>(%)",
                                 field: "cashPer",
+                                validator: "numeric",
                                 width: 140,
                                 hozAlign: "right",
                                 headerHozAlign: "center",
@@ -587,9 +610,10 @@
                                 formatter: formatRateDec,
                                 cellEdited: function (cell) {
                                     const r = cell.getRow();
-                                    const v = parseFloat(cell.getValue()) || 0;
+                                    calculations.delete(r.getData());
+                                    const v = cell.getValue() === "" || cell.getValue() == null ? null : Number(cell.getValue());
                                     r.update({
-                                        cashRt: v / 100,
+                                        cashRt: v == null ? null : v / 100,
                                         isUpdated: true,
                                         rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U'
                                     });
@@ -598,6 +622,7 @@
                             {
                                 title: "주식배당<br>(%)",
                                 field: "stockPer",
+                                validator: "numeric",
                                 width: 140,
                                 hozAlign: "right",
                                 headerHozAlign: "center",
@@ -608,9 +633,10 @@
                                 formatter: formatRateDec,
                                 cellEdited: function (cell) {
                                     const r = cell.getRow();
-                                    const v = parseFloat(cell.getValue()) || 0;
+                                    calculations.delete(r.getData());
+                                    const v = cell.getValue() === "" || cell.getValue() == null ? null : Number(cell.getValue());
                                     r.update({
-                                        stockRt: v / 100,
+                                        stockRt: v == null ? null : v / 100,
                                         isUpdated: true,
                                         rowStatus: r.getData().rowStatus === 'C' ? 'C' : 'U'
                                     });
@@ -622,102 +648,160 @@
             }
 
             // [마스터-디테일 동기화]
-            function syncDetail(row, masterRowData) {
-                if (!row) return;
-                const data = masterRowData || (row.getData ? row.getData() : null);
-                if (!data) return;
+            const view = pane.querySelector('.ja021a-container') || pane;
+            const admin = view.dataset.adminYn === 'Y';
+            const api = '/api/subscriptionrights/ja021a/';
+            const detailCache = new Map();
+            let workDate = view.dataset.workDate || '';
+            let active = null;
+            let generation = 0;
+            let detailVersion = 0;
+            let saving = false;
+            const warn = message => window.showToast ? showToast(message, 'warning') : alert(message);
 
-                const currentKey = (data.corpGr || "") + "_" + (data.balhCo || "");
-                if (lastLoadedMasterKey === currentKey) return;
-                lastLoadedMasterKey = currentKey;
-                currentMasterRowData = data;
-
-                loadDetailData(data);
+            function filters() {
+                const workCorp = resolveCorpGr(pane);
+                return {
+                    workCorp,
+                    corpGr: pane.querySelector('#filterDddw2').value || (admin ? '%' : workCorp),
+                    ymd: getFilterYmd(pane, 'YYYYMMDD'),
+                    trCd: pane.querySelector('#filterDddw1').value || 'G10'
+                };
             }
 
-            // [조회: 마스터]
-            function loadMasterData() {
-                const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '';
-                const ymd = (typeof getFilterYmd === 'function') ? getFilterYmd(pane, 'YYYYMMDD') : '';
-                const selectTrCd = pane.querySelector('#filterDddw1, select[name="dddw1"]');
-                const trCd = selectTrCd ? (selectTrCd.value || 'G10') : 'G10';
-                const selectCorp = pane.querySelector('#filterDddw2, select[name="dddw2"]');
-                const filterCorpGr = selectCorp ? (selectCorp.value || '%') : '%';
+            async function request(path, params, options) {
+                const response = await fetch(api + path + '?' + new URLSearchParams(params), options);
+                const data = await response.json();
+                if (!response.ok || data?.success === false) throw new Error(data?.message || '처리 중 오류가 발생했습니다.');
+                return data;
+            }
 
-                if (!ymd) {
-                    if (typeof showToast === 'function') showToast("공시적용일을 입력해주세요.", "warning");
-                    return;
+            function updateMode() {
+                const f = filters();
+                const from = String(workDate).replace(/\D/g, '');
+                pane.ibManageData = !!f.workCorp && /^\d{8}$/.test(f.ymd) &&
+                    (admin || (from.length === 8 && f.ymd >= from));
+                window.ButtonRole?.setSearchState?.(pane, true);
+            }
+
+            function canChange() {
+                if (saving) return false;
+                if (active && JSON.stringify(active) !== JSON.stringify(filters())) {
+                    warn('조회조건이 변경되었습니다. 다시 조회해 주세요.');
+                    return false;
                 }
+                if (!pane.ibManageData) {
+                    warn('공시적용일과 작업일을 확인하세요.');
+                    return false;
+                }
+                return true;
+            }
 
-                lastLoadedMasterKey = null;
+            async function validateDate() {
+                const f = filters();
+                if (!f.workCorp || !/^\d{8}$/.test(f.ymd)) return false;
+                try {
+                    const result = await request('validate-date', {workCorp:f.workCorp, ymd:f.ymd});
+                    if (JSON.stringify(filters()) !== JSON.stringify(f)) return false;
+                    workDate = result.workDate;
+                    updateMode();
+                    return true;
+                } catch (err) {
+                    if (JSON.stringify(filters()) === JSON.stringify(f)) {
+                        pane.ibManageData = false;
+                        window.ButtonRole?.setSearchState?.(pane, true);
+                        warn(err.message);
+                    }
+                    return false;
+                }
+            }
+
+            function resetRows() {
+                detailLoading = false;
+                generation++;
+                detailVersion++;
+                active = null;
                 currentMasterRowData = null;
-                if (gridDetail) gridDetail.clearData();
-
-                const url = `/api/subscriptionrights/ja021a/master?corpGr=${encodeURIComponent(filterCorpGr)}&ymd=${encodeURIComponent(ymd)}&trCd=${encodeURIComponent(trCd)}`;
-                fetch(url)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (gridMaster) {
-                            gridMaster.setData(data || []);
-                        }
-                    })
-                    .catch(err => {
-                        console.error("마스터 조회 실패:", err);
-                        if (typeof showToast === 'function') showToast("조회 중 오류가 발생했습니다.", "error");
-                    });
+                detailCache.clear();
+                gridDetail?.clearData();
+                gridMaster?.clearData();
             }
 
-            // [조회: 디테일]
-            function loadDetailData(masterData) {
-                if (!masterData || masterData.isNew || !String(masterData.balhCo || "").trim()) {
-                    lastLoadedMasterKey = null;
-                    if (gridDetail) gridDetail.clearData();
-                    return;
+            async function syncDetail(row) {
+                const data = row?.getData();
+                if (!data || data.isDeleted || data === currentMasterRowData) return;
+                const version = ++detailVersion;
+                if (currentMasterRowData && !currentMasterRowData.isDeleted && !detailLoading) {
+                    detailCache.set(currentMasterRowData, gridDetail.getRows().map(row => row.getData()));
                 }
+                currentMasterRowData = data;
+                detailLoading = true;
+                gridDetail.clearData();
+                try {
+                    let list = detailCache.get(data);
+                    if (!list && !data.isNew && data.balhCo && active) {
+                        list = await request('detail', {...active, balhCo:data.originalBalhCo || data.balhCo});
+                        list.forEach(d => d.originalJjCd = d.jjCd);
+                    }
+                    if (version !== detailVersion) return;
+                    for (const item of list || []) item.balhCo = data.balhCo;
+                    await gridDetail.setData(list || []);
+                    if (version === detailVersion) {
+                        detailLoading = false;
+                        gridDetail.getRows().find(r => !r.getData().isDeleted)?.select();
+                    }
+                } catch (err) {
+                    if (version === detailVersion) {
+                        currentMasterRowData = null;
+                        detailLoading = false;
+                        warn(err.message);
+                    }
+                }
+            }
 
-                const ymd = (typeof getFilterYmd === 'function') ? getFilterYmd(pane, 'YYYYMMDD') : '';
-                const selectTrCd = pane.querySelector('#filterDddw1, select[name="dddw1"]');
-                const trCd = selectTrCd ? (selectTrCd.value || 'G10') : 'G10';
-                const selectCorp = pane.querySelector('#filterDddw2, select[name="dddw2"]');
-                const filterCorpGr = selectCorp ? (selectCorp.value || '%') : '%';
-
-                if (!ymd) { gridDetail?.clearData(); lastLoadedMasterKey = null; return; }
-                const requestedKey = lastLoadedMasterKey;
-                const url = `/api/subscriptionrights/ja021a/detail?corpGr=${encodeURIComponent(filterCorpGr)}&ymd=${encodeURIComponent(ymd)}&trCd=${encodeURIComponent(trCd)}&balhCo=${encodeURIComponent(masterData.balhCo)}`;
-                fetch(url)
-                    .then(res => res.json())
-                    .then(data => {
-                        if (lastLoadedMasterKey !== requestedKey) return;
-                        if (gridDetail) {
-                            gridDetail.setData(data || []);
-                        }
-                    })
-                    .catch(err => {
-                        console.error("디테일 조회 실패:", err);
-                    });
+            async function loadMasterData() {
+                const f = filters();
+                if (!f.workCorp || !f.ymd) return warn('운용사와 공시적용일을 확인하세요.');
+                const version = ++generation;
+                if (!await validateDate() || version !== generation) return;
+                resetRows();
+                const token = generation;
+                active = f;
+                try {
+                    const list = await request('master', f);
+                    if (token !== generation || JSON.stringify(f) !== JSON.stringify(filters())) return;
+                    list.forEach(d => d.originalBalhCo = d.balhCo);
+                    await gridMaster.setData(list);
+                    if (token !== generation) return;
+                    const first = gridMaster.getRows()[0];
+                    if (first) {
+                        first.select();
+                        syncDetail(first);
+                    }
+                } catch (err) {
+                    if (token === generation) { active = null; warn(err.message); }
+                }
             }
 
             // [마스터 액션: 행 추가]
-            function addMasterRow() {
-                if (!gridMaster) return;
-                const selectCorp = pane.querySelector('#filterDddw2, select[name="dddw2"]');
-                const corpGr = selectCorp ? (selectCorp.value || '%') : '%';
-                const ymd = (typeof getFilterYmd === 'function') ? getFilterYmd(pane, 'YYYY-MM-DD') : '';
-                const selectTrCd = pane.querySelector('#filterDddw1, select[name="dddw1"]');
-                const trCd = selectTrCd ? (selectTrCd.value || 'G10') : 'G10';
-
+            async function addMasterRow(copy = null) {
+                if (!filters().ymd) return warn('공시적용일을 입력하세요.');
+                if (!gridMaster || !await validateDate() || !canChange()) return;
+                active ??= filters();
+                const {corpGr, trCd} = active;
+                const ymd = getFilterYmd(pane, "YYYY-MM-DD");
                 const newRow = {
                     corpGr: corpGr,
                     trYmd: ymd,
                     trCd: trCd,
                     balhCo: "",
                     xxBalhCo: "",
-                    baedMth: "1",
-                    baejMth: "10",
-                    ilbanAek: 0,
-                    woosAek: 0,
-                    cashIlbanPer: 0,
-                    cashWoosPer: 0,
+                    baedMth: null,
+                    baejMth: null,
+                    ilbanAek: null,
+                    woosAek: null,
+                    cashIlbanPer: null,
+                    cashWoosPer: null,
                     stockIlbanPer: null,
                     stockWoosPer: null,
                     brokYmd: ymd,
@@ -727,15 +811,24 @@
                     rowStatus: "C"
                 };
 
+                if (copy) {
+                    for (const key of ['baedMth','baejMth','ilbanAek','woosAek','cashIlbanPer','cashWoosPer',
+                            'stockIlbanPer','stockWoosPer','cashIlbanRt','cashWoosRt','stockIlbanRt','stockWoosRt']) {
+                        newRow[key] = copy[key];
+                    }
+                    window.AamsNewRow.markCopied(newRow);
+                }
                 gridMaster.addRow(newRow, true).then(row => {
                     gridMaster.deselectRow();
                     row.select();
                     syncDetail(row, row.getData());
+                    row.getCell('balhCo')?.edit();
                 });
             }
 
             // [마스터 액션: 행 삭제]
             function deleteMasterRow() {
+                if (!canChange()) return;
                 if (!gridMaster) return;
                 const selected = gridMaster.getSelectedRows();
                 if (!selected || selected.length === 0) {
@@ -745,6 +838,10 @@
 
                 const row = selected[0];
                 const data = row.getData();
+                detailVersion++;
+                detailLoading = false;
+                detailCache.delete(data);
+                currentMasterRowData = null;
                 if (data.isNew || data.rowStatus === 'C') {
                     row.delete();
                     if (gridDetail) gridDetail.clearData();
@@ -752,13 +849,16 @@
                 }
 
                 row.update({ isDeleted: true, rowStatus: 'D' });
-                row.getElement().style.display = 'none';
+                row.deselect();
+                row.getTable().setFilter(d => !d.isDeleted);
                 if (gridDetail) gridDetail.clearData();
                 if (typeof showToast === 'function') showToast("삭제 대기 상태로 변경되었습니다. [저장] 시 반영됩니다.", "info");
             }
 
             // [디테일 액션: 행 추가]
             function addDetailRow() {
+                if (!canChange() || detailLoading) return;
+                if (!currentMasterRowData?.balhCo) return warn('발행기관을 먼저 선택하세요.');
                 if (!gridDetail || !currentMasterRowData) {
                     if (typeof showToast === 'function') showToast("마스터 행을 먼저 선택해주세요.", "warning");
                     return;
@@ -771,11 +871,11 @@
                     balhCo: currentMasterRowData.balhCo,
                     jjCd: "",
                     xxJjCd: "",
-                    baedAek: 0,
-                    cashPer: 0,
-                    stockPer: 0,
-                    cashRt: 0,
-                    stockRt: 0,
+                    baedAek: null,
+                    cashPer: null,
+                    stockPer: null,
+                    cashRt: null,
+                    stockRt: null,
                     pVisible: 1,
                     isNew: true,
                     rowStatus: "C"
@@ -784,11 +884,13 @@
                 gridDetail.addRow(newRow, false).then(row => {
                     gridDetail.deselectRow();
                     row.select();
+                    row.getCell('jjCd')?.edit();
                 });
             }
 
             // [디테일 액션: 행 삭제]
             function deleteDetailRow() {
+                if (!canChange()) return;
                 if (!gridDetail) return;
                 const selected = gridDetail.getSelectedRows();
                 if (!selected || selected.length === 0) {
@@ -804,76 +906,57 @@
                 }
 
                 row.update({ isDeleted: true, rowStatus: 'D' });
-                row.getElement().style.display = 'none';
+                row.deselect();
+                row.getTable().setFilter(d => !d.isDeleted);
                 if (typeof showToast === 'function') showToast("상세 행이 삭제 대기되었습니다.", "info");
             }
 
             // [저장: 전체 CUD]
-            function saveAllData() {
-                if (!gridMaster) return;
-
-                const masterAll = gridMaster.getData();
-                const detailAll = gridDetail ? gridDetail.getData() : [];
-
-                const changedMaster = masterAll.filter(window.AamsNewRow.isModified).filter(d => d.isNew || d.isUpdated || d.isDeleted || d.rowStatus);
-                const changedDetail = detailAll.filter(window.AamsNewRow.isModified).filter(d => d.isNew || d.isUpdated || d.isDeleted || d.rowStatus);
-
-                if (changedMaster.length === 0 && changedDetail.length === 0) {
-                    if (typeof showToast === 'function') showToast("변경된 데이터가 없습니다.", "info");
-                    return;
-                }
-
-                // 필수값 검증
-                for (let m of changedMaster) {
-                    if (!m.isDeleted && (!m.balhCo || !m.balhCo.trim())) {
-                        if (typeof showToast === 'function') showToast("발행기관코드는 필수 항목입니다.", "warning");
-                        return;
-                    }
-                }
-
-                const selectCorp = pane.querySelector('#filterDddw2, select[name="dddw2"]');
-                const corpGr = selectCorp ? (selectCorp.value || '%') : '%';
-                const ymd = (typeof getFilterYmd === 'function') ? getFilterYmd(pane, 'YYYYMMDD') : '';
-                const selectTrCd = pane.querySelector('#filterDddw1, select[name="dddw1"]');
-                const trCd = selectTrCd ? (selectTrCd.value || 'G10') : 'G10';
-
-                const payload = {
-                    corpGr: corpGr,
-                    ymd: ymd,
-                    trCd: trCd,
-                    masterList: changedMaster,
-                    detailList: changedDetail
-                };
-
-                fetch('/api/subscriptionrights/ja021a/save', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify(payload)
-                })
-                .then(res => res.json())
-                .then(res => {
-                    if (res && res.success) {
-                        if (typeof showToast === 'function') showToast(res.message || "정상적으로 저장되었습니다.", "success");
-                        if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
-                            const curCorpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '';
-                            window.AamsCalendar.loadHighlightDates('filterYmd', '/api/subscriptionrights/ja021a/dates', curCorpGr);
+            async function saveAllData() {
+                if (!canChange() || !active || detailLoading) return;
+                if (!confirmSaveChanges(pane, '변경 사항을 저장하시겠습니까?')) return;
+                const f = active;
+                saving = true;
+                try {
+                    while (pending.size) await Promise.all([...pending]);
+                    if (f !== active) return;
+                    const dirty = d => window.AamsNewRow.isDirty(d);
+                    const masters = gridMaster.getRows().map(row => row.getData());
+                    const masterList = masters.filter(dirty);
+                    const detailList = [];
+                    for (const m of masters) {
+                        if (m.isDeleted) continue;
+                        if (failedCalculations.get(m)?.size) return warn('배당방법 또는 배당금을 다시 입력해 주세요.');
+                        if (dirty(m) && !m.balhCo?.trim()) return warn('발행기관코드는 필수 항목입니다.');
+                        const list = m === currentMasterRowData ? gridDetail.getRows().map(row => row.getData()) : detailCache.get(m) || [];
+                        for (const d of list.filter(dirty)) {
+                            if (!d.isDeleted && failedCalculations.get(d)?.size) return warn('상세 배당금을 다시 입력해 주세요.');
+                            if (!d.isDeleted && !d.jjCd?.trim()) return warn('종목코드는 필수 항목입니다.');
+                            detailList.push({...d, balhCo:m.balhCo});
                         }
-                        loadMasterData();
-                    } else {
-                        if (typeof showToast === 'function') showToast(res.message || "저장 실패", "error");
                     }
-                })
-                .catch(err => {
-                    console.error("저장 오류:", err);
-                    if (typeof showToast === 'function') showToast("저장 중 네트워크 오류가 발생했습니다.", "error");
-                });
+                    if (!masterList.length && !detailList.length) return warn('변경된 데이터가 없습니다.');
+                    const {corpGr,ymd,trCd,workCorp} = f;
+                    const result = await request('save', {workCorp}, {
+                        method:'POST', headers:{'Content-Type':'application/json'},
+                        body:JSON.stringify({corpGr,ymd,trCd,masterList,detailList})
+                    });
+                    if (active !== f) return;
+                    window.showToast?.(result.message, 'success');
+                    window.AamsCalendar?.loadHighlightDates?.('filterYmd', api + 'dates', workCorp);
+                    await loadMasterData();
+                } catch (err) {
+                    warn(err.message);
+                } finally {
+                    saving = false;
+                }
             }
 
             // [발행기관 변경 및 자동 계산]
             function onMasterBalhCoEdited(cell) {
                 const row = cell.getRow();
-                const code = (cell.getValue() || "").trim();
-                row.update({ isUpdated: true, rowStatus: row.getData().rowStatus === 'C' ? 'C' : 'U' });
+                const code = String(cell.getValue() || "").trim().toUpperCase();
+                row.update({ balhCo:code, isUpdated: true, rowStatus: row.getData().rowStatus === 'C' ? 'C' : 'U' });
 
                 if (!code) {
                     row.update({ balhNm: "", xxBalhCo: "" });
@@ -882,29 +965,23 @@
 
                 // 코드 유효성 검증
                 const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '';
-                fetch(`/api/common/code-search/get?columnNm=balh_co&seq=1&corpGr=${encodeURIComponent(corpGr)}&code=${encodeURIComponent(code)}`)
+                const lookup = fetch(`/api/common/code-search/get?columnNm=balh_co&seq=1&corpGr=${encodeURIComponent(corpGr)}&code=${encodeURIComponent(code)}`)
                     .then(res => res.json())
                     .then(data => {
+                        if (row.getData()[cell.getField()] !== code || row.getData().isDeleted) return;
                         if (data && (data.code || data.codeName)) {
                             row.update({
                                 balhCo: data.code || code,
                                 balhNm: data.codeName || data.name || '',
                                 xxBalhCo: data.codeName || data.name || ''
                             });
-                            // 우선주 구분 검사
-                            fetch(`/api/subscriptionrights/ja021a/check-woos?balhCo=${encodeURIComponent(code)}`)
-                                .then(r => r.json())
-                                .then(woosData => {
-                                    const m = woosData.method || "1";
-                                    const baedMth = row.getData().baedMth || "1";
-                                    const newBaejMth = (baedMth === "1") ? (m + "0") : (m + m);
-                                    row.update({ baejMth: newBaejMth });
-                                });
+                            issuerChanged(row);
                         } else {
                             openBalhCoSearchModal(row);
                         }
                     })
-                    .catch(() => openBalhCoSearchModal(row));
+                    .catch(() => openBalhCoSearchModal(row)).finally(() => pending.delete(lookup));
+                pending.add(lookup);
             }
 
             function openBalhCoSearchModal(row) {
@@ -923,14 +1000,7 @@
                                 isUpdated: true,
                                 rowStatus: row.getData().rowStatus === 'C' ? 'C' : 'U'
                             });
-                            fetch(`/api/subscriptionrights/ja021a/check-woos?balhCo=${encodeURIComponent(code)}`)
-                                .then(r => r.json())
-                                .then(woosData => {
-                                    const m = woosData.method || "1";
-                                    const baedMth = row.getData().baedMth || "1";
-                                    const newBaejMth = (baedMth === "1") ? (m + "0") : (m + m);
-                                    row.update({ baejMth: newBaejMth });
-                                });
+                            issuerChanged(row);
                         }
                     });
                 }
@@ -938,9 +1008,10 @@
 
             // [배당방법 변경]
             function onMasterBaedMthEdited(cell) {
+                calculations.delete(cell.getRow().getData());
                 const row = cell.getRow();
                 const d = row.getData();
-                const val = (cell.getValue() || "1").toString();
+                const val = String(cell.getValue() || "");
                 row.update({ isUpdated: true, rowStatus: d.rowStatus === 'C' ? 'C' : 'U' });
 
                 // 1. 배당방법 전환 시 즉시 유효한 기본 배정방법 세팅 (현금배당: 10 보통주, 혼합배당: 11 보->보)
@@ -956,21 +1027,36 @@
                 }
                 row.update(updates);
 
-                // 2. 발행기관이 있는 경우 우선주 발행 여부를 조회하여 정확한 배정방법으로 보정 (m=1 -> 10/11, m=3 -> 30/33)
-                if (!d.balhCo) return;
+                assignMethod(row);
+            }
 
-                fetch(`/api/subscriptionrights/ja021a/check-woos?balhCo=${encodeURIComponent(d.balhCo)}`)
-                    .then(r => r.json())
-                    .then(woosData => {
-                        const m = woosData.method || "1";
-                        let newBaejMth = (val === "1") ? (m + "0") : (m + m);
-                        row.update({ baejMth: newBaejMth });
-                    })
-                    .catch(err => console.warn("check-woos 조회 실패:", err));
+            function issuerChanged(row) {
+                const d = row.getData();
+                if (currentMasterRowData === d) {
+                    for (const detail of gridDetail.getRows()) detail.getData().balhCo = d.balhCo;
+                }
+                if (d.baedMth) assignMethod(row);
+            }
+
+            const methodRequests = new WeakMap();
+            function assignMethod(row) {
+                const d = row.getData();
+                const {balhCo, baedMth} = d;
+                if (!balhCo) return;
+                const task = request('check-woos', {balhCo}).then(({method}) => {
+                    if (methodRequests.get(d) !== task || d.balhCo !== balhCo || d.baedMth !== baedMth || d.isDeleted) return;
+                    const type = String(method || '1');
+                    return row.update({baejMth: type + (baedMth === '1' ? '0' : type)});
+                });
+                methodRequests.set(d, task);
+                trackCalculation(row, "method", task);
             }
 
             // [배정방법 변경]
             function onMasterBaejMthEdited(cell) {
+                methodRequests.delete(cell.getRow().getData());
+                failedCalculations.get(cell.getRow().getData())?.delete("method");
+                calculations.delete(cell.getRow().getData());
                 const row = cell.getRow();
                 const d = row.getData();
                 const val = (cell.getValue() || "").toString();
@@ -993,64 +1079,65 @@
                 row.update(updates);
             }
 
-            // [보통주당 배당금 변경 -> 비율 계산]
-            function onMasterIlbanAekEdited(cell) {
+            // dw_list.itemchanged_next는 두 현금배당률을 함께 계산한다.
+            const pending = new Set();
+            const failedCalculations = new WeakMap();
+            function trackCalculation(row, field, task) {
+                const data = row.getData();
+                if (!failedCalculations.has(data)) failedCalculations.set(data, new Map());
+                const states = failedCalculations.get(data);
+                states.set(field, task);
+                const tracked = task.then(() => {
+                    if (states.get(field) === task) states.delete(field);
+                }).catch(err => {
+                    if (states.get(field) === task) warn(err.message);
+                }).finally(() => pending.delete(tracked));
+                pending.add(tracked);
+            }
+            const calculations = new WeakMap();
+            function calculateAmount(cell, detail = false) {
                 const row = cell.getRow();
                 const d = row.getData();
-                const ilbanAek = parseFloat(cell.getValue()) || 0;
-                row.update({ isUpdated: true, rowStatus: d.rowStatus === 'C' ? 'C' : 'U' });
-
+                row.update({isUpdated:true, rowStatus:d.isNew ? 'C' : 'U'});
                 if (!d.balhCo) return;
-                fetch(`/api/subscriptionrights/ja021a/aekm?balhCo=${encodeURIComponent(d.balhCo)}`)
-                    .then(r => r.json())
-                    .then(res => {
-                        const aekm = parseFloat(res.aekm) || 0;
-                        if (aekm > 0) {
-                            const per = (ilbanAek / aekm) * 100;
-                            row.update({
-                                cashIlbanPer: per,
-                                cashIlbanRt: per / 100
-                            });
-                        }
-                    });
+                const issuer = d.balhCo;
+                const task = request('aekm', {balhCo:issuer}).then(async ({aekm}) => {
+                    await methodRequests.get(d);
+                    if (calculations.get(d) !== task || d.balhCo !== issuer || d.isDeleted) return;
+                    const changes = {};
+                    function rate(prefix, amount) {
+                        const rt = amount == null || amount === '' ? null : Number(amount) / aekm;
+                        changes[prefix + 'Rt'] = rt;
+                        changes[prefix + 'Per'] = rt == null ? null : rt * 100;
+                    }
+                    if (detail) {
+                        if (Number(aekm) === 0) Object.assign(changes, {cashPer:null, cashRt:null, stockPer:null, stockRt:null});
+                        else rate('cash', d.baedAek);
+                    } else if (aekm > 0 && d.baedMth && d.baedMth !== '2' && d.baejMth) {
+                        const kind = String(d.baejMth)[0];
+                        if (kind === '1' || kind === '3') rate('cashIlban', d.ilbanAek);
+                        if (kind === '2' || kind === '3') rate('cashWoos', d.woosAek);
+                    }
+                    return row.update(changes);
+                });
+                calculations.set(d, task);
+                trackCalculation(row, "amount", task);
             }
 
-            // [우선주당 배당금 변경 -> 비율 계산]
-            function onMasterWoosAekEdited(cell) {
-                const row = cell.getRow();
-                const d = row.getData();
-                const woosAek = parseFloat(cell.getValue()) || 0;
-                row.update({ isUpdated: true, rowStatus: d.rowStatus === 'C' ? 'C' : 'U' });
-
-                if (!d.balhCo) return;
-                fetch(`/api/subscriptionrights/ja021a/aekm?balhCo=${encodeURIComponent(d.balhCo)}`)
-                    .then(r => r.json())
-                    .then(res => {
-                        const aekm = parseFloat(res.aekm) || 0;
-                        if (aekm > 0) {
-                            const per = (woosAek / aekm) * 100;
-                            row.update({
-                                cashWoosPer: per,
-                                cashWoosRt: per / 100
-                            });
-                        }
-                    });
-            }
-
-            // [디테일 종목코드 수기입력/검색]
             function onDetailJjCdEdited(cell) {
                 const row = cell.getRow();
                 const d = row.getData();
-                const code = (cell.getValue() || "").trim();
-                row.update({ isUpdated: true, rowStatus: d.rowStatus === 'C' ? 'C' : 'U' });
+                const code = String(cell.getValue() || "").trim().toUpperCase();
+                row.update({ jjCd:code, isUpdated: true, rowStatus: d.rowStatus === 'C' ? 'C' : 'U' });
 
                 if (!code) {
                     row.update({ xxJjCd: "", jmNm: "" });
                     return;
                 }
 
-                const balhCo = ((d && d.balhCo) || (currentMasterRowData ? currentMasterRowData.balhCo : '') || '').trim();
-                const addWhere = balhCo ? ("balh_co = '" + balhCo + "' and woos_ilban_gb != '0'") : "";
+                const balhCo = String(currentMasterRowData?.balhCo || d.balhCo || "").trim();
+                if (!balhCo) return warn("발행기관을 먼저 선택하세요.");
+                const addWhere = "balh_co = '" + balhCo.replaceAll("'", "''") + "' and woos_ilban_gb != '0'";
                 const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '';
 
                 let getUrl = `/api/common/code-search/get?columnNm=jj_cd&seq=1&corpGr=${encodeURIComponent(corpGr)}&code=${encodeURIComponent(code)}`;
@@ -1058,9 +1145,10 @@
                     getUrl += `&addWhere=${encodeURIComponent(addWhere)}`;
                 }
 
-                fetch(getUrl)
+                const lookup = fetch(getUrl)
                     .then(res => res.json())
                     .then(data => {
+                        if (row.getData()[cell.getField()] !== code || row.getData().isDeleted) return;
                         if (data && (data.code || data.codeName)) {
                             row.update({
                                 jjCd: data.code || code,
@@ -1072,14 +1160,15 @@
                             openJjCdSearchModal(row);
                         }
                     })
-                    .catch(() => openJjCdSearchModal(row));
+                    .catch(() => openJjCdSearchModal(row)).finally(() => pending.delete(lookup));
+                pending.add(lookup);
             }
 
             // [디테일 종목 검색 모달: dw_detail::ue_setcodesearch 100% 반영]
             function openJjCdSearchModal(row) {
                 if (!row) return;
                 const d = (typeof row.getData === 'function') ? row.getData() : row;
-                const balhCo = ((d && d.balhCo) || (currentMasterRowData ? currentMasterRowData.balhCo : '') || '').trim();
+                const balhCo = String(currentMasterRowData?.balhCo || d.balhCo || '').trim();
 
                 if (!balhCo) {
                     if (typeof showToast === 'function') {
@@ -1090,7 +1179,7 @@
 
                 const corpGr = (typeof resolveCorpGr === 'function') ? resolveCorpGr(pane) : '';
                 // 파워빌더 dw_detail::ue_setcodesearch: rs_where = "balh_co = '" + dw_list.object.balh_co [iRow] + "' and woos_ilban_gb != '0'"
-                const addWhere = "balh_co = '" + balhCo + "' and woos_ilban_gb != '0'";
+                const addWhere = "balh_co = '" + balhCo.replaceAll("'", "''") + "' and woos_ilban_gb != '0'";
                 const curVal = (d.jjCd || d.jmCd || '').trim();
 
                 if (window.DynamicCodeSearch && typeof window.DynamicCodeSearch.openModal === 'function') {
@@ -1115,29 +1204,6 @@
             }
 
             // [디테일 배당금 변경 -> 비율 계산]
-            function onDetailBaedAekEdited(cell) {
-                const row = cell.getRow();
-                const d = row.getData();
-                const baedAek = parseFloat(cell.getValue()) || 0;
-                row.update({ isUpdated: true, rowStatus: d.rowStatus === 'C' ? 'C' : 'U' });
-
-                const balhCo = d.balhCo || (currentMasterRowData ? currentMasterRowData.balhCo : '');
-                if (!balhCo) return;
-
-                fetch(`/api/subscriptionrights/ja021a/aekm?balhCo=${encodeURIComponent(balhCo)}`)
-                    .then(r => r.json())
-                    .then(res => {
-                        const aekm = parseFloat(res.aekm) || 0;
-                        if (aekm > 0) {
-                            const per = (baedAek / aekm) * 100;
-                            row.update({
-                                cashPer: per,
-                                cashRt: baedAek / aekm
-                            });
-                        }
-                    });
-            }
-
             // [초기화 4] 스플리터
             function initSplitter() {
                 if (window.AamsSplitter && typeof window.AamsSplitter.init === 'function') {
@@ -1147,33 +1213,31 @@
 
             // [초기화 5] 상단 공통 툴바 표준 계약 바인딩
             function initToolbar() {
-                pane.onSearch = function () {
-                    loadMasterData();
+                pane.onRetrieve = pane.onSearch = loadMasterData;
+
+                pane.onInput = () => addMasterRow();
+                pane.onCopy = () => {
+                    const source = gridMaster.getSelectedRows()[0]?.getData();
+                    if (!source || source.isDeleted) return warn('복사할 발행기관을 선택하세요.');
+                    return addMasterRow(source);
                 };
 
-                pane.onInput = function () {
-                    addMasterRow();
-                };
-
-                pane.onSave = function () {
-                    saveAllData();
-                };
+                pane.hasUnsavedChanges = () => [...detailCache.entries()].some(([master, list]) =>
+                    master !== currentMasterRowData && list.some(window.AamsNewRow.isDirty));
+                pane.onSave = saveAllData;
 
                 pane.onDelete = function () {
                     deleteMasterRow();
                 };
 
-                pane.onRefresh = function () {
-                    if (gridMaster) gridMaster.clearData();
-                    if (gridDetail) gridDetail.clearData();
-                    lastLoadedMasterKey = null;
-                    currentMasterRowData = null;
-
-                    // 주의: 자동 조회 절대 금지 (규칙 08 준수)
-                    if (typeof showToast === 'function') showToast("화면이 초기화되었습니다.", "info");
-                };
+                pane.onRefresh = resetRows;
 
                 pane.onCorpGrChange = function (newCorpGr) {
+                    resetRows();
+                    workDate = '';
+                    pane.ibManageData = false;
+                    view.dataset.corpGr = newCorpGr || '';
+                    view.dataset.corpNm = '';
                     // 필터 변경 시 자동 조회 절대 금지 (규칙 08 준수)
                     if (window.AamsCalendar && typeof window.AamsCalendar.loadHighlightDates === 'function') {
                         window.AamsCalendar.loadHighlightDates('filterYmd', '/api/subscriptionrights/ja021a/dates', newCorpGr || '');
@@ -1183,7 +1247,7 @@
                             .then(r => r.json())
                             .then(data => {
                                 if (data && data.companyName) {
-                                    pane.setAttribute('data-corp-nm', data.companyName);
+                                    view.dataset.corpNm = data.companyName;
                                 }
                                 initFilters();
                             })
@@ -1218,6 +1282,7 @@
 
             // [디테일 액션: 행 복사]
             function copyDetailRow() {
+                if (!canChange() || detailLoading) return;
                 if (!gridDetail || !currentMasterRowData) {
                     if (typeof showToast === 'function') showToast("마스터 행을 먼저 선택해주세요.", "warning");
                     return;
@@ -1230,7 +1295,7 @@
 
                 const srcData = selected[0].getData();
                 const copiedData = Object.assign({}, srcData, {
-                    jjCd: "",
+                    jjCd: "", jmCd: "", jmNm: "", originalJjCd: null,
                     xxJjCd: "",
                     isNew: true,
                     _isNew: true,
@@ -1242,6 +1307,7 @@
                 gridDetail.addRow(window.AamsNewRow.markCopied(copiedData), false).then(newRow => {
                     gridDetail.deselectRow();
                     newRow.select();
+                    newRow.getCell("jjCd")?.edit();
                     if (typeof showToast === 'function') showToast("상세 행이 복사되었습니다.", "info");
                 });
             }
@@ -1256,6 +1322,8 @@
                 initGrids();
                 initSplitter();
                 initToolbar();
+                pane.querySelector('#filterYmd')?.addEventListener('change', validateDate);
+                updateMode();
             }
 
             if (document.readyState === "loading") {

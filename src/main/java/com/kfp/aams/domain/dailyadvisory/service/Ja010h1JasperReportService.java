@@ -1,61 +1,72 @@
 package com.kfp.aams.domain.dailyadvisory.service;
 
+import com.kfp.aams.common.jasper.JasperReportEngine;
+import com.kfp.aams.common.jasper.JasperReportProvider;
+import com.kfp.aams.common.jasper.JasperReportRequest;
 import com.kfp.aams.common.service.KoreanReportFontResolver;
 import com.kfp.aams.common.service.RdReportService;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja010h1ReportRowDto;
 import com.kfp.aams.domain.dailyadvisory.mapper.Ja010h1Mapper;
-import java.io.ByteArrayOutputStream;
-import java.io.File;
-import java.io.InputStream;
+import com.kfp.aams.domain.dailyadvisory.mapper.Ja010hMapper;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import net.sf.jasperreports.engine.DefaultJasperReportsContext;
-import net.sf.jasperreports.engine.JRPropertiesUtil;
-import net.sf.jasperreports.engine.JasperCompileManager;
-import net.sf.jasperreports.engine.JasperFillManager;
-import net.sf.jasperreports.engine.JasperPrint;
-import net.sf.jasperreports.engine.JasperReport;
-import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
-import net.sf.jasperreports.engine.export.HtmlExporter;
-import net.sf.jasperreports.engine.export.JRPdfExporter;
-import net.sf.jasperreports.engine.export.ooxml.JRXlsxExporter;
-import net.sf.jasperreports.export.SimpleExporterInput;
-import net.sf.jasperreports.export.SimpleHtmlExporterOutput;
-import net.sf.jasperreports.export.SimpleHtmlReportConfiguration;
-import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
-import net.sf.jasperreports.export.SimplePdfExporterConfiguration;
-import net.sf.jasperreports.export.SimpleXlsxReportConfiguration;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 /**
- * 자산 명세표 (W_JA010H1) JasperReports 생성 서비스.
- * - 기존 rd_ja010h1.mrd (5개 쿼리: 헤더 + 주식 + 채권 + 기타 + 예수금) -> reports/ja010h1_asset.jrxml
+ * 자산 명세표 (W_JA010H1) JasperReports Provider.
+ * - reportKey: "ja010h1"
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
-public class Ja010h1JasperReportService {
+public class Ja010h1JasperReportService implements JasperReportProvider {
 
     private static final String JRXML_PATH = "reports/ja010h1_asset.jrxml";
-    private static final float HTML_PREVIEW_ZOOM_RATIO = 1.5f;
     private static final DateTimeFormatter PRINTED_AT_FMT = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
 
     private final Ja010h1Mapper ja010h1Mapper;
-    private final com.kfp.aams.domain.dailyadvisory.mapper.Ja010hMapper ja010hMapper;
-    private final KoreanReportFontResolver fontResolver;
+    private final Ja010hMapper ja010hMapper;
+    private final JasperReportEngine engine;
 
-    private volatile JasperReport compiledReport;
+    @Autowired
+    public Ja010h1JasperReportService(
+            Ja010h1Mapper ja010h1Mapper,
+            Ja010hMapper ja010hMapper,
+            JasperReportEngine engine) {
+        this.ja010h1Mapper = ja010h1Mapper;
+        this.ja010hMapper = ja010hMapper;
+        this.engine = engine;
+    }
+
+    /** 단위 테스트 호환 생성자 */
+    public Ja010h1JasperReportService(
+            Ja010h1Mapper ja010h1Mapper,
+            Ja010hMapper ja010hMapper,
+            KoreanReportFontResolver fontResolver) {
+        this(ja010h1Mapper, ja010hMapper, JasperReportEngine.createStandalone(fontResolver));
+    }
+
+    @Override
+    public String getReportKey() {
+        return "ja010h1";
+    }
+
+    @Override
+    public RdReportService.ExportResult generate(JasperReportRequest request) throws Exception {
+        return generateReport(
+                request.getCorpGr(),
+                request.getDate("ymd"),
+                request.get("fundCd"),
+                request.get("fundNm"),
+                request.getFormat());
+    }
 
     public RdReportService.ExportResult generateReport(
             String corpGr,
@@ -94,12 +105,7 @@ public class Ja010h1JasperReportService {
         String companyName = ja010hMapper != null ? ja010hMapper.selectCompanyName(corpGr) : "";
 
         return renderReport(
-                corpGr,
-                companyName,
-                fundCd,
-                fundNm,
-                fundNmDisplay,
-                gijunYmd,
+                corpGr, companyName, fundCd, fundNm, fundNmDisplay, gijunYmd,
                 extractString(header, "SEOLJ_YMD"),
                 extractBigDecimal(header, "GIJUN_GA"),
                 extractString(header, "SEC_NM"),
@@ -110,13 +116,9 @@ public class Ja010h1JasperReportService {
                 extractBigDecimal(cashSummary, "D_AEK"),
                 extractBigDecimal(cashSummary, "D2_AEK"),
                 extractBigDecimalNullable(cashSummary, "PER"),
-                allRows,
-                format);
+                allRows, format);
     }
 
-    /**
-     * 테스트 및 재사용을 위한 순수 렌더링 메서드 (DB 호출 분리)
-     */
     public RdReportService.ExportResult renderReport(
             String corpGr,
             String companyName,
@@ -137,8 +139,6 @@ public class Ja010h1JasperReportService {
             List<Ja010h1ReportRowDto> rows,
             String format) throws Exception {
 
-        configureKoreanPdfFont();
-
         Map<String, Object> params = new HashMap<>();
         params.put("REPORT_TITLE", "자산 명세표");
         params.put("COMPANY_NAME", companyName != null && !companyName.isBlank() ? companyName : "AAMS");
@@ -157,93 +157,11 @@ public class Ja010h1JasperReportService {
         params.put("D2_AEK", d2Aek != null ? d2Aek : BigDecimal.ZERO);
         params.put("CASH_PER", cashPer);
 
-        List<Ja010h1ReportRowDto> safeRows = rows != null ? rows : Collections.emptyList();
-        JRBeanCollectionDataSource dataSource = new JRBeanCollectionDataSource(safeRows);
-        JasperPrint jasperPrint = JasperFillManager.fillReport(getCompiledReport(), params, dataSource);
-
-        String ymdClean = cleanCompactYmd(gijunYmd);
-        String safeFundNm = (fundNm != null && !fundNm.isBlank())
-                ? fundNm.trim().replaceAll("[\\\\/:*?\"<>|]", "_")
-                : "자산명세표";
+        String ymdClean = JasperReportEngine.cleanCompactYmd(gijunYmd);
+        String safeFundNm = JasperReportEngine.sanitizeFilename(fundNm, "자산명세표");
         String baseName = ymdClean + "_" + safeFundNm + "(" + (fundCd != null ? fundCd : "") + ")";
 
-        String fmt = format == null ? "pdf" : format.trim().toLowerCase(Locale.ROOT);
-        if (fmt.contains("htm")) {
-            byte[] htmlBytes = exportHtml(jasperPrint);
-            return new RdReportService.ExportResult(htmlBytes, baseName + ".html", "text/html; charset=UTF-8");
-        }
-        if (fmt.contains("xls") || fmt.contains("excel")) {
-            byte[] xlsxBytes = exportXlsx(jasperPrint);
-            return new RdReportService.ExportResult(
-                    xlsxBytes,
-                    baseName + ".xlsx",
-                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-        }
-
-        byte[] pdfBytes = exportPdf(jasperPrint);
-        return new RdReportService.ExportResult(pdfBytes, baseName + ".pdf", "application/pdf");
-    }
-
-    private JasperReport getCompiledReport() throws Exception {
-        if (compiledReport != null) {
-            return compiledReport;
-        }
-        synchronized (this) {
-            if (compiledReport == null) {
-                ClassPathResource resource = new ClassPathResource(JRXML_PATH);
-                try (InputStream in = resource.getInputStream()) {
-                    compiledReport = JasperCompileManager.compileReport(in);
-                }
-            }
-        }
-        return compiledReport;
-    }
-
-    private void configureKoreanPdfFont() {
-        File regularFont = fontResolver.resolveRegularFont();
-        if (regularFont != null && regularFont.isFile()) {
-            JRPropertiesUtil props = JRPropertiesUtil.getInstance(DefaultJasperReportsContext.getInstance());
-            String fontPath = regularFont.getAbsolutePath().replace("\\", "/");
-            if (fontPath.toLowerCase(Locale.ROOT).endsWith(".ttc")) {
-                fontPath = fontPath + ",0";
-            }
-            props.setProperty("net.sf.jasperreports.default.pdf.font.name", fontPath);
-            props.setProperty("net.sf.jasperreports.default.pdf.encoding", "Identity-H");
-            props.setProperty("net.sf.jasperreports.default.pdf.embedded", "true");
-        }
-    }
-
-    private byte[] exportPdf(JasperPrint jasperPrint) throws Exception {
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            JRPdfExporter exporter = new JRPdfExporter();
-            exporter.setExporterInput(new SimpleExporterInput(jasperPrint));
-            exporter.setExporterOutput(new SimpleOutputStreamExporterOutput(out));
-            SimplePdfExporterConfiguration config = new SimplePdfExporterConfiguration();
-            config.setMetadataAuthor("AAMS");
-            config.setMetadataTitle("자산 명세표");
-            exporter.setConfiguration(config);
-            exporter.exportReport();
-            return out.toByteArray();
-        }
-    }
-
-    private byte[] exportHtml(JasperPrint jasperPrint) throws Exception {
-        return com.kfp.aams.common.service.JasperHtmlExportSupport.exportHtml(jasperPrint, HTML_PREVIEW_ZOOM_RATIO);
-    }
-
-    private byte[] exportXlsx(JasperPrint jasperPrint) throws Exception {
-        try (ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            JRXlsxExporter exporter = new JRXlsxExporter();
-            exporter.setExporterInput(new SimpleExporterInput(jasperPrint));
-            exporter.setExporterOutput(new SimpleOutputStreamExporterOutput(out));
-            SimpleXlsxReportConfiguration config = new SimpleXlsxReportConfiguration();
-            config.setDetectCellType(true);
-            config.setWhitePageBackground(false);
-            config.setRemoveEmptySpaceBetweenRows(true);
-            exporter.setConfiguration(config);
-            exporter.exportReport();
-            return out.toByteArray();
-        }
+        return engine.fillAndExport(JRXML_PATH, params, rows, baseName, format);
     }
 
     private String extractString(Map<String, Object> map, String key) {
@@ -252,8 +170,8 @@ public class Ja010h1JasperReportService {
     }
 
     private BigDecimal extractBigDecimal(Map<String, Object> map, String key) {
-        BigDecimal val = extractBigDecimalNullable(map, key);
-        return val != null ? val : BigDecimal.ZERO;
+        BigDecimal v = extractBigDecimalNullable(map, key);
+        return v != null ? v : BigDecimal.ZERO;
     }
 
     private BigDecimal extractBigDecimalNullable(Map<String, Object> map, String key) {
@@ -266,11 +184,5 @@ public class Ja010h1JasperReportService {
         } catch (Exception e) {
             return null;
         }
-    }
-
-    private String cleanCompactYmd(String raw) {
-        if (raw == null) return "";
-        String digits = raw.replaceAll("[^0-9]", "");
-        return digits.length() >= 8 ? digits.substring(0, 8) : digits;
     }
 }

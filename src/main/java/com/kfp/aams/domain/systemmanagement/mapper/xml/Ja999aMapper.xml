@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.kfp.aams.domain.systemmanagement.mapper.Ja999aMapper">
+    <update id="prepareLedgerReport" statementType="CALLABLE">
+        { CALL KFP.SR_JA999A(
+            #{corpGr, mode=IN, jdbcType=VARCHAR},
+            #{rtKey, mode=IN, jdbcType=VARCHAR},
+            #{ymd, mode=IN, jdbcType=DATE},
+            #{mgCd, mode=IN, jdbcType=VARCHAR}
+        ) }
+    </update>
+
+    <select id="selectLedgerReport" resultType="com.kfp.aams.domain.systemmanagement.dto.Ja999aReportRowDto">
+        SELECT TO_CHAR(t1.d_02, 'mm.dd hh24:mi:ss') || t1.c_03 AS com_dt
+             , t1.c_01 AS fund_cd
+             , t1.c_02 AS fund_nm
+             , t1.n_01 AS aek1
+             , t1.n_02 AS aek2
+             , t1.n_03 AS jwa1
+             , t1.n_04 AS jwa2
+          FROM KFP.GZZX0RT t1
+         WHERE t1.rt_key = #{rtKey}
+         ORDER BY t1.c_01
+                , t1.d_02
+    </select>
+</mapper>

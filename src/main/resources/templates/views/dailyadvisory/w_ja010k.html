@@ -445,6 +445,7 @@
 
                 // 2) Initialize Detail Grid
                 gridDetail = new Tabulator(detailEl, {
+                    pbGroupGap: { fields: ['ymd'] },
                     data: [],
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -570,9 +571,6 @@
                     if (kwInput) kwInput.value = "";
                     const nameEl = pane ? pane.querySelector("#selected-fund-name") : document.getElementById("selected-fund-name");
                     if (nameEl) nameEl.textContent = "선택된 펀드 없음";
-                    if (typeof showToast === "function") {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
             }
 

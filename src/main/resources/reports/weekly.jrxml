@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="weekly" pageWidth="595" pageHeight="842" orientation="Portrait"
+              columnWidth="539" leftMargin="28" rightMargin="28" topMargin="41" bottomMargin="30">
+
+    <style name="Base" isDefault="true" fontName="SansSerif" fontSize="9"/>
+    <style name="Title" style="Base" fontSize="14" isBold="true"/>
+    <style name="Cell" style="Base">
+        <box leftPadding="3" rightPadding="3"><pen lineWidth="0.5"/></box>
+    </style>
+    <style name="BodyCell" style="Cell">
+        <box topPadding="2" bottomPadding="2"/>
+    </style>
+
+    <parameter name="reportTitle" class="java.lang.String"/>
+    <parameter name="thisWeekLabel" class="java.lang.String"/>
+    <parameter name="nextWeekLabel" class="java.lang.String"/>
+
+    <field name="nextWeek" class="java.lang.Boolean"/>
+    <field name="entry" class="com.kfp.aams.domain.codemanagement.dto.WeeklyReportRowDto"/>
+    <field name="fymd" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.fymd"/>
+    </field>
+    <field name="tymd" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.tymd"/>
+    </field>
+    <field name="sbCd" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.sbCd"/>
+    </field>
+    <field name="userNm" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.userNm"/>
+    </field>
+    <field name="subject" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.subject"/>
+    </field>
+    <field name="result" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.result"/>
+    </field>
+    <field name="detail" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.detail"/>
+    </field>
+
+    <group name="WeekSection" isStartNewPage="true" isReprintHeaderOnEachPage="true">
+        <groupExpression><![CDATA[$F{nextWeek}]]></groupExpression>
+        <groupHeader>
+            <band height="20">
+                <printWhenExpression><![CDATA[!$F{nextWeek}]]></printWhenExpression>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Title" x="0" y="0" width="539" height="20"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$P{reportTitle}]]></textFieldExpression>
+                </textField>
+            </band>
+            <band height="39">
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Base" x="0" y="0" width="539" height="22"/>
+                    <textElement textAlignment="Left" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{nextWeek} ? $P{nextWeekLabel} : $P{thisWeekLabel}]]></textFieldExpression>
+                </textField>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="22" width="38" height="17"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[작업자]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="38" y="22" width="447" height="17"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[업     무     처     리     내     용]]></text>
+                </staticText>
+                <textField isBlankWhenNull="true">
+                    <reportElement style="Cell" x="485" y="22" width="54" height="17"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <textFieldExpression><![CDATA[$F{nextWeek} ? "완료예정" : "완료일자"]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupHeader>
+    </group>
+
+    <group name="Staff">
+        <groupExpression><![CDATA[$F{sbCd}]]></groupExpression>
+        <groupFooter>
+            <band height="14" splitType="Prevent">
+                <printWhenExpression><![CDATA[$F{entry} != null]]></printWhenExpression>
+                <rectangle>
+                    <reportElement x="0" y="0" width="539" height="14"/>
+                    <graphicElement><pen lineWidth="0.5"/></graphicElement>
+                </rectangle>
+            </band>
+        </groupFooter>
+    </group>
+
+    <detail>
+        <band height="48" splitType="Stretch">
+            <printWhenExpression><![CDATA[$F{entry} != null]]></printWhenExpression>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="0" y="0" width="38" height="48" stretchType="ContainerHeight"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{userNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="StretchHeight">
+                <reportElement style="BodyCell" x="38" y="0" width="447" height="18"/>
+                <textElement textAlignment="Left" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[($F{subject} == null ? "" : $F{subject}) + " - " + ($F{fymd} == null ? "" : $F{fymd})]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="StretchHeight">
+                <reportElement style="BodyCell" x="38" y="18" width="447" height="15" positionType="Float"/>
+                <textElement textAlignment="Left" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{detail}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="StretchHeight">
+                <reportElement style="BodyCell" x="38" y="33" width="447" height="15" positionType="Float"/>
+                <textElement textAlignment="Left" verticalAlignment="Top"/>
+                <textFieldExpression><![CDATA[$F{result}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true">
+                <reportElement style="Cell" x="485" y="0" width="54" height="48" stretchType="ContainerHeight"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{tymd}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>

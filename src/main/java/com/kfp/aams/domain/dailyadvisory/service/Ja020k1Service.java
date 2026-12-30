@@ -1,5 +1,7 @@
 package com.kfp.aams.domain.dailyadvisory.service;
 
+import com.kfp.aams.common.jasper.JasperReportProvider;
+import com.kfp.aams.common.jasper.JasperReportRequest;
 import com.kfp.aams.common.service.RdReportService;
 import com.kfp.aams.domain.dailyadvisory.dto.GuganDto;
 import com.kfp.aams.domain.dailyadvisory.dto.Ja020k1MasterDto;
@@ -18,7 +20,23 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
-public class Ja020k1Service {
+public class Ja020k1Service implements JasperReportProvider {
+
+    @Override
+    public String getReportKey() {
+        return "ja020k1";
+    }
+
+    @Override
+    public RdReportService.ExportResult generate(JasperReportRequest request) throws Exception {
+        return generateReport(
+                request.getCorpGr(),
+                request.get("fundCd"),
+                request.get("fundNm"),
+                request.getDate("ymd"),
+                request.get("gugan"),
+                request.getFormat());
+    }
 
     private final Uzm0hyMapper uzm0hyMapper;
     private final Ja020k1JasperReportService jasperReportService;

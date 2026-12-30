@@ -404,6 +404,7 @@
             var portContainer = currentPane.querySelector('#gridJa032cPort');
             if (portContainer) {
                 gridPort = new Tabulator(portContainer, {
+                    pbGroupGap: { fields: ['fundCd'] },
                     layout: "fitDataFill",
                     height: "100%",
                     selectableRows: 1,
@@ -842,7 +843,6 @@
                 currentPortRowData = null;
                 currentDetailRowData = null;
 
-                if (window.showToast) window.showToast("화면이 초기화되었습니다.", "info");
             };
 
             // 상단 회사그룹 변경

@@ -22,6 +22,7 @@
             <button type="button" class="t-btn btn-action" id="btnJa035eCodePopup" style="display: none;" title="권리락 처리현황 팝업 열기 (G32/G36)">
                 <i class="fa-solid fa-list-check"></i> 권리락 처리현황
             </button>
+            <span th:replace="~{fragments/filter/tag_text :: tag('권리대상 종목선택', null)}"></span>
         </div>
     </div>
 
@@ -263,10 +264,8 @@
                     addWhere: () => `jm.ymd = '${ymdDot()}'`,
                     onSelect: function (item) {
                         selectedCurrency = (item && (item.currency || item.CURRENCY)) ? (item.currency || item.CURRENCY) : '';
-                        const nameEl = pane.querySelector('#textXxName');
-                        if (nameEl && selectedCurrency) {
-                            nameEl.textContent = `${nameEl.textContent || ''} (${selectedCurrency})`.trim();
-                        }
+                        const tag = pane.querySelector('.filter-left .dw-filter-tag');
+                        if (tag) tag.textContent = selectedCurrency ? '(' + selectedCurrency + ')' : '권리대상 종목선택';
                     }
                 });
             } else if (retryCount < 10) {
@@ -1021,7 +1020,6 @@
                 if (grid) grid.clearData();
                 if (cudManager) cudManager.reset();
                 codeListData = [];
-                notify('화면이 초기화되었습니다.', 'info');
             };
             pane.onCorpGrChange = async function (newCorpGr) {
                 await loadDddwOptions();

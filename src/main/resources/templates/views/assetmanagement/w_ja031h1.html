@@ -144,7 +144,6 @@
             };
 
             pane.onRefresh = function () {
-                if (typeof showToast === 'function') showToast('화면이 초기화되었습니다.', 'info');
                 initDddw();
                 if (reportViewer && typeof reportViewer.clear === 'function') {
                     reportViewer.clear();

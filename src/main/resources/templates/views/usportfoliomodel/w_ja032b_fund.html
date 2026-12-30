@@ -304,6 +304,7 @@
                 if (!gridEl) return;
 
                 gridDetail = new Tabulator(gridEl, {
+                    pbGroupGap: { fields: ['week'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -622,9 +623,6 @@
                     ymdInput.value = initialYmd;
                 }
 
-                if (window.showToast) {
-                    window.showToast("화면이 초기화되었습니다.", "info");
-                }
             };
 
             currentPane.onCorpGrChange = function (newCorpGr) {

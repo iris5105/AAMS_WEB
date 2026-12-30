@@ -41,4 +41,53 @@
                   sb_nm, CASE report WHEN '-' THEN '00' ELSE NVL(report, '99') END,
                   ymd DESC, cre_ymd
     </select>
+    <select id="selectReportRows" resultType="com.kfp.aams.domain.codemanagement.dto.WeeklyReportRowDto">
+        SELECT TO_CHAR(t1.YMD, 'yyyy.mm.dd') || F_WEEK_NM(t1.YMD) AS fymd
+             , TO_CHAR(t1.TYMD, 'yyyy.mm.dd') || F_WEEK_NM(t1.TYMD) AS tymd
+        <choose>
+            <when test="useStaffCode">, t1.SB_CD</when>
+            <otherwise>, t3.USER_ID AS sb_cd</otherwise>
+        </choose>
+             , t3.USER_NM
+             , t1.SUBJECT
+             , t1.CLOB_R AS result
+             , t1.CLOB_D AS detail
+        FROM WEEKLY t1
+        <choose>
+            <when test="useStaffCode">
+                JOIN WFRM02M t3
+                  ON t3.USER_ID = t1.SB_CD
+            </when>
+            <otherwise>
+                JOIN FW_USER_MST t3
+                  ON t3.USER_NM = t1.SB_NM
+            </otherwise>
+        </choose>
+        WHERE NVL(t1.REPORT, '%') != '-'
+        <if test='staff != "%"'>
+            AND t3.USER_ID = #{staff}
+        </if>
+        <choose>
+            <when test="staff.length() == 3">
+                AND t1.CORP_GR LIKE '%'
+                AND t3.CORP_GR = #{corpGr}
+            </when>
+            <otherwise>
+                AND t1.CORP_GR = #{corpGr}
+                AND t3.CORP_GR = t1.CORP_GR
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="nextWeek">
+                AND (t1.TYMD IS NULL OR t1.TYMD &gt; #{cutoff,jdbcType=DATE})
+            </when>
+            <otherwise>
+                AND t1.TYMD BETWEEN #{ymd,jdbcType=DATE} AND #{cutoff,jdbcType=DATE}
+            </otherwise>
+        </choose>
+        ORDER BY sb_cd
+               , fymd
+               , tymd
+    </select>
+
 </mapper>

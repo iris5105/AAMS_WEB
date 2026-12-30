@@ -108,6 +108,7 @@
                 if (!el) return;
 
                 gridJa020h = new Tabulator(el, {
+                    pbGroupGap: { fields: ['fundCd'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -350,9 +351,6 @@
 
                 pane.onRefresh = function () {
                     if (gridJa020h) gridJa020h.clearData();
-                    if (typeof showToast === 'function') {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 pane.onCorpGrChange = function (newCorpGr) {

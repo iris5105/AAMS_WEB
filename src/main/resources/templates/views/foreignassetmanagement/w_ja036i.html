@@ -19,6 +19,7 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd :: filter(label='영업일자')}"></div>
+            <span th:replace="~{fragments/filter/tag_text :: tag('작업일은 당기분, 결산일은 결산기 신청분 조회', null)}"></span>
         </div>
     </div>
 
@@ -80,17 +81,21 @@
             return data.haejiYmd ? data.afGyulYmd : ymd();
         }
 
+        function buildReportParams(data) {
+            return {
+                ymd: formatDate(reportYmd(data)),
+                fund_cd: data.fundCd || ''
+            };
+        }
+
         const reportViewer = window.AamsReport && typeof window.AamsReport.bindViewer === 'function'
             ? window.AamsReport.bindViewer(pane, {
                 reportFile: 'rd_ja036i.mrd',
+                jasperKey: 'ja036i',
                 modalId: 'ja036iMobileModal',
-                zoom: 120,
                 grid: () => grid,
                 getCorpGr: corpGr,
-                buildParams: data => ({
-                    ymd: formatDate(reportYmd(data)),
-                    fund_cd: data.fundCd || ''
-                }),
+                buildParams: buildReportParams,
                 getTitle: data => `${data.xxFundCd || data.fundNm || ''} (${data.fundCd || ''}) 외국납부세액 환급신청`,
                 getStatus: (data, params) => `기준일: ${formatDate(params.ymd)}${data.haejiYmd ? ' (해지 계좌 결산일)' : ''}`,
                 getDownloadName: (data, params) => {
@@ -188,6 +193,15 @@
             pane.onSearch = load;
             pane.onRefresh = refresh;
             pane.onCorpGrChange = function () { refresh(); loadDddwOptions().then(load).catch(error => notify(error.message, 'error')); };
+            pane.onPrint = function () {
+                if (!selectedRowData || !reportViewer) {
+                    notify('인쇄할 계좌를 선택해 주세요.', 'warning');
+                    return;
+                }
+                const url = AamsReport.buildJasperPreviewUrl('ja036i', buildReportParams(selectedRowData),
+                    { corpGr: corpGr(), rootPane: pane });
+                printReportUrl(url);
+            };
             pane.onExcel = function () {
                 if (reportViewer && selectedRowData) reportViewer.exportFormat('excel');
                 else if (grid) grid.download('xlsx', `외국납부세액_환급신청_${(ymd() || '').replaceAll('-', '')}.xlsx`, { sheetName: '환급신청대상' });

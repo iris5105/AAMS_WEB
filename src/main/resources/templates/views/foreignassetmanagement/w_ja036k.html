@@ -183,7 +183,7 @@
                 pane.onRefresh = () => {
                     grid.clearData();
                     field('ja036kLbList').replaceChildren();
-                    statusText('화면이 초기화되었습니다.');
+                    statusText('');
                 };
                 pane.onExcel = () => {
                     if (!window.XLSX) { toast('엑셀 기능을 불러오지 못했습니다.', 'warning'); return; }

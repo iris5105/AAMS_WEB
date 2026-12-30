@@ -445,9 +445,6 @@
                 pane.onRefresh = function() {
                     if (cudManager) cudManager.reset();
                     if (gridJa030c) gridJa030c.clearData();
-                    if (typeof showToast === "function") {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
             function normalizeDateStr(val) {

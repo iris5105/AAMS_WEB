@@ -6,6 +6,11 @@
 
 ## 1. 상단 필터바 프래그먼트 연동 규격 (Filter Fragment Standard)
 
+### 조회조건 안내 문구 (dw_c.tag → tag_text)
+
+- 창의 `type dw_c`에 선언된 `string tag`를 확인한다. 공백을 제외한 값이 있으면 조회조건의 `.filter-left` 내부에서 마지막 항목 뒤에 `<span th:replace="~{fragments/filter/tag_text :: tag('원본 문구', null)}"></span>`을 둔다.
+- 조회나 선택에 따라 문구가 바뀌면 두 번째 인수로 화면별 ID를 지정하고 동일 요소의 `textContent`만 갱신한다. 내부통제 화면의 `control_filter :: bar`는 이 프래그먼트를 포함하므로 별도로 추가하지 않는다. 빈 문구에는 공간을 남기지 않는다.
+
 상단 필터바 영역을 개별 화면마다 임의로 HTML로 직접 작성하지 않고, 참조하는 파워빌더 창(`srw`)의 `dw_c` 컨트롤이 사용하는 데이터윈도우 객체(`dataobject`)를 확인하여 공통 프래그먼트를 연동합니다.
 
 ### 1.1 공통 필터 프래그먼트 매핑표 (`templates/fragments/filter/`)

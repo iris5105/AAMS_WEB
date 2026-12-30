@@ -143,6 +143,7 @@
                 if (!el || popupGrid) return;
 
                 popupGrid = new Tabulator(el, {
+                    pbGroupGap: { fields: ['mcCode'] },
                     layout: "fitDataFill",
                     height: "100%",
                     placeholder: "조회된 데이터가 없습니다.",
@@ -498,9 +499,6 @@
 
                     if (window.ButtonRole && typeof window.ButtonRole.setSearchState === 'function') {
                         window.ButtonRole.setSearchState(pane, false);
-                    }
-                    if (typeof window.showToast === 'function') {
-                        window.showToast('화면이 초기화되었습니다.', 'info');
                     }
                 };
 

@@ -209,9 +209,6 @@
                 loadDropdowns().then(function () {
                     retrieveReport(false);
                 });
-                if (typeof showToast === 'function') {
-                    showToast('화면이 초기화되었습니다.', 'info');
-                }
             };
 
             pane.onCorpGrChange = function (newCorpGr) {

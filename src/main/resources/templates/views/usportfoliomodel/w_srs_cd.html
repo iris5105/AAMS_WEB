@@ -153,6 +153,7 @@
                 const elMaster = pane.querySelector('#gridMaster');
                 if (elMaster) {
                     gridMaster = new Tabulator(elMaster, {
+                        pbGroupGap: { fields: ['week'] },
                         setlist4rowpointcolor: 'gijun_stkprc_yn=Y=b',
                         height: "100%",
                         layout: "fitDataFill",
@@ -271,6 +272,7 @@
                 const elDetail = pane.querySelector('#gridDetail');
                 if (elDetail) {
                     gridDetail = new Tabulator(elDetail, {
+                        pbGroupGap: { fields: ['week'] },
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,
@@ -492,7 +494,6 @@
                     lastLoadedMasterKey = null;
                     currentSelectedMasterRow = null;
 
-                    if (typeof showToast === 'function') showToast("화면이 초기화되었습니다.", "info");
                 };
 
                 pane.onCorpGrChange = function (newCorpGr) {

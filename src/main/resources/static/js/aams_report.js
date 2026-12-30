@@ -14,6 +14,81 @@
         PREVIEW_FORMAT: 'html',
 
         /**
+         * 공통 JasperReports 미리보기 URL 생성 (/api/common/jasper/preview)
+         * @param {string} reportKey - 리포트 구분자 (예: "ja020k", "ja020k1", "ja010h")
+         * @param {Object} [params] - 가변 파라미터 객체
+         * @param {Object} [options] - 옵션 { corpGr, zoom, timestamp: true }
+         */
+        buildJasperPreviewUrl: function(reportKey, params, options) {
+            options = options || {};
+            var qs = ['reportKey=' + encodeURIComponent(reportKey)];
+
+            var corp = options.corpGr;
+            if (!corp && typeof window.resolveCorpGr === 'function') {
+                corp = window.resolveCorpGr(options.rootPane);
+            }
+            if (corp) {
+                corp = String(corp).trim();
+                if (corp.indexOf(',') !== -1) corp = corp.split(',')[0].trim();
+                qs.push('corpGr=' + encodeURIComponent(corp));
+            }
+
+            if (this.PREVIEW_FORMAT) {
+                qs.push('format=' + encodeURIComponent(this.PREVIEW_FORMAT));
+            }
+
+            if (params && typeof params === 'object') {
+                Object.keys(params).forEach(function(k) {
+                    if (params[k] !== undefined && params[k] !== null) {
+                        qs.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k])));
+                    }
+                });
+            }
+
+            if (options.timestamp !== false) {
+                qs.push('t=' + new Date().getTime());
+            }
+
+            var rawUrl = '/api/common/jasper/preview?' + qs.join('&');
+            return this.formatPreviewUrl(rawUrl, options.zoom);
+        },
+
+        /**
+         * 공통 JasperReports 파일 내보내기 URL 생성 (/api/common/jasper/export)
+         * @param {string} reportKey - 리포트 구분자
+         * @param {Object} [params] - 가변 파라미터 객체
+         * @param {string} [format] - 포맷 (pdf, excel, word, ppt)
+         * @param {Object} [options] - 옵션 { corpGr }
+         */
+        buildJasperExportUrl: function(reportKey, params, format, options) {
+            options = options || {};
+            var qs = ['reportKey=' + encodeURIComponent(reportKey)];
+
+            var corp = options.corpGr;
+            if (!corp && typeof window.resolveCorpGr === 'function') {
+                corp = window.resolveCorpGr(options.rootPane);
+            }
+            if (corp) {
+                corp = String(corp).trim();
+                if (corp.indexOf(',') !== -1) corp = corp.split(',')[0].trim();
+                qs.push('corpGr=' + encodeURIComponent(corp));
+            }
+
+            qs.push('format=' + encodeURIComponent(format || 'pdf'));
+
+            if (params && typeof params === 'object') {
+                Object.keys(params).forEach(function(k) {
+                    if (params[k] !== undefined && params[k] !== null) {
+                        qs.push(encodeURIComponent(k) + '=' + encodeURIComponent(String(params[k])));
+                    }
+                });
+            }
+
+            qs.push('t=' + new Date().getTime());
+            return '/api/common/jasper/export?' + qs.join('&');
+        },
+
+        /**
          * 가변 파라미터 기반 범용 RD 리포트 미리보기 URL 생성
          * @param {string} mrdName - 대상 MRD 파일명 (예: "rd_ja010q.mrd")
          * @param {Object} [params] - 가변 Key-Value 파라미터 객체 { fund_cd: '...', ymd: '...' }
@@ -196,6 +271,13 @@
                 return config.reportFile || '';
             }
 
+            function resolveJasperKey(data) {
+                if (typeof config.jasperKey === 'function') return config.jasperKey(data);
+                if (config.jasperKey) return config.jasperKey;
+                if (typeof config.reportKey === 'function') return config.reportKey(data);
+                return config.reportKey || '';
+            }
+
             function resolveParams(data) {
                 if (typeof config.getParams === 'function') return config.getParams(data);
                 if (typeof config.buildParams === 'function') return config.buildParams(data);
@@ -273,16 +355,22 @@
                 }
 
                 var mrd = resolveMrd(data);
+                var jKey = resolveJasperKey(data);
                 var params = resolveParams(data);
                 var isMobile = AamsReport.isMobileView(root);
                 var previewUrl = (typeof config.buildPreviewUrl === 'function')
                     ? config.buildPreviewUrl(data, params)
-                    : (mrd ? AamsReport.buildPreviewUrl(mrd, params, {
+                    : (jKey ? AamsReport.buildJasperPreviewUrl(jKey, params, {
                         corpGr: resolveCorp(),
                         zoom: config.zoom,
                         isMobile: isMobile,
                         rootPane: root
-                    }) : null);
+                    }) : (mrd ? AamsReport.buildPreviewUrl(mrd, params, {
+                        corpGr: resolveCorp(),
+                        zoom: config.zoom,
+                        isMobile: isMobile,
+                        rootPane: root
+                    }) : null));
                 if (!previewUrl) {
                     clear();
                     return;
@@ -316,14 +404,19 @@
                 }
                 if (typeof config.beforeAction === 'function' && config.beforeAction(selectedData, 'export') === false) return;
                 var mrd = resolveMrd(selectedData);
+                var jKey = resolveJasperKey(selectedData);
                 var params = resolveParams(selectedData);
                 var dlName = typeof config.getDownloadName === 'function' ? config.getDownloadName(selectedData, format) : null;
+                var useJasper = jKey && !(mrd && format === 'hwp');
                 var url = (typeof config.buildExportUrl === 'function')
                     ? config.buildExportUrl(selectedData, format, params)
-                    : AamsReport.buildExportUrl(mrd, params, format, {
+                    : (useJasper ? AamsReport.buildJasperExportUrl(jKey, params, format, {
+                        corpGr: resolveCorp(),
+                        rootPane: root
+                    }) : AamsReport.buildExportUrl(mrd, params, format, {
                         corpGr: resolveCorp(),
                         downloadName: dlName
-                    });
+                    }));
                 if (url) window.location.href = url;
             }
 
@@ -335,10 +428,12 @@
                 }
                 if (typeof config.beforeAction === 'function' && config.beforeAction(selectedData, 'newWindow') === false) return;
                 var mrd = resolveMrd(selectedData);
+                var jKey = resolveJasperKey(selectedData);
                 var params = resolveParams(selectedData);
                 var url = (typeof config.buildPreviewUrl === 'function')
                     ? config.buildPreviewUrl(selectedData, params)
-                    : AamsReport.buildPreviewUrl(mrd, params, { corpGr: resolveCorp(), zoom: config.zoom });
+                    : (jKey ? AamsReport.buildJasperPreviewUrl(jKey, params, { corpGr: resolveCorp(), zoom: config.zoom, rootPane: root })
+                        : AamsReport.buildPreviewUrl(mrd, params, { corpGr: resolveCorp(), zoom: config.zoom }));
                 if (url) window.open(AamsReport.formatPreviewUrl(url, config.zoom), '_blank');
             }
 
@@ -356,16 +451,22 @@
                 modalEl.style.display = 'flex';
                 if (modalIframe && selectedData) {
                     var mrd = resolveMrd(selectedData);
+                    var jKey = resolveJasperKey(selectedData);
                     var params = resolveParams(selectedData);
                     var modalZoom = (config.mobileZoom !== undefined) ? config.mobileZoom : (config.zoom !== undefined ? config.zoom : AamsReport.DEFAULT_ZOOM);
                     var url = (typeof config.buildPreviewUrl === 'function')
                         ? config.buildPreviewUrl(selectedData, params)
-                        : AamsReport.buildPreviewUrl(mrd, params, {
+                        : (jKey ? AamsReport.buildJasperPreviewUrl(jKey, params, {
                             corpGr: resolveCorp(),
                             zoom: modalZoom,
                             isMobile: true,
                             rootPane: root
-                        });
+                        }) : AamsReport.buildPreviewUrl(mrd, params, {
+                            corpGr: resolveCorp(),
+                            zoom: modalZoom,
+                            isMobile: true,
+                            rootPane: root
+                        }));
                     showLoading(true);
                     modalIframe.onload = function() { showLoading(false); };
                     AamsReport.setFrameSrc(modalIframe, url, modalZoom);

@@ -701,6 +701,7 @@
             if (!el || detailGrid) return;
 
             detailGrid = new Tabulator(el, {
+                pbGroupGap: { fields: ['ymd'] },
                 setlist4rowpointcolor: 'p_visible=1=a',
                 height: '100%',
                 layout: 'fitDataFill',
@@ -1116,7 +1117,6 @@
             if (cntEl) cntEl.textContent = '0건';
 
             syncToolbarState();
-            notify('화면이 초기화되었습니다.', 'info');
         };
 
         function init() {

@@ -4739,67 +4739,50 @@ function aamsCellEdit(e, cell) {
         return false;
     }
 
-    /**
-     * 마스터 그리드 첫 번째 컬럼의 값(유형)이 바뀔 때 이전 그룹 마지막 행의 하단에 구분선 스타일 적용
-     * 사용자 요구사항: "첫번째 컬럼에 대해서 유형이 바뀔때 이전 데이터유형의 하단부에 구분선을 만들어서 데이터가 다르단거를 보여줄 수 있어?"
-     */
-    function setupGroupSeparator(options, firstField) {
-        if (!options || !firstField) return;
-        if (options._isGroupSeparatorHooked) return;
-        options._isGroupSeparatorHooked = true;
-
-        const origRowFormatter = options.rowFormatter;
-        options.rowFormatter = function(row) {
-            if (typeof origRowFormatter === 'function') {
-                origRowFormatter(row);
-            }
-
-            try {
-                const curData = (typeof row.getData === 'function') ? row.getData() : null;
-                const rowEl = (typeof row.getElement === 'function') ? row.getElement() : null;
-                if (!curData || !rowEl) return;
-
-                // 합계 행(isSummaryRow)이나 신규 입력 행(isNew)은 구분선 대상이 아님
-                if (curData.isSummaryRow || curData.isNew) {
-                    rowEl.classList.remove('aams-group-separator-row');
-                    return;
+    // PB의 내용 없는 그룹 밴드. 표시 순서만 비교하고 데이터 행은 추가하지 않는다.
+    function bindPbGroupGap(table, config) {
+        const fields = config.fields;
+        const marked = new WeakSet();
+        const value = (data, field) => String(data[field] ?? '').trim();
+        function mondayWeek(data) {
+            const date = String(data.trYmdStr || data.trYmd || data.ymd || '')
+                .match(/^(\d{4})[.-]?(\d{2})[.-]?(\d{2})/);
+            if (!date) return '';
+            const day = Date.UTC(+date[1], +date[2] - 1, +date[3]) / 86400000;
+            return Math.floor((day + 3) / 7);
+        }
+        function isDetail(data) {
+            return data && !window.isAamsSummaryRow(data) && !data.isPortTrailerRow
+                && !data.isItemSummaryRow && !data.isTypeSummaryRow;
+        }
+        function refresh() {
+            const rows = table.options?.groupBy
+                ? table.getGroups().flatMap(group => group.getRows())
+                : table.getRows('active');
+            const enabled = !config.enabled || config.enabled();
+            const useDate = !config.automatic && fields.length === 1 && fields[0] === 'week'
+                && rows.some(row => isDetail(row.getData()) && !value(row.getData(), 'week'))
+                && rows.every(row => !isDetail(row.getData()) || mondayWeek(row.getData()) !== '');
+            rows.forEach((row, index) => {
+                const data = row.getData();
+                const next = rows[index + 1]?.getData();
+                const gap = enabled && isDetail(data) && isDetail(next)
+                    && (!config.automatic || (!data.isNew && !next.isNew && value(data, fields[0]) && value(next, fields[0])))
+                    && (useDate
+                        ? mondayWeek(data) !== mondayWeek(next)
+                        : fields.some(field => value(data, field) !== value(next, field)));
+                if (gap) {
+                    row.getElement().classList.add('aams-pb-group-gap');
+                    marked.add(data);
+                } else if (marked.delete(data)) {
+                    row.getElement().classList.remove('aams-pb-group-gap');
                 }
-
-                let isGroupEnd = false;
-                let nextRow = null;
-                if (typeof row.getNextRow === 'function') {
-                    nextRow = row.getNextRow();
-                }
-
-                if (nextRow) {
-                    const nextData = (typeof nextRow.getData === 'function') ? nextRow.getData() : null;
-                    if (nextData) {
-                        if (nextData.isSummaryRow) {
-                            // 다음 행이 합계 행이면 현재 행이 일반 데이터의 마지막 행
-                            isGroupEnd = true;
-                        } else {
-                            const curVal = curData[firstField];
-                            const nextVal = nextData[firstField];
-                            const strCur = (curVal != null) ? String(curVal).trim() : '';
-                            const strNext = (nextVal != null) ? String(nextVal).trim() : '';
-
-                            // 첫 번째 컬럼의 값이 다르면 현재 행이 이전 그룹의 마지막 행!
-                            if (strCur && strNext && strCur !== strNext) {
-                                isGroupEnd = true;
-                            }
-                        }
-                    }
-                }
-
-                if (isGroupEnd) {
-                    rowEl.classList.add('aams-group-separator-row');
-                } else {
-                    rowEl.classList.remove('aams-group-separator-row');
-                }
-            } catch (e) {
-                // 방어적 예외 처리
-            }
-        };
+            });
+        }
+        // 정렬과 필터의 완료 이벤트 시점에는 아직 이전 행 순서일 수 있다.
+        table.on('renderComplete', refresh);
+        table.on('dataChanged', refresh);
+        table.on('rowMoved', refresh);
     }
 
     const appliedSuppressColumns = (typeof WeakSet !== 'undefined') ? new WeakSet() : { has: () => false, add: () => {} };
@@ -4904,8 +4887,8 @@ function aamsCellEdit(e, cell) {
         }
 
         // 3. 첫 번째 컬럼 유형 변경 시 하단 구분선 적용 (마스터 그리드 한정)
-        if (isMaster && suppressFields.length > 0) {
-            setupGroupSeparator(options, suppressFields[0]);
+        if (isMaster && suppressFields.length > 0 && !options.pbGroupGap && !options.groupBy) {
+            options.pbGroupGap = { fields: [suppressFields[0]], automatic: true };
         }
 
         // 4. 각 suppress 컬럼에 대해 계층형 중복 숨김 포매터 래핑
@@ -5135,6 +5118,7 @@ function aamsCellEdit(e, cell) {
         }
 
         function AamsTabulator(container, options = {}) {
+            if (options.pbGroupGap) options = {...options};
             if (options.eb_always_1_insert !== undefined || options.setlist4fontpointcolor || options.setlist4rowpointcolor) {
                 options = {...options};
             }
@@ -5233,7 +5217,9 @@ function aamsCellEdit(e, cell) {
             }
 
             // Tabulator 생성자에 전달 전 커스텀 options 프로퍼티 정리
+            const pbGroupGap = options.pbGroupGap;
             if (options) {
+                delete options.pbGroupGap;
                 delete options.suppressRepeatingColumns;
                 delete options.suppressDuplicateColumns;
                 delete options.isMasterGrid;
@@ -5272,6 +5258,7 @@ function aamsCellEdit(e, cell) {
 
             // Instantiate original Tabulator
             const table = new OriginalTabulator(container, options);
+            if (pbGroupGap) bindPbGroupGap(table, pbGroupGap);
             if (firstInsert) bindFirstInsert(table);
             if (paint) table.on('cellEdited',cell=>paint(cell.getRow()));
             const scheduleResize = bindResizeColumn(table, resizeField);
@@ -5312,24 +5299,6 @@ function aamsCellEdit(e, cell) {
                 }
                 return origAddColumn.apply(table, arguments);
             };
-
-            // 그룹 구분선이 활성화된 경우 데이터 로드 및 정렬 시 행 렌더링 갱신
-            if (options && options._isGroupSeparatorHooked) {
-                table.on("dataLoaded", function() {
-                    setTimeout(function() {
-                        if (table && typeof table.reformat === 'function') {
-                            table.reformat();
-                        }
-                    }, 20);
-                });
-                table.on("dataSorted", function() {
-                    setTimeout(function() {
-                        if (table && typeof table.reformat === 'function') {
-                            table.reformat();
-                        }
-                    }, 20);
-                });
-            }
 
             // Automatically attach row selection engine if selectable is enabled (default in AAMS)
             const isSelectable = (options.selectableRows !== false && options.selectable !== false);

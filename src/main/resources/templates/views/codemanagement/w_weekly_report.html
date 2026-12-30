@@ -35,11 +35,12 @@
 
         const title = '주간업무일지 출력';
         const defaultStatus = '출력주와 담당자를 선택하세요.';
+        const reportKey = data => data.forReporting ? 'weekly_rep' : 'weekly';
         const reportFile = data => data.forReporting ? 'rd_weekly_rep.mrd' : 'rd_weekly.mrd';
-        // The PB window passes sb, while the bundled MRD samples use bs_cd.
         const reportParams = data => ({week: data.week, ymd: data.ymd, sb: data.staff, bs_cd: data.staff});
         const engine = window.AamsReport;
         const viewer = engine.bindViewer(pane, {
+            jasperKey: reportKey,
             reportFile,
             modalId: 'weeklyReportMobileModal',
             defaultStatus,
@@ -103,7 +104,8 @@
                 showToast('인쇄할 주간업무일지를 먼저 조회하세요.', 'warning');
                 return;
             }
-            printMrdReport(reportFile(selectedReport), reportParams(selectedReport), {corpGr});
+            printReportUrl(engine.buildJasperPreviewUrl(reportKey(selectedReport), reportParams(selectedReport),
+                {corpGr, rootPane: pane}));
         };
         pane.onRefresh = () => {
             selectedReport = null;

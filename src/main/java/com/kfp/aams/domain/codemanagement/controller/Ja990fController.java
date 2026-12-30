@@ -5,11 +5,14 @@ import com.kfp.aams.domain.codemanagement.dto.Ja990fJeokyoDto;
 import com.kfp.aams.domain.codemanagement.dto.Ja990fMarketDto;
 import com.kfp.aams.domain.codemanagement.dto.Ja990fSaveRequestDto;
 import com.kfp.aams.domain.codemanagement.dto.Ja990fTrDto;
+import com.kfp.aams.domain.codemanagement.service.Ja990fJasperReportService;
 import com.kfp.aams.domain.codemanagement.service.Ja990fService;
 import com.kfp.aams.menu.service.MenuService;
 import com.kfp.aams.security.UserPrincipal;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
@@ -21,6 +24,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.HashMap;
 import java.util.List;
@@ -35,6 +39,7 @@ import java.util.Map;
 public class Ja990fController {
 
     private final Ja990fService ja990fService;
+    private final Ja990fJasperReportService reportService;
     private final MenuService menuService;
 
     @GetMapping({"/views/w_ja990f", "/views/codemanagement/w_ja990f"})
@@ -75,6 +80,27 @@ public class Ja990fController {
     @ResponseBody
     public List<Ja990fMarketDto> markets(@RequestParam("trCd") String trCd) {
         return ja990fService.getMarkets(trCd);
+    }
+
+    @GetMapping("/api/codemanagement/ja990f/report")
+    public ResponseEntity<byte[]> report(@AuthenticationPrincipal UserPrincipal principal,
+                                         @RequestParam String corpGr,
+                                         @RequestParam String trCd) throws Exception {
+        if (principal == null || principal.getUserId() == null) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "로그인이 필요합니다.");
+        }
+        if (!"Y".equalsIgnoreCase(principal.getAdminYn())) {
+            var programs = menuService.getPermittedPgmSet(principal.getUserId(), principal.getUserNm());
+            if (programs == null || programs.stream().noneMatch("W_JA990F"::equalsIgnoreCase)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "거래코드별 분개유형 조회 권한이 필요합니다.");
+            }
+        }
+        try {
+            return ResponseEntity.ok().contentType(MediaType.parseMediaType("text/html; charset=UTF-8"))
+                    .body(reportService.preview(corpGr, trCd));
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, exception.getMessage(), exception);
+        }
     }
 
     @PostMapping("/api/codemanagement/ja990f/save")

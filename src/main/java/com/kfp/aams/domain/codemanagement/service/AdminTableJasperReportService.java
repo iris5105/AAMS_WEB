@@ -1,53 +1,77 @@
 package com.kfp.aams.domain.codemanagement.service;
 
-import com.kfp.aams.common.service.JasperHtmlExportSupport;
-import com.kfp.aams.common.service.KoreanReportFontResolver;
+import com.kfp.aams.common.jasper.JasperReportEngine;
+import com.kfp.aams.common.jasper.JasperReportProvider;
+import com.kfp.aams.common.jasper.JasperReportRequest;
+import com.kfp.aams.common.service.JasperReportExportSupport;
 import com.kfp.aams.common.service.RdReportService;
 import com.kfp.aams.domain.codemanagement.dto.AdminTableReportDto;
 import com.kfp.aams.domain.codemanagement.mapper.AdminTableMapper;
-import java.io.ByteArrayOutputStream;
-import java.io.InputStream;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
 import java.util.Map;
-import lombok.RequiredArgsConstructor;
+import java.util.Set;
 import lombok.Value;
-import net.sf.jasperreports.engine.JRException;
-import net.sf.jasperreports.engine.JRPropertiesUtil;
-import net.sf.jasperreports.engine.JasperCompileManager;
-import net.sf.jasperreports.engine.JasperFillManager;
-import net.sf.jasperreports.engine.JasperPrint;
-import net.sf.jasperreports.engine.JasperReport;
-import net.sf.jasperreports.engine.SimpleJasperReportsContext;
-import net.sf.jasperreports.engine.data.JRBeanCollectionDataSource;
-import net.sf.jasperreports.engine.export.JRPdfExporter;
-import net.sf.jasperreports.engine.export.ooxml.JRDocxExporter;
-import net.sf.jasperreports.engine.export.ooxml.JRPptxExporter;
-import net.sf.jasperreports.engine.export.ooxml.JRXlsxExporter;
-import net.sf.jasperreports.export.Exporter;
-import net.sf.jasperreports.export.ExporterInput;
-import net.sf.jasperreports.export.OutputStreamExporterOutput;
-import net.sf.jasperreports.export.SimpleExporterInput;
-import net.sf.jasperreports.export.SimpleOutputStreamExporterOutput;
-import net.sf.jasperreports.export.SimpleXlsxReportConfiguration;
-import org.springframework.core.io.ClassPathResource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * 테이블 레이아웃 (Admin Table) JasperReports Provider.
+ * - reportKey: "admin_table", "admin_table_a4", "admin_table_rd"
+ */
 @Service
-@RequiredArgsConstructor
-public class AdminTableJasperReportService {
+public class AdminTableJasperReportService implements JasperReportProvider {
+
     private static final int ORACLE_IN_LIMIT = 1000;
     private static final int A4_INDEX_ROWS_PER_COLUMN = 52;
     private static final DateTimeFormatter PRINT_TIME = DateTimeFormatter.ofPattern("yyyy.MM.dd HH:mm:ss");
 
     private final AdminTableMapper mapper;
-    private final KoreanReportFontResolver fontResolver;
-    private final Map<Layout, JasperReport> compiledReports = new java.util.EnumMap<>(Layout.class);
+    private final JasperReportEngine engine;
+
+    @Autowired
+    public AdminTableJasperReportService(AdminTableMapper mapper, JasperReportEngine engine) {
+        this.mapper = mapper;
+        this.engine = engine;
+    }
+
+    /** 단위 테스트 호환 생성자 */
+    public AdminTableJasperReportService(AdminTableMapper mapper, JasperReportExportSupport exportSupport) {
+        this(mapper, new JasperReportEngine(exportSupport));
+    }
+
+    @Override
+    public String getReportKey() {
+        return "admin_table";
+    }
+
+    @Override
+    public String getRequiredProgramId() {
+        return "W_ADMIN_TABLE";
+    }
+
+    @Override
+    public Set<String> getReportKeys() {
+        return Set.of("admin_table", "admin_table_a4", "admin_table_rd");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public RdReportService.ExportResult generate(JasperReportRequest request) throws Exception {
+        String layoutParam = request.get("layout");
+        Layout layout = ("admin_table_rd".equalsIgnoreCase(request.getReportKey())
+                || "rd".equalsIgnoreCase(layoutParam)) ? Layout.RD : Layout.A4;
+        List<String> tableNames = request.getCsvList("tableNames");
+        if (tableNames.isEmpty()) {
+            tableNames = request.getCsvList("tables");
+        }
+        return generateReport(tableNames, request.getFormat(), layout);
+    }
 
     @Transactional(readOnly = true)
     public RdReportService.ExportResult generateReport(List<String> tableNames, String format, Layout layout) throws Exception {
@@ -94,28 +118,9 @@ public class AdminTableJasperReportService {
             }
         }
 
-        JasperPrint print = JasperFillManager.fillReport(getCompiledReport(layout),
-                Map.of("PRINTED_AT", LocalDateTime.now().format(PRINT_TIME)), new JRBeanCollectionDataSource(rows));
-        String baseName = layout.fileName;
-        return switch (format.toLowerCase(Locale.ROOT)) {
-            case "html" -> new RdReportService.ExportResult(JasperHtmlExportSupport.exportHtml(print),
-                    baseName + ".html", "text/html; charset=UTF-8");
-            case "pdf" -> write(print, pdfExporter(), baseName + ".pdf", "application/pdf");
-            case "excel" -> {
-                var exporter = new JRXlsxExporter();
-                var configuration = new SimpleXlsxReportConfiguration();
-                configuration.setDetectCellType(true);
-                configuration.setRemoveEmptySpaceBetweenRows(true);
-                exporter.setConfiguration(configuration);
-                yield write(print, exporter, baseName + ".xlsx",
-                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-            }
-            case "word" -> write(print, new JRDocxExporter(), baseName + ".docx",
-                    "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
-            case "ppt" -> write(print, new JRPptxExporter(), baseName + ".pptx",
-                    "application/vnd.openxmlformats-officedocument.presentationml.presentation");
-            default -> throw new IllegalArgumentException("지원하지 않는 내보내기 형식입니다.");
-        };
+        Map<String, Object> parameters = new HashMap<>();
+        parameters.put("PRINTED_AT", LocalDateTime.now().format(PRINT_TIME));
+        return engine.fillAndExport(layout.template, parameters, rows, layout.fileName, format);
     }
 
     private int addA4IndexPages(List<Row> rows, int section, List<AdminTableReportDto.IndexColumn> indexes) {
@@ -143,43 +148,6 @@ public class AdminTableJasperReportService {
         }
         return new Row(section, true, null, null, index.getTablespaceName(), index.getIndexName(),
                 index.getUniq(), index.getColumnName(), index.getColumnPosition(), null, rightHeading, rightIndex);
-    }
-
-    private synchronized JasperReport getCompiledReport(Layout layout) throws Exception {
-        JasperReport report = compiledReports.get(layout);
-        if (report == null) {
-            try (InputStream input = new ClassPathResource(layout.template).getInputStream()) {
-                report = JasperCompileManager.compileReport(input);
-                compiledReports.put(layout, report);
-            }
-        }
-        return report;
-    }
-
-    private JRPdfExporter pdfExporter() {
-        var context = new SimpleJasperReportsContext();
-        var font = fontResolver.resolveRegularFont();
-        if (font != null) {
-            String path = font.getAbsolutePath().replace('\\', '/');
-            if (path.toLowerCase(Locale.ROOT).endsWith(".ttc")) {
-                path += ",0";
-            }
-            JRPropertiesUtil properties = JRPropertiesUtil.getInstance(context);
-            properties.setProperty("net.sf.jasperreports.default.pdf.font.name", path);
-            properties.setProperty("net.sf.jasperreports.default.pdf.encoding", "Identity-H");
-            properties.setProperty("net.sf.jasperreports.default.pdf.embedded", "true");
-        }
-        return new JRPdfExporter(context);
-    }
-
-    private RdReportService.ExportResult write(JasperPrint print,
-            Exporter<ExporterInput, ?, ?, OutputStreamExporterOutput> exporter, String filename, String contentType)
-            throws JRException {
-        var output = new ByteArrayOutputStream();
-        exporter.setExporterInput(new SimpleExporterInput(print));
-        exporter.setExporterOutput(new SimpleOutputStreamExporterOutput(output));
-        exporter.exportReport();
-        return new RdReportService.ExportResult(output.toByteArray(), filename, contentType);
     }
 
     public enum Layout {

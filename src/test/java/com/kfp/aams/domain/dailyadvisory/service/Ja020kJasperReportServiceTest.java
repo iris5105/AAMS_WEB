@@ -128,7 +128,7 @@ class Ja020kJasperReportServiceTest {
                 .contains("브릴리언트 코리아(808계좌)")
                 .contains("139,047,811")
                 .contains("140,505,505")
-                .contains("100.00");
+                .doesNotContain("비율");
 
         RdReportService.ExportResult xlsx = service.render1120Report("2026-12-22", sampleRows, "xlsx");
         assertThat(xlsx.getData()).isNotEmpty();
@@ -215,9 +215,8 @@ class Ja020kJasperReportServiceTest {
                 .contains("디비캐피탈")
                 .contains("주식미수입금")
                 .contains("8,767,104")
-                .contains("47.73")
-                .contains("52.27")
-                .contains("(주)교보에스비아이저축은행");
+                .contains("(주)교보에스비아이저축은행")
+                .doesNotContain("비율");
 
         RdReportService.ExportResult xlsx = service.renderOtherReport("2026-12-22", sampleRows, "xlsx");
         assertThat(xlsx.getData()).isNotEmpty();

@@ -166,6 +166,7 @@
                 const elMaster = pane.querySelector('#gridMaster');
                 if (elMaster) {
                     gridMaster = new Tabulator(elMaster, {
+                        pbGroupGap: { fields: ['week'] },
                         height: "100%",
                         layout: "fitDataFill",
                         selectableRows: 1,
@@ -728,7 +729,6 @@
 
                     showLoading(false);
 
-                    if (typeof showToast === 'function') showToast("화면이 초기화되었습니다.", "info");
                 };
 
                 pane.onExcel = function () {

@@ -255,6 +255,12 @@
   color: #1e293b !important;
 }
 
+/* 하단 격자선 1px 아래에 세로선이 없는 그룹 공백 3px을 둔다. */
+.tabulator .tabulator-table .tabulator-row.aams-pb-group-gap {
+  border-bottom: 4px solid #e6e6fa !important;
+  border-image: linear-gradient(to top, #e6e6fa 3px, #e2e8f0 3px) 0 0 4 0 !important;
+}
+
 .tabulator-aams-grid .tabulator-row:nth-child(even),
 .tabulator-dw-grid .tabulator-row:nth-child(even) {
   background-color: #f8fafc !important;

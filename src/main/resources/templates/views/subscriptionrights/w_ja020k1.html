@@ -101,6 +101,7 @@
 
                 // d_uzm0hy.srd의 컬럼 x좌표 순서와 100% 일치
                 grid = new Tabulator(gridEl, {
+                    pbGroupGap: { fields: ['mgCd'] },
                     height: "100%",
                     layout: "fitDataFill",
                     selectableRows: 1,
@@ -323,37 +324,18 @@
                 var reportEngine = window.AamsReport;
                 reportViewer = (reportEngine && typeof reportEngine.bindViewer === 'function')
                     ? reportEngine.bindViewer(currentPane, {
+                        jasperKey: 'ja020k1',
                         zoom: 150,
                         modalSelector: '#ja020k1MobileModal',
                         grid: function () { return grid; },
-                        buildPreviewUrl: function (data) {
-                            var corpGr = resolveCorpGr(currentPane);
-                            var ymd = getFilterYmd(currentPane);
-                            var fundCd = (data && data.fundCd) ? data.fundCd : '';
-                            var fundNm = (data && data.fundNm) ? data.fundNm : '';
-                            var gugan = (data && data.gugan != null) ? String(data.gugan).trim() : '';
-                            var rawUrl = '/api/daily/ja020k1/preview?corpGr=' + encodeURIComponent(corpGr) +
-                                '&fundCd=' + encodeURIComponent(fundCd) +
-                                '&fundNm=' + encodeURIComponent(fundNm) +
-                                '&ymd=' + encodeURIComponent(ymd) +
-                                '&gugan=' + encodeURIComponent(gugan) +
-                                '&t=' + new Date().getTime();
-                            return reportEngine.formatPreviewUrl(rawUrl, 150);
+                        buildParams: function (data) {
+                            return {
+                                fundCd: (data && data.fundCd) ? data.fundCd : '',
+                                fundNm: (data && data.fundNm) ? data.fundNm : '',
+                                ymd: getFilterYmd(currentPane),
+                                gugan: (data && data.gugan != null) ? String(data.gugan).trim() : ''
+                            };
                         },
-                        buildExportUrl: function (data, format) {
-                        var corpGr = resolveCorpGr(currentPane);
-                        var ymd = getFilterYmd(currentPane);
-                        var fundCd = (data && data.fundCd) ? data.fundCd : '';
-                        var fundNm = (data && data.fundNm) ? data.fundNm : '';
-                        var gugan = (data && data.gugan != null) ? String(data.gugan).trim() : '';
-                        return '/api/daily/ja020k1/export?corpGr=' + encodeURIComponent(corpGr) +
-                            '&fundCd=' + encodeURIComponent(fundCd) +
-                            '&fundNm=' + encodeURIComponent(fundNm) +
-                            '&ymd=' + encodeURIComponent(ymd) +
-                            '&gugan=' + encodeURIComponent(gugan) +
-                            '&format=' + encodeURIComponent(format || 'pdf') +
-                            '&t=' + new Date().getTime();
-                    },
                     getTitle: function (data) {
                         var fundNm = (data && data.fundNm) ? data.fundNm : '';
                         var fundCd = (data && data.fundCd) ? data.fundCd : '';
@@ -399,9 +381,6 @@
                         filterYmdInput.value = initialYmd;
                     }
 
-                    if (typeof showToast === "function") {
-                        showToast("화면이 초기화되었습니다.", "info");
-                    }
                 };
 
                 // 파워빌더 eb_direct_retrieve = true 규격 준수: 화면 오픈 시 자동 조회 실행

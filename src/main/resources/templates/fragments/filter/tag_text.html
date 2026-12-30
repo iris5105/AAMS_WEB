@@ -1,0 +1,9 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <!-- w_winpage.wue_lastopen: 동적 안내는 갱신할 요소만 남기고 빈 상태에서는 숨긴다. -->
+    <span th:fragment="tag(tagValue, tagId)" class="dw-filter-tag"
+          th:if="${tagId != null or (tagValue != null and !#strings.isEmpty(#strings.trim(tagValue)))}"
+          th:id="${tagId}" th:text="${tagValue}"></span>
+</body>
+</html>

@@ -165,6 +165,7 @@
             };
         }
         const master = new Tabulator(find('.control-grid'), {
+            pbGroupGap: { fields: ['inner_gr'] },
             autoSelectFirst:false, layout:'fitDataFill', height:'100%', selectableRows:1, editTriggerEvent:'click',
             placeholder:'조회된 자료가 없습니다.', columnHeaderVertAlign:'middle',
             columns:buildColumns(listId),

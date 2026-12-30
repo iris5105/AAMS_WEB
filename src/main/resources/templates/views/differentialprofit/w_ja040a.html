@@ -303,6 +303,7 @@
             if (!el || masterGrid) return;
 
             masterGrid = new Tabulator(el, {
+                pbGroupGap: { fields: ['mcCode'] },
                 height: '100%',
                 layout: 'fitDataFill',
                 selectableRows: 1,
@@ -1072,6 +1073,7 @@
 
             if (!aboveGrid) {
                 aboveGrid = new Tabulator(gridEl, {
+                    pbGroupGap: { fields: ['corpGr'] },
                     height: '100%',
                     layout: 'fitDataFill',
                     dataLoader: false,
@@ -1248,7 +1250,6 @@
             if (cntEl) cntEl.textContent = '0건';
 
             syncToolbarState();
-            notify('화면이 초기화되었습니다.', 'info');
         };
 
         async function init() {

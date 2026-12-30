@@ -18,13 +18,10 @@
                 <i class="fa-solid fa-calculator"></i>
                 <span>차액반영</span>
             </button>
+            <span th:replace="~{fragments/filter/tag_text :: tag('주식 미수입금/미지급금은 LOAD순자산에 반영되어 있지 않으므로 조정', null)}"></span>
         </div>
     </div>
 
-    <!-- 3. Guidance Alert (dw_c tag) -->
-    <div class="alert alert-info py-1 px-3 mb-1 mx-2 small" style="background-color: #f0fdf4; border-color: #bbf7d0; color: #166534; flex-shrink: 0;">
-        <i class="fa-solid fa-circle-info me-1"></i> 주식 미수입금/미지급금은 LOAD순자산에 반영되어 있지 않으므로 조정됩니다.
-    </div>
 
     <!-- 4. Main Grid Section (d_ja010g1_common.srd / sht0ye + uzm0uh) -->
     <div class="grid-section" style="flex: 1 1 auto; height: calc(100% - 110px); min-height: 0; padding: 0 12px 8px; display: flex; flex-direction: column;">

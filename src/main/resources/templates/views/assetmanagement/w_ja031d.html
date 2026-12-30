@@ -20,9 +20,7 @@
     <div class="filter-bar">
         <div class="filter-left">
             <div th:replace="~{fragments/filter/dc_ymd_dddw :: filter(labelYmd='영업일자', labelDddw='거래코드')}"></div>
-            <span class="filter-guide-text" style="color: #64748b; font-size: 12px; margin-left: 12px; display: inline-flex; align-items: center; gap: 4px;">
-                <i class="fa-solid fa-circle-info" style="color: #3b82f6;"></i> 전부매도시 매매좌수를 더블클릭 / 매수분 좌수보정도 H61 매수확정(선급수수료) 거래이용
-            </span>
+            <span th:replace="~{fragments/filter/tag_text :: tag('전부매도시 매매좌수를 더블클릭 / 매수분 좌수보정도 H61 매수확정(선급수수료) 거래이용', null)}"></span>
         </div>
     </div>
 
@@ -909,9 +907,6 @@
                     if (field('filterYmd')) field('filterYmd').value = initialYmd;
                     await refreshDddwSelect();
                     await updateHighlightDates();
-                    if (typeof showToast === 'function') {
-                        showToast('화면이 초기화되었습니다.', 'info');
-                    }
                 };
 
                 pane.onCorpGrChange = async function (newCorpGr) {

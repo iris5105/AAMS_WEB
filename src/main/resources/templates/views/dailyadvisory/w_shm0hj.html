@@ -283,6 +283,7 @@
                 if (!container) return;
 
                 gridMaster = new Tabulator(container, {
+                    pbGroupGap: { fields: ['fundCd'] },
                     eb_always_1_insert: true,
                     layout: "fitDataFill",
                     height: "100%",
@@ -1222,9 +1223,6 @@
                             }
                         }
 
-                        if (typeof showToast === "function") {
-                            showToast("화면이 초기화되었습니다.", "info");
-                        }
                     };
                 }
 

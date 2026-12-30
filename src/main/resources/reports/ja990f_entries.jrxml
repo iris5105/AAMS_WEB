@@ -1,0 +1,259 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ja990f_entries" pageWidth="595" pageHeight="842" orientation="Portrait"
+              columnWidth="538" leftMargin="29" rightMargin="28" topMargin="45" bottomMargin="24"
+              whenNoDataType="NoPages">
+
+    <style name="Base" isDefault="true" fontName="SansSerif" fontSize="8"/>
+    <style name="Title" style="Base" fontSize="13" isBold="true"/>
+    <style name="Cell" style="Base">
+        <box leftPadding="2" rightPadding="2"><pen lineWidth="0.5"/></box>
+    </style>
+
+    <field name="section" class="java.lang.Integer"/>
+    <field name="rightColumn" class="java.lang.Boolean"/>
+    <field name="entryTrCd" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.trCd"/>
+    </field>
+    <field name="entryTrNm" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.trNm"/>
+    </field>
+    <field name="fundGb" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.fundGb"/>
+    </field>
+    <field name="upmuGb" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.upmuGb"/>
+    </field>
+    <field name="jasanGb" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.jasanGb"/>
+    </field>
+    <field name="drNo" class="java.lang.Integer">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.drNo"/>
+    </field>
+    <field name="drGwamok" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.drGwamok"/>
+    </field>
+    <field name="drNm" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.drNm"/>
+    </field>
+    <field name="crNo" class="java.lang.Integer">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.crNo"/>
+    </field>
+    <field name="crGwamok" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.crGwamok"/>
+    </field>
+    <field name="crNm" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.crNm"/>
+    </field>
+    <field name="jeokyoCd" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.jeokyoCd"/>
+    </field>
+    <field name="jeokyoNm" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="entry.jeokyoNm"/>
+    </field>
+    <field name="leftTrCd" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="leftShortcut.trCd"/>
+    </field>
+    <field name="leftTrNm" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="leftShortcut.trNm"/>
+    </field>
+    <field name="leftDancGb" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="leftShortcut.dancGb"/>
+    </field>
+    <field name="leftDancNm" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="leftShortcut.dancNm"/>
+    </field>
+    <field name="rightTrCd" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="rightShortcut.trCd"/>
+    </field>
+    <field name="rightTrNm" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="rightShortcut.trNm"/>
+    </field>
+    <field name="rightDancGb" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="rightShortcut.dancGb"/>
+    </field>
+    <field name="rightDancNm" class="java.lang.String">
+        <property name="net.sf.jasperreports.javabean.field.property" value="rightShortcut.dancNm"/>
+    </field>
+
+    <group name="Section" isStartNewPage="true" isReprintHeaderOnEachPage="true">
+        <groupExpression><![CDATA[$F{section}]]></groupExpression>
+        <groupHeader>
+            <band height="45" splitType="Prevent">
+                <printWhenExpression><![CDATA[$F{section} == 0]]></printWhenExpression>
+                <staticText>
+                    <reportElement style="Title" x="0" y="0" width="538" height="22"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[거래코드별 분개유형]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="22" width="96" height="23"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[거래코드명]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="96" y="22" width="26" height="23"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[펀드
+구분]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="122" y="22" width="26" height="23"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[업무
+구분]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="148" y="22" width="26" height="23"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[자산
+분류]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="174" y="22" width="14" height="23"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[#]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="188" y="22" width="119" height="23"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[차변계정과목]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="307" y="22" width="14" height="23"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[#]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="321" y="22" width="119" height="23"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[대변계정과목]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="440" y="22" width="98" height="23"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[적요]]></text>
+                </staticText>
+            </band>
+            <band height="38" splitType="Prevent">
+                <printWhenExpression><![CDATA[$F{section} > 0]]></printWhenExpression>
+                <staticText>
+                    <reportElement style="Title" x="0" y="0" width="260" height="22"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[거래코드별 단축식별자]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="0" y="22" width="147" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[거래코드명]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="147" y="22" width="113" height="16"/>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[단축식별자명]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Title" x="274" y="0" width="260" height="22">
+                        <printWhenExpression><![CDATA[$F{rightColumn}]]></printWhenExpression>
+                    </reportElement>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[거래코드별 단축식별자]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="274" y="22" width="147" height="16">
+                        <printWhenExpression><![CDATA[$F{rightColumn}]]></printWhenExpression>
+                    </reportElement>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[거래코드명]]></text>
+                </staticText>
+                <staticText>
+                    <reportElement style="Cell" x="421" y="22" width="113" height="16">
+                        <printWhenExpression><![CDATA[$F{rightColumn}]]></printWhenExpression>
+                    </reportElement>
+                    <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                    <text><![CDATA[단축식별자명]]></text>
+                </staticText>
+            </band>
+        </groupHeader>
+    </group>
+
+    <detail>
+        <band height="15" splitType="Prevent">
+            <printWhenExpression><![CDATA[$F{section} == 0 && $F{entryTrCd} != null]]></printWhenExpression>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="0" y="0" width="96" height="15"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{entryTrCd} == null ? $F{entryTrNm} : $F{entryTrNm} == null ? $F{entryTrCd} : $F{entryTrCd} + " " + $F{entryTrNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="96" y="0" width="26" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{fundGb}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="122" y="0" width="26" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{upmuGb}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="148" y="0" width="26" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{jasanGb}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="174" y="0" width="14" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{drNo}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="188" y="0" width="119" height="15"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{drGwamok} == null ? $F{drNm} : $F{drNm} == null ? $F{drGwamok} : $F{drGwamok} + " " + $F{drNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="307" y="0" width="14" height="15"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle"/>
+                <textFieldExpression><![CDATA[$F{crNo}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="321" y="0" width="119" height="15"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{crGwamok} == null ? $F{crNm} : $F{crNm} == null ? $F{crGwamok} : $F{crGwamok} + " " + $F{crNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="440" y="0" width="98" height="15"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{jeokyoCd} == null ? $F{jeokyoNm} : $F{jeokyoNm} == null ? $F{jeokyoCd} : $F{jeokyoCd} + " " + $F{jeokyoNm}]]></textFieldExpression>
+            </textField>
+        </band>
+        <band height="15" splitType="Prevent">
+            <printWhenExpression><![CDATA[$F{section} > 0 && $F{leftTrCd} != null]]></printWhenExpression>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="0" y="0" width="147" height="15"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{leftTrCd} == null ? $F{leftTrNm} : $F{leftTrNm} == null ? $F{leftTrCd} : $F{leftTrCd} + " " + $F{leftTrNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="147" y="0" width="113" height="15"/>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{leftDancGb} == null ? $F{leftDancNm} : $F{leftDancNm} == null ? $F{leftDancGb} : $F{leftDancGb} + " : " + $F{leftDancNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="274" y="0" width="147" height="15">
+                    <printWhenExpression><![CDATA[$F{rightTrCd} != null]]></printWhenExpression>
+                </reportElement>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{rightTrCd} == null ? $F{rightTrNm} : $F{rightTrNm} == null ? $F{rightTrCd} : $F{rightTrCd} + " " + $F{rightTrNm}]]></textFieldExpression>
+            </textField>
+            <textField isBlankWhenNull="true" textAdjust="ScaleFont">
+                <reportElement style="Cell" x="421" y="0" width="113" height="15">
+                    <printWhenExpression><![CDATA[$F{rightTrCd} != null]]></printWhenExpression>
+                </reportElement>
+                <textElement textAlignment="Left" verticalAlignment="Middle"/>
+            <textFieldExpression><![CDATA[$F{rightDancGb} == null ? $F{rightDancNm} : $F{rightDancNm} == null ? $F{rightDancGb} : $F{rightDancGb} + " : " + $F{rightDancNm}]]></textFieldExpression>
+            </textField>
+        </band>
+    </detail>
+</jasperReport>

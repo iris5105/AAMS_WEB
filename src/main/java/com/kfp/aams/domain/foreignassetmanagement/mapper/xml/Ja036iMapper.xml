@@ -32,4 +32,170 @@
                 , ia.FUND_CD ASC
     </select>
 
+    <select id="selectReportFundCurrency" resultType="string">
+        SELECT ia.FUND_CURRENCY
+          FROM SZM0IA ia
+         WHERE ia.CORP_GR = #{corpGr}
+           AND ia.FUND_CD = #{fundCd}
+    </select>
+
+    <select id="selectReportAmounts" resultType="com.kfp.aams.domain.foreignassetmanagement.dto.Ja036iReportDto$Amounts">
+        <![CDATA[
+        SELECT #{fundCurrency} AS fund_currency
+             , MAX(e0101) AS e0101
+             , MAX(e0102) AS e0102
+             , MAX(e0103) AS e0103
+             , MAX(e0104) AS e0104
+             , MAX(e0105) AS e0105
+             , MAX(e0106) AS e0106
+             , MAX(e0107) AS e0107
+             , MAX(e0108) AS e0108
+             , MAX(fst_seolj_ymd1)  AS fst_seolj_ymd1
+             , MAX(sanghw_ymd1) AS sanghw_ymd1
+             , MAX(bf_gyul_ymd) AS bf_gyul_ymd
+             , MAX(af_gyul_ymd) AS af_gyul_ymd
+             , MAX(company_name) AS company_name
+             , MAX(idno) AS idno
+          FROM (SELECT F_GET_SYUR110_EAEK(t1.corp_gr,t1.ymd,t1.fund_cd,'E0101',#{fundCurrency}) AS e0101
+                     , F_GET_SYUR110_EAEK(t1.corp_gr,t1.ymd,t1.fund_cd,'E0102',#{fundCurrency}) AS e0102
+                     , F_GET_SYUR110_EAEK(t1.corp_gr,t1.ymd,t1.fund_cd,'E0103',#{fundCurrency}) AS e0103
+                     , F_GET_SYUR110_EAEK(t1.corp_gr,t1.ymd,t1.fund_cd,'E0104',#{fundCurrency}) AS e0104
+                     , NVL((CASE WHEN gwamok='E0105' THEN NVL(junj,0) + NVL(dr_aek,0) - NVL(cr_aek,0) END), 0)  AS e0105
+                     , NVL((CASE WHEN gwamok='E0106' THEN NVL(junj,0) + NVL(dr_aek,0) - NVL(cr_aek,0) END), 0)  AS e0106
+                     , NVL((CASE WHEN gwamok='E0107' THEN NVL(junj,0) + NVL(dr_aek,0) - NVL(cr_aek,0) END), 0)  AS e0107
+                     , NVL((CASE WHEN gwamok='E0108' THEN NVL(junj,0) + NVL(dr_aek,0) - NVL(cr_aek,0) END), 0)  AS e0108
+                     , TO_CHAR(ia.fst_seolj_ymd,'yyyy.mm.dd') AS fst_seolj_ymd1
+                     , TO_CHAR(NVL(ia.sanghw_ymd,ia.bf_gyul_ymd), 'yyyy.mm.dd') AS sanghw_ymd1
+                     , TO_CHAR(ia.bf_gyul_ymd,'yyyy.mm.dd') AS bf_gyul_ymd
+                     , TO_CHAR(ia.af_gyul_ymd,'yyyy.mm.dd') AS af_gyul_ymd
+                     , aa.company_name AS company_name
+                     , ab.idno AS idno
+                  FROM SZX0DT dt
+                     , SKM0AG t1
+                     , SZM0IA ia
+                     , SZX0AA aa
+                     , SZX0AB ab
+                 WHERE dt.corp_gr       = #{corpGr}
+                   AND t1.work_gb       = 'A'
+                   AND t1.fund_currency = 'KRW'
+                   AND t1.fund_cd       = #{fundCd}
+                   AND t1.gwamok        LIKE 'E%'
+                   AND t1.corp_gr       = dt.corp_gr
+                   AND t1.ymd           > dt.last_ymd
+                   AND t1.ymd           = #{ymd,jdbcType=DATE}
+                   AND ia.corp_gr       = t1.corp_gr
+                   AND ia.fund_cd       = t1.fund_cd
+                   AND aa.corp_gr       = t1.corp_gr
+                   AND ab.ymd           = (SELECT MAX(ymd)
+                                             FROM SZX0AB ta
+                                            WHERE ta.corp_gr = #{corpGr}
+                                              AND ta.ymd     <= #{ymd,jdbcType=DATE})
+                   AND ab.corp_gr       = t1.corp_gr
+                UNION ALL
+                SELECT F_GET_SYUR110_EAEK(t1.corp_gr,t1.ymd,t1.fund_cd,'E0101',#{fundCurrency})
+                     , F_GET_SYUR110_EAEK(t1.corp_gr,t1.ymd,t1.fund_cd,'E0102',#{fundCurrency})
+                     , F_GET_SYUR110_EAEK(t1.corp_gr,t1.ymd,t1.fund_cd,'E0103',#{fundCurrency})
+                     , F_GET_SYUR110_EAEK(t1.corp_gr,t1.ymd,t1.fund_cd,'E0104',#{fundCurrency})
+                     , NVL((CASE WHEN gwamok='E0105' THEN NVL(junj,0) + NVL(dr_aek,0) - NVL(cr_aek,0) END), 0)
+                     , NVL((CASE WHEN gwamok='E0106' THEN NVL(junj,0) + NVL(dr_aek,0) - NVL(cr_aek,0) END), 0)
+                     , NVL((CASE WHEN gwamok='E0107' THEN NVL(junj,0) + NVL(dr_aek,0) - NVL(cr_aek,0) END), 0)
+                     , NVL((CASE WHEN gwamok='E0108' THEN NVL(junj,0) + NVL(dr_aek,0) - NVL(cr_aek,0) END), 0)
+                     , TO_CHAR(ia.fst_seolj_ymd,'yyyy.mm.dd')
+                     , TO_CHAR(NVL(ia.sanghw_ymd,ia.bf_gyul_ymd), 'yyyy.mm.dd')
+                     , TO_CHAR(ia.bf_gyul_ymd,'yyyy.mm.dd')
+                     , TO_CHAR(ia.af_gyul_ymd,'yyyy.mm.dd')
+                     , aa.company_name
+                     , ab.idno
+                  FROM SZX0DT dt
+                     , UZM0CD t1
+                     , SZM0IA ia
+                     , SZX0AA aa
+                     , SZX0AB ab
+                 WHERE dt.corp_gr       = #{corpGr}
+                   AND t1.work_gb       = 'A'
+                   AND t1.fund_cd       = #{fundCd}
+                   AND t1.gwamok        LIKE 'E%'
+                   AND t1.fund_currency = 'KRW'
+                   AND t1.corp_gr       = dt.corp_gr
+                   AND t1.ymd           <= dt.last_ymd
+                   AND t1.ymd           = #{ymd,jdbcType=DATE}
+                   AND ia.corp_gr       = t1.corp_gr
+                   AND ia.fund_cd       = t1.fund_cd
+                   AND aa.corp_gr       = t1.corp_gr
+                   AND ab.ymd           = (SELECT MAX(ymd)
+                                             FROM SZX0AB ta
+                                            WHERE ta.corp_gr = #{corpGr}
+                                              AND ta.ymd     <= #{ymd,jdbcType=DATE})
+                   AND ab.corp_gr       = t1.corp_gr
+                ) tt
+        ]]>
+    </select>
+
+    <select id="selectReportApplicant" resultType="com.kfp.aams.domain.foreignassetmanagement.dto.Ja036iReportDto$Applicant">
+        <![CDATA[
+        SELECT  aa.company_name
+              , ab.ceo_nm
+              , ab.idno
+              , ab.tel_no
+              , SUBSTR(ab.juso,1,(CASE WHEN INSTR(ab.juso,'(')=0 THEN LENGTH(ab.juso)
+                                                                 ELSE INSTR(ab.juso,'(') -1 END))  AS address_1
+              , SUBSTR(ab.juso,CASE WHEN INSTR(ab.juso,'(')  !=0 THEN INSTR(ab.juso,'(') END) AS address_2
+              , t1.fund_cd
+              , t1.fund_nm
+              , TO_CHAR(t1.fst_seolj_ymd,'yyyy.mm.dd') AS fst_seolj_ymd1
+              , TO_CHAR(nvl(t1.sanghw_ymd,t1.bf_gyul_ymd),'yyyy.mm.dd') AS sanghw_ymd1
+              , TO_CHAR(gi.bf_gyul_ymd + 1,'yyyy.mm.dd') AS fst_seolj_ymd
+              , TO_CHAR(gi.af_gyul_ymd,'yyyy.mm.dd') AS sanghw_ymd
+              , f_szx0gr('AB', substrb(t1.bunryu_cd, 2, 2)) AS type_1
+              , f_szx0gr('AF', substrb(t1.bunryu_cd, 7, 1)) || '형' AS type_2
+              , f_szx0gr('AC', substrb(t1.bunryu_cd, 4, 1), 'efnm') || '형' AS type_3
+              , t1.bunryu_cd
+        FROM    szm0fd t1
+              , szx0aa aa
+              , szx0ab ab
+              , szm0gi gi
+        WHERE   t1.corp_gr = #{corpGr}
+          AND   t1.fund_cd = #{fundCd}
+          AND   aa.corp_gr = t1.corp_gr
+          AND   ab.corp_gr = aa.corp_gr
+          AND   ab.ymd     = (SELECT  MAX(ymd)
+                              FROM    szx0ab ta
+                              WHERE   ta.corp_gr = #{corpGr}
+                                AND   ta.ymd     <= #{ymd,jdbcType=DATE} )
+          AND   gi.corp_gr = t1.corp_gr
+          AND   gi.fund_cd = t1.fund_cd
+          AND   #{ymd,jdbcType=DATE} Between  (gi.bf_gyul_ymd + 1) And gi.af_gyul_ymd
+        ]]>
+    </select>
+
+    <select id="selectReportDetails" resultType="com.kfp.aams.domain.foreignassetmanagement.dto.Ja036iReportDto$Detail">
+        <![CDATA[
+        SELECT  t1.ymd
+              , t1.tr_cd
+              , CASE WHEN INSTR(gc.tr_nm,'이익')>0 THEN '이자'
+                                                   ELSE '배당' END AS so_gubun
+              , SUBSTR(t1.currency,1,2) AS nap_kookga
+              , NVL(t1.won_gwa_aek,0) AS won_gwa_aek
+              , ROUND(CASE WHEN NVL(t1.gwa_aek, 0) = 0 THEN 0
+                                             ELSE NVL(t1.tax_aek,0) / NULLIF(t1.gwa_aek, 0) END , 2)  AS sae_yul
+              , NVL(t1.won_tax_aek,0) AS sae_aek
+              , NVL(t1.gross_up_tax,0) AS gong_sae_aek
+              , NVL(t1.gross_up_aek,0) AS gong_dae_aek
+              , TO_CHAR(gi.bf_gyul_ymd + 1,'yyyy.mm.dd') AS fst_seolj_ymd
+              , TO_CHAR(gi.af_gyul_ymd,'yyyy.mm.dd') AS sanghw_ymd
+        FROM    szm0gi gi
+              , syt0tax t1
+              , szx0gc gc
+        WHERE   gi.corp_gr  = #{corpGr}
+          AND   gi.fund_cd  = #{fundCd}
+          AND   t1.corp_gr  = gi.corp_gr
+          AND   t1.ymd      Between  (gi.bf_gyul_ymd + 1) And #{ymd,jdbcType=DATE}
+          AND   t1.fund_cd  = gi.fund_cd
+          AND   gc.tr_cd(+) = t1.tr_cd
+          AND   #{ymd,jdbcType=DATE} Between  (gi.bf_gyul_ymd + 1) And gi.af_gyul_ymd
+        ORDER BY  t1.ymd
+                , SUBSTR(t1.currency,1,2)
+        ]]>
+    </select>
+
 </mapper>
