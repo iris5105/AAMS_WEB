@@ -178,7 +178,7 @@
                 SELECT t1.ymd
                      , t1.fund_cd
                      , ia.fund_nm
-                     , CASE WHEN ia.type_gb = '0' THEN TO_DECRYPTS(ia.enc_acct_no)
+                     , CASE WHEN ia.type_gb = '0' THEN REGEXP_REPLACE(TO_DECRYPTS(ia.enc_acct_no), '.', '*', 2)
                             ELSE ''
                        END                                           AS acct_no
                      , mm.tr_co_nm

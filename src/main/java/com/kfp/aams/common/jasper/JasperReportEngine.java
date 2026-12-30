@@ -65,6 +65,8 @@ public class JasperReportEngine {
         JasperReport report = compile(jrxmlPath);
         Map<String, Object> safeParams = parameters != null ? new HashMap<>(parameters) : new HashMap<>();
         Collection<?> safeRows = rows != null ? rows : Collections.emptyList();
+        JasperReportDataMasker.maskObjectGraph(safeParams);
+        JasperReportDataMasker.maskObjectGraph(safeRows);
         JasperPrint print = JasperFillManager.fillReport(report, safeParams, new JRBeanCollectionDataSource(safeRows));
         return exportSupport.export(print, sanitizeFilename(baseName, "report"), format);
     }

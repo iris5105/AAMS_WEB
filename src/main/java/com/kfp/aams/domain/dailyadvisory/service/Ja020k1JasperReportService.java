@@ -1,5 +1,6 @@
 package com.kfp.aams.domain.dailyadvisory.service;
 
+import com.kfp.aams.common.jasper.JasperReportDataMasker;
 import com.kfp.aams.common.jasper.JasperReportEngine;
 import com.kfp.aams.common.service.KoreanReportFontResolver;
 import com.kfp.aams.common.service.RdReportService;
@@ -90,7 +91,7 @@ public class Ja020k1JasperReportService {
 
         StringBuilder titleBuilder = new StringBuilder();
         if (!resolvedFundNm.isEmpty()) {
-            titleBuilder.append(resolvedFundNm).append(" ");
+            titleBuilder.append(JasperReportDataMasker.maskFundNm(resolvedFundNm)).append(" ");
         }
         if (fundCd != null && !fundCd.isBlank()) {
             titleBuilder.append("[").append(fundCd.trim()).append("] ");

@@ -29,7 +29,7 @@
         SELECT ia.TARGET_JASAN AS targetJasan
              , ia.FUND_NM AS fundNm
              , mm.TR_CO_NM AS brokerName
-             , TO_DECRYPTS(ia.ENC_ACCT_NO) AS acctNo
+             , REGEXP_REPLACE(TO_DECRYPTS(ia.ENC_ACCT_NO), '.', '*', 2) AS acctNo
              , CASE WHEN ia.BASIC_PER = 0 THEN '없음'
                     ELSE F_N#(ia.BASIC_PER) || ' %' END AS basicPer
              , F_SBOSU_NM(ia.TARGET_JASAN, ia.BM_PER, ia.SUCCESS_PER) AS overPer

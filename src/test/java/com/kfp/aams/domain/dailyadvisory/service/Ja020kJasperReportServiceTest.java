@@ -73,8 +73,8 @@ class Ja020kJasperReportServiceTest {
         assertThat(htmlText)
                 .contains("공모주 우선배정 고위험고수익투자신탁 운용현황")
                 .contains("2026.12.22")
-                .contains("뉴시스")
-                .contains("더벨")
+                .contains("뉴**")
+                .contains("더*")
                 .contains("KR9C72990011")
                 .contains("예금(0%)")
                 .contains("2,733,879")
@@ -125,7 +125,7 @@ class Ja020kJasperReportServiceTest {
         assertThat(htmlText)
                 .contains("고위험고수익채권투자신탁 운용 현황")
                 .contains("2026.12.22")
-                .contains("브릴리언트 코리아(808계좌)")
+                .contains("브***************")
                 .contains("139,047,811")
                 .contains("140,505,505")
                 .doesNotContain("비율");
@@ -212,10 +212,10 @@ class Ja020kJasperReportServiceTest {
         String htmlText = new String(html.getData(), StandardCharsets.UTF_8);
         assertThat(htmlText)
                 .contains("기관일임 운용 현황")
-                .contains("디비캐피탈")
+                .contains("디****")
                 .contains("주식미수입금")
                 .contains("8,767,104")
-                .contains("(주)교보에스비아이저축은행")
+                .contains("(주)교*********")
                 .doesNotContain("비율");
 
         RdReportService.ExportResult xlsx = service.renderOtherReport("2026-12-22", sampleRows, "xlsx");

@@ -594,16 +594,10 @@
 
             <!-- 예수금잔액 값 행 -->
             <staticText>
-                <reportElement style="JasanSumStyle" x="0" y="26" width="96" height="22"/>
+                <reportElement style="JasanSumStyle" x="0" y="26" width="278" height="22"/>
                 <box><pen lineWidth="0.5" lineColor="#000000"/></box>
                 <textElement textAlignment="Center" verticalAlignment="Middle"/>
                 <text><![CDATA[예수금잔액]]></text>
-            </staticText>
-            <staticText>
-                <reportElement style="JasanSumStyle" x="96" y="26" width="182" height="22"/>
-                <box><pen lineWidth="0.5" lineColor="#000000"/></box>
-                <textElement textAlignment="Center" verticalAlignment="Middle"/>
-                <text><![CDATA[]]></text>
             </staticText>
             <textField pattern="#,##0" isBlankWhenNull="true">
                 <reportElement style="JasanSumStyle" x="278" y="26" width="62" height="22"/>

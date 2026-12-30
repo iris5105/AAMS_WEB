@@ -7,7 +7,7 @@
     <select id="selectJa010h1Header" resultType="java.util.Map">
         SELECT t1.fund_cd                                                     AS FUND_CD
              , ia.fund_nm || '( ' || t1.fund_cd || ' )'                       AS FUND_NM
-             , mm.tr_co_nm || ' ' || TO_DECRYPTS(ia.enc_acct_no)              AS SEC_NM
+             , mm.tr_co_nm || ' ' || REGEXP_REPLACE(TO_DECRYPTS(ia.enc_acct_no), '.', '*', 2) AS SEC_NM
              , TO_CHAR(ia.bf_gyul_ymd + 1, 'YYYY.MM.DD')                      AS SEOLJ_YMD
              , TO_CHAR(ia.re_seolj_ymd, 'YYYY.MM.DD')                         AS RE_YMD
              , CASE WHEN ss.re_pj = 0 THEN 0
